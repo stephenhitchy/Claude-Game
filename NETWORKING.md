@@ -1,0 +1,70 @@
+# Networking
+
+JSON over one WebSocket at `/ws`. Every message is defined and validated in
+`src/shared/protocol.ts`.
+
+## Timing
+
+| What | Rate |
+| --- | --- |
+| Server simulation | 30 per second, fixed step |
+| Snapshots to players | 15 per second |
+| Inputs from each player | 30 per second while playing |
+| App ping (clock sync) | every 2 s |
+| Server heartbeat | every 10 s; a silent socket is dropped by the next one |
+
+## What keeps it honest
+
+Clients send a direction, a dash flag and a sequence number. The server uses
+at most **one input per player per tick**, so sending faster gains nothing.
+Unknown fields are rejected, not ignored. Scores, positions, collisions, loot,
+the taxi, random events and results exist only on the server.
+
+## What keeps it smooth
+
+- **Your owl** is predicted with the same movement code the server runs. Each
+  snapshot says which input it includes; later ones are replayed on top, and
+  any difference is eased away over about a tenth of a second.
+- **Other owls** are drawn slightly in the past, between two known snapshots.
+  The delay adapts to the connection, from 90 to 450 ms.
+- **The countdown** is a server timestamp. Each phone measures its offset from
+  the server clock, so everyone starts together.
+- **Slow phones** with a backed-up socket skip snapshots, then get a full one.
+
+Bumps are judged on the server's view, so on a bad connection a hit can land a
+moment before it looks like it should.
+
+## Dropping out and coming back
+
+Joining returns a secret token, stored on the phone. Reconnecting with it
+restores the same owl, score and wins.
+
+| Event | Result |
+| --- | --- |
+| Socket drops | Owl sleeps. The phone retries at once, then backs off to 4 s |
+| Host gone 12 s | Host duty passes to the longest-present player |
+| Host taps Leave | Passes immediately |
+| Player gone 2 min | Seat released, slices dropped |
+| Everyone gone 5 min | Room deleted |
+| Room opened in a second tab | The new tab takes over, so nobody plays twice |
+
+A returning host does not get the job back automatically. The current host can
+hand it over by tapping their name.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Message size | 2 KB |
+| Messages per connection | 80/s, burst 160, then disconnected |
+| Connections per IP | 40 |
+| New rooms per IP | 12, then one every 20 s |
+| Wrong codes per IP | 25, then one every 3 s |
+| Rooms per server | 200 |
+
+IP limits are deliberately loose, because a whole party shares one address.
+Codes use 29 unambiguous characters, about 595 million combinations. Browsers
+on other websites cannot open a socket. Removing a player does not ban them:
+someone with the link can come back.
+
+All of these live in `src/server/config.ts`.

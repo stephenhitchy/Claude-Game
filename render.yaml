@@ -1,0 +1,16 @@
+# Render Blueprint: one free web service that serves the page and the game.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: after-hours
+    runtime: node
+    plan: free
+    # Keep everyone's ping low: use the region nearest your group.
+    # Options include oregon, ohio, virginia, frankfurt and singapore.
+    region: ohio
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: 10000

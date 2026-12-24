@@ -1,0 +1,26 @@
+# Asset licenses
+
+| Asset | Source | License |
+| --- | --- | --- |
+| `public/fonts/anton.woff` | Anton, The Anton Project Authors, subset to Latin | SIL OFL 1.1, `public/fonts/Anton-OFL.txt` |
+| `public/fonts/fira-*.woff` | Fira Sans, Mozilla Foundation and Telefonica, subset to Latin | SIL OFL 1.1, `public/fonts/FiraSans-OFL.txt` |
+| City, owls, props, neon lettering, icons | Drawn in code for this project | Original |
+| App icons `public/icon-*.png` | Rendered from this project's owl | Original |
+| All sounds | Synthesised in code (`src/client/audio.ts`) | Original |
+| QR encoder | Written for this project from the public standard | Original |
+
+QR Code is a registered trademark of Denso Wave.
+
+## Libraries
+
+| Library | License |
+| --- | --- |
+| react, react-dom, scheduler, express, ws, zod | MIT |
+| esbuild, tsx (build only) | MIT |
+| typescript, playwright (build and test only) | Apache 2.0 |
+
+Add a row here in the same change that adds an asset. No asset without a known
+source and license goes in.
+
+The project itself has no license file yet. Until the owner picks one, others
+can read this public code but have no permission to reuse it.
