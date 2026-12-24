@@ -1,5 +1,5 @@
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
-import type { ClientMessage, ServerMessage } from '../../shared/protocol.ts';
+import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
 import { app, storage, toast } from '../store.ts';
 import { GameClient } from './game.ts';
 
@@ -26,7 +26,10 @@ function send(msg: ClientMessage): boolean {
   return true;
 }
 game.sendInput = (s, i) => {
-  send({ t: 'input', s, x: round3(i.x), y: round3(i.y), d: i.dash ? 1 : 0 });
+  send({
+    t: 'input', s, x: round3(i.x), y: round3(i.y), d: i.dash ? 1 : 0,
+    ...(i.lag === undefined ? {} : { a: round3(i.aim ?? 0), b: i.buttons ?? 0, l: Math.min(2000, i.lag) }),
+  });
 };
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -175,7 +178,7 @@ export const net = {
   },
   profile: () => act({ t: 'profile', ...app.get().profile }),
   ready: (ready: boolean) => act({ t: 'ready', ready }),
-  settings: (roundSeconds: 45 | 60 | 90 | 120) => act({ t: 'settings', roundSeconds }),
+  settings: (patch: Partial<RoomSettings>) => act({ t: 'settings', ...patch }),
   startRound: () => act({ t: 'start' }),
   toLobby: () => act({ t: 'lobby' }),
   makeHost: (id: string) => act({ t: 'host', id }),

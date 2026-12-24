@@ -2,19 +2,31 @@ import { TICK_DT } from '../../shared/constants.ts';
 import { colorHex, HATS, type Look, OWL_COLORS } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { Bot } from '../../shared/sim/bot.ts';
-import { LastSlice, TAXI } from '../../shared/sim/lastSlice.ts';
-import type { RoundEvent } from '../../shared/sim/round.ts';
+import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
+import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
+import { TAXI } from '../../shared/sim/lastSlice.ts';
+import { Mayhem } from '../../shared/sim/mayhem.ts';
+import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
-import { bakeCity, bakeProp, bakeTaxi, BLOCK, BOUNDS, SIGN, type Sprite } from './city.ts';
+import { LocalRound } from '../net/local.ts';
+import type { ThingView } from '../net/things.ts';
+import { Animator, type Surroundings, type Threat } from './animator.ts';
+import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCK, BOUNDS, SIGN, type Sprite } from './city.ts';
+import { FILMS, onLens, type Film } from './deaths.ts';
+import { Effects, type Quality } from './effects.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
 import { neonWord, NEON_HEIGHT } from './neon.ts';
-import { drawOwl, drawPizza, turnFrom } from './owl.ts';
+import { drawOwl, drawPizza, screenAngle } from './owl.ts';
+import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawPuddle, drawWindow, arcs } from './things.ts';
 
 export type Scene = 'title' | 'lobby' | 'arena' | 'tv';
 export interface StageSource {
   scene: Scene;
   calm: boolean;
+  /** Camera shake strength chosen in settings, 0-1. */
+  shake: number;
+  quality: Quality;
   room: RoomView | null;
   you: string | null;
   /** The live round. Unused on the title screen, which plays its own demo. */
@@ -22,27 +34,22 @@ export interface StageSource {
 }
 
 const OWL_SCALE = 1.15;
-const MAX_BAKE_PIXELS = 14e6;
+const MAX_BAKE_PIXELS: Record<Quality, number> = { low: 6e6, medium: 14e6, high: 26e6 };
+const MAX_SHOWS = 10;
 const TAU = Math.PI * 2;
 
-interface Particle {
+/** A death being acted out. It keeps going after the owl is back. */
+interface Show {
+  film: Film;
+  id: string;
+  t: number;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  g: number;
-  life: number;
-  max: number;
-  size: number;
-  color: string;
-  spin: number;
-}
-interface Pop {
-  x: number;
-  y: number;
-  text: string;
-  color: string;
-  life: number;
+  z: number;
+  look: Look;
+  seed: number;
+  dx: number;
+  dy: number;
 }
 interface Drawable {
   key: number;
@@ -61,25 +68,27 @@ export class Stage {
   private sky: HTMLCanvasElement | null = null;
   private city: Sprite | null = null;
   private props: Array<{ sprite: Sprite; solid: (typeof ARENA.solids)[number] }> = [];
+  private fixed = new Map<string, Sprite | null>();
   private taxis: Record<string, Sprite> = {};
   private glow: HTMLCanvasElement | null = null;
 
   private cam = { x: 0, y: 0, zoom: 0 };
   private scene: Scene | null = null;
-  private shake = 0;
   private last = 0;
   private time = 0;
   private free = { x: 0, y: 0, w: 0, h: 0 };
   private measuredAt = -1;
   private raf = 0;
-  private particles: Particle[] = [];
-  private pops: Pop[] = [];
-  private motion = new Map<number, { x: number; y: number; run: number }>();
+  private readonly fx = new Effects('medium');
+  private animators = new Map<number, Animator>();
+  private shows: Show[] = [];
+  private lens: Show | null = null;
   private hops = new Map<string, number>();
   private wasReady = new Map<string, boolean>();
   private demo = makeDemo();
   private slow = 0;
-  private quality = 2;
+  private maxDpr = 2;
+  private quality: Quality = 'medium';
   private ro: ResizeObserver;
 
   constructor(
@@ -106,7 +115,7 @@ export class Stage {
   private resize(): void {
     this.w = this.canvas.clientWidth || innerWidth;
     this.h = this.canvas.clientHeight || innerHeight;
-    this.dpr = Math.min(devicePixelRatio || 1, this.quality);
+    this.dpr = Math.min(devicePixelRatio || 1, this.maxDpr);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.sky = null;
@@ -138,9 +147,9 @@ export class Stage {
     });
     if (src.scene === 'title') {
       const narrow = f.w < 560 && f.h > f.w;
-      const zoom = narrow ? Math.min(f.w / 10.4, f.h / 13) : Math.min(f.w / 10.6, f.h / 14.6, 78);
-      // Hang the sign below the settings button on a phone, or show its whole roof.
-      const top = narrow ? -9.5 - 54 / zoom : -11.6;
+      const zoom = narrow ? Math.min(f.w / 10.4, f.h / 13) : Math.min(f.w / 10.6, f.h / 16, 78);
+      // Below the settings button on a phone. On a wide screen the roof runs off the top, to leave room for the street.
+      const top = narrow ? -9.5 - 54 / zoom : -9.8;
       return aim(0, top + f.h / zoom / 2, zoom);
     }
     if (src.scene === 'lobby') {
@@ -173,10 +182,11 @@ export class Stage {
 
   private bake(zoom: number): void {
     const area = (BOUNDS.right - BOUNDS.left) * (BOUNDS.bottom - BOUNDS.top);
-    const want = Math.min(zoom * this.dpr, Math.sqrt(MAX_BAKE_PIXELS / area));
+    const want = Math.min(zoom * this.dpr, Math.sqrt(MAX_BAKE_PIXELS[this.quality] / area));
     if (this.city && want < this.city.s * 1.12 && want > this.city.s * 0.45) return;
     const s = Math.ceil(want);
     this.city = bakeCity(s);
+    this.fixed.clear();
     this.props = ARENA.solids.map((solid) => ({ solid, sprite: bakeProp(solid, s) }));
     this.taxis = { '1': bakeTaxi(s, 1), '-1': bakeTaxi(s, -1) };
     const g = document.createElement('canvas');
@@ -225,13 +235,25 @@ export class Stage {
     const src = this.source();
     if (src.scene !== this.scene) {
       this.measuredAt = -1;
-      this.particles = [];
-      this.pops = [];
-      this.motion.clear();
+      this.reset();
       this.scene = src.scene;
     }
+    if (src.quality !== this.quality) {
+      this.quality = src.quality;
+      this.maxDpr = src.quality === 'low' ? 1 : 2;
+      this.fx.setQuality(src.quality);
+      this.city = null;
+      this.resize();
+    }
     this.measure();
-    const world = src.scene === 'title' ? this.demo.step(dt) : src.world();
+    let world: WorldView;
+    if (src.scene === 'title') {
+      const d = this.demo.step(dt);
+      world = d.world;
+      this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
+      if (d.fresh) this.reset();
+    } else world = src.world();
+    this.world = world;
     const t = this.target(src, world);
     if (!this.cam.zoom) this.cam = { ...t };
     const rate = src.calm ? 1 : 1 - Math.exp(-dt * (src.scene === 'arena' ? 5 : 3.2));
@@ -246,8 +268,8 @@ export class Stage {
   private watchSpeed(dtMs: number): void {
     if (document.visibilityState !== 'visible') return;
     this.slow = dtMs > 26 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow > 90 && this.quality > 1) {
-      this.quality = this.quality > 1.5 ? 1.5 : 1;
+    if (this.slow > 90 && this.maxDpr > 1) {
+      this.maxDpr = this.maxDpr > 1.5 ? 1.5 : 1;
       this.slow = 0;
       this.resize();
     }
@@ -263,8 +285,8 @@ export class Stage {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(this.sky, 0, 0);
     const k = cam.zoom * this.dpr;
-    this.shake = Math.max(0, this.shake - dt * 3);
-    const amp = src.calm ? 0 : this.shake * this.shake * 0.35;
+    this.fx.update(dt);
+    const amp = src.calm ? 0 : this.fx.shake * this.fx.shake * 0.55 * src.shake;
     const sx = Math.sin(this.time * 71) * amp;
     const sy = Math.cos(this.time * 83) * amp;
     c.setTransform(k, 0, 0, k, this.canvas.width / 2 - (cam.x + sx) * k, this.canvas.height / 2 - (cam.y + sy) * k);
@@ -272,9 +294,13 @@ export class Stage {
     this.blit(this.city!);
     this.sign(src.calm);
     if (src.scene !== 'arena') this.train();
+    this.fx.drawGround(c);
+    if (world.things && src.scene !== 'lobby') this.groundZones(world);
 
     const items: Drawable[] = [];
-    this.addProps(items, src.scene === 'lobby');
+    if (world.things && src.scene !== 'lobby') this.addThings(items, world);
+    else this.addProps(items, src.scene === 'lobby');
+    this.addShows(items, src.calm, dt);
     if (src.scene === 'lobby' && src.room) this.addLineup(items, src.room, dt);
     else if (src.scene !== 'lobby') this.addWorld(items, src, world, dt);
     items.sort((a, b) => a.key - b.key);
@@ -284,14 +310,16 @@ export class Stage {
     c.globalCompositeOperation = 'lighter';
     for (const s of ARENA.solids) {
       if (s.prop !== 'lamp' || (src.scene === 'lobby' && blocksLineup(s))) continue;
+      if (this.dark.has(`${s.x},${s.y}`) && src.scene !== 'lobby') continue;
       const r = 1.7;
       c.globalAlpha = 0.75;
       c.drawImage(this.glow!, isoX(s.x, s.y) - r, isoY(s.x, s.y, 2.86) - r, r * 2, r * 2);
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    this.effects(dt);
+    this.fx.drawAir(c);
     if (src.scene === 'arena' || src.scene === 'tv') this.labels(src, world);
+    this.drawLens(dt);
   }
 
   private sign(calm: boolean): void {
@@ -343,27 +371,29 @@ export class Stage {
    * owl can stand in front of one end of a truck and behind the other.
    */
   private addProps(items: Drawable[], lineup: boolean): void {
-    const { c } = this;
     for (const { sprite: sp, solid } of this.props) {
       if (lineup && blocksLineup(solid)) continue;
       if (solid.kind === 'circle') {
         items.push({ key: solid.x + solid.y, draw: () => this.blit(sp) });
         continue;
       }
-      const w = sp.canvas.width / sp.s;
-      const n = Math.max(2, Math.round(w / 0.8));
-      const cut = Math.ceil(sp.canvas.width / n);
-      for (let i = 0; i < n; i++) {
-        const px = i * cut;
-        const pw = Math.min(cut, sp.canvas.width - px);
-        if (pw <= 0) continue;
-        const col = sp.ox + (px + pw / 2) / sp.s;
-        items.push({
-          key: stripDepth(solid, col),
-          draw: () =>
-            c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, sp.ox + px / sp.s, sp.oy, pw / sp.s, sp.canvas.height / sp.s),
-        });
-      }
+      this.strips(items, sp, solid);
+    }
+  }
+  private strips(items: Drawable[], sp: Sprite, solid: RectSolid): void {
+    const { c } = this;
+    const w = sp.canvas.width / sp.s;
+    const n = Math.max(2, Math.round(w / 0.8));
+    const cut = Math.ceil(sp.canvas.width / n);
+    for (let i = 0; i < n; i++) {
+      const px = i * cut;
+      const pw = Math.min(cut, sp.canvas.width - px);
+      if (pw <= 0) continue;
+      const col = sp.ox + (px + pw / 2) / sp.s;
+      items.push({
+        key: stripDepth(solid, col),
+        draw: () => c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, sp.ox + px / sp.s, sp.oy, pw / sp.s, sp.canvas.height / sp.s),
+      });
     }
   }
 
@@ -379,6 +409,7 @@ export class Stage {
     const won = (slot: number) => champs.includes(src.room?.players.find((p) => p.slot === slot)?.id ?? '');
 
     if (world.taxi) this.addTaxi(items, world.taxi);
+    if (world.things) this.addZones(items, world);
 
     for (const [id, lx, ly, v] of world.loot) {
       const x = lx / 100;
@@ -410,62 +441,234 @@ export class Stage {
 
     const top = Math.max(0, ...world.owls.map((o) => o.score));
     const leaders = world.owls.filter((o) => o.score === top);
+    const threats = this.threats(world);
     for (const o of world.owls) {
+      if (o.dead > 0) continue;
       const look = lookOf(o.slot);
-      const m = this.track(o, dt);
       const party = won(o.slot);
-      if (party && !src.calm && Math.random() < dt * 14) {
-        const col = [PAL.rose, PAL.lamp, PAL.mint, PAL.sky2][Math.floor(Math.random() * 4)]!;
-        this.burst(o.x + Math.random() * 3 - 1.5, o.y + Math.random() * 3 - 1.5, col, 3);
-      }
+      if (party && !src.calm && Math.random() < dt * 14) this.fx.confetti(o.x, o.y);
+      const me = o.slot === mine;
+      const around: Surroundings = {
+        threat: this.nearestThreat(o, threats),
+        other: nearest(o, world.owls),
+        leading: leaders.length === 1 && top > 0 && leaders[0] === o,
+        won: party,
+        calm: src.calm,
+      };
+      const pose = this.animator(o.slot).update(dt, o, around);
+      if (o.dash && !src.calm && Math.random() < dt * 60) this.fx.dust(o.x, o.y);
+      if (o.z > 0.4 && !src.calm && Math.random() < dt * 26) this.fx.smoke(o.x, o.y, o.z + 0.3, '#c9d5ff');
+      if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2.5) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
       items.push({
-        key: o.x + o.y,
+        key: o.x + o.y + o.z * 0.3,
         draw: () => {
           c.save();
           c.translate(isoX(o.x, o.y), isoY(o.x, o.y));
-          c.fillStyle = 'rgba(17,25,54,.42)';
+          const k = 1 / (1 + o.z * 0.2);
+          c.fillStyle = `rgba(17,25,54,${0.42 * k})`;
           c.beginPath();
-          c.ellipse(0, 0, 0.5, 0.25, 0, 0, TAU);
+          c.ellipse(0, 0, 0.5 * k, 0.25 * k, 0, 0, TAU);
           c.fill();
-          if (o.slot === mine) {
-            c.strokeStyle = '#fff';
-            c.lineWidth = 0.09;
-            c.beginPath();
-            c.ellipse(0, 0, 0.68, 0.34, 0, 0, TAU);
-            c.stroke();
-          }
+          if (me && src.scene === 'arena' && src.room?.phase !== 'results') this.ownMarker(o);
+          c.translate(0, -o.z * Z);
           if (o.away) c.globalAlpha = 0.5;
           else if (o.safe && !o.stun && Math.sin(this.time * 28) > 0.2) c.globalAlpha = 0.55;
           c.scale(OWL_SCALE, OWL_SCALE);
-          drawOwl(c, {
-            color: colorHex(look.color),
-            hat: look.hat,
-            turn: party ? 0 : turnFrom(o.a),
-            run: o.stun ? 0 : m.run,
-            happy: party,
-            hop: party && !src.calm ? Math.abs(Math.sin(this.time * 6)) * 0.35 : 0,
-            t: this.time + o.slot * 1.37,
-            dash: o.dash,
-            stun: o.stun,
-            asleep: o.away,
-          });
-          if (leaders.length === 1 && top > 0 && leaders[0] === o && src.scene !== 'title') crown(c, this.time);
+          drawOwl(c, { ...pose, color: colorHex(look.color), hat: look.hat });
+          if (around.leading && src.scene !== 'title' && !pose.spin) crown(c, this.time);
           c.restore();
         },
       });
     }
   }
 
-  /** Run cycle speed comes from how far the owl really moved on screen. */
-  private track(o: OwlView, dt: number): { run: number } {
-    let m = this.motion.get(o.slot);
-    if (!m) this.motion.set(o.slot, (m = { x: o.x, y: o.y, run: 0 }));
-    const speed = Math.hypot(o.x - m.x, o.y - m.y) / Math.max(dt, 0.001);
-    m.run += (Math.min(1, speed / 4.5) - m.run) * Math.min(1, dt * 14);
-    m.x = o.x;
-    m.y = o.y;
-    if (o.dash && !this.source().calm && Math.random() < dt * 60) this.dust(o.x, o.y);
-    return m;
+  private animator(slot: number): Animator {
+    let a = this.animators.get(slot);
+    if (!a) this.animators.set(slot, (a = new Animator(slot)));
+    return a;
+  }
+
+  /** Forget the last round: marks, bodies, bruises. */
+  private reset(): void {
+    this.fx.clear();
+    this.animators.clear();
+    this.shows = [];
+    this.lens = null;
+  }
+
+  /** Your ring, and a chevron where the mouse points. */
+  private ownMarker(o: OwlView): void {
+    const { c } = this;
+    c.strokeStyle = '#fff';
+    c.lineWidth = 0.09;
+    c.beginPath();
+    c.ellipse(0, 0, 0.68, 0.34, 0, 0, TAU);
+    c.stroke();
+    if (!o.combat) return;
+    const pen = new Pen(c);
+    c.save();
+    c.translate(-isoX(o.x, o.y), -isoY(o.x, o.y));
+    pen.onGround(o.x, o.y, 0, (k) => {
+      k.rotate(o.aim);
+      k.fillStyle = 'rgba(255,255,255,.85)';
+      k.beginPath();
+      k.moveTo(1.1, 0);
+      k.lineTo(0.78, -0.2);
+      k.lineTo(0.86, 0);
+      k.lineTo(0.78, 0.2);
+      k.closePath();
+      k.fill();
+      if (o.weapon) {
+        // Where a throw would go: long enough to line up a ricochet.
+        k.fillStyle = 'rgba(255,255,255,.3)';
+        for (let i = 0; i < 6; i++) {
+          k.beginPath();
+          k.arc(1.6 + i * 0.55, 0, 0.065 - i * 0.006, 0, TAU);
+          k.fill();
+        }
+      }
+    });
+    c.restore();
+  }
+
+  /* ---------- Mayhem ---------- */
+
+  /** Lamp posts that are out, by position, so their glow goes with them. */
+  private dark = new Set<string>();
+  private world: WorldView | null = null;
+
+  private addThings(items: Drawable[], world: WorldView): void {
+    const { c } = this;
+    this.dark.clear();
+    const seen = new Set<number>();
+    for (const t of world.things!) {
+      seen.add(t.id);
+      const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
+      const spec = thingSpec(t.kind);
+      if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
+      if (!placed || !t.fixed) {
+        if (t.kind === 'taxi' && Math.abs(t.x) > 0 && (t.x < 0.1 || t.x > ARENA.w)) {
+          // Fade in from the tunnel and out over the edge.
+          const alpha = Math.max(0, Math.min(1, (t.x + 1.4) / 1.4, (BLOCK.roadEnd - 0.4 - t.x) / 1.2));
+          if (alpha <= 0) continue;
+          items.push({ key: t.x + t.y, draw: () => { c.save(); c.globalAlpha = alpha; drawLoose(c, t.kind, t, this.time); c.restore(); } });
+          continue;
+        }
+        items.push({ key: t.x + t.y + t.z * 0.3 + (t.kind === 'peel' ? -0.6 : 0), draw: () => drawLoose(c, t.kind, t, this.time) });
+        continue;
+      }
+      if (t.kind === 'window') {
+        items.push({ key: -1, draw: () => drawWindow(c, placed, t.broken, this.time) });
+        continue;
+      }
+      if (t.kind === 'sign') {
+        items.push({ key: t.x + t.y + 0.5, draw: () => drawHanging(c, placed, this.time, t.dented) });
+        continue;
+      }
+      if (t.kind === 'car') {
+        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, '#a83a5e', false, this.time) });
+        continue;
+      }
+      if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);
+      const sp = this.fixture(t, placed);
+      if (!sp) continue;
+      const solid = footprint(placed);
+      if (t.broken && !spec.stands) items.push({ key: t.x + t.y - 1.4, draw: () => this.blit(sp) });
+      else if (solid.kind === 'rect') this.strips(items, sp, solid);
+      else items.push({ key: t.x + t.y, draw: () => this.blit(sp) });
+    }
+  }
+  private fixture(t: ThingView, placed: (typeof LAYOUT)[number]): Sprite | null {
+    const key = `${t.id}${t.broken ? 'x' : ''}`;
+    let sp = this.fixed.get(key);
+    if (sp === undefined) this.fixed.set(key, (sp = bakeFixed(placed, t.broken, this.city!.s)));
+    return sp;
+  }
+
+  private groundZones(world: WorldView): void {
+    for (const [, kind, x, y, r, live] of world.zones) if (ZONE_KINDS[kind] === 'puddle') drawPuddle(this.c, x / 100, y / 100, r / 100, live === 1, this.time);
+  }
+  private addZones(items: Drawable[], world: WorldView): void {
+    const { c } = this;
+    for (const [, kind, xx, yy, rr] of world.zones) {
+      const [x, y, r] = [xx / 100, yy / 100, rr / 100];
+      const k = ZONE_KINDS[kind];
+      if (k === 'geyser') {
+        items.push({ key: x + y + 0.2, draw: () => drawGeyser(c, x, y, this.time) });
+        if (Math.random() < 0.35) this.fx.splash(x, y, 1);
+      } else if (k === 'fire') {
+        items.push({ key: x + y + 0.1, draw: () => drawFire(c, x, y, r, this.time) });
+        if (Math.random() < 0.12) this.fx.smoke(x, y, 1.2, '#4a5276');
+      } else if (k === 'sparks') {
+        items.push({ key: x + y + 1.2, draw: () => arcs(c, x + 0.6, y, r * 0.8, this.time, 3) });
+        if (Math.random() < 0.2) this.fx.spark(x + 0.9, y, 1.1, '#8fd3ff');
+      }
+    }
+  }
+
+  /** Things an owl with any sense would be looking at. */
+  private threats(world: WorldView): Array<Threat & { r: number }> {
+    const out: Array<Threat & { r: number }> = [];
+    if (!world.things) return out;
+    for (const t of world.things) {
+      if (t.fuse > 0) out.push({ x: t.x, y: t.y, eta: t.fuse, r: 3.1 });
+      else if (t.z > 2 && thingSpec(t.kind).mass > 2) out.push({ x: t.x, y: t.y, eta: Math.sqrt((2 * t.z) / (22 * Math.max(0.3, world.gravity))), r: 1.2 });
+    }
+    return out;
+  }
+  private nearestThreat(o: OwlView, all: Array<Threat & { r: number }>): Threat | null {
+    let best: Threat | null = null;
+    for (const t of all) if (Math.hypot(t.x - o.x, t.y - o.y) < t.r && (!best || t.eta < best.eta)) best = t;
+    for (const t of this.world?.things ?? []) {
+      const v = Math.hypot(t.vx, t.vy);
+      if (v < 7) continue;
+      // Heading this way?
+      const dx = o.x - t.x;
+      const dy = o.y - t.y;
+      const along = (dx * t.vx + dy * t.vy) / v;
+      if (along < 0 || along > 9 || Math.abs(dx * t.vy - dy * t.vx) / v > 0.9) continue;
+      const eta = along / v;
+      if (!best || eta < best.eta) best = { x: t.x, y: t.y, eta };
+    }
+    return best;
+  }
+
+  private addShows(items: Drawable[], calm: boolean, dt: number): void {
+    const { c } = this;
+    this.shows = this.shows.filter((s) => (s.t += dt) < s.film.length);
+    const k = this.cam.zoom;
+    for (const s of this.shows) {
+      const px = isoX(s.x, s.y);
+      const py = isoY(s.x, s.y);
+      items.push({
+        key: s.x + s.y + 0.05,
+        draw: () => {
+          c.save();
+          c.translate(px, py);
+          s.film.draw({
+            c, t: s.t, color: colorHex(s.look.color), hat: s.look.hat, dx: s.dx, dy: s.dy, z: s.z, seed: s.seed, calm,
+            sky: Math.max(3, py - (this.cam.y - this.h / 2 / k)), floor: Math.max(2, this.cam.y + this.h / 2 / k - py),
+          });
+          c.restore();
+        },
+      });
+    }
+  }
+  private drawLens(dt: number): void {
+    const l = this.lens;
+    if (!l) return;
+    l.t += dt;
+    if (l.t > FILMS.lens!.length) {
+      this.lens = null;
+      return;
+    }
+    const { c } = this;
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    c.save();
+    // Off to one side, so the joke does not cost anybody a slice.
+    c.translate(this.w * (l.seed % 2 ? 0.27 : 0.73), this.h * 0.42);
+    onLens(c, l.t, colorHex(l.look.color), l.look.hat, Math.min(this.w, this.h) * 0.16);
+    c.restore();
   }
 
   private addTaxi(items: Drawable[], [phase, lane, dir, x100]: [number, number, number, number]): void {
@@ -552,7 +755,19 @@ export class Stage {
     const m = c.getTransform();
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const o of world.owls) {
+      if (o.dead > 0) continue;
       const p = src.room?.players.find((q) => q.slot === o.slot);
+      if (p && o.hp !== null && o.hp < 100 && src.room?.phase === 'playing') {
+        // Health floats overhead only once there is something to report.
+        const w = 1.1 * k;
+        const bx = isoX(o.x, o.y) * k + m.e - w / 2;
+        const by = (isoY(o.x, o.y, o.z) - 2.28) * k + m.f;
+        const bh = Math.max(4, 0.13 * k);
+        c.fillStyle = INK;
+        c.fillRect(bx - 2, by - 2, w + 4, bh + 4);
+        c.fillStyle = o.hp > 55 ? PAL.mint : o.hp > 25 ? PAL.lamp : PAL.rose;
+        c.fillRect(bx, by, (w * o.hp) / 100, bh);
+      }
       if (!p || p.id === src.you) continue;
       // At the results only the winner is worth naming.
       if (src.room?.phase === 'results' && !src.room.results?.winners.includes(p.id)) continue;
@@ -569,103 +784,130 @@ export class Stage {
     c.globalAlpha = 1;
   }
 
-  /* ---------- effects ---------- */
+  /* ---------- reactions ---------- */
 
-  private dust(x: number, y: number): void {
-    this.particles.push({
-      x: isoX(x, y) + (Math.random() - 0.5) * 0.4,
-      y: isoY(x, y),
-      vx: (Math.random() - 0.5) * 0.8,
-      vy: -0.6,
-      g: 0,
-      life: 0.35,
-      max: 0.35,
-      size: 0.16,
-      color: '#c9d5ff',
-      spin: 0,
-    });
-  }
-  private burst(x: number, y: number, color: string, n: number): void {
-    for (let i = 0; i < n && this.particles.length < 160; i++) {
-      const a = Math.random() * TAU;
-      const v = 1.5 + Math.random() * 3;
-      const life = 0.5 + Math.random() * 0.5;
-      this.particles.push({
-        x: isoX(x, y),
-        y: isoY(x, y, 0.6),
-        vx: Math.cos(a) * v,
-        vy: Math.sin(a) * v - 2.5,
-        g: 7,
-        life,
-        max: life,
-        size: 0.1 + Math.random() * 0.09,
-        color,
-        spin: Math.random() * 8 - 4,
-      });
-    }
-  }
-  private pop(x: number, y: number, text: string, color: string): void {
-    this.pops.push({ x: isoX(x, y), y: isoY(x, y, 1.5), text, color, life: 0.9 });
+  /** World angle from an owl to a point on the screen, in CSS pixels. */
+  aimAt(clientX: number, clientY: number, from: { x: number; y: number }): number {
+    const r = this.canvas.getBoundingClientRect();
+    const sx = (clientX - r.left - this.w / 2) / this.cam.zoom + this.cam.x;
+    // Aim at chest height, where the weapon is, not at the pavement.
+    const sy = (clientY - r.top - this.h / 2) / this.cam.zoom + this.cam.y + 0.6 * Z;
+    return Math.atan2(sy - sx / 2 - from.y, sy + sx / 2 - from.x);
   }
 
   /** React to what just happened in the round. Sounds are handled elsewhere. */
   onEvents(events: RoundEvent[], src: StageSource): void {
-    const world = src.world();
+    const look = (slot: number): Look => src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none' };
+    this.play(events, src.world(), look, src.room?.players.find((p) => p.id === src.you)?.slot ?? -1, src.calm);
+  }
+
+  private play(events: RoundEvent[], world: WorldView, look: (slot: number) => Look, mine: number, calm: boolean): void {
+    const { fx } = this;
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
-    const colour = (slot: number) => colorHex(src.room?.players.find((p) => p.slot === slot)?.look.color ?? 'slate');
-    const mine = src.room?.players.find((p) => p.id === src.you)?.slot;
-    const n = src.calm ? 0 : 12;
     for (const e of events) {
-      if (e.k === 'grab') {
-        const o = at(e.p);
-        if (o) {
-          this.pop(o.x, o.y, `+${e.v}`, PAL.lamp);
-          this.burst(o.x, o.y, PAL.lamp, src.calm ? 0 : e.v * 4);
+      switch (e.k) {
+        case 'grab': {
+          const o = at(e.p);
+          if (!o) break;
+          fx.number(o.x, o.y, o.z + 0.2, `+${e.v}`, PAL.lamp, 0.8);
+          if (!calm) for (let i = 0; i < e.v * 3; i++) fx.spawn('star', o.x, o.y, 0.8, { vx: Math.random() * 4 - 2, vy: Math.random() * 4 - 2, vz: 3, g: 8, life: 0.5, size: 0.1, color: PAL.lamp });
+          this.animator(e.p).onGrab();
+          break;
         }
-      } else if (e.k === 'bump' || e.k === 'taxi') {
-        const o = at(e.p);
-        if (!o) continue;
-        this.burst(o.x, o.y, colour(e.p), n);
-        if (e.lost) this.pop(o.x, o.y, `-${e.lost}`, PAL.rose);
-        if (e.p === mine || (e.k === 'bump' && e.by === mine)) this.shake = e.k === 'taxi' ? 1 : 0.7;
+        case 'bump':
+        case 'taxi': {
+          // Classic's hits. Mayhem reports its own through 'hit'.
+          const o = at(e.p);
+          if (!o) break;
+          fx.hit(e.k === 'taxi' ? 'vehicle' : 'slap', o.x, o.y, 0, e.k === 'taxi' ? 40 : 14, o.a, e.k === 'taxi' ? 13 : 8, colorHex(look(e.p).color), false, calm);
+          if (e.lost) fx.number(o.x, o.y, 0.6, `-${e.lost}`, PAL.rose, 0.9);
+          this.animator(e.p).onHit(e.k === 'taxi' ? 45 : 14, e.k === 'taxi' ? 13 : 8, e.k === 'taxi' ? 'vehicle' : 'slap');
+          if (e.p === mine || (e.k === 'bump' && e.by === mine)) fx.kick(e.k === 'taxi' ? 1 : 0.6);
+          break;
+        }
+        case 'swing': {
+          const w = weaponFromCode(e.w);
+          if (w) this.animator(e.p).onSwing(w);
+          break;
+        }
+        case 'toss':
+          this.animator(e.p).onToss();
+          break;
+        case 'hit': {
+          const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          fx.hit(e.m as Parameters<Effects['hit']>[0], x, y, z, e.d, e.a / 100, e.f / 100, colorHex(look(e.p).color), !!e.c, calm);
+          this.animator(e.p).onHit(e.d, e.f / 100, e.m);
+          // The camera feels what happens to you, and a little of the rest.
+          const near = e.p === mine || e.by === mine;
+          fx.kick(Math.min(1, (e.d / 60) * (near ? 1 : 0.35)));
+          break;
+        }
+        case 'boom':
+          fx.boom(e.x / 100, e.y / 100, e.r / 100, calm);
+          fx.kick(0.8);
+          break;
+        case 'clank':
+          if (!calm && e.f > 600) {
+            const n = Math.min(4, Math.round(e.f / 500));
+            for (let i = 0; i < n; i++) {
+              if (THING_KINDS[e.t] === 'pan') fx.spark(e.x / 100, e.y / 100, e.z / 100 + 0.3, '#fff6cf');
+              else fx.dust(e.x / 100, e.y / 100);
+            }
+          }
+          if (THING_KINDS[e.t] === 'can' && Math.random() < 0.4) fx.decal('soda', e.x / 100, e.y / 100, 0.22, '#ff9ebd');
+          break;
+        case 'break':
+          fx.smash(THING_KINDS[e.t]!, e.x / 100, e.y / 100, e.z / 100, e.a / 100);
+          fx.kick(0.25);
+          break;
+        case 'spray':
+          fx.splash(e.x / 100, e.y / 100, 16);
+          break;
+        case 'slip': {
+          const o = at(e.p);
+          if (o) fx.number(o.x, o.y, 0.6, 'WHOOPS', '#ffd23f', 0.8);
+          this.animator(e.p).onHit(6, 5, 'slap');
+          break;
+        }
+        case 'taunt':
+          this.animator(e.p).onTaunt();
+          break;
+        case 'back': {
+          const o = at(e.p);
+          this.animator(e.p).onRespawn();
+          if (o) fx.shockwave(o.x, o.y, 1.2, PAL.mint);
+          break;
+        }
+        case 'fx':
+          if (e.id === 'skid') for (let i = 0; i < 5; i++) fx.dust(e.x / 100, e.y / 100);
+          else for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#aab6e0');
+          break;
+        case 'kill':
+          this.die(e, look(e.p), calm);
+          break;
+        default:
       }
     }
   }
 
-  private effects(dt: number): void {
-    const { c } = this;
-    this.particles = this.particles.filter((p) => (p.life -= dt) > 0);
-    for (const p of this.particles) {
-      p.vy += p.g * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      c.save();
-      c.globalAlpha = Math.min(1, (p.life / p.max) * 1.6);
-      c.translate(p.x, p.y);
-      c.rotate(p.spin * p.life);
-      c.fillStyle = p.color;
-      c.beginPath();
-      c.ellipse(0, 0, p.size, p.g ? p.size * 0.45 : p.size, 0, 0, TAU);
-      c.fill();
-      c.restore();
+  private die(e: KillEvent, look: Look, calm: boolean): void {
+    const a = screenAngle(e.a / 100);
+    const film = FILMS[e.anim] ?? FILMS.timber!;
+    const show: Show = {
+      film, id: e.anim, t: 0, x: Math.min(ARENA.w + 0.8, e.x / 100), y: Math.min(ARENA.d + 0.8, e.y / 100), z: Math.max(0, e.z / 100), look, seed: e.seed,
+      dx: Math.cos(a), dy: Math.sin(a),
+    };
+    this.animators.delete(e.p);
+    if (e.anim === 'lens') {
+      if (!calm && !this.lens) {
+        this.lens = show;
+        return;
+      }
+      show.film = FILMS.horizon!;
     }
-    this.pops = this.pops.filter((p) => (p.life -= dt) > 0);
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    for (const p of this.pops) {
-      c.save();
-      c.globalAlpha = Math.min(1, p.life * 3);
-      c.translate(p.x, p.y - (0.9 - p.life) * 0.9);
-      c.scale(1 / 24, 1 / 24);
-      c.font = '20px Anton, Impact, sans-serif';
-      c.lineWidth = 6;
-      c.strokeStyle = INK;
-      c.strokeText(p.text, 0, 0);
-      c.fillStyle = p.color;
-      c.fillText(p.text, 0, 0);
-      c.restore();
-    }
+    this.shows.push(show);
+    if (this.shows.length > MAX_SHOWS) this.shows.shift();
+    this.fx.feathers(show.x, show.y, show.z, colorHex(look.color), calm ? 4 : 16, e.a / 100, e.f / 100);
   }
 }
 
@@ -703,11 +945,20 @@ function crown(c: Ctx, t: number): void {
   c.restore();
 }
 
-/** The title screen runs a real round of Last Slice, played by bots. */
+function nearest(o: OwlView, all: readonly OwlView[]): { x: number; y: number } | null {
+  let best: OwlView | null = null;
+  let d = 4.5;
+  for (const p of all) {
+    const q = Math.hypot(p.x - o.x, p.y - o.y);
+    if (p !== o && p.dead <= 0 && q < d) [best, d] = [p, q];
+  }
+  return best;
+}
+
+/** The title screen runs a real round of Mayhem, played by bots who live there. */
 function makeDemo() {
   const slots = [0, 1, 2, 3, 4];
   const area = { x: 0.8, y: 0.8, w: 5.4, d: 5.2 };
-  const round = new LastSlice({ seconds: 36_000, slots, seed: (Math.random() * 1e9) | 0, area });
   const near = (x: number, y: number) => x + y < 11;
   const bots = slots.map((s) => ({ s, bot: new Bot(s, Math.random, near) }));
   const first = Math.floor(Math.random() * OWL_COLORS.length);
@@ -715,38 +966,17 @@ function makeDemo() {
     color: OWL_COLORS[(first + s * 3) % OWL_COLORS.length]!.id,
     hat: HATS[(first + s * 2 + 1) % HATS.length]!.id,
   }));
-  let acc = 0;
-  let loot = round.snapshot(true).l!;
+  const open = () =>
+    new LocalRound(new Mayhem({ seconds: 50, slots, seed: (Math.random() * 1e9) | 0, area, humor: 'clean' }), (view, loot, gear) =>
+      new Map(bots.map((b) => [b.s, b.bot.think(view, loot, TICK_DT, gear)])),
+    );
+  let round = open();
   return {
     looks,
-    step(dt: number): WorldView {
-      acc = Math.min(acc + dt, 0.2);
-      while (acc >= TICK_DT) {
-        acc -= TICK_DT;
-        const snap = round.snapshot(false);
-        if (snap.l) loot = snap.l;
-        round.tick(new Map(bots.map((b) => [b.s, b.bot.think(snap, loot, TICK_DT)])));
-      }
-      const snap = round.snapshot(true);
-      loot = snap.l!;
-      return {
-        loot,
-        taxi: snap.c ? [snap.c[0], snap.c[1], snap.c[2], snap.c[3] + snap.c[2] * TAXI.speed * acc * 100] : null,
-        owls: snap.p.map((r) => ({
-          slot: r[0],
-          x: (r[1] + r[3] * acc) / 100,
-          y: (r[2] + r[4] * acc) / 100,
-          vx: r[3] / 100,
-          vy: r[4] / 100,
-          a: r[5] / 100,
-          dash: r[6] > 0,
-          stun: r[8] > 0,
-          safe: false,
-          away: false,
-          score: r[9],
-          cool: 0,
-        })),
-      };
+    step(dt: number): { world: WorldView; events: RoundEvent[]; fresh: boolean } {
+      const fresh = round.over;
+      if (fresh) round = open();
+      return { ...round.step(dt), fresh };
     },
   };
 }

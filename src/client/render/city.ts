@@ -1,6 +1,8 @@
 import { ARENA, type Solid } from '../../shared/sim/arena.ts';
+import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
+import { BROKEN, paintVending } from './things.ts';
 
 /** Tile-space extent of the whole model, buildings and base included. */
 export const BLOCK = { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 };
@@ -383,11 +385,13 @@ function rightRow(p: Pen, c: Ctx, rnd: Rng): void {
 
   // Pizza shop
   const shop = '#e3962f';
-  p.box(shop, 5.6, -3.6, 0, 3.6, 3.6, 2.05);
-  parapet(p, shop, 5.6, -3.6, 2.1, 3.6, 3.6);
-  p.onLeft(5.6, 0, 2.05, (k) => {
-    board(k, 0.4, 0.14, 2.8, 0.56, '#8c2f22');
-    signText(k, 'PIZZA BY THE SLICE', 1.8, 0.42, 0.42, '#fff3d6', 2.5);
+  p.box(shop, 5.6, -3.6, 0, 3.6, 3.6, 2.8);
+  parapet(p, shop, 5.6, -3.6, 2.85, 3.6, 3.6);
+  // The name sits high, clear of the sign that hangs in front of it.
+  p.onLeft(5.6, 0, 2.8, (k) => {
+    board(k, 0.3, 0.16, 3, 0.6, '#8c2f22');
+    signText(k, 'PIZZA BY THE SLICE', 1.8, 0.46, 0.44, '#fff3d6', 2.7);
+    k.translate(0, 0.75);
     k.fillStyle = INK;
     k.fillRect(0.3, 1.02, 1.9, 0.8);
     k.fillStyle = PAL.windowOn;
@@ -439,11 +443,12 @@ function rightRow(p: Pen, c: Ctx, rnd: Rng): void {
 
   // Karaoke
   const kar = '#1f9d94';
-  p.box(kar, 13.95, -3.9, 0, 4.05, 3.9, 2.4);
-  parapet(p, kar, 13.95, -3.9, 2.45, 4.05, 3.9);
-  p.onLeft(13.95, 0, 2.4, (k) => {
+  p.box(kar, 13.95, -3.9, 0, 4.05, 3.9, 3.1);
+  parapet(p, kar, 13.95, -3.9, 3.15, 4.05, 3.9);
+  p.onLeft(13.95, 0, 3.1, (k) => {
     board(k, 0.35, 0.22, 3.35, 0.72);
     signText(k, 'KARAOKE', 2.02, 0.58, 0.6, PAL.sky2, 2.8);
+    k.translate(0, 0.7);
     k.fillStyle = INK;
     k.fillRect(0.4, 1.15, 1.9, 0.8);
     k.fillStyle = '#ff9ebd';
@@ -459,7 +464,7 @@ function rightRow(p: Pen, c: Ctx, rnd: Rng): void {
     k.fillStyle = PAL.windowDim;
     k.fillRect(2.78, 1.18, 0.69, 1.22);
   });
-  p.onRight(18, 0, 2.4, (k) => windows(k, rnd, 3.9, 2.4, 4, 2, 0.35, 0.2));
+  p.onRight(18, 0, 3.1, (k) => windows(k, rnd, 3.9, 2.7, 4, 2, 0.35, 0.2));
 }
 
 /** Coloured light spilling from signs and lamps onto the street. */
@@ -498,6 +503,22 @@ export function bakeProp(solid: Solid, s: number): Sprite {
     isoX(b.x + b.w, b.y) + pad,
     isoY(b.x + b.w, b.y + b.d) + pad,
     (p, c) => PROPS[solid.prop](p, c, b),
+  );
+}
+
+/** A fixed Mayhem object in its current state. Wrecks spread out, so give them room. */
+export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null {
+  const spec = thingSpec(p.kind);
+  const w = spec.rect?.w ?? spec.radius * 2;
+  const d = spec.rect?.d ?? spec.radius * 2;
+  const b = { x: p.x - w / 2, y: p.y - d / 2, w, d };
+  const paint = broken ? BROKEN[p.kind] : p.kind === 'vending' ? paintVending : undefined;
+  const classic = PROPS[p.kind as Solid['prop']];
+  if (!paint && (broken || !classic)) return null;
+  const pad = p.kind === 'lamp' ? 1.3 : broken ? 1 : 0.45;
+  return sheet(
+    s, isoX(b.x, b.y + b.d) - pad, isoY(b.x, b.y, spec.height + 0.2) - pad, isoX(b.x + b.w, b.y) + pad, isoY(b.x + b.w, b.y + b.d) + pad,
+    (pen, c) => (paint ? paint(pen, c, p.x, p.y) : classic(pen, c, b)),
   );
 }
 
