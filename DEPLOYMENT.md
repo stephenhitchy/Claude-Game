@@ -1,5 +1,7 @@
 # Going live, from an iPhone
 
+You can set this up from a phone. Your friends then play on their computers.
+
 You need the GitHub account that owns this repository and about ten minutes.
 Render's free plan is enough. Everything happens in Safari.
 
@@ -29,14 +31,15 @@ and closes open rooms, so do not merge during a party.
 
 ## 3. Play with friends
 
-1. Open the address, pick an owl, tap **Start a room**.
-2. Tap **Share link** and send it to the group chat. In person, tap **QR**.
-3. Everyone taps **Join room**, then **I'm ready**.
-4. Tap **Start round**.
+1. On a computer, in Chrome, Edge or Firefox, open the address, pick an owl and
+   click **Start a room**.
+2. **Share link** copies the link. Send it to the group chat.
+3. Everyone opens it on a computer, clicks **Join room**, then **I'm ready**.
+4. Pick the chaos and humor levels, then **Start round**.
 
 For a TV or laptop, open `YOUR-ADDRESS/tv/ROOMCODE`.
 
-For full screen on an iPhone, use Safari's Share button, then **Add to Home
+Phones can join with simpler controls. For full screen on an iPhone, use Safari's Share button, then **Add to Home
 Screen**, and open the game from that icon.
 
 ## What free hosting means
@@ -46,7 +49,10 @@ Screen**, and open the game from that icon.
 - Render may restart a free service at any time. Open rooms are lost.
 - 750 hours a month are included, enough for one service running nonstop.
 - If the included bandwidth runs out with no card on file, the service pauses
-  until next month. Play costs about 0.4 MB per player per minute.
+  until next month. Play costs about 0.9 MB per player per minute.
+- The free plan's processor is small. One full room should be fine; if every
+  screen stutters at the same moment, that is the server, and the smallest paid
+  plan fixes it.
 
 Source: <https://render.com/docs/free>, checked 24 December 2026.
 

@@ -17,7 +17,9 @@ One Node process serves the page and runs every game. There is no database.
 
 **Rules** (`src/shared/sim`). Plain functions and classes with no idea that a
 network or a screen exists. `stepBody` moves an owl and runs on both sides.
-`LastSlice` implements `Round` and runs on the server.
+`LastSlice` (Classic) and `Mayhem` implement `Round` and run on the server.
+`Mayhem` owns pizza, scoring and jokes; the `ChaosWorld` inside it owns
+everything physical. COMBAT.md explains that part.
 
 **Rooms** (`src/server`). `Room` owns people, host duty, phases and timing, and
 talks to whatever `Round` it was given. Phases go lobby, countdown, playing,
@@ -25,18 +27,21 @@ results, then back.
 
 **Presentation** (`src/client`). `Stage` draws one continuous city behind every
 screen, so title to lobby to round is a camera move. React draws only the
-panels on top. The title screen runs a real round locally with bots.
+panels on top. The title screen runs a real round locally with bots, through
+`LocalRound`, which needs no server.
 
 ## Adding a mode
 
-1. Implement `Round` in `src/shared/sim`.
-2. Register it in `src/server/modes.ts`.
+1. Implement `Round` in `src/shared/sim`. Create a `ChaosWorld` if it has
+   objects, weapons or danger, which it should.
+2. Add its id to `MODE_IDS` in `protocol.ts` and register it in
+   `src/server/modes.ts`. The lobby picker lists them.
 3. Teach `Stage` to draw its world, and add HUD parts if needed.
 4. If its snapshot needs new fields, add them to `RoundSnapshot` and bump
    `PROTOCOL_VERSION`.
 
-`Room.start` currently always starts Last Slice. Phase 2 needs a mode picker,
-and `RoundSnapshot` should become a union by mode at that point.
+Snapshot fields a mode does not use are left out, which is how Classic stays
+small. If a mode needs a very different shape, split `RoundSnapshot` by mode.
 
 ## If the server restarts
 

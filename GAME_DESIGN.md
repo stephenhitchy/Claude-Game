@@ -2,17 +2,51 @@
 
 ## Pillars
 
-1. **Everybody, all the time.** No turns and no eliminations you sit out.
-2. **Learn it in one round.** One stick, one button.
+1. **Everybody, all the time.** No turns. Dying costs about two seconds.
+2. **Learn it in one round.** Move, aim, click. The rest is discovery.
 3. **Grudges are the content.** Rules should make people blame each other.
 4. **Skill wins most rounds, luck makes stories.**
+5. **Funny on purpose, by accident.** The rules are serious physics. The
+   results are not. See HUMOR.md.
 
 The world: a miniature city block at night. Players are night owls trying to
 get into a club called The Roost.
 
-## Last Slice (Phase 1, playable)
+## Last Slice: Mayhem (the default)
 
-Pizza is all over the street. Hold the most slices when time runs out.
+Pizza is all over the street. Hold the most slices when time runs out. Other
+owls would like them, and there are weapons.
+
+| Rule | Value | Where |
+| --- | --- | --- |
+| Health | 100. Each slice you pick up heals 6 | `settings.ts`, `mayhem.ts` |
+| Dying | Drop half your slices, back in 2.5 s | `MAYHEM_RULES` |
+| Arriving | 1.6 s of protection, ended early by attacking | `MAYHEM_RULES` |
+| Arrival point | Of 12, the one farthest from owls, live ducks and hazards | `world.ts` |
+| Stuns | For a second after one ends, new ones last a quarter as long | `world.ts` |
+| Picking on someone | After two knockouts in 25 s, 40% less damage to that owl | `world.ts` |
+| Taxi | Horn 1.5 s before. Then it is 100 damage | `world.ts` |
+| Weapons | Dropped from above, onto a marked spot. See WEAPONS.md | `weapons.ts` |
+
+The full combat rules are in COMBAT.md.
+
+**Chaos presets** change physics for the whole room. The host can move any
+single value; the server refuses anything outside its range.
+
+| | Gravity | Knockback | Ricochets | Toughness | Blast | Weird | Events/min |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Competitive | 1 | 1 | 2 | 1.3 | 0.9 | 0 | 0 |
+| Party | 1 | 1.15 | 3 | 1 | 1 | 14% | 1 |
+| Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
+| What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
+
+**Awards** come from 23 candidates measured during the round, five at most and
+one per owl. **Death certificates** record up to six of the most remarkable
+deaths and wait on the results screen.
+
+## Last Slice: Classic
+
+The Phase 1 rules, untouched: no health, no weapons, no deaths.
 
 | Rule | Value | Where |
 | --- | --- | --- |
@@ -29,18 +63,20 @@ Pizza is all over the street. Hold the most slices when time runs out.
 
 Dropped slices stay on the street, so bumping moves pizza around and never
 destroys it. The leader wears a crown, which is the comeback mechanic: the
-person ahead is the person worth chasing.
+person ahead is the person worth chasing. That is true in both versions.
 
 Latecomers drop straight into a running round. A disconnected owl falls asleep
 where it stands, keeps its slices, and cannot be robbed.
 
-**Awards** (up to three per round, one each): Generational Choke, Certified
+**Classic awards** (up to three per round, one each): Generational Choke, Certified
 Menace, Hood Ornament, Professional Victim, Participation Trophy.
 
 These numbers have been tuned by bots and arithmetic, not by people. Expect to
 change them after the first real game night.
 
 ## Planned modes
+
+All of them use the shared combat and chaos systems.
 
 - **Sabotage Speedway** (Phase 2): auto-running lanes, jump, slide, sabotage.
 - **Last Call Racing** (Phase 4): three-lap kart racing. Each player owes a set

@@ -36,7 +36,14 @@ iPhones zoom in.
 About 1.35 units tall, drawn by `render/owl.ts` at any size from vectors. Ear
 tufts carry the silhouette and big eyes carry the mood. They turn on the spot,
 so hats and faces must make sense from every side. An owl that is not ready
-has heavy eyelids.
+has heavy eyelids. How they move, panic and die is in ANIMATION.md.
+
+## Things that break
+
+Props are drawn whole, dented and broken, and the broken version stays all
+round. Damage is loud and specific: a bent lamp still sparks, a wrecked vending
+machine still leaks cans. By the last ten seconds the street should look like
+it needs a meeting.
 
 ## Motion
 
@@ -44,7 +51,7 @@ Motion answers something the player did or needs to notice. 120 ms for button
 presses, 380 ms with a small overshoot for things that arrive. The camera
 moves between screens; screens do not fade.
 
-Reduced motion (our setting, or the phone's) removes shake, flicker and
+Reduced motion (our setting, or the system's) removes shake, flicker and
 confetti, and makes camera moves instant.
 
 ## Sound
@@ -52,15 +59,21 @@ confetti, and makes camera moves instant.
 Synthesised in `audio.ts`. Short, dry, slightly toy-like. Pickups climb in
 pitch with your score. There is no music yet: that is Phase 11.
 
+Every kind of hit has its own sound, varied a few percent each time and
+limited, so a pile-up does not turn into noise. **Effects** are things you can
+see. **Crowd** is everyone watching: gasps, laughter, stings. For the biggest
+moments the effects duck to near silence just before the news arrives. Silence
+is the funniest sound we have; use it rarely.
+
 ## Wording
 
 Plain, short, a little dry. Buttons say what happens ("Start round"). Errors
-say what went wrong and what to do. The jokes live in awards and signs, never
-in errors or instructions.
+say what went wrong and what to do. The jokes live in awards, signs and the kill
+feed, never in errors or instructions. HUMOR.md covers the jokes.
 
 ## Technique
 
 The block is painted once onto an offscreen canvas and blitted. Long props are
 sliced into strips so owls sort in front of and behind them correctly. Glows
 are layered strokes and one shared sprite, never `shadowBlur`. If a phone
-cannot keep up, resolution drops by itself.
+cannot keep up, resolution drops by itself. Detail can also be set by hand.

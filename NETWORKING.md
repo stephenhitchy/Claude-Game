@@ -15,10 +15,12 @@ JSON over one WebSocket at `/ws`. Every message is defined and validated in
 
 ## What keeps it honest
 
-Clients send a direction, a dash flag and a sequence number. The server uses
+Clients send a direction, a dash flag, an aim angle, which buttons are down,
+how far behind they are drawing, and a sequence number. The server uses
 at most **one input per player per tick**, so sending faster gains nothing.
 Unknown fields are rejected, not ignored. Scores, positions, collisions, loot,
-the taxi, random events and results exist only on the server.
+the taxi, health, hits, weapons, props, deaths, jokes and results exist only
+on the server.
 
 ## What keeps it smooth
 
@@ -31,8 +33,18 @@ the taxi, random events and results exist only on the server.
   the server clock, so everyone starts together.
 - **Slow phones** with a backed-up socket skip snapshots, then get a full one.
 
-Bumps are judged on the server's view, so on a bad connection a hit can land a
-moment before it looks like it should.
+- **Melee hits** are judged against where the target was on your screen, up to
+  250 ms back. Everything else is judged on the server's present.
+- **Your own swing** starts the moment you click. The hit waits for the server.
+- **Explosions, hits and deaths** arrive as events with a time, and play when
+  the rest of the picture reaches that moment.
+
+## Sending a whole street
+
+The starting layout is shared code, so an untouched prop costs nothing. After
+that only things that changed are sent, and resting ones go quiet. Anyone who
+joins, returns or falls behind gets one full snapshot. Tests replay every
+player's messages and require the same street, down to the last can.
 
 ## Dropping out and coming back
 
