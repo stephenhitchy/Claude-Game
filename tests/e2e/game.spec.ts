@@ -4,24 +4,32 @@ import { SimClient } from '../helpers/client.ts';
 
 const PORT = 4173;
 
-/** Fail the test on any uncaught error or console error in the page. */
-function strict(page: Page): void {
-  page.on('pageerror', (e) => {
-    throw new Error(`page error: ${e.message}`);
-  });
-  page.on('console', (m) => {
-    if (m.type() === 'error') throw new Error(`console error: ${m.text()}`);
-  });
-}
+/** Uncaught errors and console errors from every page in the current test. */
+const problems: string[] = [];
 const contexts: BrowserContext[] = [];
+/**
+ * Playwright screenshots a page as it closes by injecting a <style> tag. Our
+ * security policy blocks that, and Safari's engine logs it as an error, so
+ * stop listening just before closing. Everything earlier still counts.
+ */
+async function finish(ctx: BrowserContext): Promise<void> {
+  for (const p of ctx.pages()) {
+    p.removeAllListeners('console');
+    p.removeAllListeners('pageerror');
+  }
+  await ctx.close();
+}
 test.afterEach(async () => {
-  await Promise.all(contexts.splice(0).map((c) => c.close()));
+  const seen = problems.splice(0);
+  await Promise.all(contexts.splice(0).map(finish));
+  expect(seen, 'errors logged by the page').toEqual([]);
 });
 async function player(browser: Browser, opts: BrowserContextOptions = {}): Promise<Page> {
   const ctx = await browser.newContext(opts);
   contexts.push(ctx);
   const page = await ctx.newPage();
-  strict(page);
+  page.on('pageerror', (e) => problems.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
   return page;
 }
 async function createRoom(page: Page, name: string): Promise<string> {
@@ -230,6 +238,7 @@ test('nothing important is cut off at any common size', async ({ browser, isMobi
     for (const s of ['.clock', '[data-testid=dash]']) await inside(s);
     await expect(page.locator('.receipt')).toBeVisible({ timeout: 20_000 });
     for (const s of ['.receipt h2', '.again .btn-main']) await inside(s);
-    await page.context().close();
+    contexts.splice(contexts.indexOf(page.context()), 1);
+    await finish(page.context());
   }
 });

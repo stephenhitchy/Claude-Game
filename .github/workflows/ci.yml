@@ -21,7 +21,7 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_WEBKIT: '1'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: playwright-failures
