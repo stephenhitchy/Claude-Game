@@ -4,10 +4,16 @@ const PORT = 4173;
 const { defaultBrowserType: _ignored, ...iphone } = devices['iPhone 14']!;
 
 /**
- * Browser tests run against the production build. The "phone" project is
- * Chromium at iPhone size, which is not the same as Safari. Set E2E_WEBKIT=1
- * (CI does) to also run Safari's engine. Neither replaces a real iPhone.
+ * Browser tests run against the production build. A desktop browser is the
+ * platform this game targets, so `desktop` always runs.
+ *
+ *   E2E_BROWSERS=firefox,edge   also run those (CI does)
+ *   E2E_MOBILE=1                also run the phone layouts, as a regression check
+ *   E2E_WEBKIT=1                with E2E_MOBILE, also in Safari's engine
+ *
+ * None of these replaces a person playing on a real machine.
  */
+const extra = (process.env.E2E_BROWSERS ?? '').split(',');
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
@@ -22,8 +28,10 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: [
-    { name: 'phone', use: { ...iphone, browserName: 'chromium' } },
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } } },
-    ...(process.env.E2E_WEBKIT ? [{ name: 'phone-webkit', use: { ...iphone, browserName: 'webkit' as const } }] : []),
+    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1366, height: 768 } } },
+    ...(extra.includes('firefox') ? [{ name: 'desktop-firefox', use: { browserName: 'firefox' as const, viewport: { width: 1366, height: 768 } } }] : []),
+    ...(extra.includes('edge') ? [{ name: 'desktop-edge', use: { channel: 'msedge', viewport: { width: 1366, height: 768 } } }] : []),
+    ...(process.env.E2E_MOBILE ? [{ name: 'phone', use: { ...iphone, browserName: 'chromium' as const } }] : []),
+    ...(process.env.E2E_MOBILE && process.env.E2E_WEBKIT ? [{ name: 'phone-webkit', use: { ...iphone, browserName: 'webkit' as const } }] : []),
   ],
 });

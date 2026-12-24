@@ -1,8 +1,11 @@
 import type { TestContext } from 'node:test';
 import { WebSocket } from 'ws';
-import { PROTOCOL_VERSION } from '../../src/shared/constants.ts';
+import { PROTOCOL_VERSION, TICK_DT } from '../../src/shared/constants.ts';
 import type { Look } from '../../src/shared/looks.ts';
-import type { RoomView, ServerMessage, Snapshot } from '../../src/shared/protocol.ts';
+import { Bot } from '../../src/shared/sim/bot.ts';
+import { THING_KINDS, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import type { ThingRow } from '../../src/shared/sim/round.ts';
+import type { RoomSettings, RoomView, ServerMessage, Snapshot } from '../../src/shared/protocol.ts';
 import { startServer, type GameServer } from '../../src/server/app.ts';
 import type { ServerConfig } from '../../src/server/config.ts';
 
@@ -149,8 +152,31 @@ export class SimClient {
   ready(ready = true): void {
     this.send({ t: 'ready', ready });
   }
-  input(x: number, y: number, dash = false): void {
-    this.send({ t: 'input', s: this.seq++, x, y, d: dash ? 1 : 0 });
+  input(x: number, y: number, dash = false, aim?: number, buttons?: number): void {
+    this.send({ t: 'input', s: this.seq++, x, y, d: dash ? 1 : 0, ...(aim === undefined ? {} : { a: aim }), ...(buttons === undefined ? {} : { b: buttons }) });
+  }
+  /** Hand the controls to a bot. Returns a function that takes them back. */
+  autopilot(): () => void {
+    const bot = new Bot(this.me!.slot);
+    const t = setInterval(() => {
+      const snap = this.snaps.at(-1);
+      if (!snap || this.room?.phase !== 'playing') return;
+      const gear = [...this.things().values()].filter((o) => thingSpec(THING_KINDS[o[1]]!).weapon && o[7] === 0).map((o) => [o[2] / 100, o[3] / 100] as const);
+      const i = bot.think(snap, this.snaps.findLast((x) => x.l)?.l ?? [], TICK_DT, gear);
+      this.input(clamp(i.x), clamp(i.y), i.dash, i.aim ?? 0, i.buttons ?? 0);
+    }, TICK_DT * 1000);
+    return () => clearInterval(t);
+  }
+  /** Everything this player has been told about loose and damaged things, up to a tick. */
+  things(tick = Infinity): Map<number, ThingRow> {
+    const all = new Map<number, ThingRow>();
+    for (const s of this.snaps) {
+      if (s.k > tick) break;
+      if (s.full) all.clear();
+      for (const id of s.gone ?? []) all.delete(id);
+      for (const o of s.o ?? []) all.set(o[0], o);
+    }
+    return all;
   }
   get me() {
     return this.room?.players.find((p) => p.id === this.you);
@@ -181,10 +207,11 @@ export class SimClient {
   }
 }
 
-/** A room with n players, everyone but the host ready. */
-export async function party(port: number, n: number): Promise<SimClient[]> {
+/** A room with n players, everyone but the host ready. Classic unless told otherwise. */
+export async function party(port: number, n: number, settings: Partial<RoomSettings> = { mode: 'classic' }): Promise<SimClient[]> {
   const clients = await Promise.all(Array.from({ length: n }, (_, i) => SimClient.open(port, `Owl ${i + 1}`)));
   const code = await clients[0]!.create();
+  clients[0]!.send({ t: 'settings', ...settings });
   for (const c of clients.slice(1)) {
     await c.join(code);
     c.ready();

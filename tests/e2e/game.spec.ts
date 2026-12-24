@@ -1,65 +1,12 @@
-import { expect, test, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from 'playwright/test';
-import { PROTOCOL_VERSION } from '../../src/shared/constants.ts';
-import { SimClient } from '../helpers/client.ts';
+import { expect, test } from 'playwright/test';
+import { at, contexts, createRoom, finish, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
 
-const PORT = 4173;
-
-/** Uncaught errors and console errors from every page in the current test. */
-const problems: string[] = [];
-const contexts: BrowserContext[] = [];
-/**
- * Playwright screenshots a page as it closes by injecting a <style> tag. Our
- * security policy blocks that, and Safari's engine logs it as an error, so
- * stop listening just before closing. Everything earlier still counts.
- */
-async function finish(ctx: BrowserContext): Promise<void> {
-  for (const p of ctx.pages()) {
-    p.removeAllListeners('console');
-    p.removeAllListeners('pageerror');
-  }
-  await ctx.close();
-}
-test.afterEach(async () => {
-  const seen = problems.splice(0);
-  await Promise.all(contexts.splice(0).map(finish));
-  expect(seen, 'errors logged by the page').toEqual([]);
-});
-async function player(browser: Browser, opts: BrowserContextOptions = {}): Promise<Page> {
-  const ctx = await browser.newContext(opts);
-  contexts.push(ctx);
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => problems.push(`uncaught: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
-  return page;
-}
-async function createRoom(page: Page, name: string): Promise<string> {
-  await page.goto('/');
-  await page.getByPlaceholder('Your name').fill(name);
-  await page.getByRole('button', { name: 'Start a room' }).click();
-  const code = await page.locator('.stub-code strong').textContent();
-  expect(code).toMatch(/^[2-9A-Z]{6}$/);
-  await expect(page).toHaveURL(new RegExp(`/${code}$`));
-  return code!;
-}
-async function joinByLink(page: Page, code: string, name: string): Promise<void> {
-  await page.goto(`/${code.toLowerCase()}`);
-  await page.getByPlaceholder('Your name').fill(name);
-  await page.getByRole('button', { name: 'Join room' }).click();
-  await expect(page.locator('.stub-code strong')).toHaveText(code);
-}
-/** Watches the room over the network, to check what the server really saw. */
-async function witness(code: string): Promise<SimClient> {
-  const w = await SimClient.open(PORT, 'witness');
-  w.send({ t: 'watch', v: PROTOCOL_VERSION, code });
-  await w.until(() => w.room, 'watching');
-  return w;
-}
-const slotOf = (w: SimClient, name: string) => w.room!.players.find((p) => p.name === name)!.slot;
-const at = (w: SimClient, slot: number) => w.row(slot)!.slice(1, 3) as [number, number];
+watchForErrors();
 
 test('two friends play a whole round and go back to the lobby', async ({ browser, isMobile }) => {
   const [host, guest] = [await player(browser), await player(browser)];
   const code = await createRoom(host, 'Priya');
+  await host.getByRole('radio', { name: 'Classic' }).click();
   await joinByLink(guest, code, 'Sam');
   await expect(host.locator('.guest')).toHaveCount(2);
 
@@ -224,7 +171,7 @@ test('nothing important is cut off at any common size', async ({ browser, isMobi
         expect(b.y + b.height, 'bottom').toBeLessThanOrEqual(height + 0.5);
       }, `${label}: ${sel}`).toPass({ timeout: 3000 });
     await page.goto('/');
-    for (const s of ['.picker input', '.btn-main', '.code-input', '.join .btn', '.corner button']) await inside(s);
+    for (const s of ['.picker input', '.btn-main', '.code-input', '.join .btn', '.corner button:visible']) await inside(s);
     // Thumb-sized targets.
     for (const b of await page.locator('button:visible').all()) {
       const box = (await b.boundingBox())!;

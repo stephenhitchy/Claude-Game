@@ -1,8 +1,9 @@
 import { WebSocket } from 'ws';
 import { PROTOCOL_VERSION, TICK_DT } from '../src/shared/constants.ts';
 import { COLOR_IDS, HAT_IDS } from '../src/shared/looks.ts';
-import type { ClientMessage, RoomView, ServerMessage, Snapshot } from '../src/shared/protocol.ts';
+import type { ClientMessage, RoomSettings, RoomView, ServerMessage, Snapshot } from '../src/shared/protocol.ts';
 import { Bot } from '../src/shared/sim/bot.ts';
+import { THING_KINDS, thingSpec } from '../src/shared/sim/chaos/things.ts';
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 
@@ -18,6 +19,8 @@ export class BotClient {
   private you: string | null = null;
   private snap: Snapshot | null = null;
   private loot: NonNullable<Snapshot['l']> = [];
+  /** Weapons lying around, by id. */
+  private readonly gear = new Map<number, readonly [number, number]>();
   private seq = 0;
   private bot: Bot | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -54,6 +57,9 @@ export class BotClient {
   send(m: ClientMessage): void {
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
   }
+  configure(s: Partial<RoomSettings>): void {
+    this.send({ t: 'settings', ...s });
+  }
   leave(): void {
     this.send({ t: 'leave' });
     this.ws.close();
@@ -77,12 +83,18 @@ export class BotClient {
       this.lastSnapAt = now;
       this.snap = m;
       if (m.l) this.loot = m.l;
+      if (m.full) this.gear.clear();
+      for (const id of m.gone ?? []) this.gear.delete(id);
+      for (const o of m.o ?? []) {
+        if (thingSpec(THING_KINDS[o[1]]!).weapon && o[7] === 0 && o[4] < 60) this.gear.set(o[0], [o[2] / 100, o[3] / 100]);
+        else this.gear.delete(o[0]);
+      }
     }
   }
 
   private play(): void {
     if (this.room?.phase !== 'playing' || !this.snap || !this.bot) return;
-    const i = this.bot.think(this.snap, this.loot, TICK_DT);
-    this.send({ t: 'input', s: this.seq++, x: +i.x.toFixed(3), y: +i.y.toFixed(3), d: i.dash ? 1 : 0 });
+    const i = this.bot.think(this.snap, this.loot, TICK_DT, [...this.gear.values()]);
+    this.send({ t: 'input', s: this.seq++, x: +i.x.toFixed(3), y: +i.y.toFixed(3), d: i.dash ? 1 : 0, a: +(i.aim ?? 0).toFixed(3), b: i.buttons ?? 0 });
   }
 }
