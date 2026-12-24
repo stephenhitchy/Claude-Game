@@ -68,6 +68,7 @@ test('reloading mid-round puts you back in your own seat', async ({ browser }) =
   await joinByLink(guest, code, 'Sam');
   await guest.getByRole('button', { name: "I'm ready" }).click();
   await host.getByRole('button', { name: 'Start round' }).click();
+  await expect(guest.locator('.countdown')).toBeVisible();
   await expect(guest.locator('.countdown')).toBeHidden({ timeout: 8000 });
   await guest.reload();
   await expect(guest.locator('.clock')).toBeVisible();

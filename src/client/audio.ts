@@ -31,7 +31,8 @@ export function unlock(): void {
     applyVolume();
     app.subscribe(applyVolume);
   }
-  if (ctx.state !== 'running') void ctx.resume();
+  // Firefox rejects a pending resume when the page closes. Nothing to do about it.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
 function applyVolume(): void {
   if (!ctx || !master) return;

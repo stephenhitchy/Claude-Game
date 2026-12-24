@@ -20,6 +20,8 @@ async function rivals(code: string, n: number): Promise<{ all: SimClient[]; go()
 }
 async function start(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Start round|Practice solo/ }).click();
+  // Seen first, or "hidden" would also be true before it appears.
+  await expect(page.locator('.countdown')).toBeVisible();
   await expect(page.locator('.countdown')).toBeHidden({ timeout: 8000 });
 }
 
@@ -105,14 +107,14 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
   test(`eight players fit on a ${width}x${height} screen, from lobby to death certificate`, async ({ browser }) => {
     test.setTimeout(90_000);
     const page = await player(browser, { viewport: { width, height } });
-    const inside = (sel: string) =>
+    const inside = (sel: string, timeout = 4000) =>
       expect(async () => {
-        const b = (await page.locator(sel).first().boundingBox())!;
+        const b = (await page.locator(sel).first().boundingBox({ timeout: 1000 }))!;
         expect(b, 'on the page').not.toBeNull();
         expect(Math.min(b.x, b.y), 'top left').toBeGreaterThanOrEqual(-0.5);
         expect(b.x + b.width, 'right').toBeLessThanOrEqual(width + 0.5);
         expect(b.y + b.height, 'bottom').toBeLessThanOrEqual(height + 0.5);
-      }, sel).toPass({ timeout: 4000 });
+      }, sel).toPass({ timeout });
     const code = await createRoom(page, 'Priya');
     const others = await rivals(code, 7);
     await expect(page.locator('.guest')).toHaveCount(8);
@@ -125,8 +127,8 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     await start(page);
     others.go();
     for (const s of ['.clock', '.scores', '.kit', '.hp']) await inside(s);
-    await expect(page.locator('.feed li').first()).toBeVisible({ timeout: 12_000 });
-    await inside('.feed');
+    // Looked for and measured in one go: the round may end right after a death.
+    await inside('.feed li', 12_000);
     await expect(page.locator('.receipt')).toBeVisible({ timeout: 25_000 });
     for (const s of ['.receipt', '.again .btn-main']) await inside(s);
     await expect(page.locator('.receipt ol li')).toHaveCount(8);
