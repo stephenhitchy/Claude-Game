@@ -1,0 +1,87 @@
+import { TICK_DT } from '../../shared/constants.ts';
+import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
+import type { Mayhem } from '../../shared/sim/mayhem.ts';
+import type { Input } from '../../shared/sim/movement.ts';
+import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
+import type { WorldView } from './game.ts';
+import { ThingStore } from './things.ts';
+
+type Snap = ReturnType<Mayhem['snapshot']>;
+/** Decides what everyone does this tick, from what a player could see. */
+export type Think = (view: Pick<Snap, 'p' | 'q'>, loot: NonNullable<Snap['l']>, gear: Array<[number, number]>, tick: number) => Map<number, Input>;
+
+/**
+ * A round that runs right here, with no server. The title screen uses it, and
+ * so does `npm run film`. A replay would be the same thing with recorded
+ * inputs in place of `think`.
+ */
+export class LocalRound {
+  private readonly store = new ThingStore();
+  private acc = 0;
+  private clock = 0;
+  private loot: NonNullable<Snap['l']>;
+  private zones: NonNullable<Snap['z']>;
+  private p: Snap['p'];
+  private q: NonNullable<Snap['q']>;
+  private warn: TaxiRow | null;
+  private gravity: number;
+
+  constructor(
+    readonly round: Mayhem,
+    private readonly think: Think,
+  ) {
+    this.store.reset();
+    const s = round.snapshot(true);
+    this.loot = s.l ?? [];
+    this.zones = s.z ?? [];
+    this.p = s.p;
+    this.q = s.q!;
+    this.warn = s.c ?? null;
+    this.gravity = s.g ?? 1;
+    this.store.apply(s.o ?? [], [], 0, true);
+  }
+  get over(): boolean {
+    return this.round.over;
+  }
+
+  step(dt: number): { world: WorldView; events: RoundEvent[] } {
+    this.acc = Math.min(this.acc + dt, 0.2);
+    const events: RoundEvent[] = [];
+    while (this.acc >= TICK_DT && !this.round.over) {
+      this.acc -= TICK_DT;
+      this.clock += TICK_DT * 1000;
+      const gear: Array<[number, number]> = [];
+      for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < 0.6) gear.push([t.x, t.y]);
+      this.round.tick(this.think({ p: this.p, q: this.q }, this.loot, gear, this.round.tickCount));
+      const s = this.round.snapshot(false);
+      if (s.l) this.loot = s.l;
+      if (s.z) this.zones = s.z;
+      this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);
+      events.push(...(s.e ?? []));
+      this.p = s.p;
+      this.q = s.q!;
+      this.warn = s.c ?? null;
+      this.gravity = s.g ?? 1;
+    }
+    const { acc } = this;
+    return {
+      events,
+      world: {
+        loot: this.loot,
+        zones: this.zones,
+        gravity: this.gravity,
+        taxi: this.warn,
+        things: this.store.view(this.clock - TICK_DT * 1000 + acc * 1000),
+        owls: this.p.map((r, i) => {
+          const k = this.q[i]!;
+          return {
+            slot: r[0], x: (r[1] + r[3] * acc) / 100, y: (r[2] + r[4] * acc) / 100, vx: r[3] / 100, vy: r[4] / 100, a: r[5] / 100,
+            dash: r[6] > 0, stun: r[8] > 0, safe: (r[10] & FLAG_SAFE) !== 0, away: false, score: r[9], cool: 0, combat: true, z: Math.max(0, (k[1] + k[2] * acc) / 100),
+            hp: k[3], dead: k[9] / 1000, weapon: weaponFromCode(k[4]), charges: k[5], giant: !!(k[8] & STATUS.giant), item: null, itemCharges: 0, aim: k[7] / 100,
+            taunting: !!(k[8] & STATUS.taunting), ticking: !!(k[8] & STATUS.ticking),
+          };
+        }),
+      },
+    };
+  }
+}

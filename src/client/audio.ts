@@ -1,0 +1,416 @@
+import { THING_KINDS } from '../shared/sim/chaos/things.ts';
+import { weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
+import type { RoundEvent } from '../shared/sim/round.ts';
+import { app } from './store.ts';
+
+/**
+ * Every sound is synthesised here, so there are no audio files to license or
+ * download. Browsers keep audio locked until a click; `unlock` handles that.
+ *
+ * Two channels: `fx` for things you can see, `crowd` for reactions and stings.
+ */
+type Channel = 'fx' | 'crowd';
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+const bus: Partial<Record<Channel, GainNode>> = {};
+
+export function unlock(): void {
+  if (!ctx) {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.ratio.value = 8;
+    master.connect(limiter).connect(ctx.destination);
+    for (const ch of ['fx', 'crowd'] as const) {
+      bus[ch] = ctx.createGain();
+      bus[ch]!.connect(master);
+    }
+    applyVolume();
+    app.subscribe(applyVolume);
+  }
+  // Firefox rejects a pending resume when the page closes. Nothing to do about it.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+function applyVolume(): void {
+  if (!ctx || !master) return;
+  const { volume, muted, effects, crowd } = app.get().settings;
+  master.gain.setTargetAtTime(muted ? 0 : volume * 0.6, ctx.currentTime, 0.02);
+  bus.fx!.gain.setTargetAtTime(effects, ctx.currentTime, 0.02);
+  bus.crowd!.gain.setTargetAtTime(crowd, ctx.currentTime, 0.02);
+}
+const ready = () => ctx !== null && ctx.state === 'running';
+/** A few percent either way, so nothing sounds copied and pasted. */
+const vary = (n: number, by = 0.07) => n * (1 + (Math.random() * 2 - 1) * by);
+
+interface Tone {
+  f: number;
+  to?: number;
+  type?: OscillatorType;
+  at?: number;
+  len?: number;
+  gain?: number;
+  attack?: number;
+  /** Wobble in Hz, and how far it swings. */
+  vib?: [number, number];
+  ch?: Channel;
+}
+function tone({ f, to, type = 'triangle', at = 0, len = 0.12, gain = 0.3, attack = 0.008, vib, ch = 'fx' }: Tone): void {
+  if (!ready()) return;
+  const t = ctx!.currentTime + at;
+  const o = ctx!.createOscillator();
+  const g = ctx!.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
+  if (vib) {
+    const l = ctx!.createOscillator();
+    const lg = ctx!.createGain();
+    l.frequency.value = vib[0];
+    lg.gain.value = vib[1];
+    l.connect(lg).connect(o.frequency);
+    l.start(t);
+    l.stop(t + len);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(bus[ch]!);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+
+let noiseBuf: AudioBuffer | null = null;
+interface Hiss {
+  from: number;
+  to: number;
+  len: number;
+  gain: number;
+  at?: number;
+  q?: number;
+  type?: BiquadFilterType;
+  ch?: Channel;
+  attack?: number;
+}
+function hiss({ from, to, len, gain, at = 0, q = 0.9, type = 'bandpass', ch = 'fx', attack = 0.004 }: Hiss): void {
+  if (!ready()) return;
+  if (!noiseBuf) {
+    noiseBuf = ctx!.createBuffer(1, ctx!.sampleRate * 2, ctx!.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t = ctx!.currentTime + at;
+  const src = ctx!.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx!.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + len);
+  const g = ctx!.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(f).connect(g).connect(bus[ch]!);
+  src.start(t, Math.random(), len + 0.05);
+}
+
+/** Keeps a pile-up from becoming a wall of noise. */
+const last: Record<string, number> = {};
+function every(key: string, ms: number): boolean {
+  const now = performance.now();
+  if (now - (last[key] ?? -1e9) < ms) return false;
+  last[key] = now;
+  return true;
+}
+
+/** Struck metal: partials that do not belong together, ringing at their own pace. */
+function clang(f: number, k: number, len = 0.9): void {
+  [1, 2.76, 5.4, 8.93, 1.51].forEach((p, i) => tone({ f: f * p, type: 'sine', len: len / (1 + i * 0.55), gain: (0.34 * k) / (1 + i * 0.7), attack: 0.002, vib: [6 + i, f * p * 0.004] }));
+  hiss({ from: 5200, to: 2600, len: 0.05, gain: 0.45 * k });
+}
+function squeak(f = 900, k = 0.2): void {
+  const a = vary(f, 0.12);
+  tone({ f: a, to: a * 1.6, type: 'square', len: 0.07, gain: k });
+  tone({ f: a * 1.5, to: a * 0.9, type: 'square', at: 0.08, len: 0.09, gain: k * 0.9 });
+}
+/** A small owl with strong feelings. */
+function scream(len = 0.55, k = 0.16): void {
+  const f = vary(880, 0.18);
+  tone({ f, to: f * 0.55, type: 'sawtooth', len, gain: k, vib: [17, 90] });
+  tone({ f: f * 2.02, to: f * 1.05, type: 'square', len: len * 0.9, gain: k * 0.35, vib: [17, 160] });
+}
+
+export const sfx = {
+  tap: () => tone({ f: 520, to: 700, len: 0.06, gain: 0.14 }),
+  ready: () => [523, 784].forEach((f, i) => tone({ f, at: i * 0.07, len: 0.14, gain: 0.22 })),
+  join: () => [392, 523, 659].forEach((f, i) => tone({ f, at: i * 0.06, len: 0.12, gain: 0.18 })),
+  /** Pitch climbs with your score, so a hot streak sounds like one. */
+  grab: (score: number) => {
+    const f = 440 * 2 ** (Math.min(score, 19) / 12);
+    tone({ f, to: f * 1.5, type: 'square', len: 0.09, gain: 0.12 });
+  },
+  pie: () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, at: i * 0.05, type: 'square', len: 0.12, gain: 0.1 })),
+  dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
+  bump: () => {
+    tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });
+    hiss({ from: 1200, to: 300, len: 0.12, gain: 0.4 });
+  },
+  lose: () => tone({ f: 330, to: 140, type: 'sawtooth', len: 0.28, gain: 0.14 }),
+  horn: () => [370, 466].forEach((f) => [0, 0.2].forEach((at) => tone({ f, at, type: 'square', len: 0.15, gain: 0.09 }))),
+  tick: () => tone({ f: 587, len: 0.1, gain: 0.28 }),
+  go: () => [587, 880].forEach((f) => tone({ f, len: 0.4, gain: 0.24 })),
+  lastCall: () => [0, 0.16, 0.32].forEach((at) => tone({ f: 988, at, type: 'square', len: 0.12, gain: 0.1 })),
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ f, at: i * 0.11, type: 'square', len: 0.2, gain: 0.11 })),
+  end: () => [659, 587, 523].forEach((f, i) => tone({ f, at: i * 0.14, len: 0.26, gain: 0.2 })),
+
+  /* ---------- Mayhem ---------- */
+
+  swing: (id: string) => {
+    if (id === 'bat') hiss({ from: 260, to: 1500, len: 0.3, gain: 0.5, q: 1.6, at: 0.14, attack: 0.09 });
+    else if (id === 'pan') hiss({ from: 700, to: 2100, len: 0.14, gain: 0.32, q: 1.4, at: 0.04 });
+    else hiss({ from: 1100, to: 2600, len: 0.09, gain: 0.22 });
+  },
+  toss: () => hiss({ from: 500, to: 1900, len: 0.16, gain: 0.3, q: 2 }),
+  take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
+
+  hit: (kind: DamageKind, amount: number, near: boolean) => {
+    if (!every(`hit-${kind}`, 45)) return;
+    const k = Math.min(1.25, 0.5 + amount / 55) * (near ? 1 : 0.55);
+    switch (kind) {
+      case 'clang':
+        clang(vary(410, 0.12), k);
+        break;
+      case 'crack':
+        // Wood on something soft: a snap, a knock, and a whistle leaving.
+        hiss({ from: 3200, to: 900, len: 0.06, gain: 0.9 * k });
+        tone({ f: vary(420), to: 160, type: 'square', len: 0.07, gain: 0.3 * k });
+        tone({ f: 130, to: 55, type: 'sine', len: 0.2, gain: 0.7 * k });
+        tone({ f: vary(700), to: 2100, type: 'sine', at: 0.09, len: 0.62, gain: 0.13 * k, vib: [9, 40] });
+        break;
+      case 'slap':
+        hiss({ from: 2400, to: 1300, len: 0.07, gain: 0.7 * k, q: 0.6 });
+        break;
+      case 'vehicle':
+        tone({ f: 105, to: 32, type: 'sine', len: 0.34, gain: 0.95 * k });
+        hiss({ from: 900, to: 160, len: 0.3, gain: 0.85 * k, type: 'lowpass' });
+        [294, 370].forEach((f) => tone({ f, type: 'sawtooth', at: 0.05, len: 0.5, gain: 0.1 * k }));
+        break;
+      case 'crush':
+        tone({ f: 90, to: 30, type: 'sine', len: 0.4, gain: 1 * k });
+        [660, 520, 610, 400].forEach((f, i) => tone({ f: vary(f), type: 'sawtooth', at: 0.05 + i * 0.045, len: 0.1, gain: 0.1 * k }));
+        break;
+      case 'shock':
+        for (let i = 0; i < 6; i++) tone({ f: vary(i % 2 ? 160 : 95, 0.3), type: 'sawtooth', at: i * 0.035, len: 0.04, gain: 0.26 * k });
+        hiss({ from: 6000, to: 3000, len: 0.22, gain: 0.28 * k });
+        break;
+      case 'burn':
+        hiss({ from: 5000, to: 1800, len: 0.4, gain: 0.28 * k, q: 0.5 });
+        break;
+      case 'bite':
+        [0, 0.07].forEach((at) => hiss({ from: 1700, to: 500, len: 0.045, gain: 0.6 * k, at }));
+        break;
+      case 'wall':
+        tone({ f: 150, to: 45, type: 'sine', len: 0.16, gain: 0.8 * k });
+        squeak(500, 0.1);
+        break;
+      case 'blast':
+        break; // the explosion speaks for itself
+      default:
+        // The classic cartoon bonk
+        tone({ f: vary(520), to: 210, type: 'sine', len: 0.13, gain: 0.55 * k });
+        tone({ f: vary(780), to: 300, type: 'triangle', len: 0.08, gain: 0.25 * k });
+    }
+  },
+  boom: (near: boolean) => {
+    if (!every('boom', 60)) return;
+    const k = near ? 1 : 0.7;
+    hiss({ from: 2400, to: 60, len: 0.95, gain: 1.1 * k, type: 'lowpass', q: 0.4 });
+    tone({ f: 120, to: 24, type: 'sine', len: 0.7, gain: 1.1 * k });
+    hiss({ from: 5200, to: 700, len: 0.12, gain: 0.7 * k });
+    // Something small and rubber survives, briefly.
+    if (Math.random() < 0.4) tone({ f: 1500, to: 380, type: 'square', at: 0.75, len: 0.3, gain: 0.06 });
+  },
+  squeak: () => every('squeak', 90) && squeak(),
+  clank: (what: string, force: number) => {
+    if (!every(`clank-${what}`, 70)) return;
+    const k = Math.min(1, force / 18);
+    if (what === 'pan') clang(vary(620, 0.2), 0.55 * k, 0.45);
+    else if (what === 'can') tone({ f: vary(1900, 0.2), to: 900, type: 'square', len: 0.05, gain: 0.12 * k });
+    else if (what === 'trash') clang(vary(240, 0.2), 0.4 * k, 0.3);
+    else if (what === 'tire') tone({ f: vary(150), to: 80, type: 'sine', len: 0.14, gain: 0.5 * k });
+    else if (what === 'duck') squeak(760, 0.14 * k);
+    else {
+      tone({ f: vary(170), to: 70, type: 'sine', len: 0.12, gain: 0.45 * k });
+      hiss({ from: 900, to: 300, len: 0.07, gain: 0.25 * k });
+    }
+  },
+  smash: (what: string) => {
+    if (!every(`smash-${what}`, 60)) return;
+    if (['window', 'vending', 'lamp', 'sign'].includes(what)) {
+      hiss({ from: 7000, to: 3500, len: 0.3, gain: 0.55, type: 'highpass' });
+      for (let i = 0; i < 9; i++) tone({ f: vary(2600, 0.4), type: 'triangle', at: Math.random() * 0.4, len: 0.09, gain: 0.09 });
+    } else {
+      for (let i = 0; i < 5; i++) hiss({ from: vary(1400, 0.4), to: 350, len: 0.07, gain: 0.45, at: i * 0.045 });
+    }
+    if (what === 'hydrant') hiss({ from: 900, to: 2600, len: 1.2, gain: 0.35, attack: 0.1 });
+  },
+  spray: () => every('spray', 300) && hiss({ from: 800, to: 3400, len: 0.5, gain: 0.35, attack: 0.05 }),
+  slip: () => {
+    tone({ f: 420, to: 1500, type: 'sine', len: 0.28, gain: 0.24 });
+    tone({ f: 1300, to: 200, type: 'sine', at: 0.3, len: 0.34, gain: 0.2 });
+  },
+
+  /** Each death film gets its own closing note. */
+  death: (anim: string, mine: boolean) => {
+    const k = mine ? 1 : 0.6;
+    switch (anim) {
+      case 'horizon':
+        scream(0.9, 0.17 * k);
+        tone({ f: 1500, to: 320, type: 'sine', at: 0.15, len: 1.05, gain: 0.13 * k });
+        tone({ f: 3100, type: 'sine', at: 1.27, len: 0.5, gain: 0.16 * k, attack: 0.002 });
+        break;
+      case 'cliff':
+        // Running, silence, then the drop.
+        for (let i = 0; i < 6; i++) hiss({ from: 1500, to: 900, len: 0.03, gain: 0.16 * k, at: i * 0.08 });
+        tone({ f: 1400, to: 170, type: 'sine', at: 1.5, len: 0.8, gain: 0.2 * k });
+        break;
+      case 'deflate': {
+        tone({ f: 300, to: 900, type: 'sawtooth', len: 0.42, gain: 0.07 * k });
+        tone({ f: 760, to: 210, type: 'sawtooth', at: 0.5, len: 1.4, gain: 0.13 * k, vib: [23, 190] });
+        hiss({ from: 2600, to: 900, len: 1.4, gain: 0.12 * k, at: 0.5 });
+        break;
+      }
+      case 'pancake':
+        squeak(420, 0.12 * k);
+        tone({ f: 240, to: 620, type: 'square', at: 1.3, len: 0.5, gain: 0.05 * k, vib: [30, 60] });
+        break;
+      case 'accordion':
+        for (let i = 0; i < 4; i++) [262, 330, 392].forEach((f) => tone({ f: f * (i % 2 ? 0.94 : 1), type: 'sawtooth', at: 0.25 + i * 0.46, len: 0.3, gain: 0.045 * k, attack: 0.08 }));
+        break;
+      case 'timber':
+        clang(330, 0.4 * k, 1.1);
+        tone({ f: 110, to: 45, type: 'sine', at: 1.02, len: 0.2, gain: 0.6 * k });
+        break;
+      case 'corkscrew':
+        tone({ f: 180, to: 900, type: 'sawtooth', len: 1, gain: 0.09 * k, vib: [30, 70] });
+        break;
+      case 'splat':
+        tone({ f: 900, to: 260, type: 'square', at: 0.7, len: 1.1, gain: 0.04 * k, vib: [40, 40] });
+        break;
+      case 'soul':
+      case 'abduction':
+      case 'constellation':
+        [523, 659, 784, 988].forEach((f, i) => tone({ f, type: 'sine', at: 0.4 + i * 0.13, len: 0.9, gain: 0.08 * k, vib: [5, 7], attack: 0.1 }));
+        break;
+      default:
+        scream(0.45, 0.13 * k);
+    }
+  },
+
+  /* ---------- reactions ---------- */
+
+  /** The street is watching from its windows. */
+  gasp: () => {
+    if (!every('crowd', 2600)) return;
+    for (const f of [430, 560, 700]) hiss({ from: f, to: f * 1.5, len: 0.65, gain: 0.32, q: 7, ch: 'crowd', attack: 0.16, at: Math.random() * 0.06 });
+  },
+  laugh: () => {
+    if (!every('crowd', 2600)) return;
+    for (let v = 0; v < 5; v++) {
+      const f = 210 + Math.random() * 260;
+      for (let i = 0; i < 6; i++) tone({ f: vary(f, 0.05), to: f * 0.8, type: 'sawtooth', at: v * 0.05 + i * 0.13, len: 0.09, gain: 0.028, ch: 'crowd', attack: 0.02 });
+    }
+  },
+  sad: () => {
+    if (!every('sting', 3500)) return;
+    [311, 294, 277, 233].forEach((f, i) => tone({ f, type: 'sawtooth', at: i * 0.27, len: i === 3 ? 0.9 : 0.25, gain: 0.09, ch: 'crowd', vib: i === 3 ? [6, 12] : undefined, attack: 0.03 }));
+  },
+  /** Everything stops for a moment, and then the news. */
+  sting: () => {
+    if (!every('sting', 3500) || !ready()) return;
+    const g = bus.fx!.gain;
+    const t = ctx!.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.04, t, 0.01);
+    g.setTargetAtTime(app.get().settings.effects, t + 0.32, 0.05);
+    [[98, 0.3], [92, 0.62], [73, 0.94]].forEach(([f, at]) =>
+      [1, 1.5, 2].forEach((p) => tone({ f: f! * p, type: 'sawtooth', at: at!, len: at === 0.94 ? 1.1 : 0.26, gain: 0.13, ch: 'crowd', attack: 0.01 })),
+    );
+  },
+  odd: () => [440, 554, 440, 622, 494, 740].forEach((f, i) => tone({ f, type: 'square', at: i * 0.07, len: 0.1, gain: 0.08, ch: 'crowd' })),
+};
+
+/** What one event in the round sounds like. `me` is your slot, or -1. */
+export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
+  switch (e.k) {
+    case 'grab':
+      if (e.v > 1) sfx.pie();
+      else if (e.p === me || all) sfx.grab(scoreOf(e.p));
+      break;
+    case 'bump':
+      sfx.bump();
+      if (e.p === me && e.lost) sfx.lose();
+      break;
+    case 'taxi':
+      sfx.bump();
+      if (e.p === me) sfx.lose();
+      break;
+    case 'horn':
+      sfx.horn();
+      break;
+    case 'lastcall':
+      sfx.lastCall();
+      break;
+    case 'swing':
+      sfx.swing(weaponFromCode(e.w) ?? 'wing');
+      break;
+    case 'toss':
+      sfx.toss();
+      break;
+    case 'take':
+      if (e.p === me) sfx.take();
+      break;
+    case 'hit':
+      sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
+      break;
+    case 'boom':
+      sfx.boom(true);
+      break;
+    case 'squeak':
+      sfx.squeak();
+      break;
+    case 'clank':
+      sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
+      break;
+    case 'break':
+      sfx.smash(THING_KINDS[e.t] ?? '');
+      break;
+    case 'spray':
+      sfx.spray();
+      break;
+    case 'slip':
+      sfx.slip();
+      break;
+    case 'kill':
+      sfx.death(e.anim, e.p === me || all);
+      if (e.p === me && e.by === me) sfx.sad();
+      else if (e.n >= 4) sfx.laugh();
+      else if (e.f > 1500) sfx.gasp();
+      break;
+    case 'say':
+      sfx.sting();
+      break;
+    case 'odd':
+      sfx.odd();
+      break;
+    default:
+  }
+}
+
+/** Android only; iPhone Safari has no vibration support. */
+export function buzz(ms: number): void {
+  if (!app.get().settings.muted) navigator.vibrate?.(ms);
+}

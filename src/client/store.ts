@@ -1,0 +1,135 @@
+import { useSyncExternalStore } from 'react';
+import type { Look } from '../shared/looks.ts';
+import { COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
+import type { RoomView } from '../shared/protocol.ts';
+
+/** A minimal observable store. Same idea as Zustand, without the dependency. */
+export function createStore<T extends object>(initial: T) {
+  let state = initial;
+  const subs = new Set<() => void>();
+  return {
+    get: () => state,
+    set(patch: Partial<T>) {
+      state = { ...state, ...patch };
+      for (const s of subs) s();
+    },
+    subscribe(cb: () => void) {
+      subs.add(cb);
+      return () => {
+        subs.delete(cb);
+      };
+    },
+  };
+}
+
+export interface Profile {
+  name: string;
+  look: Look;
+}
+export interface Settings {
+  volume: number;
+  muted: boolean;
+  /** Separate levels under the master volume. */
+  effects: number;
+  crowd: number;
+  /** Camera shake, 0 off to 1 full. */
+  shake: number;
+  quality: 'low' | 'medium' | 'high';
+  /** Only what differs from the defaults in input.ts. */
+  keys: Partial<Record<string, string[]>>;
+  /** null follows the phone's own setting. */
+  calm: boolean | null;
+  leftHanded: boolean;
+}
+export type Link = 'idle' | 'connecting' | 'online' | 'lost' | 'replaced';
+
+export interface AppState {
+  link: Link;
+  room: RoomView | null;
+  you: string | null;
+  tv: boolean;
+  /** Room code from the address bar, before joining. */
+  invite: string | null;
+  invitePeek: { players: number; full: boolean; host: string | null } | null;
+  /** Shown on the title screen: why you are back here, or what went wrong. */
+  notice: string | null;
+  /** Waiting for the server to answer a create or join. */
+  busy: boolean;
+  toast: { id: number; text: string } | null;
+  profile: Profile;
+  settings: Settings;
+}
+
+/** Storage can be blocked (private tabs, strict settings), so never rely on it. */
+export const storage = {
+  read<T>(key: string): T | null {
+    try {
+      const s = localStorage.getItem(key);
+      return s ? (JSON.parse(s) as T) : null;
+    } catch {
+      return null;
+    }
+  },
+  write(key: string, value: unknown): void {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* the game works without it */
+    }
+  },
+};
+
+const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
+const savedProfile = storage.read<Profile>('ah:profile');
+const savedSettings = storage.read<Partial<Settings>>('ah:settings');
+
+function cleanProfile(p: Profile | null): Profile {
+  const color = COLOR_IDS.find((c) => c === p?.look?.color) ?? pick(COLOR_IDS);
+  const hat = HAT_IDS.find((h) => h === p?.look?.hat) ?? pick(HAT_IDS);
+  return { name: typeof p?.name === 'string' ? p.name : '', look: { color, hat } };
+}
+
+export const app = createStore<AppState>({
+  link: 'idle',
+  room: null,
+  you: null,
+  tv: false,
+  invite: null,
+  invitePeek: null,
+  notice: null,
+  busy: false,
+  toast: null,
+  profile: cleanProfile(savedProfile),
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', keys: {}, calm: null, leftHanded: false, ...savedSettings },
+});
+
+export function useApp<T>(select: (s: AppState) => T): T {
+  return useSyncExternalStore(app.subscribe, () => select(app.get()));
+}
+
+export function setProfile(profile: Profile): void {
+  app.set({ profile });
+  storage.write('ah:profile', profile);
+}
+export function setSettings(patch: Partial<Settings>): void {
+  const settings = { ...app.get().settings, ...patch };
+  app.set({ settings });
+  storage.write('ah:settings', settings);
+}
+
+let toastId = 0;
+export function toast(text: string): void {
+  const id = ++toastId;
+  app.set({ toast: { id, text } });
+  setTimeout(() => {
+    if (app.get().toast?.id === id) app.set({ toast: null });
+  }, 2600);
+}
+
+const calmQuery = matchMedia('(prefers-reduced-motion: reduce)');
+/** True when motion should be toned down, by our setting or the phone's. */
+export function isCalm(): boolean {
+  return app.get().settings.calm ?? calmQuery.matches;
+}
+calmQuery.addEventListener?.('change', () => app.set({}));

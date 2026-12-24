@@ -1,0 +1,85 @@
+# Testing
+
+```sh
+npm run check        # types, unit and network tests, production build
+npm run test:e2e     # desktop browser tests (first time: npx playwright install chromium)
+npm run load -- 5    # five full rooms of bots against the production build
+npm run chains       # after changing physics: repair the pinned chain reactions
+```
+
+| More browsers | |
+| --- | --- |
+| `E2E_BROWSERS=firefox,edge npm run test:e2e` | What CI runs |
+| `E2E_MOBILE=1 npm run test:e2e` | Phone layouts, a regression check. Add `E2E_WEBKIT=1` for Safari's engine |
+
+A desktop browser is the platform. Phone results are worth knowing about and
+block nothing.
+
+## What is covered
+
+| Area | How |
+| --- | --- |
+| Classic rules: movement, bumps, taxi, pickups, timing, replay | Unit |
+| Combat: reach, wind-up, interrupts, death, respawn, fairness | Unit |
+| Objects: ricochets, momentum, ducks, water, wiring, fire, signs | Unit |
+| Four chain reactions, including the owner's flowchart, unscripted | Unit |
+| Random nights: every preset, absurd speeds, limits checked each tick | Unit |
+| Same seed and inputs, same round | Unit |
+| Every death film, in every hat, start to finish | Unit |
+| Humor levels, no repeats, no missing names | Unit |
+| Mayhem with 2, 4 and 8 players: identical street, events and results | Real sockets |
+| Joining late and returning to a wrecked street | Real sockets |
+| Claimed hits, health, weapons and out-of-range settings | Real sockets |
+| Rooms, joining, ready, host duty, kick, isolation | Real sockets |
+| Full Classic matches with 2, 4 and 8 players | Real sockets |
+| Countdown sync, scoring, winner, back to lobby | Real sockets |
+| Reconnecting, second tab, dead phones, server restart | Real sockets |
+| Tampering, floods, junk, code guessing, foreign websites | Real sockets |
+| Prediction at up to 150 ms each way plus 80 ms jitter, and a 1 s stall | Simulated clock |
+| Mouse aim, attack, dash, taunt, scoreboard, Escape, rebinding | Browser |
+| Eight players at 1280x720, 1366x768, 1920x1080 and 2560x1440 | Browser |
+| Host settings reaching guests, reload mid-round, TV page | Browser |
+| Touch, and eight sizes from 320x568 up | Browser, optional |
+| QR codes | Every length from 5 to 106 characters was decoded by OpenCV; three are locked in as tests |
+
+## Measured
+
+On a 2-core cloud machine, production build, bots fighting constantly in
+Mayhem. Classic uses about half of each.
+
+| | 1 room, 8 players | 5 rooms, 40 players |
+| --- | --- | --- |
+| Server CPU | 8.9% of one core | 19.6% of one core |
+| Memory | 84 MB | 105 MB |
+| Download per player | 12.9 KB/s | 14.4 KB/s |
+| Gap between snapshots | 65 ms median, 82 ms p99 | 65 ms median, 82 ms p99 |
+
+Render's free plan is listed at 0.1 CPU and 512 MB. One busy room of eight is
+close to that CPU figure, on a different processor. **Expect to need to check
+this first after deploying.** If the round timer stutters for everyone at once,
+the smallest paid plan is the fix. More than one full room on the free plan is
+unlikely to be comfortable.
+
+Drawing eight owls in What The Hell, on the same machine with no graphics card:
+3.2 ms per frame on average at 1920x1080, 13.5 ms at the 95th percentile. A
+frame at 60 per second has 16.7 ms.
+
+## Not covered
+
+- **Whether it is fun, and whether it is funny.** Only people know.
+- How it sounds. Levels were measured, not heard.
+- A real PC with a graphics card, and a real home network. Lag is simulated.
+- Balance between people. The numbers come from bots, who are bad at taxis.
+- Real phones. CI's phone runs are desktop engines at phone size.
+
+## First game night checklist
+
+- [ ] Everyone joins from the link, on Chrome, Edge or Firefox
+- [ ] Mouse aim feels right, and clicks land when they look like they should
+- [ ] It stays smooth in What The Hell with everybody in
+- [ ] Sound: nothing too loud, a pan is obviously a pan
+- [ ] Escape, Tab and full screen behave
+- [ ] Someone closes their laptop mid-round and comes back
+- [ ] Which deaths got a laugh, and which jokes got old?
+- [ ] Did anyone feel picked on, stuck, or killed by nothing?
+- [ ] Try Clean and After Dark. Is either one wrong for this group?

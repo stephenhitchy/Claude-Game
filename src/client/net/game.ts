@@ -1,0 +1,345 @@
+import { TICK_DT } from '../../shared/constants.ts';
+import type { Snapshot } from '../../shared/protocol.ts';
+import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { BUTTON, CLASSIC_ENV, GRAVITY, makeBody, stepBody, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
+import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { ServerClock } from './clock.ts';
+import { ThingStore, type ThingView } from './things.ts';
+
+export interface OwlView {
+  slot: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  a: number;
+  dash: boolean;
+  stun: boolean;
+  safe: boolean;
+  away: boolean;
+  score: number;
+  /** 0-1, how much of the dash cooldown is left. */
+  cool: number;
+  /** Mayhem only below. In Classic: on the ground, unarmed, no health. */
+  combat: boolean;
+  z: number;
+  hp: number | null;
+  /** Seconds until respawn; 0 when alive. */
+  dead: number;
+  weapon: WeaponId | null;
+  charges: number;
+  giant: boolean;
+  item: WeaponId | null;
+  itemCharges: number;
+  aim: number;
+  taunting: boolean;
+  ticking: boolean;
+}
+export interface WorldView {
+  owls: OwlView[];
+  loot: LootRow[];
+  taxi: TaxiRow | null;
+  /** Null in Classic, which has fixed scenery. */
+  things: ThingView[] | null;
+  zones: readonly ZoneRow[];
+  gravity: number;
+}
+
+const TICK_MS = TICK_DT * 1000;
+const SNAP_BEYOND = 2.5;
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
+/**
+ * Turns snapshots into something smooth to draw.
+ *
+ * Your own owl is predicted: inputs apply at once using the server's movement
+ * code, then get replayed on top of each correction. Everyone else is drawn
+ * slightly in the past, blended between two known snapshots.
+ */
+export class GameClient {
+  readonly clock = new ServerClock();
+  slot: number | null = null;
+  round = -1;
+  loot: LootRow[] = [];
+  /** Rows from the newest snapshot, for the scoreboard. */
+  latest: PlayerRow[] = [];
+  combat: CombatRow[] = [];
+  zones: ZoneRow[] = [];
+  /** [slot, eliminations, deaths] */
+  tallies: Array<[number, number, number]> = [];
+  readonly things = new ThingStore();
+  /** Set by the app: may this device move an owl right now? */
+  playing = false;
+  readInput: () => Input = () => ({ x: 0, y: 0, dash: false });
+  sendInput: (s: number, i: Input) => void = () => {};
+  onEvents: (e: RoundEvent[]) => void = () => {};
+
+  private buf: Snapshot[] = [];
+  private seq = 0;
+  private pending: Array<{ s: number; i: Input }> = [];
+  private body: Body | null = null;
+  private prev: Body | null = null;
+  private errX = 0;
+  private errY = 0;
+  private acc = 0;
+  private late = 60;
+  private lateDev = 20;
+  private renderLag = 140;
+  private mayhem = false;
+  private env: MoveEnv = CLASSIC_ENV;
+  private gravity = 1;
+  /** Events wait here until the picture has caught up with them. */
+  private queue: Array<{ n: number; e: RoundEvent[] }> = [];
+  private swingCool = 0;
+  private swungAt = -1e9;
+
+  /** Forget the round, e.g. on a new connection. Sequence numbers restart too. */
+  reset(): void {
+    this.buf = [];
+    this.pending = [];
+    this.body = this.prev = null;
+    this.loot = [];
+    this.latest = [];
+    this.combat = [];
+    this.zones = [];
+    this.tallies = [];
+    this.queue = [];
+    this.mayhem = false;
+    this.env = CLASSIC_ENV;
+    this.gravity = 1;
+    this.swingCool = 0;
+    this.things.reset();
+    this.round = -1;
+    this.seq = 0;
+    this.errX = this.errY = 0;
+    this.acc = 0;
+  }
+
+  onSnapshot(s: Snapshot, now = Date.now()): void {
+    if (s.r < this.round) return;
+    if (s.r > this.round) {
+      const clean = s.r;
+      this.reset();
+      this.round = clean;
+    }
+    const newest = this.buf.at(-1);
+    if (newest && s.k < newest.k) return;
+    this.buf.push(s);
+    if (this.buf.length > 40) this.buf.shift();
+    if (s.l) this.loot = s.l;
+    this.latest = s.p;
+    if (s.q) {
+      this.mayhem = true;
+      this.combat = s.q;
+      this.gravity = s.g ?? 1;
+      if (s.z) this.zones = s.z;
+      if (s.kd) this.tallies = s.kd;
+      if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
+      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true };
+    }
+
+    // Learn how late snapshots tend to arrive, and draw others that far back.
+    const late = this.clock.now(now) - s.n;
+    this.lateDev += (Math.abs(late - this.late) - this.lateDev) * 0.08;
+    this.late += (late - this.late) * 0.08;
+
+    this.reconcile(s);
+    if (s.e) this.hear(s.e, s.n);
+  }
+
+  /** Your own business is shown at once; everyone else's when it is drawn. */
+  private hear(events: RoundEvent[], n: number): void {
+    if (!this.mayhem) return this.onEvents(events);
+    const now: RoundEvent[] = [];
+    const later: RoundEvent[] = [];
+    for (const e of events) {
+      if (e.k === 'swing' && e.p === this.slot && performance.now() - this.swungAt < 700) continue; // already played
+      const mine = 'p' in e && e.p === this.slot;
+      const byMe = (e.k === 'hit' || e.k === 'kill') && e.by === this.slot;
+      (mine || (byMe && e.k === 'hit') ? now : later).push(e);
+    }
+    if (now.length) this.onEvents(now);
+    if (later.length) this.queue.push({ n, e: later });
+  }
+
+  private reconcile(s: Snapshot): void {
+    const row = this.slot === null ? undefined : s.p.find((r) => r[0] === this.slot);
+    if (!row) {
+      this.body = null;
+      return;
+    }
+    const truth = toBody(row, s.q?.find((r) => r[0] === this.slot));
+    if (this.isDead) {
+      this.pending = [];
+      this.body = truth;
+      this.prev = { ...truth };
+      this.errX = this.errY = 0;
+      return;
+    }
+    const ack = s.a?.find((a) => a[0] === this.slot)?.[1] ?? -1;
+    this.pending = this.pending.filter((p) => p.s > ack);
+    for (const p of this.pending) stepBody(truth, p.i, TICK_DT, this.env);
+    if (this.body) {
+      // Glide to the corrected spot instead of jumping, unless it is far away.
+      const dx = this.body.x - truth.x;
+      const dy = this.body.y - truth.y;
+      const jump = Math.hypot(dx + this.errX, dy + this.errY) > SNAP_BEYOND;
+      this.errX = jump ? 0 : this.errX + dx;
+      this.errY = jump ? 0 : this.errY + dy;
+      if (this.prev && !jump) {
+        this.prev.x -= dx;
+        this.prev.y -= dy;
+      } else this.prev = { ...truth };
+    } else this.prev = { ...truth };
+    this.body = truth;
+  }
+
+  private get isDead(): boolean {
+    return (this.combat.find((r) => r[0] === this.slot)?.[9] ?? 0) > 0;
+  }
+
+  /** Advance prediction. Call every animation frame. */
+  update(dtMs: number): void {
+    this.renderLag += (clamp(this.late + this.lateDev * 2.5 + 72, 90, 450) - this.renderLag) * Math.min(1, dtMs / 400);
+    const k = Math.exp(-dtMs / 90);
+    this.errX *= k;
+    this.errY *= k;
+    const shown = this.clock.now() - this.renderLag;
+    while (this.queue.length && this.queue[0]!.n <= shown) this.onEvents(this.queue.shift()!.e);
+    if (!this.playing || !this.body) {
+      this.acc = 0;
+      return;
+    }
+    this.acc = Math.min(this.acc + dtMs, TICK_MS * 6);
+    while (this.acc >= TICK_MS) {
+      this.acc -= TICK_MS;
+      const i = this.readInput();
+      if (this.mayhem) i.lag = Math.round(this.renderLag + this.clock.rtt / 2);
+      const s = this.seq++;
+      this.pending.push({ s, i });
+      if (this.pending.length > 90) this.pending.shift();
+      this.prev = { ...this.body };
+      if (this.mayhem) this.predictSwing(i);
+      if (!this.isDead) stepBody(this.body, i, TICK_DT, this.env);
+      this.sendInput(s, i);
+    }
+  }
+
+  /** Start your own swing on the click. The server still decides what it hits. */
+  private predictSwing(i: Input): void {
+    this.swingCool = Math.max(0, this.swingCool - TICK_DT);
+    this.aim = i.aim ?? this.aim;
+    const q = this.combat.find((r) => r[0] === this.slot);
+    if (!q || q[9] > 0 || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
+    const w = weapon(weaponFromCode(q[4]) ?? 'wing');
+    this.swingCool = w.windup + w.cooldown;
+    this.swungAt = performance.now();
+    this.onEvents([{ k: 'swing', p: this.slot!, w: weaponCode(w.id as WeaponId), a: Math.round(this.aim * 100) }]);
+  }
+  private aim = 0;
+
+  view(now = Date.now()): WorldView {
+    const t = this.clock.now(now) - this.renderLag;
+    let a = this.buf[0];
+    let b = a;
+    for (const s of this.buf) {
+      if (s.n <= t) a = s;
+      if (s.n >= t) {
+        b = s;
+        break;
+      }
+      b = s;
+    }
+    const world = { loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity };
+    if (!a || !b) return { ...world, owls: [], taxi: null };
+    const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
+    const owls = b.p.map((r) =>
+      this.owlView(a!.p.find((q) => q[0] === r[0]) ?? r, r, f, a!.q?.find((q) => q[0] === r[0]), b!.q?.find((q) => q[0] === r[0])),
+    );
+    let taxi: TaxiRow | null = b.c ?? a.c ?? null;
+    if (a.c && b.c && a.c[1] === b.c[1]) taxi = [b.c[0], b.c[1], b.c[2], a.c[3] + (b.c[3] - a.c[3]) * f];
+    return { ...world, owls, taxi };
+  }
+
+  private owlView(p: PlayerRow, q: PlayerRow, f: number, c0?: CombatRow, c1?: CombatRow): OwlView {
+    const flags = q[10];
+    const angle = lerpAngle(p[5] / 100, q[5] / 100, f);
+    // Coming back to life is a cut, not a slide across the street.
+    if (c0 && c1 && (c0[9] > 0) !== (c1[9] > 0)) p = q;
+    const v: OwlView = {
+      slot: q[0],
+      x: (p[1] + (q[1] - p[1]) * f) / 100,
+      y: (p[2] + (q[2] - p[2]) * f) / 100,
+      vx: q[3] / 100,
+      vy: q[4] / 100,
+      a: angle,
+      dash: q[6] > 0,
+      stun: q[8] > 0,
+      safe: (flags & FLAG_SAFE) !== 0,
+      away: (flags & FLAG_AWAY) !== 0,
+      score: q[9],
+      cool: q[7] / 1800,
+      combat: !!c1,
+      z: c1 ? ((c0 ?? c1)[1] + (c1[1] - (c0 ?? c1)[1]) * f) / 100 : 0,
+      hp: c1 ? c1[3] : null,
+      dead: c1 ? c1[9] / 1000 : 0,
+      weapon: c1 ? weaponFromCode(c1[4]) : null,
+      charges: c1?.[5] ?? 0,
+      giant: !!c1 && (c1[8] & STATUS.giant) !== 0,
+      item: c1 ? weaponFromCode(Math.floor(c1[6] / 10)) : null,
+      itemCharges: c1 ? c1[6] % 10 : 0,
+      aim: c1 && c0 ? lerpAngle(c0[7] / 100, c1[7] / 100, f) : angle,
+      taunting: !!c1 && (c1[8] & STATUS.taunting) !== 0,
+      ticking: !!c1 && (c1[8] & STATUS.ticking) !== 0,
+    };
+    if (q[0] === this.slot && this.body && this.prev) {
+      const m = this.playing ? this.acc / TICK_MS : 1;
+      const now = this.body;
+      v.x = this.prev.x + (now.x - this.prev.x) * m + this.errX;
+      v.y = this.prev.y + (now.y - this.prev.y) * m + this.errY;
+      v.vx = now.vx;
+      v.vy = now.vy;
+      v.a = now.a;
+      v.dash = now.dash > 0;
+      v.stun = now.stun > 0;
+      v.cool = now.cool / 1.8;
+      const mine = this.combat.find((r) => r[0] === this.slot);
+      if (mine) {
+        v.z = this.prev.z + (now.z - this.prev.z) * m;
+        v.hp = mine[3];
+        v.dead = mine[9] / 1000;
+        v.weapon = weaponFromCode(mine[4]);
+        v.charges = mine[5];
+        v.item = weaponFromCode(Math.floor(mine[6] / 10));
+        v.itemCharges = mine[6] % 10;
+        if (this.playing) v.aim = this.aim;
+      }
+      v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;
+    }
+    return v;
+  }
+
+  /** For tests: how far the drawn owl sits from the predicted truth. */
+  get correction(): number {
+    return Math.hypot(this.errX, this.errY);
+  }
+}
+
+function toBody(r: PlayerRow, q?: CombatRow): Body {
+  const b = makeBody(r[1] / 100, r[2] / 100, r[5] / 100);
+  b.vx = r[3] / 100;
+  b.vy = r[4] / 100;
+  b.dash = r[6] / 1000;
+  b.cool = r[7] / 1000;
+  b.stun = r[8] / 1000;
+  if (q) {
+    b.z = q[1] / 100;
+    b.vz = q[2] / 100;
+  }
+  return b;
+}
+
+function lerpAngle(a: number, b: number, f: number): number {
+  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + d * f;
+}

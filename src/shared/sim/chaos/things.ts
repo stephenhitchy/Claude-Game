@@ -1,0 +1,160 @@
+import { ARENA, type Solid } from '../arena.ts';
+import type { WeaponId } from './weapons.ts';
+
+/**
+ * Physical properties of every object in the street. The world has no special
+ * cases for "taxi hits hydrant": things have mass, bounce and toughness, and
+ * a few have something to say when they break.
+ */
+export interface ThingSpec {
+  /** With its article, for sentences: "a vending machine". */
+  a: string;
+  mass: number;
+  radius: number;
+  height: number;
+  /** 0 thuds, 1 bounces forever. */
+  bounce: number;
+  /** Ground drag, tiles per second squared. Low means it rolls. */
+  drag: number;
+  /** Punishment it takes before breaking. Infinity never breaks. */
+  hp: number;
+  /** Repair bill in dollars. */
+  value: number;
+  /** Multiplies the damage it does to an owl it hits. */
+  hurt: number;
+  /** Seconds before a loose one is tidied away. */
+  ttl?: number;
+  /** Footprint when it cannot be walked through. Circles use `radius`. */
+  rect?: { w: number; d: number };
+  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food';
+  /** Still in the way after breaking. */
+  stands?: boolean;
+  weapon?: WeaponId;
+  explosive?: boolean;
+}
+
+export const THINGS = {
+  truck: { a: 'a pizza truck', mass: 60, radius: 1.5, height: 2.1, bounce: 0.3, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 4.2, d: 1.8 }, stands: true },
+  dumpster: { a: 'a dumpster', mass: 40, radius: 1, height: 1.1, bounce: 0.35, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 2, d: 1.2 }, stands: true },
+  planter: { a: 'a planter', mass: 14, radius: 0.8, height: 1, bounce: 0.2, drag: 20, hp: 80, value: 260, hurt: 1, rect: { w: 2, d: 0.9 }, onBreak: 'rubble' },
+  newsstand: { a: 'a newsstand', mass: 12, radius: 0.8, height: 1.6, bounce: 0.2, drag: 20, hp: 60, value: 900, hurt: 1, rect: { w: 1.3, d: 1.3 }, onBreak: 'rubble' },
+  bench: { a: 'a park bench', mass: 6, radius: 0.7, height: 0.8, bounce: 0.3, drag: 16, hp: 45, value: 340, hurt: 1, rect: { w: 2.2, d: 0.8 }, onBreak: 'rubble' },
+  car: { a: 'an illegally parked car', mass: 30, radius: 1, height: 1.1, bounce: 0.3, drag: 20, hp: 70, value: 8400, hurt: 1, rect: { w: 2.4, d: 1.1 }, onBreak: 'wreck', stands: true, explosive: true },
+  vending: { a: 'a vending machine', mass: 16, radius: 0.5, height: 1.8, bounce: 0.2, drag: 20, hp: 42, value: 3200, hurt: 1.2, rect: { w: 0.95, d: 0.8 }, onBreak: 'cans', stands: true },
+  lamp: { a: 'a street light', mass: 20, radius: 0.22, height: 3, bounce: 0.5, drag: 20, hp: 48, value: 1900, hurt: 1, onBreak: 'sparks', stands: true },
+  hydrant: { a: 'a fire hydrant', mass: 20, radius: 0.28, height: 0.8, bounce: 0.4, drag: 20, hp: 38, value: 1400, hurt: 1, onBreak: 'geyser' },
+  sign: { a: 'a hanging sign', mass: 8, radius: 0.75, height: 0.6, bounce: 0.15, drag: 14, hp: 60, value: 700, hurt: 2.4, onBreak: 'rubble', ttl: 9 },
+  window: { a: 'a shop window', mass: 2, radius: 0.75, height: 1.6, bounce: 0, drag: 10, hp: 8, value: 450, hurt: 1, onBreak: 'glass' },
+
+  trash: { a: 'a trash can', mass: 1.3, radius: 0.34, height: 0.8, bounce: 0.45, drag: 4.5, hp: 22, value: 60, hurt: 1.5, onBreak: 'garbage' },
+  mailbox: { a: 'a mailbox', mass: 2.2, radius: 0.36, height: 1, bounce: 0.3, drag: 7, hp: 46, value: 380, hurt: 1.7, onBreak: 'rubble' },
+  table: { a: 'a restaurant table', mass: 1.6, radius: 0.5, height: 0.8, bounce: 0.3, drag: 6, hp: 20, value: 210, hurt: 1.4, onBreak: 'rubble' },
+  cone: { a: 'a traffic cone', mass: 0.4, radius: 0.24, height: 0.6, bounce: 0.6, drag: 5, hp: 40, value: 25, hurt: 1.1 },
+
+  taxi: { a: 'a taxi', mass: 26, radius: 0.95, height: 1.2, bounce: 0.45, drag: 6.5, hp: 95, value: 12_000, hurt: 1.5, ttl: 6, onBreak: 'wreck', explosive: true },
+  tire: { a: 'a loose tire', mass: 1.8, radius: 0.34, height: 0.7, bounce: 0.82, drag: 0.7, hp: Infinity, value: 0, hurt: 2.3, ttl: 11 },
+  can: { a: 'a can of soda', mass: 0.35, radius: 0.15, height: 0.3, bounce: 0.6, drag: 3, hp: Infinity, value: 0, hurt: 2.2, ttl: 7 },
+  fridge: { a: 'a refrigerator', mass: 11, radius: 0.6, height: 1.7, bounce: 0.18, drag: 12, hp: 60, value: 1100, hurt: 1.7, ttl: 14, onBreak: 'food' },
+  peel: { a: 'a banana peel', mass: 0.1, radius: 0.3, height: 0.1, bounce: 0.1, drag: 6, hp: Infinity, value: 0, hurt: 0, ttl: 25 },
+  raccoon: { a: 'a raccoon', mass: 0.9, radius: 0.32, height: 0.6, bounce: 0.4, drag: 9, hp: 24, value: 0, hurt: 1, ttl: 10 },
+
+  pan: { a: 'a frying pan', mass: 1, radius: 0.3, height: 0.3, bounce: 0.94, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'pan' },
+  bat: { a: 'a baseball bat', mass: 0.9, radius: 0.34, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bat' },
+  duck: { a: 'a rubber duck', mass: 0.6, radius: 0.28, height: 0.5, bounce: 0.74, drag: 3.2, hp: Infinity, value: 0, hurt: 0.4, ttl: 24, weapon: 'duck', explosive: true },
+  button: { a: 'a mystery button', mass: 0.6, radius: 0.3, height: 0.3, bounce: 0.4, drag: 6, hp: Infinity, value: 0, hurt: 0.5, ttl: 24, weapon: 'button' },
+} as const satisfies Record<string, ThingSpec>;
+
+export type ThingKind = keyof typeof THINGS;
+/** Order is the wire format: append, never reorder without a protocol bump. */
+export const THING_KINDS = Object.keys(THINGS) as ThingKind[];
+export const thingSpec = (k: ThingKind): ThingSpec => THINGS[k];
+export const kindCode = (k: ThingKind): number => THING_KINDS.indexOf(k);
+
+export interface Placed {
+  kind: ThingKind;
+  /** Centre of the footprint. */
+  x: number;
+  y: number;
+  /** Height it hangs at. */
+  z?: number;
+  /** Starts fixed to the ground or a wall. */
+  fixed: boolean;
+  /** Which way a wall fitting faces. */
+  wall?: 'x' | 'y';
+  text?: string;
+  /** Windows only: top edge, width and height of the pane, for drawing. */
+  glass?: readonly [top: number, wide: number, tall: number];
+}
+
+const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
+const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
+
+/**
+ * The street at the start of a Mayhem round. The index is the thing's id, on
+ * the server and on every client, so an untouched street costs no bandwidth.
+ */
+export const LAYOUT: readonly Placed[] = [
+  at('truck', 11.7, 1.8),
+  at('planter', 6.2, 2.95),
+  at('newsstand', 16.05, 3.05),
+  at('bench', 3.7, 10.8),
+  at('planter', 9.1, 10.75),
+  at('dumpster', 14.2, 11.2),
+  at('car', 11.2, 4.25),
+  at('vending', 14.35, 0.45),
+  at('vending', 0.5, 10.1),
+  at('lamp', 3.4, 4.5),
+  at('lamp', 13.9, 4.5),
+  at('lamp', 6.4, 9.5),
+  at('lamp', 11.9, 9.5),
+  at('hydrant', 1.5, 9.35),
+  at('hydrant', 15.3, 4.75),
+  at('sign', 8.9, 0.5, { z: 1.85, wall: 'y', text: 'PIZZA' }),
+  at('sign', 16.6, 0.5, { z: 1.85, wall: 'y', text: 'SING' }),
+  at('sign', 0.5, 2.5, { z: 1.95, wall: 'x', text: 'ROOMS' }),
+  at('window', 6.85, 0, { z: 0.55, wall: 'y', glass: [1.03, 1.9, 0.8] }),
+  at('window', 15.3, 0, { z: 0.55, wall: 'y', glass: [1.25, 1.9, 0.8] }),
+  at('window', 0, 11.85, { z: 0.55, wall: 'x', glass: [1.18, 1.6, 0.9] }),
+  at('window', 1.33, 0, { z: 0.55, wall: 'y', glass: [1.25, 0.95, 0.8] }),
+  loose('trash', 4.75, 0.75),
+  loose('trash', 14.9, 3.4),
+  loose('trash', 11.4, 12.2),
+  loose('trash', 1, 4.4),
+  loose('mailbox', 17.2, 10.2),
+  loose('mailbox', 8.9, 3.9),
+  loose('table', 7.3, 1.5),
+  loose('table', 5.6, 1.35),
+  loose('cone', 8.2, 4.6),
+  loose('cone', 16.6, 9.7),
+  loose('cone', 10.2, 12),
+];
+/** Ids from here up are things that appeared during the round. */
+export const FIRST_LOOSE_ID = 100;
+
+export function footprint(p: { kind: ThingKind; x: number; y: number }): Solid {
+  const s = thingSpec(p.kind);
+  // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
+  if (s.rect) return { kind: 'rect', prop: 'planter', x: p.x - s.rect.w / 2, y: p.y - s.rect.d / 2, w: s.rect.w, d: s.rect.d, h: s.height };
+  return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: s.height };
+}
+
+/** Is this fixed thing something a standing owl walks into? */
+export const blocks = (p: { kind: ThingKind; z?: number }, broken: boolean): boolean =>
+  p.kind !== 'window' && !(p.z && p.z > 1.2) && (!broken || !!thingSpec(p.kind).stands);
+
+/** Solids for movement, given which layout things are gone or broken. */
+export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone'): Solid[] {
+  const out: Solid[] = [];
+  LAYOUT.forEach((p, id) => {
+    if (!p.fixed) return;
+    const s = state(id);
+    if (s !== 'gone' && blocks(p, s === 'broken')) out.push(footprint(p));
+  });
+  return out;
+}
+
+export const MAYHEM_SPAWNS: ReadonlyArray<readonly [number, number]> = [
+  [2.2, 2], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [11.4, 11], [2.2, 3.6], [17, 5.8], [5, 11.9], [7.6, 6.9], [14.6, 9.7], [12.6, 6.9],
+];
+export const WALL_HEIGHT = 2.4;
+export { ARENA };

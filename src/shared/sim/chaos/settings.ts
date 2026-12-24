@@ -1,0 +1,93 @@
+/**
+ * How silly a round is allowed to get. The host picks a preset and may adjust
+ * single values. Every number here changes the simulation, so it travels with
+ * the room and is validated on the server.
+ */
+export interface ChaosSettings {
+  gravity: number;
+  knockback: number;
+  projectileSpeed: number;
+  /** How many surfaces a thrown weapon bounces off before it gives up. */
+  ricochets: number;
+  /** How much punishment props take before they break. */
+  toughness: number;
+  blastRadius: number;
+  /** 0-1: how often spawns are Questionable Decisions or mutated weapons. */
+  weirdness: number;
+  /** 0-1: how often a questionable weapon turns on its owner. */
+  malfunction: number;
+  /** Damage you do to yourself. Stands in for friendly fire until teams exist. */
+  selfDamage: number;
+  /** Multiplies the odds of uncommon and rarer death animations. */
+  rareDeaths: number;
+  /** Things that happen to the whole street, per minute. */
+  events: number;
+}
+
+export const CHAOS_IDS = ['competitive', 'party', 'chaos', 'wth'] as const;
+export type ChaosId = (typeof CHAOS_IDS)[number];
+
+export const CHAOS: Record<ChaosId, { name: string; blurb: string; settings: ChaosSettings }> = {
+  competitive: {
+    name: 'Competitive',
+    blurb: 'Predictable fights. No surprises.',
+    settings: { gravity: 1, knockback: 1, projectileSpeed: 1, ricochets: 2, toughness: 1.3, blastRadius: 0.9, weirdness: 0, malfunction: 0, selfDamage: 1, rareDeaths: 1, events: 0 },
+  },
+  party: {
+    name: 'Party',
+    blurb: 'Fair, but the street has opinions.',
+    settings: { gravity: 1, knockback: 1.15, projectileSpeed: 1, ricochets: 3, toughness: 1, blastRadius: 1, weirdness: 0.14, malfunction: 0.08, selfDamage: 1, rareDeaths: 1, events: 1 },
+  },
+  chaos: {
+    name: 'Absolute Chaos',
+    blurb: 'Everything breaks. Everyone flies.',
+    settings: { gravity: 0.85, knockback: 1.5, projectileSpeed: 1.2, ricochets: 5, toughness: 0.7, blastRadius: 1.3, weirdness: 0.28, malfunction: 0.16, selfDamage: 1, rareDeaths: 2.5, events: 3 },
+  },
+  wth: {
+    name: 'What The Hell',
+    blurb: 'Physics has left the building.',
+    settings: { gravity: 0.55, knockback: 2.1, projectileSpeed: 1.4, ricochets: 8, toughness: 0.45, blastRadius: 1.6, weirdness: 0.5, malfunction: 0.3, selfDamage: 1, rareDeaths: 6, events: 6 },
+  },
+};
+
+/** Ranges for the host's sliders, and the limits the server enforces. */
+export const CHAOS_RANGES: Record<keyof ChaosSettings, { name: string; min: number; max: number; step: number }> = {
+  gravity: { name: 'Gravity', min: 0.3, max: 2, step: 0.05 },
+  knockback: { name: 'Knockback', min: 0.5, max: 2.5, step: 0.05 },
+  projectileSpeed: { name: 'Throw speed', min: 0.6, max: 1.6, step: 0.05 },
+  ricochets: { name: 'Ricochets', min: 0, max: 10, step: 1 },
+  toughness: { name: 'Prop toughness', min: 0.3, max: 2, step: 0.05 },
+  blastRadius: { name: 'Blast size', min: 0.5, max: 1.8, step: 0.05 },
+  weirdness: { name: 'Weird weapons', min: 0, max: 1, step: 0.02 },
+  malfunction: { name: 'Malfunctions', min: 0, max: 0.6, step: 0.02 },
+  selfDamage: { name: 'Self damage', min: 0, max: 2, step: 0.1 },
+  rareDeaths: { name: 'Rare deaths', min: 0, max: 10, step: 0.5 },
+  events: { name: 'Street events a minute', min: 0, max: 10, step: 1 },
+};
+export const CHAOS_KEYS = Object.keys(CHAOS_RANGES) as Array<keyof ChaosSettings>;
+
+/** Hard ceilings. No setting can raise these, so no reaction can run forever. */
+export const LIMITS = {
+  things: 72,
+  zones: 14,
+  /** Tiles per second, for anything. */
+  speed: 30,
+  /** Links in one chain. Past this, objects still move but stop causing more. */
+  chainDepth: 12,
+  blastsPerTick: 4,
+  hitsPerTick: 24,
+  causes: 512,
+  deathRecords: 80,
+  eventsPerSnapshot: 48,
+} as const;
+
+/** Health and dying. Modes can hand the world different rules. */
+export interface CombatRules {
+  health: number;
+  /** Seconds between dying and being back on the street. */
+  respawn: number;
+  /** Seconds of protection after respawning. Attacking ends it early. */
+  spawnShield: number;
+  damage: number;
+}
+export const MAYHEM_RULES: CombatRules = { health: 100, respawn: 2.5, spawnShield: 1.6, damage: 1 };

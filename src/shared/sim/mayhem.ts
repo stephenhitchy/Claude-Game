@@ -1,0 +1,353 @@
+import { TICK_DT, TICK_HZ } from '../constants.ts';
+import { ARENA, isFree } from './arena.ts';
+import { chooseAwards, type Sheet } from './chaos/awards.ts';
+import { certify, mostNotable } from './chaos/certificates.ts';
+import { NOBODY } from './chaos/causes.ts';
+import { pickDeath } from './chaos/deaths.ts';
+import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
+import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
+import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
+import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
+import type { Input } from './movement.ts';
+import { makeRng, type Rng } from './rng.ts';
+import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore } from './round.ts';
+
+const PIE_VALUE = 3;
+const HEAL_PER_SLICE = 6;
+const LOOT_CAP = 44;
+const secs = (s: number) => Math.round(s * TICK_HZ);
+
+interface Loot {
+  id: number;
+  x: number;
+  y: number;
+  v: number;
+  wait: number;
+  /** Who lost it and who knocked it loose, so stealing can be counted. */
+  from: number;
+  by: number;
+}
+interface Tally {
+  score: number;
+  lost: number;
+  stolen: number;
+  bestLead: number;
+  worstGap: number;
+  struck: number;
+  dignity: number;
+  lastKiller: number;
+  lastDeath: number;
+}
+
+export interface MayhemOptions {
+  seconds: number;
+  slots: number[];
+  seed: number;
+  chaos?: ChaosSettings;
+  humor?: HumorId;
+  rules?: CombatRules;
+  area?: { x: number; y: number; w: number; d: number };
+}
+
+/**
+ * Last Slice with weapons. Same goal as Classic: hold the most pizza when time
+ * runs out. This class owns pizza, scoring and the announcer. Everything
+ * physical belongs to ChaosWorld, which has never heard of pizza.
+ */
+export class Mayhem implements Round {
+  tickCount = 0;
+  readonly world: ChaosWorld;
+  private readonly totalTicks: number;
+  private readonly rng: Rng;
+  private readonly announcer: Announcer;
+  /** Looks and jokes draw from their own stream, so they cannot change play. */
+  private readonly flair: Rng;
+  private readonly humor: HumorId;
+  private readonly chaos: ChaosSettings;
+  private readonly area: { x: number; y: number; w: number; d: number };
+  private readonly tally = new Map<number, Tally>();
+  private readonly deaths: Certificate[] = [];
+  private loot: Loot[] = [];
+  private nextLoot = 1;
+  private lootDirty = true;
+  private spawnIn = 0;
+  private pieIn = 14;
+  private lastCall = false;
+  private headlineAt = -999;
+
+  constructor(o: MayhemOptions) {
+    this.totalTicks = Math.round(o.seconds * TICK_HZ);
+    this.chaos = o.chaos ?? CHAOS.party.settings;
+    this.humor = o.humor ?? 'unfiltered';
+    this.area = o.area ?? { x: 0.8, y: 0.8, w: ARENA.w - 1.6, d: ARENA.d - 1.6 };
+    this.rng = makeRng(o.seed ^ 0x51ce);
+    this.flair = makeRng(o.seed ^ 0xf1a1);
+    this.announcer = new Announcer(this.flair, this.humor);
+    this.world = new ChaosWorld(o.seed, this.chaos, o.rules ?? MAYHEM_RULES, {
+      hurt: (f, amount, by, blow) => this.onHurt(f, amount, by, blow),
+      died: (d) => this.onDeath(d),
+      stolen: (f) => {
+        const t = this.tally.get(f.slot);
+        if (!t || t.score < 1) return 0;
+        t.score--;
+        t.lost++;
+        return 1;
+      },
+      spill: (x, y, n, by) => this.scatter(x, y, n, NOBODY, by),
+    });
+    for (const s of o.slots) this.addPlayer(s);
+    for (let i = 0; i < 6; i++) this.spawnLoot(1);
+  }
+
+  get over(): boolean {
+    return this.tickCount >= this.totalTicks;
+  }
+  addPlayer(slot: number): void {
+    this.world.addFighter(slot);
+    if (!this.tally.has(slot)) {
+      this.tally.set(slot, { score: 0, lost: 0, stolen: 0, bestLead: 0, worstGap: 0, struck: 0, dignity: 100, lastKiller: NOBODY, lastDeath: -9999 });
+    }
+  }
+  removePlayer(slot: number): void {
+    const f = this.world.fighters.get(slot);
+    const t = this.tally.get(slot);
+    if (!f || !t) return;
+    this.scatter(f.body.x, f.body.y, t.score, slot, NOBODY);
+    this.world.removeFighter(slot);
+    this.tally.delete(slot);
+  }
+  setAway(slot: number, away: boolean): void {
+    this.world.setAway(slot, away);
+  }
+
+  tick(inputs: ReadonlyMap<number, Input>): void {
+    if (this.over) return;
+    this.tickCount++;
+    this.world.step(inputs);
+    this.tickLoot((this.totalTicks - this.tickCount) * TICK_DT);
+    this.trackLeads();
+  }
+
+  /* ---------- pizza ---------- */
+
+  private onHurt(f: Fighter, amount: number, by: number, blow: Blow): void {
+    const t = this.tally.get(f.slot);
+    if (!t) return;
+    const what = this.world.causes.get(blow.cause)?.what;
+    if (what && !['wing', 'shoulder', 'wall', 'pavement', 'fire', 'sparks', 'live puddle'].includes(what) && blow.key.startsWith('t')) t.struck++;
+    const shoved = blow.key.startsWith('b');
+    this.lose(f, amount >= 45 ? 2 : amount >= 12 || shoved ? 1 : 0, by);
+  }
+
+  private lose(f: Fighter, n: number, by: number): number {
+    const t = this.tally.get(f.slot);
+    const lost = Math.min(n, t?.score ?? 0);
+    if (!t || lost <= 0) return 0;
+    t.score -= lost;
+    t.lost += lost;
+    this.scatter(f.body.x, f.body.y, lost, f.slot, by);
+    return lost;
+  }
+
+  private scatter(x: number, y: number, n: number, from: number, by: number): void {
+    // A big pile lands as fewer, richer slices so the street stays readable.
+    const pieces = Math.min(n, 8);
+    for (let i = 0; i < pieces; i++) {
+      const v = Math.floor(n / pieces) + (i < n % pieces ? 1 : 0);
+      let px = Math.max(0.6, Math.min(ARENA.w - 0.6, x));
+      let py = Math.max(0.6, Math.min(ARENA.d - 0.6, y));
+      for (let tries = 0; tries < 8; tries++) {
+        const a = this.rng() * Math.PI * 2;
+        const r = 0.9 + this.rng() * 1.5;
+        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
+        px += Math.cos(a) * r;
+        py += Math.sin(a) * r;
+        break;
+      }
+      this.addLoot({ x: px, y: py, v, wait: 0.45, from, by });
+    }
+  }
+  private addLoot(l: Omit<Loot, 'id'>): void {
+    if (this.loot.length >= LOOT_CAP) this.loot.shift();
+    this.loot.push({ ...l, id: this.nextLoot++ });
+    this.lootDirty = true;
+  }
+
+  private tickLoot(left: number): void {
+    if (!this.lastCall && left <= LAST_CALL_SECONDS) {
+      this.lastCall = true;
+      this.world.emit({ k: 'lastcall' });
+      this.spawnPie();
+    }
+    this.pieIn -= TICK_DT;
+    if (this.pieIn <= 0 && !this.lastCall) {
+      this.pieIn = 18;
+      this.spawnPie();
+    }
+    this.spawnIn -= TICK_DT;
+    if (this.spawnIn <= 0) {
+      this.spawnIn = this.lastCall ? 0.4 : 0.85;
+      if (this.loot.length < Math.min(20, 5 + this.world.fighters.size * 2)) this.spawnLoot(1);
+    }
+    for (const l of this.loot) l.wait = Math.max(0, l.wait - TICK_DT);
+    const list = [...this.world.fighters.values()];
+    for (let i = 0; i < list.length; i++) {
+      const f = list[(i + this.tickCount) % list.length]!;
+      if (!this.world.active(f) || f.body.stun > 0 || f.body.z > 0.6) continue;
+      const t = this.tally.get(f.slot)!;
+      for (let j = this.loot.length - 1; j >= 0; j--) {
+        const l = this.loot[j]!;
+        if (l.wait > 0 || Math.hypot(l.x - f.body.x, l.y - f.body.y) > GRAB_RADIUS) continue;
+        t.score += l.v;
+        if (l.by === f.slot && l.from !== f.slot) t.stolen += l.v;
+        f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_SLICE * l.v);
+        this.loot.splice(j, 1);
+        this.lootDirty = true;
+        this.world.emit({ k: 'grab', p: f.slot, id: l.id, v: l.v });
+      }
+    }
+  }
+  private spawnPie(): void {
+    this.spawnLoot(PIE_VALUE);
+    this.world.emit({ k: 'pie' });
+  }
+  private spawnLoot(v: number): void {
+    let best: [number, number] | null = null;
+    let bestScore = -1;
+    for (let i = 0; i < 24; i++) {
+      const x = this.area.x + this.rng() * this.area.w;
+      const y = this.area.y + this.rng() * this.area.d;
+      if (!isFree(x, y, 0.45)) continue;
+      let near = 4;
+      for (const f of this.world.fighters.values()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
+      for (const l of this.loot) near = Math.min(near, Math.hypot(l.x - x, l.y - y) * 1.5);
+      if (near > bestScore) [bestScore, best] = [near, [x, y]];
+      if (near >= 4) break;
+    }
+    if (best) this.addLoot({ x: best[0], y: best[1], v, wait: 0, from: NOBODY, by: NOBODY });
+  }
+
+  private trackLeads(): void {
+    if (this.tally.size < 2) return;
+    const scores = [...this.tally.values()].map((t) => t.score).sort((a, b) => b - a);
+    for (const t of this.tally.values()) {
+      t.worstGap = Math.max(t.worstGap, scores[0]! - t.score);
+      if (t.score === scores[0]) t.bestLead = Math.max(t.bestLead, t.score - scores[1]!);
+    }
+  }
+
+  /* ---------- deaths ---------- */
+
+  private onDeath(d: Death): void {
+    const { world, announcer } = this;
+    const f = d.victim;
+    const t = this.tally.get(f.slot)!;
+    const score = t.score;
+    const self = d.by === f.slot;
+    const killer = d.by >= 0 && !self ? world.fighters.get(d.by) : undefined;
+    const incident = world.causes.incident(d.cause);
+    const chain = world.causes.depth(d.cause);
+    const starter = world.causes.starter(d.cause);
+    const cert = certify(d, world, announcer);
+    this.lose(f, Math.ceil(score / 2), d.by);
+
+    const tags: Tag[] = [];
+    if (starter === f.slot && chain >= 3) tags.push('loop');
+    if ((incident?.victims.size ?? 0) >= 3) tags.push('multi');
+    if (chain >= 5) tags.push('chainLong');
+    if (self) {
+      if (d.what === 'duck') tags.push('selfDuck');
+      if (d.what === 'owl' || f.decision.includes('button')) tags.push('selfButton');
+      if (d.what === 'pan') tags.push('selfPan');
+      if (d.what === 'wall' || d.what === 'edge') tags.push('selfCrash');
+      tags.push('self');
+    }
+    const story: Tag[] = [];
+    if (killer) {
+      if (this.tally.get(killer.slot)?.lastKiller === f.slot && world.tick - this.tally.get(killer.slot)!.lastDeath < secs(25)) story.push('revenge');
+      if ((f.grudge.get(d.by)?.times ?? 0) >= 3) story.push('repeat');
+      if (killer.stats.streak >= 4) story.push('streak');
+      if (Math.hypot(killer.body.x - f.body.x, killer.body.y - f.body.y) > 9) story.push('longshot');
+      if (score === 0 && this.tickCount > secs(12)) story.push('broke');
+    }
+    if (d.speed > 18) story.push('overkill');
+    if (score >= 4 && score === t.bestLead + Math.max(0, ...[...this.tally].filter(([s]) => s !== f.slot).map(([, o]) => o.score))) story.push('leader');
+    if (world.tick - f.bornAt < secs(4.5) && t.lastDeath > 0) story.push('quick');
+    if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
+    const by: Record<string, Tag> = {
+      fridge: 'fridge', taxi: 'taxi', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
+    };
+    const thing: Tag = by[d.what] ?? 'thing';
+    // The object and the story take turns, so the feed is not all one joke.
+    tags.push(...(this.flair() < 0.55 ? [thing, ...story] : [...story, thing]));
+
+    const anim = pickDeath({ kind: d.kind, what: d.what, self, speed: d.speed, chain, airborne: f.body.z > 0.4 }, this.flair, this.chaos.rareDeaths);
+    const c = (n: number) => Math.round(n * 100);
+    world.emit({
+      k: 'kill', p: f.slot, by: d.by, what: d.what, n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
+      a: c(Math.atan2(f.body.vy, f.body.vx)), f: c(d.speed), line: announcer.comment(tags, { killer: !!killer }),
+    });
+    if (killer) {
+      t.lastKiller = d.by;
+    }
+    t.lastDeath = world.tick;
+    t.dignity = Math.min(t.dignity, cert.dignity);
+    if (this.deaths.length < LIMITS.deathRecords) this.deaths.push(cert);
+    this.headline(d, chain, starter === f.slot);
+  }
+
+  private headline(d: Death, chain: number, loop: boolean): void {
+    const inc = this.world.causes.incident(d.cause);
+    if (!inc) return;
+    const killer = d.by >= 0 && d.by !== d.victim.slot ? this.world.fighters.get(d.by) : undefined;
+    const kind: keyof typeof HEADLINES | null =
+      loop && chain >= 3 ? 'loop'
+      : inc.victims.size >= 3 && inc.victims.size > inc.announced ? 'multi'
+      : chain >= 5 ? 'chain'
+      : inc.property >= 11_000 && !inc.announced ? 'property'
+      : killer && killer.stats.streak === 5 ? 'streak'
+      : null;
+    if (!kind || this.world.tick - this.headlineAt < secs(4)) return;
+    this.headlineAt = this.world.tick;
+    inc.announced = inc.victims.size;
+    this.world.emit({ k: 'say', line: this.announcer.headline(kind) });
+  }
+
+  /* ---------- reporting ---------- */
+
+  snapshot(full: boolean): RoundSnapshot {
+    const snap = this.world.snapshot(full, (slot) => this.tally.get(slot)?.score ?? 0);
+    if (full || this.lootDirty) {
+      snap.l = this.loot.map((l): LootRow => [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]);
+      if (!full) this.lootDirty = false;
+    }
+    return snap;
+  }
+
+  scores(): SlotScore[] {
+    return [...this.tally]
+      .map(([slot, t]) => {
+        const s = this.world.fighters.get(slot)!.stats;
+        return {
+          slot, score: t.score, bumps: s.bumps, bumped: s.bumped, taxis: s.taxis,
+          kills: s.kills, deaths: s.deaths, damage: Math.round(s.dealt), property: s.property,
+        };
+      })
+      .sort((a, b) => b.score - a.score || a.slot - b.slot);
+  }
+
+  sheets(): Sheet[] {
+    const top = Math.max(0, ...[...this.tally.values()].map((t) => t.score));
+    return [...this.tally].map(([slot, t]) => ({
+      ...this.world.fighters.get(slot)!.stats, slot, score: t.score, won: top > 0 && t.score === top, slicesLost: t.lost, slicesStolen: t.stolen,
+      bestLead: t.bestLead, worstGap: t.worstGap, struck: t.struck, dignity: t.dignity,
+    }));
+  }
+  awards(): SlotAward[] {
+    return chooseAwards(this.sheets(), this.humor, this.announcer);
+  }
+  certificates(): Certificate[] {
+    return mostNotable(this.deaths);
+  }
+}

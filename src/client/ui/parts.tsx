@@ -1,0 +1,229 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { NAME_MAX } from '../../shared/constants.ts';
+import { colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
+import { sfx, unlock } from '../audio.ts';
+import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { drawWeapon } from '../render/gear.ts';
+import { drawOwl } from '../render/owl.ts';
+import { isCalm } from '../store.ts';
+
+export function Button(props: {
+  children: ReactNode;
+  onClick?: () => void;
+  kind?: 'main' | 'plain' | 'night' | 'danger';
+  submit?: boolean;
+  disabled?: boolean;
+  pressed?: boolean;
+  label?: string;
+  className?: string;
+}) {
+  const { children, onClick, kind = 'plain', submit, disabled, pressed, label, className = '' } = props;
+  return (
+    <button
+      type={submit ? 'submit' : 'button'}
+      className={`btn btn-${kind} ${className}`}
+      disabled={disabled}
+      aria-pressed={pressed}
+      aria-label={label}
+      onClick={() => {
+        unlock();
+        sfx.tap();
+        onClick?.();
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Icons are drawn on a 24-unit grid with one stroke weight. */
+const ICONS = {
+  settings: 'M4 7h9M18.5 7H20M4 17h1.5M11 17h9M15.8 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8.2 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5',
+  prev: 'M14.5 5.5 8 12l6.5 6.5',
+  next: 'M9.5 5.5 16 12l-6.5 6.5',
+  close: 'M6 6l12 12M18 6 6 18',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  door: 'M14 4H5v16h9M10 12h10M16.5 8.5 20 12l-3.5 3.5',
+} as const;
+export function Icon({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** One owl on its own small canvas. Animated only when asked. */
+export function Owl({ look, size, live, asleep, happy }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const cv = ref.current!;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    cv.width = cv.height = Math.round(size * dpr);
+    const c = cv.getContext('2d')!;
+    let raf = 0;
+    const born = performance.now();
+    const paint = (now: number) => {
+      const t = (now - born) / 1000;
+      const u = (size * dpr) / 2.02;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.setTransform(u, 0, 0, u, cv.width / 2, cv.height * 0.95);
+      drawOwl(c, {
+        color: colorHex(look.color),
+        hat: look.hat,
+        turn: live ? Math.sin(t * 0.9) * 0.4 : 0.18,
+        run: 0,
+        // A small hop whenever the look changes.
+        hop: live ? Math.max(0, Math.sin(Math.min(1, t / 0.32) * Math.PI)) * 0.14 : 0,
+        t: live ? t + 1 : 1,
+        asleep,
+        happy,
+      });
+      if (live && !isCalm()) raf = requestAnimationFrame(paint);
+    };
+    paint(born + (live ? 0 : 1000));
+    return () => cancelAnimationFrame(raf);
+  }, [look.color, look.hat, size, live, asleep, happy]);
+  return <canvas ref={ref} className="owl" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
+}
+
+export function OwlPicker(props: {
+  name: string;
+  look: Look;
+  onName: (name: string) => void;
+  onLook: (l: Look) => void;
+}) {
+  const { name, look, onName, onLook: onChange } = props;
+  const hat = HATS.findIndex((h) => h.id === look.hat);
+  const turn = (d: number) => onChange({ ...look, hat: HATS[(hat + d + HATS.length) % HATS.length]!.id });
+  return (
+    <div className="picker">
+      <div className="picker-owl">
+        <Owl look={look} size={104} live />
+        <div className="picker-hat">
+          <button type="button" className="step" aria-label="Previous hat" onClick={() => (unlock(), sfx.tap(), turn(-1))}>
+            <Icon name="prev" size={20} />
+          </button>
+          <span aria-live="polite">{HATS[hat]!.name}</span>
+          <button type="button" className="step" aria-label="Next hat" onClick={() => (unlock(), sfx.tap(), turn(1))}>
+            <Icon name="next" size={20} />
+          </button>
+        </div>
+      </div>
+      <label className="field">
+        <span className="sr">Your name</span>
+        <input
+          type="text"
+          name="nickname"
+          value={name}
+          placeholder="Your name"
+          maxLength={NAME_MAX}
+          autoComplete="nickname"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          onChange={(e) => onName(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+      </label>
+      <div className="swatches" role="radiogroup" aria-label="Owl color">
+        {OWL_COLORS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={c.id === look.color}
+            aria-label={c.name}
+            className="swatch"
+            style={{ '--c': c.hex }}
+            onClick={() => (unlock(), sfx.tap(), onChange({ ...look, color: c.id }))}
+          >
+            {c.id === look.color ? <Icon name="check" size={18} /> : null}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    const cancel = (e: Event) => {
+      e.preventDefault();
+      onClose();
+    };
+    const outside = (e: Event) => {
+      if (e.target === d) onClose();
+    };
+    d.addEventListener('cancel', cancel);
+    d.addEventListener('click', outside);
+    return () => {
+      d.removeEventListener('cancel', cancel);
+      d.removeEventListener('click', outside);
+      d.close();
+    };
+  }, []);
+  return (
+    <dialog ref={ref} className="dialog" aria-label={title}>
+      <div className="dialog-body">
+        <header>
+          <h2>{title}</h2>
+          <button type="button" className="step" aria-label="Close" onClick={onClose}>
+            <Icon name="close" size={22} />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/** A weapon on its own small canvas. */
+export function Gear({ id, size, charges }: { id: WeaponId; size: number; charges?: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const cv = ref.current!;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    cv.width = cv.height = Math.round(size * dpr);
+    const c = cv.getContext('2d')!;
+    const u = (size * dpr) / 1.45;
+    c.setTransform(u, 0, 0, u, cv.width / 2, cv.height / 2);
+    c.rotate(id === 'duck' || id === 'button' ? 0 : -0.7);
+    c.translate(id === 'button' ? -0.3 : id === 'duck' ? -0.35 : -0.45, 0);
+    drawWeapon(c, id, 0.4, charges);
+  }, [id, size, charges]);
+  return <canvas ref={ref} style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
+}
+
+/** One choice from a few, as a row of buttons. */
+export function Choice<T extends string | number>(props: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<{ id: T; name: string; hint?: string }>;
+  onPick: (v: T) => void;
+  disabled?: boolean;
+}) {
+  const { label, value, options, onPick, disabled } = props;
+  return (
+    <div className="choice">
+      <span className="choice-label">{label}</span>
+      <div className="choice-row" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={o.id === value} title={o.hint} disabled={disabled} onClick={() => (sfx.tap(), onPick(o.id))}>
+            {o.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function joinNames(names: string[]): string {
+  if (names.length < 3) return names.join(' and ');
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}

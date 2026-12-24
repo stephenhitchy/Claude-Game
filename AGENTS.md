@@ -1,0 +1,90 @@
+# Working on After Hours
+
+Instructions for any developer or AI assistant. Start with
+[PROGRESS.md](PROGRESS.md) for the current state and the next task.
+
+## Direction, set by the owner
+
+- **A desktop browser is the platform.** Chrome, Edge and Firefox, with a
+  mouse and keyboard. Touch still works and must not be removed, but nothing
+  waits for it and phone tests are optional.
+- **Comedy is the point, not a coat of paint.** Every mode, including the
+  planned ones, should be asked: what is the funniest thing the rules allow?
+- **Deaths are quick, frequent and ridiculous.** Two or three seconds, a new
+  hat angle, back in.
+- **The street should look different at the end.** Prefer real destruction.
+- **Combat, weapons and the interaction system are shared.** Racing, heists
+  and minigames reuse `sim/chaos`; they do not write their own.
+- **Original look, exaggerated animation.** Both are top priorities, right
+  after "multiplayer works".
+- **Let physics write the jokes.** Never script a chain of events. Add an
+  object with believable properties and let it find trouble.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npm ci` | Install exactly what the lockfile says |
+| `npm run dev` | Build, serve on :3000, rebuild on save |
+| `npm run check` | Typecheck, unit and network tests, production build |
+| `npm run test:e2e` | Browser tests against the last production build |
+| `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
+| `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
+| `npm run chains` | Re-find the pinned chain reactions after a physics change |
+| `npm run film -- flowchart` | Film the real renderer to an mp4 (needs ffmpeg) |
+
+Run `npm run check` and `npm run test:e2e` before calling anything done.
+
+## Structure
+
+```
+src/shared/          runs on both sides: no DOM, no Node APIs
+  protocol.ts        every message, validated with Zod
+  sim/               game rules: movement, arena, rounds, bots
+  sim/chaos/         combat, weapons, props, physics, causes, deaths, jokes
+src/server/          rooms, sockets, limits. Owns the truth.
+  modes.ts           the list of things a room can play
+src/client/
+  net/               socket, clock, prediction, interpolation, local rounds
+  render/            canvas city, owls, animation, death films, effects
+  ui/                React screens
+scripts/             build, dev server, bots, load test, chain search, filming
+tests/               unit, integration (real sockets), e2e (real browser)
+types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
+```
+
+## Rules that matter
+
+1. **The server decides.** Clients send what is being held down, never where
+   they are or what they scored. Any new message needs a strict Zod schema and
+   a test that tampering is rejected.
+2. **Game rules stay in `src/shared/sim`** with no rendering, sockets or
+   clocks. Use the seeded `Rng`, never `Math.random`.
+3. **New modes implement `Round`** (`src/shared/sim/round.ts`) and register in
+   `src/server/modes.ts`. Rooms must not learn about specific games.
+4. **Change a message shape, bump `PROTOCOL_VERSION`.**
+5. **Everything is bounded.** Objects, explosions, chain depth and history
+   have hard limits in `chaos/settings.ts`. New effects respect them, and the
+   fuzz test must keep passing.
+6. **Never pause the simulation for effect.** Hit pauses, slow motion and
+   zooms are drawn on one screen; the server does not wait.
+7. **Lists that travel are append-only.** `WEAPONS` and `THINGS` are sent by
+   position. Add at the end.
+8. **Everyone keeps playing.** No mode may leave a player watching for more
+   than a few seconds.
+9. **Drinking is never part of the rules.** Prompts are optional, private to
+   skip, and never affect results.
+10. **Original work only.** Log every asset in ASSET_LICENSES.md.
+11. **No secrets.** The repository is public and the game needs none.
+
+## Conventions
+
+- TypeScript strict mode. Relative imports include `.ts` or `.tsx`.
+- Comments explain why, not what.
+- Text players see follows the wording rules in ART_DIRECTION.md. Jokes follow
+  HUMOR.md.
+- New colours and sizes go in the tokens at the top of `styles.css` or `PAL`
+  in `render/iso.ts`.
+- Work on a branch and open a pull request. Keep `main` deployable.
+- Update PROGRESS.md in the same change. Add a DECISIONS.md entry when you
+  pick one approach over another for a reason someone may question later.

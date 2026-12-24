@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'react';
+import type { RoomView } from '../../shared/protocol.ts';
+import { sfx } from '../audio.ts';
+import { type Action, ACTION_IDS, ACTIONS, bind, bindUi, keyName, keysFor } from '../input.ts';
+import { net } from '../net/connection.ts';
+import { isCalm, setSettings, useApp } from '../store.ts';
+import { Hud } from './Hud.tsx';
+import { inviteLink, Lobby, Qr } from './Lobby.tsx';
+import { Button, Choice, Dialog, Icon, joinNames } from './parts.tsx';
+import { Results } from './Results.tsx';
+import { Title } from './Title.tsx';
+
+export function App() {
+  const room = useApp((s) => s.room);
+  const tv = useApp((s) => s.tv);
+  const link = useApp((s) => s.link);
+  const toast = useApp((s) => s.toast);
+  const [settings, openSettings] = useState(false);
+  const [board, showBoard] = useState(false);
+  const calm = useApp(() => isCalm());
+  useEffect(() => {
+    bindUi((a, down) => (a === 'menu' ? openSettings(true) : showBoard(down)));
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle('calm', calm);
+  }, [calm]);
+
+  return (
+    <>
+      {!room ? <Title /> : <InRoom room={room} tv={tv} board={board} />}
+      {tv && room ? null : (
+        <div className="corner">
+          {room ? <Leave room={room} /> : null}
+          {document.fullscreenEnabled ? (
+            <button type="button" className="round-btn desk-only" aria-label="Full screen" onClick={toggleFullscreen}>
+              <Icon name="full" />
+            </button>
+          ) : null}
+          <button type="button" className="round-btn" aria-label="Settings" onClick={() => openSettings(true)}>
+            <Icon name="settings" />
+          </button>
+        </div>
+      )}
+      {settings ? <Settings onClose={() => openSettings(false)} /> : null}
+      {link === 'lost' && room ? (
+        <p className="link-lost" role="status">
+          Connection lost. Getting you back in.
+        </p>
+      ) : null}
+      {link === 'replaced' ? (
+        <Dialog title="Playing in another tab" onClose={() => net.playHere()}>
+          <p>You opened this room somewhere else, so this tab stepped aside.</p>
+          <Button kind="main" onClick={() => net.playHere()}>
+            Play here instead
+          </Button>
+        </Dialog>
+      ) : null}
+      {toast ? (
+        <p key={toast.id} className="toast" role="status">
+          {toast.text}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function InRoom({ room, tv, board }: { room: RoomView; tv: boolean; board: boolean }) {
+  if (room.phase === 'lobby') return tv ? <TvLobby room={room} /> : <Lobby room={room} />;
+  if (room.phase === 'results') return <Results room={room} tv={tv} />;
+  return <Hud room={room} tv={tv} board={board} />;
+}
+
+function TvLobby({ room }: { room: RoomView }) {
+  const waiting = room.players.filter((p) => p.online && !p.ready && p.id !== room.hostId);
+  return (
+    <main className="tv-lobby">
+      <section className="ticket tv-ticket" data-panel="">
+        <Qr text={inviteLink(room.code)} />
+        <p>Scan to join, or go to {location.host} and enter</p>
+        <strong className="tv-code">{room.code}</strong>
+        <p>
+          {!room.players.length
+            ? 'Nobody is here yet.'
+            : waiting.length
+              ? `Waiting for ${joinNames(waiting.map((p) => p.name))}`
+              : `${room.players.length === 1 ? '1 owl' : `${room.players.length} owls`} at the door`}
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function Leave({ room }: { room: RoomView }) {
+  const [ask, setAsk] = useState(false);
+  const busy = room.phase === 'countdown' || room.phase === 'playing';
+  return (
+    <>
+      <button type="button" className="round-btn" aria-label="Leave room" onClick={() => setAsk(true)}>
+        <Icon name="door" />
+      </button>
+      {ask ? (
+        <Dialog title="Leave the room?" onClose={() => setAsk(false)}>
+          <p>{busy ? 'You will drop every slice you are holding.' : 'You can come back with the same code while the room is open.'}</p>
+          <Button kind="danger" onClick={() => net.leave()}>
+            Leave room
+          </Button>
+          <Button onClick={() => setAsk(false)}>Stay</Button>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+type Tab = 'sound' | 'picture' | 'controls';
+function Settings({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<Tab>('sound');
+  return (
+    <Dialog title="Settings" onClose={onClose}>
+      <Choice
+        label="Section" value={tab} onPick={setTab}
+        options={[{ id: 'sound', name: 'Sound' }, { id: 'picture', name: 'Picture' }, { id: 'controls', name: 'Controls' }]}
+      />
+      {tab === 'sound' ? <SoundSettings /> : tab === 'picture' ? <PictureSettings /> : <ControlSettings />}
+    </Dialog>
+  );
+}
+
+function Slider(props: { label: string; value: number; onChange: (n: number) => void; disabled?: boolean; hint?: string }) {
+  return (
+    <label className="row">
+      <span>
+        {props.label}
+        {props.hint ? <small>{props.hint}</small> : null}
+      </span>
+      <input type="range" min={0} max={1} step={0.05} value={props.value} disabled={props.disabled} onChange={(e) => props.onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+function Toggle(props: { label: string; hint?: string; on: boolean; onChange: (b: boolean) => void }) {
+  return (
+    <label className="row">
+      <span>
+        {props.label}
+        {props.hint ? <small>{props.hint}</small> : null}
+      </span>
+      <input type="checkbox" className="switch" checked={props.on} onChange={(e) => props.onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+function SoundSettings() {
+  const s = useApp((a) => a.settings);
+  const set = (patch: Parameters<typeof setSettings>[0], sample: () => void) => {
+    setSettings(patch);
+    sample();
+  };
+  return (
+    <>
+      <Toggle label="Sound" on={!s.muted} onChange={(on) => setSettings({ muted: !on })} />
+      <Slider label="Volume" value={s.volume} disabled={s.muted} onChange={(volume) => set({ volume }, sfx.tap)} />
+      <Slider label="Impacts" hint="Pans, explosions, taxis" value={s.effects} disabled={s.muted} onChange={(effects) => set({ effects }, sfx.tap)} />
+      <Slider label="Crowd and stings" hint="Gasps, laughter, dramatic music" value={s.crowd} disabled={s.muted} onChange={(crowd) => set({ crowd }, sfx.gasp)} />
+    </>
+  );
+}
+
+function PictureSettings() {
+  const s = useApp((a) => a.settings);
+  return (
+    <>
+      <Choice
+        label="Detail" value={s.quality} onPick={(quality) => setSettings({ quality })}
+        options={[{ id: 'low', name: 'Low', hint: 'Fewer particles, softer picture' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }]}
+      />
+      {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
+      <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
+      <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />
+    </>
+  );
+}
+
+function ControlSettings() {
+  const s = useApp((a) => a.settings);
+  const [waiting, wait] = useState<Action | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    const take = (code: string, e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      // Escape backs out, unless Settings itself is what is being rebound.
+      if (code !== 'Escape' || waiting === 'menu') setSettings({ keys: bind(s.keys, waiting, code) });
+      wait(null);
+    };
+    const key = (e: KeyboardEvent) => take(e.code, e);
+    const mouse = (e: MouseEvent) => take(`Mouse${e.button}`, e);
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('mousedown', mouse, true);
+    window.addEventListener('contextmenu', stop, true);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('mousedown', mouse, true);
+      setTimeout(() => window.removeEventListener('contextmenu', stop, true), 300);
+    };
+  }, [waiting]);
+  return (
+    <>
+      <p>Click one, then press the key or mouse button you want.</p>
+      <div className="binds">
+        {ACTION_IDS.map((a) => (
+          <button key={a} type="button" className="bind" aria-label={`${ACTIONS[a].name}: ${keyName(keysFor(a, s.keys)[0])}`} onClick={() => wait(a)}>
+            <span>{ACTIONS[a].name}</span>
+            <kbd>{waiting === a ? 'Press a key' : keyName(keysFor(a, s.keys)[0])}</kbd>
+          </button>
+        ))}
+      </div>
+      <Button onClick={() => setSettings({ keys: {} })}>Use the default keys</Button>
+      <Toggle label="Left-handed touch controls" hint="Steer with the right thumb" on={s.leftHanded} onChange={(leftHanded) => setSettings({ leftHanded })} />
+    </>
+  );
+}
+
+export function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else {
+    // Chrome and Edge can hand Escape to the game while in full screen.
+    const kb = (navigator as { keyboard?: { lock?(keys: string[]): Promise<void> } }).keyboard;
+    void document.documentElement
+      .requestFullscreen()
+      .then(() => kb?.lock?.(['Escape']))
+      .catch(() => {});
+  }
+}
