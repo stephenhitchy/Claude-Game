@@ -48,6 +48,7 @@ declare module 'react' {
     onChange?: (e: ChangeEvent<T>) => void;
     onFocus?: (e: SyntheticEvent<T>) => void;
     onKeyDown?: (e: KeyboardEvent<T>) => void;
+    onMouseDown?: (e: SyntheticEvent<T> & { button: number }) => void;
   }
   type AriaAttributes = { [K in `aria-${string}`]?: string | number | boolean };
   type DataAttributes = { [K in `data-${string}`]?: string | number | boolean };
@@ -121,6 +122,7 @@ declare module 'react' {
       div: HTMLAttributes<HTMLDivElement>;
       main: Plain;
       section: Plain;
+      article: Plain;
       header: Plain;
       footer: Plain;
       h1: Plain;
@@ -130,6 +132,13 @@ declare module 'react' {
       span: Plain;
       strong: Plain;
       em: Plain;
+      table: Plain;
+      thead: Plain;
+      tbody: Plain;
+      tr: Plain;
+      th: Plain;
+      td: Plain;
+      kbd: Plain;
       small: Plain;
       ul: Plain;
       ol: Plain;

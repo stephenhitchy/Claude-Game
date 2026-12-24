@@ -29,6 +29,14 @@ export interface Profile {
 export interface Settings {
   volume: number;
   muted: boolean;
+  /** Separate levels under the master volume. */
+  effects: number;
+  crowd: number;
+  /** Camera shake, 0 off to 1 full. */
+  shake: number;
+  quality: 'low' | 'medium' | 'high';
+  /** Only what differs from the defaults in input.ts. */
+  keys: Partial<Record<string, string[]>>;
   /** null follows the phone's own setting. */
   calm: boolean | null;
   leftHanded: boolean;
@@ -93,7 +101,7 @@ export const app = createStore<AppState>({
   busy: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, calm: null, leftHanded: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', keys: {}, calm: null, leftHanded: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

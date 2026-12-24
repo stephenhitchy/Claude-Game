@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { NAME_MAX } from '../../shared/constants.ts';
 import { colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
 import { sfx, unlock } from '../audio.ts';
+import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { drawWeapon } from '../render/gear.ts';
 import { drawOwl } from '../render/owl.ts';
 import { isCalm } from '../store.ts';
 
@@ -41,6 +43,7 @@ const ICONS = {
   next: 'M9.5 5.5 16 12l-6.5 6.5',
   close: 'M6 6l12 12M18 6 6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   door: 'M14 4H5v16h9M10 12h10M16.5 8.5 20 12l-3.5 3.5',
 } as const;
 export function Icon({ name, size = 24 }: { name: keyof typeof ICONS; size?: number }) {
@@ -177,6 +180,46 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** A weapon on its own small canvas. */
+export function Gear({ id, size, charges }: { id: WeaponId; size: number; charges?: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const cv = ref.current!;
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    cv.width = cv.height = Math.round(size * dpr);
+    const c = cv.getContext('2d')!;
+    const u = (size * dpr) / 1.45;
+    c.setTransform(u, 0, 0, u, cv.width / 2, cv.height / 2);
+    c.rotate(id === 'duck' || id === 'button' ? 0 : -0.7);
+    c.translate(id === 'button' ? -0.3 : id === 'duck' ? -0.35 : -0.45, 0);
+    drawWeapon(c, id, 0.4, charges);
+  }, [id, size, charges]);
+  return <canvas ref={ref} style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
+}
+
+/** One choice from a few, as a row of buttons. */
+export function Choice<T extends string | number>(props: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<{ id: T; name: string; hint?: string }>;
+  onPick: (v: T) => void;
+  disabled?: boolean;
+}) {
+  const { label, value, options, onPick, disabled } = props;
+  return (
+    <div className="choice">
+      <span className="choice-label">{label}</span>
+      <div className="choice-row" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={o.id === value} title={o.hint} disabled={disabled} onClick={() => (sfx.tap(), onPick(o.id))}>
+            {o.name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

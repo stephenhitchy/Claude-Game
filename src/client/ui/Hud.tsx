@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
+import type { KillEvent } from '../../shared/sim/round.ts';
+import { phrase } from '../../shared/sim/chaos/words.ts';
+import { weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { sfx, unlock } from '../audio.ts';
-import { clearInput, queueDash, stick } from '../input.ts';
+import { clearInput, keyName, keysFor, queueDash, setTouchAttack, stick } from '../input.ts';
+import type { OwlView } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { useApp } from '../store.ts';
+import { Gear } from './parts.tsx';
 
 const STICK_RADIUS = 52;
 
@@ -24,16 +29,20 @@ function useFrame(fn: () => void): void {
   }, []);
 }
 
-export function Hud({ room, tv }: { room: RoomView; tv: boolean }) {
-  const banner = useBanner(room);
+export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: boolean }) {
+  const { banner, feed } = useNews(room);
+  const mayhem = room.settings.mode === 'mayhem';
   return (
     <main className={`hud${tv ? ' hud-tv' : ''}`}>
-      {tv ? null : <Touch />}
+      {tv ? null : <Touch mayhem={mayhem} />}
       <Clock room={room} />
       <Scores room={room} />
-      {room.phase === 'countdown' ? <Countdown room={room} tv={tv} /> : null}
-      {banner ? (
-        <p key={banner.id} className="banner" role="status">
+      {mayhem ? <Feed room={room} feed={feed} /> : null}
+      {mayhem && !tv ? <Kit room={room} feed={feed} /> : null}
+      {board && room.phase === 'playing' ? <Board room={room} /> : null}
+      {room.phase === 'countdown' ? <Countdown room={room} tv={tv} mayhem={mayhem} /> : null}
+      {banner && room.phase === 'playing' ? (
+        <p key={banner.id} className={`banner ${banner.tone}`} role="status">
           {banner.text}
         </p>
       ) : null}
@@ -41,25 +50,163 @@ export function Hud({ room, tv }: { room: RoomView; tv: boolean }) {
   );
 }
 
-/** Short announcements driven by round events. */
-let announce: (text: string) => void = () => {};
-export const hudBanner = (text: string) => announce(text);
-function useBanner(room: RoomView) {
-  const [banner, set] = useState<{ id: number; text: string } | null>(null);
+/* ---------- announcements ---------- */
+
+interface FeedItem {
+  id: number;
+  e: KillEvent;
+  /** Whether the joke is shown, or just who did what. */
+  told: boolean;
+}
+type Tone = 'plain' | 'odd' | 'news';
+let announce: (text: string, tone?: Tone) => void = () => {};
+let report: (e: KillEvent) => void = () => {};
+export const hudBanner = (text: string, tone: Tone = 'plain') => announce(text, tone);
+export const hudKill = (e: KillEvent) => report(e);
+
+function useNews(room: RoomView) {
+  const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
+  const [feed, setFeed] = useState<FeedItem[]>([]);
   useEffect(() => {
     let n = 0;
     let timer: ReturnType<typeof setTimeout>;
-    announce = (text) => {
-      set({ id: ++n, text });
+    let lastJoke = 0;
+    let busyUntil = 0;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    announce = (text, tone = 'plain') => {
+      // One headline at a time. News that has to wait is not news.
+      if (performance.now() < busyUntil && tone === 'news') return;
+      busyUntil = performance.now() + 1500;
+      setBanner({ id: ++n, text, tone });
       clearTimeout(timer);
-      timer = setTimeout(() => set(null), 1900);
+      timer = setTimeout(() => setBanner(null), 2100);
+    };
+    report = (e) => {
+      const now = performance.now();
+      const told = now - lastJoke > 900;
+      if (told) lastJoke = now;
+      const id = ++n;
+      setFeed((f) => [...f.slice(-3), { id, e, told }]);
+      const t = setTimeout(() => {
+        timers.delete(t);
+        setFeed((f) => f.filter((x) => x.id !== id));
+      }, 5200);
+      timers.add(t);
     };
     return () => {
       clearTimeout(timer);
+      timers.forEach(clearTimeout);
       announce = () => {};
+      report = () => {};
     };
-  }, []);
-  return room.phase === 'playing' ? banner : null;
+  }, [room.round]);
+  return { banner, feed };
+}
+
+const nameOf = (room: RoomView, slot: number) => room.players.find((p) => p.slot === slot)?.name ?? 'Somebody';
+const colorOf = (room: RoomView, slot: number) => colorHex(room.players.find((p) => p.slot === slot)?.look.color ?? 'slate');
+export function fill(line: string, room: RoomView, e: { p: number; by: number; what: string }): string {
+  const text = line.replaceAll('{v}', nameOf(room, e.p)).replaceAll('{k}', nameOf(room, e.by)).replaceAll('{w}', phrase(e.what));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function Feed({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
+  return (
+    <ol className="feed" aria-live="polite">
+      {feed.map(({ id, e, told }) => (
+        <li key={id}>
+          <p className="feed-who">
+            {e.by >= 0 && e.by !== e.p ? <strong style={{ '--c': colorOf(room, e.by) }}>{nameOf(room, e.by)}</strong> : null}
+            <span>{e.what in WEAPONS ? weapon(e.what as WeaponId).name : phrase(e.what).replace(/^(a|an|the) /, '')}</span>
+            <strong style={{ '--c': colorOf(room, e.p) }}>{nameOf(room, e.p)}</strong>
+            {e.n >= 4 ? <em>{e.n} links</em> : null}
+          </p>
+          {told && e.line ? <p className="feed-joke">{fill(e.line, room, e)}</p> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* ---------- your owl ---------- */
+
+const me = (): OwlView | undefined => (game.latest.length ? game.view().owls.find((o) => o.slot === game.slot) : undefined);
+
+function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
+  const bar = useRef<HTMLDivElement | null>(null);
+  const hp = useRef<HTMLSpanElement | null>(null);
+  const dash = useRef<HTMLDivElement | null>(null);
+  const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; item: WeaponId | null; itemCharges: number; dead: number }>({ weapon: null, charges: 0, item: null, itemCharges: 0, dead: 0 });
+  const [last, setLast] = useState<FeedItem | null>(null);
+  const keys = useApp((s) => s.settings.keys);
+  useEffect(() => {
+    const mine = feed.findLast((f) => f.e.p === game.slot);
+    if (mine) setLast(mine);
+  }, [feed]);
+  useFrame(() => {
+    const o = me();
+    if (!o || o.hp === null) return;
+    bar.current?.style.setProperty('--hp', `${o.hp}%`);
+    bar.current?.classList.toggle('low', o.hp <= 30);
+    if (hp.current && hp.current.textContent !== String(o.hp)) hp.current.textContent = String(o.hp);
+    dash.current?.style.setProperty('--cool', Math.max(0, Math.min(1, o.cool)).toFixed(2));
+    const dead = Math.ceil(o.dead);
+    if (o.weapon !== kit.weapon || o.charges !== kit.charges || o.item !== kit.item || o.itemCharges !== kit.itemCharges || dead !== kit.dead) {
+      setKit({ weapon: o.weapon, charges: o.charges, item: o.item, itemCharges: o.itemCharges, dead });
+    }
+  });
+  const hand: WeaponId = kit.weapon ?? 'wing';
+  const w = weapon(hand);
+  if (room.phase !== 'playing') return null;
+  return (
+    <>
+      {kit.dead > 0 ? (
+        <div className="dead" role="status">
+          <strong>{last?.e.line ? fill(last.e.line, room, last.e) : 'You are out.'}</strong>
+          <span>Back in {kit.dead}</span>
+        </div>
+      ) : null}
+      <div className="kit">
+        <div ref={bar} className="hp" role="img" aria-label="Health">
+          <span ref={hp}>100</span>
+        </div>
+        <div className="slots">
+          <div className="slot">
+            {hand === 'wing' ? <span className="bare">Bare wing</span> : <Gear id={hand} size={52} charges={kit.charges} />}
+            <span className="slot-name">
+              <strong>{hand === 'wing' ? 'Nothing' : w.name}</strong>
+              <span>
+                <kbd>{keyName(keysFor('attack', keys)[0])}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
+                {w.secondary ? (
+                  <>
+                    {' '}
+                    <kbd>{keyName(keysFor('alt', keys)[0])}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
+                  </>
+                ) : null}
+              </span>
+            </span>
+            {hand !== 'wing' ? <em>{kit.charges}</em> : null}
+          </div>
+          {kit.item ? (
+            <div className="slot slot-odd">
+              <Gear id={kit.item} size={52} />
+              <span className="slot-name">
+                <strong>{weapon(kit.item).name}</strong>
+                <span>
+                  <kbd>{keyName(keysFor('item', keys)[0])}</kbd> press it
+                </span>
+              </span>
+              <em>{kit.itemCharges}</em>
+            </div>
+          ) : null}
+          <div ref={dash} className="slot slot-dash">
+            <kbd>{keyName(keysFor('dash', keys)[0])}</kbd>
+            <span>Dash</span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 }
 
 function Clock({ room }: { room: RoomView }) {
@@ -82,18 +229,24 @@ function Clock({ room }: { room: RoomView }) {
   return <div ref={ref} className="clock" role="timer" />;
 }
 
-function Scores({ room }: { room: RoomView }) {
-  const you = useApp((s) => s.you);
-  const [scores, set] = useState<Record<number, number>>({});
+/** Re-reads fast-moving numbers a few times a second, only when they change. */
+function useLive<T>(read: () => T, ms = 120): T {
+  const [v, set] = useState<T>(read);
   useEffect(() => {
     const t = setInterval(() => {
       set((old) => {
-        const next = Object.fromEntries(game.latest.map((r) => [r[0], r[9]]));
+        const next = read();
         return JSON.stringify(old) === JSON.stringify(next) ? old : next;
       });
-    }, 120);
+    }, ms);
     return () => clearInterval(t);
   }, []);
+  return v;
+}
+
+function Scores({ room }: { room: RoomView }) {
+  const you = useApp((s) => s.you);
+  const scores = useLive(() => Object.fromEntries(game.latest.map((r) => [r[0], r[9]])) as Record<number, number>);
   const rows = room.players.map((p) => ({ p, score: scores[p.slot] ?? 0 })).sort((a, b) => b.score - a.score || a.p.slot - b.p.slot);
   return (
     <ol className="scores" aria-label="Slices held">
@@ -108,9 +261,50 @@ function Scores({ room }: { room: RoomView }) {
   );
 }
 
-function Countdown({ room, tv }: { room: RoomView; tv: boolean }) {
+/** Held open with Tab. */
+function Board({ room }: { room: RoomView }) {
+  const you = useApp((s) => s.you);
+  const live = useLive(() => ({ s: game.latest.map((r) => [r[0], r[9]] as const), k: game.tallies }));
+  const mayhem = room.settings.mode === 'mayhem';
+  const rows = room.players
+    .map((p) => ({ p, score: live.s.find((r) => r[0] === p.slot)?.[1] ?? 0, k: live.k.find((r) => r[0] === p.slot) }))
+    .sort((a, b) => b.score - a.score);
+  return (
+    <section className="board" aria-label="Scoreboard">
+      <table>
+        <thead>
+          <tr>
+            <th>Owl</th>
+            <th>Slices</th>
+            {mayhem ? <th>Knockouts</th> : null}
+            {mayhem ? <th>Deaths</th> : null}
+            <th>Nights won</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ p, score, k }) => (
+            <tr key={p.id} className={p.id === you ? 'mine' : ''}>
+              <td>
+                <span className="dot" style={{ '--c': colorHex(p.look.color) }} />
+                {p.name}
+                {p.online ? '' : ' (away)'}
+              </td>
+              <td>{score}</td>
+              {mayhem ? <td>{k?.[1] ?? 0}</td> : null}
+              {mayhem ? <td>{k?.[2] ?? 0}</td> : null}
+              <td>{p.wins}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: boolean }) {
   const [n, set] = useState(3);
   const seen = useRef(0);
+  const k = useApp((s) => s.settings.keys);
   useFrame(() => {
     const left = Math.min(3, Math.max(1, Math.ceil(((room.startsAt ?? 0) - game.clock.now()) / 1000)));
     if (left !== seen.current) {
@@ -119,6 +313,7 @@ function Countdown({ room, tv }: { room: RoomView; tv: boolean }) {
       sfx.tick();
     }
   });
+  const key = (a: Parameters<typeof keysFor>[0]) => <kbd>{keyName(keysFor(a, k)[0])}</kbd>;
   return (
     <div className="countdown">
       <strong key={n} aria-live="assertive">
@@ -127,8 +322,15 @@ function Countdown({ room, tv }: { room: RoomView; tv: boolean }) {
       <p>Hold the most slices when time runs out.</p>
       {tv ? null : (
         <>
-          <p className="touch-only">Drag on one side to run. Tap the other side to dash.</p>
-          <p className="keys-only">Run with WASD or the arrow keys. Dash with Space.</p>
+          <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack or dash' : 'dash'}.</p>
+          <p className="keys-only">
+            {key('up')} {key('left')} {key('down')} {key('right')} run, {key('dash')} dash
+            {mayhem ? (
+              <>
+                , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('item')} use item
+              </>
+            ) : null}
+          </p>
           <p className="touch-only tall-only">Turn your phone sideways to see more of the street.</p>
         </>
       )}
@@ -136,8 +338,8 @@ function Countdown({ room, tv }: { room: RoomView; tv: boolean }) {
   );
 }
 
-/** Left half steers from wherever the thumb lands; right half dashes. */
-function Touch() {
+/** Left half steers from wherever the thumb lands; the right half acts. */
+function Touch({ mayhem }: { mayhem: boolean }) {
   const lefty = useApp((s) => s.settings.leftHanded);
   const zone = useRef<HTMLDivElement | null>(null);
   const base = useRef<HTMLDivElement | null>(null);
@@ -147,6 +349,7 @@ function Touch() {
   useEffect(() => {
     const el = zone.current!;
     let id: number | null = null;
+    let hitId: number | null = null;
     let ox = 0;
     let oy = 0;
     const steer = (x: number, y: number) => {
@@ -169,6 +372,8 @@ function Touch() {
       knob.current!.style.transform = `translate(${dx}px, ${dy}px)`;
     };
     const down = (e: PointerEvent) => {
+      // A mouse has its own bindings; this layer is for fingers.
+      if (e.pointerType === 'mouse') return;
       e.preventDefault();
       unlock();
       const r = el.getBoundingClientRect();
@@ -185,12 +390,24 @@ function Touch() {
         stick.active = true;
         base.current!.classList.add('on');
         steer(e.clientX, e.clientY);
-      } else if (!steering) queueDash();
+      } else if (!steering) {
+        const b = dash.current!.getBoundingClientRect();
+        const onDash = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * 0.62;
+        if (!mayhem || onDash) queueDash();
+        else {
+          hitId = e.pointerId;
+          setTouchAttack(true);
+        }
+      }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId === id) steer(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
+      if (e.pointerId === hitId) {
+        hitId = null;
+        setTouchAttack(false);
+      }
       if (e.pointerId !== id) return;
       id = null;
       stick.x = stick.y = 0;
@@ -219,20 +436,25 @@ function Touch() {
       el.removeEventListener('gesturestart', block);
       clearInput();
     };
-  }, [lefty]);
+  }, [lefty, mayhem]);
 
   useFrame(() => {
-    const me = game.latest.length ? game.view().owls.find((o) => o.slot === game.slot) : undefined;
-    const cool = me ? Math.max(0, Math.min(1, me.cool)) : 0;
+    const o = me();
+    const cool = o ? Math.max(0, Math.min(1, o.cool)) : 0;
     dash.current?.style.setProperty('--cool', cool.toFixed(2));
     dash.current?.classList.toggle('wait', cool > 0.02);
   });
 
   return (
-    <div ref={zone} className={`touch${lefty ? ' lefty' : ''}`} data-testid="touch">
+    <div ref={zone} className={`touch${lefty ? ' lefty' : ''}${mayhem ? ' touch-mayhem' : ''}`} data-testid="touch">
       <div ref={base} className="stick">
         <div ref={knob} className="knob" />
       </div>
+      {mayhem ? (
+        <div className="dash hit">
+          <span>Hit</span>
+        </div>
+      ) : null}
       <div ref={dash} className="dash" data-testid="dash">
         <span>Dash</span>
       </div>
