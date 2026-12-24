@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { COLOR_IDS, HAT_IDS, type Look } from './looks.ts';
 import { ROUND_SECONDS, type RoundSeconds } from './constants.ts';
-import type { RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
+import { CHAOS_IDS, CHAOS_RANGES, type ChaosId, type ChaosSettings } from './sim/chaos/settings.ts';
+import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
+import type { Certificate, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
+
+/** What a room can play. Rules for each live in `src/server/modes.ts`. */
+export const MODE_IDS = ['mayhem', 'classic'] as const;
+export type ModeId = (typeof MODE_IDS)[number];
 
 /* ---------- client to server: every message is validated on arrival ---------- */
 
@@ -12,6 +18,13 @@ const token = z.string().min(16).max(64);
 const id = z.string().min(1).max(32);
 const v = z.number().int();
 const unit = z.number().min(-1).max(1);
+const within = (k: keyof ChaosSettings) => z.number().min(CHAOS_RANGES[k].min).max(CHAOS_RANGES[k].max).optional();
+/** Host adjustments on top of a chaos preset. Out-of-range values are refused. */
+const tweaks = z.strictObject({
+  gravity: within('gravity'), knockback: within('knockback'), projectileSpeed: within('projectileSpeed'), ricochets: within('ricochets'),
+  toughness: within('toughness'), blastRadius: within('blastRadius'), weirdness: within('weirdness'), malfunction: within('malfunction'),
+  selfDamage: within('selfDamage'), rareDeaths: within('rareDeaths'), events: within('events'),
+});
 
 export const ClientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('create'), v, name, look }),
@@ -22,14 +35,24 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('peek'), v, code }),
   z.strictObject({ t: z.literal('profile'), name, look }),
   z.strictObject({ t: z.literal('ready'), ready: z.boolean() }),
-  z.strictObject({ t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]) }),
+  z.strictObject({
+    t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
+    chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(),
+  }),
   z.strictObject({ t: z.literal('start') }),
   z.strictObject({ t: z.literal('lobby') }),
   z.strictObject({ t: z.literal('host'), id }),
   z.strictObject({ t: z.literal('kick'), id }),
   z.strictObject({ t: z.literal('leave') }),
-  /** Held direction and dash only. There is deliberately no way to send a position or a score. */
-  z.strictObject({ t: z.literal('input'), s: z.number().int().min(0).max(2 ** 31), x: unit, y: unit, d: z.literal([0, 1]) }),
+  /**
+   * What is being held down, and nothing else: direction, dash, aim angle (a), buttons (b)
+   * and how far behind this screen runs in ms (l). There is no way to send a position,
+   * a hit or a score.
+   */
+  z.strictObject({
+    t: z.literal('input'), s: z.number().int().min(0).max(2 ** 31), x: unit, y: unit, d: z.literal([0, 1]),
+    a: z.number().min(-7).max(7).optional(), b: z.number().int().min(0).max(31).optional(), l: z.number().int().min(0).max(2000).optional(),
+  }),
   z.strictObject({ t: z.literal('ping'), c: z.number() }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
@@ -61,6 +84,16 @@ export interface RoundResults {
   rows: ResultRow[];
   awards: AwardRow[];
   winners: string[];
+  mode: ModeId;
+  /** The night's most notable deaths, by slot. Empty in Classic. */
+  certificates: Certificate[];
+}
+export interface RoomSettings {
+  roundSeconds: RoundSeconds;
+  mode: ModeId;
+  chaos: ChaosId;
+  tweaks: Partial<ChaosSettings>;
+  humor: HumorId;
 }
 export interface RoomView {
   code: string;
@@ -69,7 +102,7 @@ export interface RoomView {
   players: PlayerView[];
   watchers: number;
   round: number;
-  settings: { roundSeconds: RoundSeconds };
+  settings: RoomSettings;
   /** Server clock, ms. Clients convert using their measured offset. */
   startsAt: number | null;
   endsAt: number | null;

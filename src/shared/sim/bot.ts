@@ -1,5 +1,6 @@
 import { ARENA } from './arena.ts';
-import type { Input } from './movement.ts';
+import { weaponFromCode } from './chaos/weapons.ts';
+import { BUTTON, type Input } from './movement.ts';
 import type { RoundSnapshot } from './round.ts';
 
 /**
@@ -19,10 +20,49 @@ export class Bot {
     private readonly likes: (x: number, y: number) => boolean = () => true,
   ) {}
 
-  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number): Input {
+  /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. */
+  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]> = []): Input {
+    const input = this.forage(snap, loot, dt, gear);
+    return snap.q ? this.fight(input, snap) : input;
+  }
+
+  private cool = 0;
+  /** Swing at whoever is close, throw ducks at whoever is not. */
+  private fight(input: Input, snap: RoundSnapshot): Input {
+    const me = snap.p.find((r) => r[0] === this.slot);
+    const my = snap.q!.find((r) => r[0] === this.slot);
+    if (!me || !my || my[9] > 0) return { x: 0, y: 0, dash: false };
+    this.cool--;
+    let near = Infinity;
+    let aim = Math.atan2(input.y, input.x);
+    for (const r of snap.p) {
+      const q = snap.q!.find((c) => c[0] === r[0]);
+      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0) continue;
+      const dx = (r[1] - me[1]) / 100;
+      const dy = (r[2] - me[2]) / 100;
+      const d = Math.hypot(dx, dy);
+      if (d < near) {
+        near = d;
+        // Lead the target, badly.
+        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (this.random() - 0.5) * 0.35;
+      }
+    }
+    const w = weaponFromCode(my[4]);
+    let buttons = 0;
+    if (this.cool <= 0) {
+      if (w === 'duck' ? near > 2.5 && near < 8 : near < (w === 'bat' ? 2 : 1.7)) buttons |= BUTTON.attack;
+      else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
+      if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
+      if (this.random() < 0.002) buttons |= BUTTON.taunt;
+      if (buttons) this.cool = 6 + Math.floor(this.random() * 14);
+    }
+    return { ...input, dash: input.dash && this.random() < 0.3, aim, buttons };
+  }
+
+  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]>): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     if (!me) return { x: 0, y: 0, dash: false };
-    const [mx, my] = [me[1] / 100, me[2] / 100];
+    const [mx, my2] = [me[1] / 100, me[2] / 100];
 
     let tx = ARENA.w / 3;
     let ty = 3.6;
@@ -30,28 +70,35 @@ export class Bot {
     for (const l of loot) {
       const [x, y] = [l[1] / 100, l[2] / 100];
       if (!this.likes(x, y)) continue;
-      const d = Math.hypot(x - mx, y - my) / l[3];
+      const d = Math.hypot(x - mx, y - my2) / l[3];
       if (d < best) [best, tx, ty] = [d, x, y];
+    }
+    const my = snap.q?.find((r) => r[0] === this.slot);
+    if (my && !my[4]) {
+      for (const [x, y] of gear) {
+        const d = Math.hypot(x - mx, y - my2) * 0.6;
+        if (this.likes(x, y) && d < best) [best, tx, ty] = [d, x, y];
+      }
     }
     // Now and then, someone rich and close is more tempting than pizza.
     let dash = false;
     for (const r of snap.p) {
       if (r[0] === this.slot || r[9] < 2 || r[10] !== 0) continue;
-      const d = Math.hypot(r[1] / 100 - mx, r[2] / 100 - my);
+      const d = Math.hypot(r[1] / 100 - mx, r[2] / 100 - my2);
       if (d < 1.9 && me[7] === 0 && this.random() < 0.25) {
         [tx, ty] = [r[1] / 100, r[2] / 100];
         dash = true;
       }
     }
 
-    const moved = Math.hypot(mx - this.lastX, my - this.lastY);
-    [this.lastX, this.lastY] = [mx, my];
+    const moved = Math.hypot(mx - this.lastX, my2 - this.lastY);
+    [this.lastX, this.lastY] = [mx, my2];
     this.stuckFor = moved < 0.05 ? this.stuckFor + dt : 0;
     if (this.stuckFor > 0.25) {
       this.detour = (0.6 + this.random() * 0.5) * (this.random() < 0.5 ? -1 : 1);
       this.stuckFor = 0;
     }
-    let a = Math.atan2(ty - my, tx - mx);
+    let a = Math.atan2(ty - my2, tx - mx);
     if (Math.abs(this.detour) > 0.05) {
       a += Math.sign(this.detour) * 1.4;
       this.detour -= Math.sign(this.detour) * dt;

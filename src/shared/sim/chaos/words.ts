@@ -1,0 +1,43 @@
+import type { Cause } from './causes.ts';
+import { THINGS, type ThingKind } from './things.ts';
+import { WEAPONS, type WeaponId } from './weapons.ts';
+
+const OTHER: Record<string, string> = {
+  owl: 'another owl', edge: 'the edge of the street', wall: 'a wall', pavement: 'the pavement', railing: 'a railing', shoulder: 'a shoulder', fire: 'an unattended fire',
+  sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', nothing: 'nothing in particular',
+};
+/** "a frying pan", for sentences. */
+export function phrase(what: string): string {
+  return OTHER[what] ?? WEAPONS[what as WeaponId]?.a ?? THINGS[what as ThingKind]?.a ?? what;
+}
+
+const VERB: Partial<Record<Cause['kind'], (w: string) => string>> = {
+  throw: (w) => `threw ${w}`,
+  drop: (w) => `set down ${w}`,
+  swing: (w) => `swung ${w}`,
+  press: () => 'pressed a mystery button',
+  dash: () => 'dashed into someone',
+  kick: (w) => `kicked ${w}`,
+};
+const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');
+/** What was hit: a player by name, or a thing. */
+const target = (c: Cause) => (c.to === 'owl' && c.what !== 'owl' ? who(c) : c.to ? phrase(c.to) : 'something');
+const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
+  blast: (w) => `${w} exploded`,
+  break: (w, c) => (c.what === 'sign' ? 'a hanging sign came down' : c.what === 'hydrant' ? 'a fire hydrant burst' : `${w} broke`),
+  bounce: (w) => `it bounced off ${w}`,
+  hit: (w, c) => (c.what === 'owl' ? `${who(c)} flew into ${c.to === 'owl' ? 'another owl' : target(c)}` : `${w} hit ${target(c)}`),
+  crash: (w, c) => (c.to ? `${w} hit ${target(c)}` : `collision with ${w}`),
+  slip: (_w, c) => `${target(c)} found a banana peel`,
+  spray: (_w, c) => `the water launched ${target(c)}`,
+  shock: (w) => `${w} electrified the area`,
+  burn: (w) => `${w} spread`,
+  bite: (w) => `${w} got angry`,
+  event: () => 'fate intervened',
+};
+/** One link of a chain in plain words. {0}-{7} stand for player slots. */
+export function describe(c: Cause): string {
+  const w = phrase(c.what);
+  if (c.by >= 0) return `{${c.by}} ${VERB[c.kind]?.(w) ?? `used ${w}`}`;
+  return EVENT[c.kind]?.(w, c) ?? w;
+}

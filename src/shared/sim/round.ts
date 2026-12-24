@@ -21,6 +21,8 @@ export interface Round {
   snapshot(full: boolean): RoundSnapshot;
   scores(): SlotScore[];
   awards(): SlotAward[];
+  /** The night's most notable deaths. Only modes with dying have these. */
+  certificates?(): Certificate[];
 }
 
 /** [slot, x, y, vx, vy, angle, dashMs, coolMs, stunMs, score, flags]; distances and angle are x100. */
@@ -32,13 +34,88 @@ export type LootRow = [number, number, number, number];
 /** [phase, lane, direction, x]; phase 1 = horn, 2 = driving. x is x100. */
 export type TaxiRow = [number, number, number, number];
 
+/** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs]; z, vz and aim are x100. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number];
+export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32 } as const;
+/** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
+export type ThingRow = [number, number, number, number, number, number, number, number];
+export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16 } as const;
+/** [id, kind, x, y, radius, live]; x100. */
+export type ZoneRow = [number, number, number, number, number, number];
+export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire'] as const;
+export type ZoneKind = (typeof ZONE_KINDS)[number];
+
 export type RoundEvent =
   | { k: 'grab'; p: number; id: number; v: number }
   | { k: 'bump'; by: number; p: number; lost: number }
   | { k: 'taxi'; p: number; lost: number }
   | { k: 'horn'; lane: number; dir: number }
   | { k: 'pie' }
-  | { k: 'lastcall' };
+  | { k: 'lastcall' }
+  // Mayhem. x, y and z are x100; a is an angle x100; w is a weapon code; t is a thing code.
+  | { k: 'swing'; p: number; w: number; a: number }
+  | { k: 'toss'; p: number; w: number; id: number }
+  | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1 }
+  | { k: 'clank'; t: number; x: number; y: number; z: number; f: number }
+  | { k: 'boom'; x: number; y: number; r: number; t: number }
+  | { k: 'break'; id: number; t: number; x: number; y: number; z: number; a: number }
+  | { k: 'spray'; x: number; y: number }
+  | { k: 'zap'; p: number }
+  | { k: 'slip'; p: number }
+  | { k: 'take'; p: number; w: number }
+  | { k: 'squeak'; id: number; x: number; y: number }
+  | { k: 'odd'; id: string; p: number }
+  | { k: 'taunt'; p: number }
+  | { k: 'back'; p: number }
+  | { k: 'fx'; id: string; x: number; y: number }
+  | KillEvent
+  | { k: 'say'; line: string; v?: number; o?: number };
+
+export interface KillEvent {
+  k: 'kill';
+  p: number;
+  /** Who gets the credit: a slot, or -1 when nobody does. */
+  by: number;
+  /** What finally did it: a thing, weapon or hazard id. */
+  what: string;
+  /** Links in the chain that led here. */
+  n: number;
+  anim: string;
+  /** Seed for small variations, the same on every screen. */
+  seed: number;
+  x: number;
+  y: number;
+  z: number;
+  a: number;
+  f: number;
+  /** {v} victim, {k} killer, {w} the thing. Filled in on the client. */
+  line?: string;
+}
+
+export interface Certificate {
+  slot: number;
+  /** Plain-words cause: "a can of soda". */
+  cause: string;
+  /** -1 for nobody. */
+  by: number;
+  /** Who set the whole chain off, when that is a different story. */
+  starter: number;
+  /** The chain in order, in words. */
+  factors: string[];
+  chain: number;
+  distance: number;
+  air: number;
+  damage: number;
+  property: number;
+  /** Everyone hurt in the same incident. */
+  hurt: number;
+  preventable: string;
+  dignity: number;
+  decision: string;
+  remark: string;
+  /** Round tick, so a future replay can find it. */
+  tick: number;
+}
 
 export interface RoundSnapshot {
   p: PlayerRow[];
@@ -46,6 +123,17 @@ export interface RoundSnapshot {
   l?: LootRow[];
   c?: TaxiRow;
   e?: RoundEvent[];
+  /** Mayhem only, from here down. */
+  q?: CombatRow[];
+  /** Things that changed since the last snapshot, or all of them in a full one. */
+  o?: ThingRow[];
+  /** Ids of things that are gone. */
+  gone?: number[];
+  z?: ZoneRow[];
+  /** Gravity multiplier when it is not 1. */
+  g?: number;
+  /** [slot, eliminations, deaths], sent when they change. */
+  kd?: Array<[number, number, number]>;
 }
 
 export interface SlotScore {
@@ -54,6 +142,10 @@ export interface SlotScore {
   bumps: number;
   bumped: number;
   taxis: number;
+  kills?: number;
+  deaths?: number;
+  damage?: number;
+  property?: number;
 }
 export interface SlotAward {
   slot: number;

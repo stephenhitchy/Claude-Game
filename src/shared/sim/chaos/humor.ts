@@ -1,0 +1,118 @@
+import type { Rng } from '../rng.ts';
+
+/**
+ * The announcer. Lines are written by hand and chosen by what really
+ * happened. {v} is the victim, {k} the killer, {w} the thing that did it.
+ *
+ * Levels stack: Unfiltered also uses Clean lines, After Dark uses all three.
+ * A line's level is the lowest setting that may show it.
+ */
+export const HUMOR_IDS = ['clean', 'unfiltered', 'dark'] as const;
+export type HumorId = (typeof HUMOR_IDS)[number];
+export const HUMOR: Record<HumorId, { name: string; blurb: string }> = {
+  clean: { name: 'Clean', blurb: 'Sarcastic, but safe near parents.' },
+  unfiltered: { name: 'Unfiltered', blurb: 'Swears a little. Judges a lot.' },
+  dark: { name: 'After Dark', blurb: 'Innuendo and poor taste.' },
+};
+export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
+
+/** Situations, most specific first: the first one with a fresh line wins. */
+export const TAGS = [
+  'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
+  'leader', 'broke', 'act', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'thing', 'nobody', 'any',
+] as const;
+export type Tag = (typeof TAGS)[number];
+type Line = string | [HumorId, string];
+
+export const LINES: Record<Tag, readonly Line[]> = {
+  loop: ['{v} finished what {v} started.', 'Technically, that was your fault, {v}.', 'Instant karma. Free delivery.', '{v} got a taste of their own {v}.', ['unfiltered', '{v} started this shit and {v} ended it.']],
+  multi: ['That was a group activity.', '{k} hosted a clearance event.', 'Everyone involved has regrets.', ['unfiltered', '{k} just did that to several people at once. Damn.'], ['dark', 'A group finish, courtesy of {k}.']],
+  chainLong: ['One thing led to several others.', 'Nobody could have predicted that.', 'That escalated considerably.', 'Physics has entered the chat.', 'Investigators are calling {v} a loose end.', ['unfiltered', 'How the hell did that kill {v}?']],
+  selfDuck: ['{v} blew up. Nobody was surprised.', '{v} hugged the duck.', 'Task failed successfully, {v}.', 'The duck was never on your side, {v}.', ['unfiltered', '{v} fucked around with a duck and found out.'], ['dark', '{v} went off early. It happens.']],
+  selfButton: ['{v} pressed the button. The button pressed back.', 'It was labelled, {v}.', ['dark', '{v} pushed the wrong button. Common complaint, apparently.']],
+  selfPan: ['{v} was defeated by geometry.', 'The pan came home, {v}.', '{v} caught it. With {v}.', ['unfiltered', '{v} got their own ass with a frying pan.']],
+  selfCrash: ['{v} did not need any help.', 'An inside job.'],
+  self: ['An inside job.', '{v} is their own worst enemy.', 'Have you considered a different hobby, {v}?', ['dark', '{v} finished alone. Again.']],
+  revenge: ['{k} remembered.', 'This is getting personal.', '{k} has returned {v}\'s favor.', ['unfiltered', '{k} held that grudge for a whole fucking minute.']],
+  betrayedByPhysics: ['{v} was fine until {w}.', 'Completely unnecessary.', 'Nobody touched {v}. That is the sad part.'],
+  quick: ['{v} lasted an impressive few seconds.', 'Welcome back, {v}. Goodbye, {v}.', '{v} barely got their hat on.', ['dark', 'That was quick, {v}. Do not worry about it.']],
+  repeat: ['{k} would like a word with {v}. Again.', '{v} should consider a restraining order.', '{k} has a favorite.', ['unfiltered', '{k}, leave {v} the hell alone.'], ['dark', '{k} and {v} should just get a room.']],
+  streak: ['Somebody stop {k}.', '{k} is having a lovely evening.', '{k} has become a local issue.', ['unfiltered', '{k} is on one. Holy shit.']],
+  longshot: ['{k} did that on purpose. Probably.', 'From over there? Really?', '{k} filed that one by post.'],
+  overkill: ['An absolutely unnecessary amount of force.', '{v} got absolutely folded.', 'Completely unnecessary, {k}.', ['unfiltered', '{k} hit {v} like {v} owed money. Jesus.']],
+  leader: ['{v} was winning. Was.', 'The pizza is free again.', 'Heavy is the head, {v}.'],
+  broke: ['{k} robbed {v}, who had nothing.', '{v} died poor.', ['unfiltered', '{v} had no slices. {k} is just an asshole.']],
+  act: ['An act of God. Not covered.', 'The street chose {v}.', 'Nobody ordered that.'],
+  fridge: ['{v} discovered that refrigerators have gravity.', 'Kitchen appliances: 1. {v}: 0.', '{v} has been put on ice.', ['dark', '{v} went down under something heavy and cold. No judgement.']],
+  taxi: ['{v} successfully hailed a taxi.', '{v} did not look both ways.', 'The meter is still running, {v}.', ['unfiltered', '{v} got their ass handed to them by public transport.'], ['dark', '{v} took all of it. The whole taxi.']],
+  sign: ['{v} should have seen the sign.', 'Signs point to no, {v}.', 'It was a sign. It is now on {v}.'],
+  can: ['{v} was killed by refreshments.', 'Exact change only, {v}.', 'Shaken, not surviving.'],
+  tire: ['{v} is tired.', 'That tire crossed the whole street for you, {v}.', 'A wheel with a plan.'],
+  raccoon: ['{v} lost a fight to a raccoon.', 'The raccoon sends its regards.', ['unfiltered', 'A goddamn raccoon, {v}.']],
+  peel: ['{v} slipped, historically.', 'Vaudeville is not dead. {v} is.'],
+  hydrant: ['{v} got too close to municipal plumbing.', '{v} was moist and brave.', ['dark', '{v} got absolutely soaked and then finished.']],
+  shock: ['{v} has been brought up to code.', 'Water and electricity: still friends.', '{v} is conducting themselves poorly.'],
+  fire: ['{v} is done on both sides.', 'Medium well, {v}.', ['unfiltered', '{v} was hot shit, briefly.']],
+  edge: ['{v} left the neighbourhood.', '{v} has moved out.', 'There is no more street, {v}.', '{v} found the edge of the model.'],
+  pavement: ['{v} was aggressively introduced to the pavement.', 'The ground won.', ['dark', '{v} went down hard. Too hard.']],
+  wall: ['{v} tried the wall. The wall said no.', '{v} is now a fixture.', '{v} has been hung with care.'],
+  duck: ['{k} fed {v} to the ducks.', '{v} ignored the squeaking.', '{v} was outsmarted by a bath toy.', ['unfiltered', '{k} blew {v} straight to hell with a toy.'], ['dark', '{k} got {v} off the street with a loud finish.']],
+  pan: ['{k} served {v}.', '{v} heard the bell.', 'Non-stick. Unlike {v}.', '{v} was cooked by {k}.', ['unfiltered', '{k} rang {v}\'s damn bell.']],
+  bat: ['{k} sent {v} to a better place. The next block.', 'And {v} is going, going.', '{v} has cleared the fence.', ['dark', '{k} went deep on {v}.']],
+  wing: ['{k} slapped {v} to death.', '{v} lost to a bare wing.', 'Unarmed and still rude, {k}.', ['unfiltered', '{k} bitch-slapped {v} into next week.']],
+  thing: ['{v} was hit by {w}.', '{w} had somewhere to be. {v} was in the way.', 'Cause of death: {w}.'],
+  nobody: ['{v} died of natural causes, if you count {w}.', '{v} managed that alone.'],
+  any: ['{k} committed a felony over a slice of pizza.', '{v} has been asked to leave.', 'Outstanding work, {k}.', '{k} removed {v} from the conversation.', ['unfiltered', '{k} beat the hell out of {v}.'], ['dark', '{k} and {v} got very physical.']],
+};
+
+/** Shouted across the screen for exceptional incidents. */
+export const HEADLINES = {
+  multi: ['Everybody down', 'Family discount', 'Mass eviction'],
+  chain: ['One thing led to several others', 'That escalated considerably', 'Physics has entered the chat', 'Nobody could have predicted that'],
+  loop: ['Technically, that was your fault', 'Instant karma', 'Task failed successfully'],
+  property: ['Nobody is getting their deposit back', 'The insurance company has hung up'],
+  streak: ['Somebody stop this owl', 'This is getting personal'],
+} as const;
+
+/** Picks lines without repeating itself, using a random stream of its own. */
+export class Announcer {
+  private readonly recent: string[] = [];
+  constructor(
+    private readonly rng: Rng,
+    private readonly level: HumorId,
+  ) {}
+
+  lines(tag: Tag): string[] {
+    const max = humorRank(this.level);
+    return LINES[tag].flatMap((l) => (typeof l === 'string' ? [l] : humorRank(l[0]) <= max ? [l[1]] : []));
+  }
+
+  /** The first situation that still has something new to say. */
+  comment(tags: readonly Tag[], has: { killer: boolean }): string {
+    const usable = (l: string) => has.killer || !l.includes('{k}');
+    const heard: string[] = [];
+    for (const tag of [...tags, 'any' as const, 'nobody' as const]) {
+      const all = this.lines(tag).filter(usable);
+      heard.push(...all);
+      const pool = all.filter((l) => !this.recent.includes(l));
+      if (pool.length) return this.remember(pool[Math.floor(this.rng() * pool.length)]!);
+    }
+    // Everything fitting was said lately: go with the one heard longest ago.
+    const oldest = heard.reduce((a, b) => (this.recent.lastIndexOf(b) < this.recent.lastIndexOf(a) ? b : a));
+    return this.remember(oldest);
+  }
+  headline(kind: keyof typeof HEADLINES): string {
+    const all = HEADLINES[kind] as readonly string[];
+    const pool = all.filter((l) => !this.recent.includes(l));
+    return this.remember((pool.length ? pool : all)[Math.floor(this.rng() * (pool.length || all.length))]!);
+  }
+  pick<T>(xs: readonly T[]): T {
+    return xs[Math.floor(this.rng() * xs.length)]!;
+  }
+  private remember(l: string): string {
+    this.recent.push(l);
+    if (this.recent.length > 14) this.recent.shift();
+    return l;
+  }
+}

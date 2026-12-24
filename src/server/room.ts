@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT, type RoundSeconds } from '../shared/constants.ts';
+import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT } from '../shared/constants.ts';
 import { COLOR_IDS, type Look } from '../shared/looks.ts';
-import type { ClientMessage, ErrorCode, Phase, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
+import type { ClientMessage, ErrorCode, Phase, RoomSettings, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
 import type { Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
 import type { ServerConfig } from './config.ts';
@@ -48,7 +48,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private roundSeconds: RoundSeconds = 60;
+  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
   private round: Round | null = null;
   private roundNo = 0;
   private startsAt: number | null = null;
@@ -218,7 +218,12 @@ export class Room {
         break;
       case 'settings':
         if (!isHost || this.phase !== 'lobby') return;
-        this.roundSeconds = msg.roundSeconds;
+        {
+          const { t: _t, ...patch } = msg;
+          // Picking a preset clears the fine-tuning made on top of the last one.
+          if (patch.chaos && !patch.tweaks) patch.tweaks = {};
+          this.settings = { ...this.settings, ...patch };
+        }
         break;
       case 'start':
         if (!isHost) return;
@@ -252,10 +257,10 @@ export class Room {
     this.broadcast();
   }
 
-  private onInput(p: Player, msg: { s: number; x: number; y: number; d: 0 | 1 }): void {
+  private onInput(p: Player, msg: Extract<ClientMessage, { t: 'input' }>): void {
     if (this.phase !== 'playing' || msg.s <= p.lastSeq) return;
     p.lastSeq = msg.s;
-    p.queue.push({ s: msg.s, input: { x: msg.x, y: msg.y, dash: msg.d === 1 } });
+    p.queue.push({ s: msg.s, input: { x: msg.x, y: msg.y, dash: msg.d === 1, aim: msg.a, buttons: msg.b ?? 0, lag: msg.l } });
     if (p.queue.length > QUEUE_MAX) p.queue.splice(0, p.queue.length - QUEUE_MAX);
   }
 
@@ -267,9 +272,9 @@ export class Room {
       const waiting = this.online().filter((p) => p.id !== this.hostId && !p.ready);
       if (waiting.length) throw new RoomError('not_ready', `Waiting for ${waiting.map((p) => p.name).join(', ')}.`);
     }
-    const seconds = this.cfg.forceRoundSeconds ?? this.roundSeconds;
+    const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
-    this.round = MODES.lastSlice({ seconds, slots, seed: randomInt(2 ** 31) });
+    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings });
     for (const p of this.players.values()) {
       p.queue = [];
       p.held = { x: 0, y: 0, dash: false };
@@ -312,7 +317,7 @@ export class Room {
       const p = bySlot.get(a.slot);
       return p ? [{ ...a, id: p.id, name: p.name }] : [];
     });
-    this.results = { rows, awards, winners: winners.map((w) => w.id) };
+    this.results = { rows, awards, winners: winners.map((w) => w.id), mode: this.settings.mode, certificates: round.certificates?.() ?? [] };
     this.phase = 'results';
     this.resultsAt = now;
   }
@@ -350,13 +355,14 @@ export class Room {
     for (const p of this.players.values()) {
       let next = p.queue.shift();
       if (next && p.queue.length > QUEUE_TARGET) {
-        const dash = next.input.dash;
+        const { dash, buttons } = next.input;
         next = p.queue.shift()!;
         next.input.dash ||= dash;
+        next.input.buttons = (next.input.buttons ?? 0) | (buttons ?? 0);
       }
       if (next) {
         p.ack = next.s;
-        p.held = { ...next.input, dash: false };
+        p.held = { ...next.input, dash: false, buttons: 0 };
         p.heldFor = 0;
         out.set(p.slot, next.input);
       } else if (++p.heldFor <= HOLD_TICKS) {
@@ -415,7 +421,7 @@ export class Room {
       })),
       watchers: this.watchers.size,
       round: this.roundNo,
-      settings: { roundSeconds: this.roundSeconds },
+      settings: this.settings,
       startsAt: this.startsAt,
       endsAt: this.endsAt,
       results: this.results,

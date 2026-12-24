@@ -10,6 +10,8 @@ export interface RectSolid {
   y: number;
   w: number;
   d: number;
+  /** How tall it is. Airborne owls clear anything shorter. Omitted means very. */
+  h?: number;
 }
 export interface CircleSolid {
   kind: 'circle';
@@ -17,6 +19,7 @@ export interface CircleSolid {
   x: number;
   y: number;
   r: number;
+  h?: number;
 }
 export type Solid = RectSolid | CircleSolid;
 
@@ -54,9 +57,9 @@ export const ARENA = {
 } as const;
 
 /** True if a circle at (x, y) overlaps nothing solid and is inside the block. */
-export function isFree(x: number, y: number, r: number): boolean {
+export function isFree(x: number, y: number, r: number, solids: readonly Solid[] = ARENA.solids): boolean {
   if (x < r || y < r || x > ARENA.w - r || y > ARENA.d - r) return false;
-  for (const s of ARENA.solids) {
+  for (const s of solids) {
     if (s.kind === 'circle') {
       if (Math.hypot(x - s.x, y - s.y) < s.r + r) return false;
     } else {

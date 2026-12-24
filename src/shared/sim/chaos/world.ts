@@ -1,0 +1,1679 @@
+import { TICK_DT, TICK_HZ } from '../../constants.ts';
+import { ARENA, isFree, type Solid } from '../arena.ts';
+import { BODY_RADIUS, BUTTON, GRAVITY, makeBody, NO_INPUT, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { makeRng, type Rng } from '../rng.ts';
+import {
+  FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
+  type CombatRow, type PlayerRow, type RoundEvent, type RoundSnapshot, type ThingRow, type ZoneKind, type ZoneRow,
+} from '../round.ts';
+import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
+import { ODDITIES, pickOddity } from './oddities.ts';
+import { LIMITS, type ChaosSettings, type CombatRules } from './settings.ts';
+import { blocks, FIRST_LOOSE_ID, footprint, kindCode, LAYOUT, MAYHEM_SPAWNS, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
+import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
+
+const DT = TICK_DT;
+const OWL_MASS = 2;
+const OWL_HEIGHT = 1.1;
+const c100 = (n: number) => Math.round(n * 100);
+const secs = (s: number) => Math.round(s * TICK_HZ);
+
+export interface Held {
+  id: WeaponId;
+  charges: number;
+  mut: Mutation;
+}
+
+export interface FighterStats {
+  dealt: number;
+  taken: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  selfHarm: number;
+  suicides: number;
+  property: number;
+  swings: number;
+  hits: number;
+  airTicks: number;
+  topSpeed: number;
+  streak: number;
+  bestStreak: number;
+  bumps: number;
+  bumped: number;
+  taxis: number;
+  blasts: number;
+  taunts: number;
+  presses: number;
+  slips: number;
+  /** Damage and kills against each other slot. */
+  against: Map<number, { damage: number; kills: number }>;
+}
+
+export interface Fighter {
+  slot: number;
+  body: Body;
+  hp: number;
+  away: boolean;
+  /** Seconds until respawn; 0 when alive. */
+  dead: number;
+  safe: number;
+  /** Seconds during which stuns barely work, so nobody gets juggled forever. */
+  grit: number;
+  hand: Held | null;
+  item: Held | null;
+  cool: number;
+  itemCool: number;
+  swing: { left: number; alt: boolean } | null;
+  press: number;
+  aim: number;
+  lag: number;
+  buttons: number;
+  taunt: number;
+  /** Set by some questionable outcomes: seconds until this owl goes off. */
+  ticking: number;
+  tickingCause: number;
+  /** The event that last threw this owl, while it is still out of control. */
+  thrown: number;
+  thrownFrom: { x: number; y: number; tick: number };
+  airTicks: number;
+  /** Damage since the last respawn. */
+  lifeDamage: number;
+  bornAt: number;
+  decision: string;
+  /** Who hurt this owl lately, for assists and for pushes into traffic. */
+  recent: Map<number, { damage: number; tick: number }>;
+  /** Kills suffered per attacker, with the time of the last one. */
+  grudge: Map<number, { times: number; tick: number }>;
+  lastHurt: Map<string, number>;
+  trail: Array<{ x: number; y: number }>;
+  stats: FighterStats;
+}
+
+export interface Thing {
+  id: number;
+  kind: ThingKind;
+  spec: ThingSpec;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  a: number;
+  hp: number;
+  fixed: boolean;
+  broken: boolean;
+  cause: number;
+  ttl: number;
+  /** Seconds until it goes off; 0 when it is not going to. */
+  fuse: number;
+  /** Thrown weapons fly level for this long and count ricochets. */
+  flight: number;
+  bounces: number;
+  /** The thrower cannot be hit until this runs out or it has bounced. */
+  grace: number;
+  graceSlot: number;
+  charges: number;
+  mut: Mutation;
+  drive: { lane: number; dir: 1 | -1; jolt: number } | null;
+  /** Waddling ducks and raccoons walk by themselves. */
+  legs: number;
+  loot: number;
+  cool: number;
+  dirty: boolean;
+  tireLost: boolean;
+}
+
+export interface Zone {
+  id: number;
+  kind: ZoneKind;
+  x: number;
+  y: number;
+  r: number;
+  ttl: number;
+  cause: number;
+  live: boolean;
+}
+
+export interface Blow {
+  amount: number;
+  kind: DamageKind;
+  cause: number;
+  dx: number;
+  dy: number;
+  knock: number;
+  lift: number;
+  stun: number;
+  crit?: boolean;
+  /** Same key within a third of a second is the same hit. */
+  key: string;
+}
+
+export interface Death {
+  victim: Fighter;
+  by: number;
+  assists: number[];
+  cause: number;
+  what: string;
+  kind: DamageKind;
+  speed: number;
+}
+
+/** What the mode on top wants to know about. */
+export interface WorldHooks {
+  hurt(f: Fighter, amount: number, by: number, blow: Blow): void;
+  died(d: Death): void;
+  /** A raccoon took something. Returns how much it got away with. */
+  stolen(f: Fighter): number;
+  spill(x: number, y: number, n: number, by: number): void;
+}
+
+interface Blast {
+  x: number;
+  y: number;
+  r: number;
+  power: number;
+  cause: number;
+  what: ThingKind | 'owl';
+}
+
+const newStats = (): FighterStats => ({
+  dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
+  topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, against: new Map(),
+});
+
+/**
+ * One set of physical rules for owls, weapons, vehicles and street furniture.
+ * Nothing in here knows about pizza, and no pair of objects has its own code:
+ * mass, speed and toughness decide, and every event records its cause.
+ */
+export class ChaosWorld {
+  tick = 0;
+  readonly rng: Rng;
+  readonly fighters = new Map<number, Fighter>();
+  readonly things = new Map<number, Thing>();
+  readonly causes = new CauseLog();
+  zones: Zone[] = [];
+  events: RoundEvent[] = [];
+  /** Gravity multiplier from questionable outcomes, and how long it lasts. */
+  floaty = { scale: 1, left: 0 };
+  magnet: { slot: number; left: number; cause: number } | null = null;
+  taxi: { lane: number; dir: 1 | -1; left: number; cause: number } | null = null;
+  taxiIn = 6;
+  taxiRush = 0;
+  rushCause = NOBODY;
+
+  private solids: Solid[] = [];
+  private env: MoveEnv = { solids: [], gravity: GRAVITY, open: true };
+  private gone: number[] = [];
+  private zonesDirty = true;
+  private talliesDirty = true;
+  private nextThing = FIRST_LOOSE_ID;
+  private nextZone = 1;
+  private blasts: Blast[] = [];
+  private hits = 0;
+  private gearIn = 1.2;
+  private eventIn: number;
+
+  constructor(
+    seed: number,
+    readonly chaos: ChaosSettings,
+    readonly rules: CombatRules,
+    private readonly hooks: WorldHooks,
+  ) {
+    this.rng = makeRng(seed);
+    LAYOUT.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed));
+    this.rebuildSolids();
+    this.eventIn = this.nextEvent();
+  }
+
+  /* ---------- people ---------- */
+
+  addFighter(slot: number): void {
+    const old = this.fighters.get(slot);
+    if (old) {
+      old.away = false;
+      return;
+    }
+    const [x, y] = MAYHEM_SPAWNS[slot % MAYHEM_SPAWNS.length]!;
+    this.fighters.set(slot, {
+      slot, body: makeBody(x, y, Math.atan2(ARENA.d / 2 - y, ARENA.w / 2 - x)), hp: this.rules.health, away: false, dead: 0,
+      safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
+      buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
+      bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [], stats: newStats(),
+    });
+  }
+  removeFighter(slot: number): void {
+    const f = this.fighters.get(slot);
+    if (!f) return;
+    this.dropHeld(f);
+    this.fighters.delete(slot);
+  }
+  setAway(slot: number, away: boolean): void {
+    const f = this.fighters.get(slot);
+    if (!f) return;
+    f.away = away;
+    f.swing = null;
+    f.press = 0;
+    if (!away) f.safe = Math.max(f.safe, this.rules.spawnShield);
+  }
+  /** Can take part right now: hit, be hit, pick things up. */
+  active(f: Fighter): boolean {
+    return !f.away && f.dead <= 0;
+  }
+  living(): Fighter[] {
+    return [...this.fighters.values()].filter((f) => this.active(f));
+  }
+
+  /* ---------- the tick ---------- */
+
+  get gravity(): number {
+    return GRAVITY * this.chaos.gravity * this.floaty.scale;
+  }
+
+  step(inputs: ReadonlyMap<number, Input>): void {
+    this.tick++;
+    this.hits = 0;
+    this.floaty.left = Math.max(0, this.floaty.left - DT);
+    if (this.floaty.left <= 0) this.floaty.scale = 1;
+    this.env.gravity = this.gravity;
+    this.env.solids = this.solids;
+
+    for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
+    this.collideFighters();
+    this.stepTaxi();
+    if (this.magnet) this.stepMagnet();
+    for (const t of [...this.things.values()]) this.stepThing(t);
+    this.stepZones();
+    this.flushBlasts();
+    this.capSpeeds();
+    this.spawnGear();
+    this.streetEvents();
+  }
+
+  private stepFighter(f: Fighter, input: Input): void {
+    if (f.dead > 0) {
+      f.dead = Math.max(0, f.dead - DT);
+      f.buttons = input.buttons ?? 0;
+      if (f.dead <= 0) this.respawn(f);
+      return;
+    }
+    f.safe = Math.max(0, f.safe - DT);
+    f.grit = Math.max(0, f.grit - DT);
+    f.cool = Math.max(0, f.cool - DT);
+    f.itemCool = Math.max(0, f.itemCool - DT);
+    f.taunt = Math.max(0, f.taunt - DT);
+    f.lag = Math.max(0, Math.min(250, input.lag ?? 0));
+
+    const b = f.body;
+    const wasUp = b.z > 0;
+    const fall = b.vz;
+    const flung = b.stun > 0 || (wasUp && f.thrown !== NOBODY);
+    const dashing = b.dash > 0;
+    this.env.onImpact = flung ? (speed, nx, ny) => this.slam(f, speed, nx, ny) : undefined;
+    stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
+    this.env.onImpact = undefined;
+    if (f.dead > 0) return;
+    if (!dashing && b.dash > 0) f.decision = 'dashing without looking';
+    f.aim = Number.isFinite(input.aim) ? input.aim! : b.a;
+
+    f.trail.push({ x: b.x, y: b.y });
+    if (f.trail.length > 9) f.trail.shift();
+    if (b.z > 0) {
+      f.airTicks++;
+      f.stats.airTicks++;
+      if (f.thrown !== NOBODY && b.z > 0.5) this.hitHanging(f);
+      if (f.dead > 0) return;
+    } else {
+      if (wasUp && fall < -15 && !f.away) this.pavement(f, -fall);
+      if (f.dead > 0) return;
+      f.airTicks = 0;
+      if (b.stun <= 0) f.thrown = NOBODY;
+    }
+    if (b.x > ARENA.w + 0.6 || b.y > ARENA.d + 0.6) {
+      this.kill(f, { cause: this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick), kind: 'edge', speed: Math.hypot(b.vx, b.vy) });
+      return;
+    }
+
+    if (f.ticking > 0) {
+      f.ticking -= DT;
+      if (f.ticking <= 0) {
+        f.ticking = 0;
+        this.addBlast(b.x, b.y, 2.9, 80, f.tickingCause, 'owl');
+      }
+    }
+    if (!f.away) this.actions(f, input.buttons ?? 0);
+    this.slipCheck(f);
+  }
+
+  private actions(f: Fighter, buttons: number): void {
+    const pressed = buttons & ~f.buttons;
+    f.buttons = buttons;
+    if (f.body.stun > 0) {
+      f.swing = null;
+      f.press = 0;
+      return;
+    }
+    if (f.swing) {
+      f.swing.left -= DT;
+      if (f.swing.left <= 0) {
+        const alt = f.swing.alt;
+        f.swing = null;
+        this.act(f, alt);
+      }
+    } else if (f.cool <= 0 && f.press <= 0) {
+      const w = this.wielded(f);
+      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null;
+      if (alt || buttons & BUTTON.attack) {
+        f.swing = { left: alt ? 0.08 : w.windup, alt };
+        f.cool = w.windup + w.cooldown;
+        f.safe = 0;
+        f.taunt = 0;
+        this.emit({ k: 'swing', p: f.slot, w: weaponCode(w.id as WeaponId), a: c100(f.aim) });
+      }
+    }
+    if (f.press > 0) {
+      f.press -= DT;
+      if (f.press <= 0) this.pressButton(f);
+    } else if (pressed & BUTTON.item && f.item && f.itemCool <= 0 && !f.swing) {
+      f.press = weapon(f.item.id).windup;
+      f.itemCool = weapon(f.item.id).cooldown + f.press;
+      f.safe = 0;
+      this.emit({ k: 'swing', p: f.slot, w: weaponCode(f.item.id), a: c100(f.aim) });
+    }
+    if (pressed & BUTTON.taunt && f.taunt <= 0) {
+      f.taunt = 1.4;
+      f.stats.taunts++;
+      f.decision = 'taunting in the middle of a fight';
+      this.emit({ k: 'taunt', p: f.slot });
+    }
+    this.pickup(f, (pressed & BUTTON.interact) !== 0);
+  }
+
+  wielded(f: Fighter): WeaponSpec {
+    return weapon(f.hand?.id ?? 'wing');
+  }
+
+  private act(f: Fighter, alt: boolean): void {
+    const w = this.wielded(f);
+    if (alt) return w.secondary === 'waddle' ? this.toss(f, true) : this.toss(f, false);
+    if (w.primary === 'lob') this.toss(f, false);
+    else this.melee(f, w);
+  }
+
+  /* ---------- weapons ---------- */
+
+  /** Is (x, y) inside the swing, now or where the attacker saw it? */
+  private inArc(f: Fighter, x: number, y: number, r: number, range: number, arc: number): boolean {
+    const dx = x - f.body.x;
+    const dy = y - f.body.y;
+    const d = Math.hypot(dx, dy);
+    if (d > range + r) return false;
+    if (d < 0.5) return true;
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - f.aim), Math.cos(Math.atan2(dy, dx) - f.aim)));
+    return off < arc / 2 + Math.asin(Math.min(1, r / d)) * 0.8;
+  }
+
+  private melee(f: Fighter, w: WeaponSpec): void {
+    const giant = f.hand?.mut === 'giant' ? 1.4 : 1;
+    const range = w.range * giant;
+    const act = this.causes.add('swing', w.id, f.slot, NOBODY, this.tick);
+    f.stats.swings++;
+    if (w.id !== 'wing') f.decision = `swinging ${w.a} in public`;
+    const back = Math.min(f.trail.length - 1, Math.round(f.lag / 1000 / DT));
+    let landed = false;
+    for (const t of this.fighters.values()) {
+      if (t === f || !this.active(t) || Math.abs(t.body.z - f.body.z) > 1.7) continue;
+      const seen = t.trail[t.trail.length - 1 - back] ?? t.body;
+      if (!this.inArc(f, t.body.x, t.body.y, BODY_RADIUS, range, w.arc) && !this.inArc(f, seen.x, seen.y, BODY_RADIUS, range, w.arc)) continue;
+      const d = Math.hypot(t.body.x - f.body.x, t.body.y - f.body.y) || 1;
+      const dx = Math.cos(f.aim) * 0.65 + ((t.body.x - f.body.x) / d) * 0.35;
+      const dy = Math.sin(f.aim) * 0.65 + ((t.body.y - f.body.y) / d) * 0.35;
+      // Skill, not luck: hitting someone airborne or from behind hits harder.
+      const behind = Math.cos(t.body.a - Math.atan2(dy, dx)) > 0.7;
+      const crit = w.id !== 'wing' && (t.body.z > 0.25 || behind);
+      const did = this.hurt(t, {
+        amount: w.damage * giant * (crit ? 1.4 : 1), kind: w.kind, cause: this.causes.add('hit', w.id, NOBODY, act, this.tick, 'owl', t.slot),
+        dx, dy, knock: w.knockback * giant * (crit ? 1.25 : 1), lift: w.lift, stun: w.stun, crit, key: `m${f.slot}`,
+      });
+      if (did) landed = true;
+    }
+    for (const t of [...this.things.values()]) {
+      if (t.z > 2.6 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
+      if (this.causes.spent(t.cause)) continue;
+      const cause = this.causes.add('hit', w.id, NOBODY, act, this.tick, t.kind);
+      if (t.fixed) {
+        this.clank(t, w.shove);
+        this.punish(t, w.damage * giant * 0.85, cause);
+      } else {
+        if (t.drive) this.derail(t, cause);
+        const v = (w.shove * giant) / Math.sqrt(t.spec.mass);
+        t.vx = Math.cos(f.aim) * v;
+        t.vy = Math.sin(f.aim) * v;
+        t.vz = 1.5 + (w.lift * 0.5) / Math.sqrt(t.spec.mass);
+        // Knocking a projectile away makes it yours. That is the point.
+        t.cause = cause;
+        t.graceSlot = f.slot;
+        t.grace = 0.35;
+        if (t.spec.weapon && t.flight > 0) t.flight = 0.8;
+        t.legs = t.kind === 'raccoon' ? t.legs : 0;
+        t.dirty = true;
+        this.clank(t, w.shove);
+        this.punish(t, w.damage * 0.6, cause);
+      }
+      landed = true;
+    }
+    if (landed) {
+      f.stats.hits++;
+      this.useUp(f);
+    }
+  }
+
+  private inArcThing(f: Fighter, t: Thing, range: number, arc: number): boolean {
+    if (t.spec.rect && t.fixed) {
+      const { w, d } = t.spec.rect;
+      const x = Math.max(t.x - w / 2, Math.min(f.body.x + Math.cos(f.aim) * range * 0.6, t.x + w / 2));
+      const y = Math.max(t.y - d / 2, Math.min(f.body.y + Math.sin(f.aim) * range * 0.6, t.y + d / 2));
+      return this.inArc(f, x, y, 0.1, range, arc);
+    }
+    return this.inArc(f, t.x, t.y, t.spec.radius, range, arc);
+  }
+
+  private useUp(f: Fighter): void {
+    if (!f.hand || --f.hand.charges > 0) return;
+    this.emit({ k: 'fx', id: 'snap', x: c100(f.body.x), y: c100(f.body.y) });
+    f.hand = null;
+  }
+
+  /** Throw what is in hand, or set a duck down to walk. */
+  private toss(f: Fighter, walk: boolean): void {
+    if (!f.hand) return;
+    const w = weapon(f.hand.id);
+    const kind = f.hand.id as ThingKind;
+    const n = f.hand.mut === 'triplets' ? 3 : 1;
+    f.stats.swings++;
+    f.decision = walk ? 'trusting a rubber duck' : `throwing ${w.a} indoors, spiritually`;
+    for (let i = 0; i < n; i++) {
+      const a = f.aim + (i - (n - 1) / 2) * 0.32;
+      const cause = this.causes.add(walk ? 'drop' : 'throw', w.id, f.slot, NOBODY, this.tick);
+      const t = this.spawn(kind, f.body.x + Math.cos(a) * 0.62, f.body.y + Math.sin(a) * 0.62, f.body.z + (walk ? 0 : 0.6), cause);
+      if (!t) break;
+      const v = walk ? 1.5 : w.throwSpeed * this.chaos.projectileSpeed;
+      t.vx = Math.cos(a) * v + (walk ? 0 : f.body.vx * 0.25);
+      t.vy = Math.sin(a) * v + (walk ? 0 : f.body.vy * 0.25);
+      t.a = a;
+      t.mut = f.hand.mut === 'giant' ? 'giant' : 'none';
+      t.graceSlot = f.slot;
+      t.grace = 0.3;
+      if (w.primary === 'lob') {
+        t.fuse = walk ? 3 : 2.1;
+        t.legs = walk ? 1 : 0;
+        t.vz = walk ? 0 : 4.6;
+      } else {
+        t.flight = 1.5;
+        t.bounces = this.chaos.ricochets;
+        t.charges = f.hand.charges - 1;
+        if (n > 1 && i > 0) t.charges = 0;
+      }
+      this.emit({ k: 'toss', p: f.slot, w: weaponCode(w.id as WeaponId), id: t.id });
+    }
+    // A duck leaves the stack; anything else leaves your hand.
+    if (w.primary === 'lob') this.useUp(f);
+    else f.hand = null;
+  }
+
+  private pressButton(f: Fighter): void {
+    f.press = 0;
+    if (!f.item) return;
+    f.stats.presses++;
+    f.decision = 'pressing the button';
+    const cause = this.causes.add('press', 'button', f.slot, NOBODY, this.tick);
+    if (--f.item.charges <= 0) f.item = null;
+    this.odd(pickOddity(this.rng, this.chaos, true), f.slot, cause);
+  }
+  odd(id: keyof typeof ODDITIES, slot: number, cause: number): void {
+    this.emit({ k: 'odd', id, p: slot });
+    ODDITIES[id].run(this, slot, cause);
+  }
+
+  private pickup(f: Fighter, swap: boolean): void {
+    if (f.body.z > 0.3) return;
+    let best: Thing | null = null;
+    let near = 0.95;
+    for (const t of this.things.values()) {
+      if (!t.spec.weapon || t.fuse > 0 || t.flight > 0 || t.z > 0.5 || Math.hypot(t.vx, t.vy) > 3) continue;
+      const item = weapon(t.spec.weapon).slot === 'item';
+      if (!swap && (item ? f.item : f.hand)) continue;
+      const d = Math.hypot(t.x - f.body.x, t.y - f.body.y);
+      if (d < near) [near, best] = [d, t];
+    }
+    if (!best) return;
+    const w = best.spec.weapon!;
+    const held: Held = { id: w, charges: best.charges, mut: best.mut };
+    if (weapon(w).slot === 'item') {
+      if (f.item) this.dropGear(f, f.item);
+      f.item = held;
+    } else {
+      if (f.hand) this.dropGear(f, f.hand);
+      f.hand = held;
+      f.swing = null;
+      f.cool = Math.max(f.cool, 0.15);
+    }
+    f.decision = `picking up ${weapon(w).a}`;
+    this.remove(best);
+    this.emit({ k: 'take', p: f.slot, w: weaponCode(w) });
+  }
+  private dropGear(f: Fighter, h: Held): void {
+    const a = this.rng() * Math.PI * 2;
+    const t = this.spawn(h.id as ThingKind, f.body.x, f.body.y, 0.4, NOBODY);
+    if (!t) return;
+    t.vx = Math.cos(a) * 3.4;
+    t.vy = Math.sin(a) * 3.4;
+    t.vz = 3;
+    t.charges = h.charges;
+    t.mut = h.mut;
+  }
+  private dropHeld(f: Fighter): void {
+    if (f.hand) this.dropGear(f, f.hand);
+    if (f.item) this.dropGear(f, f.item);
+    f.hand = f.item = null;
+  }
+
+  /* ---------- hurting ---------- */
+
+  hurt(t: Fighter, h: Blow): number {
+    if (!this.active(t) || t.safe > 0 || this.hits >= LIMITS.hitsPerTick) return 0;
+    if (this.tick - (t.lastHurt.get(h.key) ?? -99) < 10) return 0;
+    t.lastHurt.set(h.key, this.tick);
+    if (t.lastHurt.size > 40) t.lastHurt.delete(t.lastHurt.keys().next().value!);
+    this.hits++;
+
+    const by = this.creditFor(t, h.cause);
+    let amount = h.amount * this.rules.damage;
+    if (by === t.slot) amount *= this.chaos.selfDamage;
+    // Picking on the same owl over and over stops paying.
+    const g = by >= 0 ? t.grudge.get(by) : undefined;
+    if (g && g.times >= 2 && by !== t.slot && this.tick - g.tick < secs(25)) amount *= 0.6;
+    amount = Math.max(1, Math.round(amount));
+
+    const kb = this.chaos.knockback;
+    const len = Math.hypot(h.dx, h.dy) || 1;
+    const b = t.body;
+    if (h.knock > 0) {
+      const v = Math.min(LIMITS.speed, h.knock * kb);
+      b.vx = (h.dx / len) * v;
+      b.vy = (h.dy / len) * v;
+      b.dash = 0;
+      t.thrown = h.cause;
+      t.thrownFrom = { x: b.x, y: b.y, tick: this.tick };
+      t.stats.topSpeed = Math.max(t.stats.topSpeed, v);
+      const mover = by >= 0 && by !== t.slot ? this.fighters.get(by) : undefined;
+      if (mover) mover.stats.topSpeed = Math.max(mover.stats.topSpeed, v);
+    }
+    if (h.lift > 0) b.vz = Math.max(b.vz, h.lift * Math.sqrt(kb));
+    if (h.stun > 0) {
+      b.stun = Math.max(b.stun, t.grit > 0 ? h.stun * 0.25 : h.stun);
+      t.grit = Math.max(t.grit, h.stun + 1);
+      t.swing = null;
+      t.press = 0;
+    }
+
+    const real = Math.min(amount, t.hp);
+    t.hp -= amount;
+    t.lifeDamage += amount;
+    t.stats.taken += real;
+    if (by === t.slot) t.stats.selfHarm += real;
+    else if (by >= 0) {
+      const a = this.fighters.get(by);
+      if (a) {
+        a.stats.dealt += real;
+        this.against(a, t.slot).damage += real;
+      }
+      const r = t.recent.get(by);
+      t.recent.set(by, { damage: (r?.damage ?? 0) + real, tick: this.tick });
+    }
+    this.causes.incident(h.cause)?.hurt.add(t.slot);
+    this.emit({
+      k: 'hit', p: t.slot, by, d: amount, m: h.kind, x: c100(b.x), y: c100(b.y), z: c100(b.z), a: c100(Math.atan2(h.dy, h.dx)),
+      f: c100(h.knock * kb), ...(h.crit ? { c: 1 as const } : {}),
+    });
+    this.hooks.hurt(t, amount, by, h);
+    if (t.hp <= 0) this.kill(t, { cause: h.cause, kind: h.kind, speed: h.knock * kb });
+    return amount;
+  }
+
+  private against(f: Fighter, slot: number) {
+    let a = f.stats.against.get(slot);
+    if (!a) f.stats.against.set(slot, (a = { damage: 0, kills: 0 }));
+    return a;
+  }
+
+  /**
+   * Who answers for this? Whoever last acted in the chain; failing that,
+   * whoever shoved the victim into it a moment ago.
+   */
+  private creditFor(t: Fighter, cause: number): number {
+    const by = this.causes.credit(cause);
+    if (by !== NOBODY) return by;
+    let best = NOBODY;
+    let when = this.tick - secs(3);
+    for (const [slot, r] of t.recent) if (slot !== t.slot && r.tick > when) [best, when] = [slot, r.tick];
+    return best;
+  }
+
+  private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }): void {
+    if (t.dead > 0) return;
+    const by = this.creditFor(t, how.cause);
+    const helpers = new Set(this.causes.hands(how.cause));
+    for (const [slot, r] of t.recent) if (this.tick - r.tick < secs(6) && r.damage >= 10) helpers.add(slot);
+    helpers.delete(by);
+    helpers.delete(t.slot);
+    const assists = [...helpers].filter((s) => this.fighters.has(s));
+
+    t.hp = 0;
+    t.dead = this.rules.respawn;
+    t.stats.deaths++;
+    this.talliesDirty = true;
+    t.stats.streak = 0;
+    const killer = by >= 0 && by !== t.slot ? this.fighters.get(by) : undefined;
+    if (killer) {
+      killer.stats.kills++;
+      killer.stats.streak++;
+      killer.stats.bestStreak = Math.max(killer.stats.bestStreak, killer.stats.streak);
+      this.against(killer, t.slot).kills++;
+      const g = t.grudge.get(by);
+      t.grudge.set(by, { times: g && this.tick - g.tick < secs(25) ? g.times + 1 : 1, tick: this.tick });
+    } else if (by === t.slot) t.stats.suicides++;
+    for (const s of assists) this.fighters.get(s)!.stats.assists++;
+    const what = this.causes.get(how.cause)?.what ?? 'nothing';
+    if (what === 'taxi') t.stats.taxis++;
+    this.causes.incident(how.cause)?.victims.add(t.slot);
+    this.dropHeld(t);
+    t.swing = null;
+    t.press = 0;
+    t.ticking = 0;
+    this.hooks.died({ victim: t, by, assists, cause: how.cause, what, kind: how.kind, speed: how.speed });
+  }
+
+  private respawn(f: Fighter): void {
+    // The safest corner wins: far from owls, live ducks and hazards.
+    let best = MAYHEM_SPAWNS[0]!;
+    let bestScore = -Infinity;
+    for (const p of MAYHEM_SPAWNS) {
+      if (!isFree(p[0], p[1], BODY_RADIUS, this.solids)) continue;
+      let score = 7 + this.rng() * 1.5;
+      for (const o of this.living()) if (o !== f) score = Math.min(score, Math.hypot(o.body.x - p[0], o.body.y - p[1]));
+      for (const t of this.things.values()) if (t.fuse > 0) score = Math.min(score, Math.hypot(t.x - p[0], t.y - p[1]) - 1.5);
+      for (const z of this.zones) score = Math.min(score, Math.hypot(z.x - p[0], z.y - p[1]) - z.r);
+      if (score > bestScore) [best, bestScore] = [p, score];
+    }
+    f.body = makeBody(best[0], best[1], Math.atan2(ARENA.d / 2 - best[1], ARENA.w / 2 - best[0]));
+    f.hp = this.rules.health;
+    f.safe = this.rules.spawnShield;
+    f.grit = f.cool = f.itemCool = f.ticking = 0;
+    f.thrown = NOBODY;
+    f.airTicks = f.lifeDamage = 0;
+    f.bornAt = this.tick;
+    f.decision = 'coming back for more';
+    f.recent.clear();
+    f.lastHurt.clear();
+    f.trail = [];
+    this.emit({ k: 'back', p: f.slot });
+  }
+
+  /** A flying owl met a wall or something bolted down. */
+  private slam(f: Fighter, speed: number, nx: number, ny: number): void {
+    if (speed < 4.5 || f.away) return;
+    const cause = this.causes.add('crash', 'wall', NOBODY, f.thrown, this.tick);
+    const b = f.body;
+    // Anything bolted down right there takes the owl's momentum too.
+    for (const t of this.things.values()) {
+      if (!t.fixed || t.broken || !this.near(t, b.x, b.y, BODY_RADIUS + 0.25) || t.z > b.z + OWL_HEIGHT || t.z + t.spec.height < b.z) continue;
+      this.punish(t, 1.5 * Math.sqrt(OWL_MASS) * speed, this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot));
+    }
+    if (speed > 8) {
+      this.hurt(f, { amount: Math.min(34, (speed - 7) * 2.6), kind: 'wall', cause, dx: nx, dy: ny, knock: 0, lift: 0, stun: 0.25, key: 'wall' });
+    }
+    this.emit({ k: 'clank', t: -1, x: c100(b.x), y: c100(b.y), z: c100(b.z), f: c100(speed) });
+  }
+  /** Signs hang above walking height, so only flying owls find them. */
+  private hitHanging(f: Fighter): void {
+    const b = f.body;
+    for (const t of this.things.values()) {
+      if (t.kind !== 'sign' || !t.fixed || b.z > t.z + t.spec.height || b.z + OWL_HEIGHT < t.z) continue;
+      const d = Math.hypot(b.x - t.x, b.y - t.y);
+      if (d > t.spec.radius + BODY_RADIUS) continue;
+      const speed = Math.hypot(b.vx, b.vy, b.vz);
+      this.clank(t, speed);
+      this.punish(t, 1.5 * Math.sqrt(OWL_MASS) * speed, this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot));
+      const cause = this.causes.add('crash', 'sign', NOBODY, f.thrown, this.tick);
+      b.vz = Math.min(b.vz, 0);
+      b.vx *= 0.35;
+      b.vy *= 0.35;
+      this.hurt(f, { amount: Math.min(22, speed * 1.6), kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.3, key: `s${t.id}` });
+      return;
+    }
+  }
+  private pavement(f: Fighter, speed: number): void {
+    const cause = this.causes.add('crash', 'pavement', NOBODY, f.thrown, this.tick);
+    this.hurt(f, { amount: Math.min(24, (speed - 13) * 2.4), kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.2, key: 'floor' });
+  }
+
+  private collideFighters(): void {
+    const list = this.living();
+    const reach = BODY_RADIUS * 2;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i]!;
+        const b = list[j]!;
+        if (Math.abs(a.body.z - b.body.z) > OWL_HEIGHT || a.dead > 0 || b.dead > 0) continue;
+        let dx = b.body.x - a.body.x;
+        let dy = b.body.y - a.body.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= reach) continue;
+        if (d < 1e-6) [dx, dy] = [1, 0];
+        const nx = dx / (d || 1);
+        const ny = dy / (d || 1);
+        const push = (reach - d) / 2;
+        a.body.x -= nx * push;
+        a.body.y -= ny * push;
+        b.body.x += nx * push;
+        b.body.y += ny * push;
+        resolveStatics(a.body, this.env);
+        resolveStatics(b.body, this.env);
+        this.shoulder(a, b, nx, ny);
+        this.shoulder(b, a, -nx, -ny);
+      }
+    }
+  }
+  /** Dashing bumps, as in Classic, and flung owls take others with them. */
+  private shoulder(a: Fighter, b: Fighter, nx: number, ny: number): void {
+    const into = (a.body.vx - b.body.vx) * nx + (a.body.vy - b.body.vy) * ny;
+    if (a.body.dash > 0) {
+      const cause = this.causes.add('dash', 'shoulder', a.slot, NOBODY, this.tick);
+      if (!this.hurt(b, { amount: 7, kind: 'slap', cause, dx: nx, dy: ny, knock: 8.5, lift: 0, stun: 0.3, key: `b${a.slot}` })) return;
+      a.body.dash = 0;
+      a.body.vx *= 0.25;
+      a.body.vy *= 0.25;
+      a.stats.bumps++;
+      b.stats.bumped++;
+    } else if (a.thrown !== NOBODY && into > 7 && a.body.stun > 0) {
+      const cause = this.causes.add('hit', 'owl', NOBODY, a.thrown, this.tick, 'owl', a.slot);
+      this.hurt(b, { amount: Math.min(30, into * 1.7), kind: 'object', cause, dx: nx, dy: ny, knock: into * 0.75, lift: 2.5, stun: 0.35, key: `o${a.slot}` });
+      a.body.vx *= 0.4;
+      a.body.vy *= 0.4;
+    }
+  }
+
+  private slipCheck(f: Fighter): void {
+    const b = f.body;
+    if (b.z > 0 || b.stun > 0 || f.safe > 0 || f.away || Math.hypot(b.vx, b.vy) < 3.2) return;
+    for (const t of this.things.values()) {
+      if (t.kind !== 'peel' || t.z > 0.2 || Math.hypot(t.x - b.x, t.y - b.y) > 0.55) continue;
+      const cause = this.causes.add('slip', 'peel', NOBODY, t.cause, this.tick, 'owl', f.slot);
+      const v = Math.min(15, Math.hypot(b.vx, b.vy) * 1.5 + 3) * Math.sqrt(this.chaos.knockback);
+      const a = Math.atan2(b.vy, b.vx) + (this.rng() - 0.5) * 0.5;
+      b.vx = Math.cos(a) * v;
+      b.vy = Math.sin(a) * v;
+      b.vz = 5;
+      b.stun = 0.75;
+      b.dash = 0;
+      f.thrown = cause;
+      f.thrownFrom = { x: b.x, y: b.y, tick: this.tick };
+      f.swing = null;
+      f.stats.slips++;
+      f.decision = 'running near a banana peel';
+      this.emit({ k: 'slip', p: f.slot });
+      this.remove(t);
+      return;
+    }
+  }
+
+  /* ---------- things ---------- */
+
+  private place(id: number, kind: ThingKind, x: number, y: number, z: number, fixed: boolean): Thing {
+    const spec = thingSpec(kind);
+    const t: Thing = {
+      id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
+      ttl: spec.ttl ?? Infinity, fuse: 0, flight: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
+      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, dirty: false, tireLost: false,
+    };
+    this.things.set(id, t);
+    return t;
+  }
+
+  /** New object in the street, or null when the street is full. */
+  spawn(kind: ThingKind, x: number, y: number, z: number, cause: number): Thing | null {
+    if (this.things.size >= LIMITS.things) {
+      // Make room by tidying away the oldest bit of litter.
+      const old = [...this.things.values()].find((t) => t.id >= FIRST_LOOSE_ID && (t.kind === 'can' || t.kind === 'peel' || t.kind === 'tire'));
+      if (!old) return null;
+      this.remove(old);
+    }
+    const r = thingSpec(kind).radius;
+    const t = this.place(this.nextThing++, kind, Math.max(r, x), Math.max(r, y), Math.max(0, z), false);
+    t.cause = cause;
+    t.a = this.rng() * Math.PI * 2;
+    t.dirty = true;
+    return t;
+  }
+  remove(t: Thing): void {
+    if (this.things.delete(t.id)) this.gone.push(t.id);
+    if (t.fixed) this.rebuildSolids();
+  }
+  private rebuildSolids(): void {
+    this.solids = [...this.things.values()].filter((t) => t.fixed && blocks(t, t.broken)).map((t) => footprint(t));
+    this.env.solids = this.solids;
+  }
+
+  private near(t: Thing, x: number, y: number, r: number): boolean {
+    if (t.fixed && t.spec.rect) {
+      const { w, d } = t.spec.rect;
+      return Math.hypot(x - Math.max(t.x - w / 2, Math.min(x, t.x + w / 2)), y - Math.max(t.y - d / 2, Math.min(y, t.y + d / 2))) < r;
+    }
+    return Math.hypot(x - t.x, y - t.y) < r + t.spec.radius;
+  }
+
+  private stepThing(t: Thing): void {
+    if (!this.things.has(t.id)) return;
+    if (t.fuse > 0) {
+      const beat = Math.floor(t.fuse * 3);
+      t.fuse -= DT;
+      if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
+      if (t.fuse <= 0) return this.detonate(t);
+    }
+    if (t.fixed) return;
+    t.grace = Math.max(0, t.grace - DT);
+    t.cool = Math.max(0, t.cool - DT);
+    if (t.drive) return this.driveTaxi(t);
+    if (Number.isFinite(t.ttl)) {
+      t.ttl -= DT;
+      if (t.ttl <= 0) return this.retire(t);
+    }
+    if (t.kind === 'raccoon') this.scurry(t);
+    else if (t.legs > 0) this.waddle(t);
+
+    let speed = Math.hypot(t.vx, t.vy);
+    if (speed < 0.05 && t.z <= 0 && t.vz <= 0) {
+      if (t.vx || t.vy) t.dirty = true;
+      t.vx = t.vy = 0;
+      this.touchOwls(t);
+      return;
+    }
+    if (speed > LIMITS.speed) {
+      t.vx *= LIMITS.speed / speed;
+      t.vy *= LIMITS.speed / speed;
+      speed = LIMITS.speed;
+    }
+    t.dirty = true;
+    if (t.flight > 0) {
+      t.flight -= DT;
+      t.vz = 0;
+      if (t.flight <= 0) t.bounces = 0;
+    } else t.vz = Math.max(-LIMITS.speed, t.vz - this.gravity * DT);
+    const steps = Math.min(8, Math.max(1, Math.ceil((Math.hypot(speed, t.vz) * DT) / 0.24)));
+    for (let i = 0; i < steps; i++) {
+      t.x += (t.vx * DT) / steps;
+      t.y += (t.vy * DT) / steps;
+      t.z += (t.vz * DT) / steps;
+      if (t.z <= 0 && !this.overEdge(t)) this.land(t);
+      if (!this.things.has(t.id)) return;
+      this.hitWalls(t);
+      if (this.hitThings(t)) return;
+      this.touchOwls(t);
+      if (!this.things.has(t.id)) return;
+    }
+    // Spin follows speed, so a slow roll looks slow.
+    t.a += (t.vx - t.vy) * DT * (t.spec.radius < 0.5 ? 1.6 : 0.5);
+    if (t.z <= 0 && !this.overEdge(t)) {
+      const wet = this.zones.some((z) => z.kind === 'puddle' && Math.hypot(z.x - t.x, z.y - t.y) < z.r);
+      const v = Math.hypot(t.vx, t.vy);
+      const next = Math.max(0, v - t.spec.drag * (wet ? 0.35 : 1) * DT);
+      if (v > 0) {
+        t.vx *= next / v;
+        t.vy *= next / v;
+      }
+    }
+    if (this.overEdge(t) && (t.z < -4 || t.x > ARENA.w + 8 || t.y > ARENA.d + 8)) this.remove(t);
+  }
+
+  /** Whatever this tick added up to, nothing leaves it faster than the limit. */
+  private capSpeeds(): void {
+    for (const t of this.things.values()) {
+      const v = Math.hypot(t.vx, t.vy);
+      if (v > LIMITS.speed) {
+        t.vx *= LIMITS.speed / v;
+        t.vy *= LIMITS.speed / v;
+      }
+      t.vz = Math.max(-LIMITS.speed, Math.min(LIMITS.speed, t.vz));
+    }
+  }
+  private overEdge(t: Thing): boolean {
+    return t.x > ARENA.w + 0.3 || t.y > ARENA.d + 0.3;
+  }
+
+  private land(t: Thing): void {
+    t.z = 0;
+    if (t.vz < -3) {
+      this.clank(t, -t.vz);
+      const hard = -t.vz;
+      t.vz = hard > 2.5 ? hard * t.spec.bounce * 0.6 : 0;
+      t.vx *= 0.8;
+      t.vy *= 0.8;
+      if (hard > 9) this.punish(t, Math.sqrt(t.spec.mass) * hard * 0.9, t.cause);
+    } else t.vz = 0;
+    if (t.spec.weapon && weapon(t.spec.weapon).primary === 'swing') {
+      t.flight = 0;
+      t.bounces = 0;
+      if (t.charges <= 0) this.retire(t);
+    }
+  }
+
+  /** Thrown weapons spend a ricochet and keep their speed; everything else thuds. */
+  private rebound(t: Thing, nx: number, ny: number, into: number, off: string): void {
+    const live = t.bounces > 0;
+    const e = live ? 0.97 : t.spec.bounce;
+    t.vx += (1 + e) * into * nx;
+    t.vy += (1 + e) * into * ny;
+    if (into > 1.5) this.clank(t, into);
+    if (live) {
+      t.bounces--;
+      t.flight = Math.max(t.flight, 0.55);
+      t.grace = 0;
+      t.cause = this.causes.add('bounce', off, NOBODY, t.cause, this.tick);
+    } else if (t.flight > 0) t.flight = 0;
+  }
+
+  private hitWalls(t: Thing): void {
+    const r = Math.min(t.spec.radius, 0.6);
+    if (t.x < r && t.vx < 0) {
+      t.x = r;
+      if (t.z < WALL_HEIGHT) this.rebound(t, 1, 0, -t.vx, 'wall');
+      else t.vx = Math.abs(t.vx) * 0.5;
+    }
+    if (t.y < r && t.vy < 0) {
+      t.y = r;
+      if (t.z < WALL_HEIGHT) this.rebound(t, 0, 1, -t.vy, 'wall');
+      else t.vy = Math.abs(t.vy) * 0.5;
+    }
+    // The railing stops things that roll; anything airborne leaves the block.
+    if (t.z < 0.35 && t.z >= 0) {
+      const road = t.y > ARENA.road.y0 && t.y < ARENA.road.y1;
+      if (t.x > ARENA.w - r && t.x < ARENA.w + 0.3 && t.vx > 0 && !road) {
+        t.x = ARENA.w - r;
+        this.rebound(t, -1, 0, t.vx, 'railing');
+      }
+      if (t.y > ARENA.d - r && t.y < ARENA.d + 0.3 && t.vy > 0) {
+        t.y = ARENA.d - r;
+        this.rebound(t, 0, -1, t.vy, 'railing');
+      }
+    }
+  }
+
+  /** Returns true when `t` no longer exists. */
+  private hitThings(t: Thing): boolean {
+    if (t.kind === 'peel') return false;
+    for (const o of [...this.things.values()]) {
+      if (o === t || !this.things.has(o.id) || (o.broken && !o.spec.stands)) continue;
+      if (t.z > o.z + o.spec.height || o.z > t.z + t.spec.height) continue;
+      if (!this.near(o, t.x, t.y, Math.min(t.spec.radius, 0.7))) continue;
+      if (o.kind === 'peel') {
+        if (t.kind === 'taxi') this.remove(o);
+        continue;
+      }
+      let px = o.x;
+      let py = o.y;
+      if (o.fixed && o.spec.rect) {
+        px = Math.max(o.x - o.spec.rect.w / 2, Math.min(t.x, o.x + o.spec.rect.w / 2));
+        py = Math.max(o.y - o.spec.rect.d / 2, Math.min(t.y, o.y + o.spec.rect.d / 2));
+      }
+      let nx = t.x - px;
+      let ny = t.y - py;
+      let d = Math.hypot(nx, ny);
+      if (d < 1e-4) {
+        nx = -t.vx || 1;
+        ny = -t.vy;
+        d = Math.hypot(nx, ny);
+      }
+      nx /= d;
+      ny /= d;
+      const into = -((t.vx - o.vx) * nx + (t.vy - o.vy) * ny);
+      if (into <= 0.2) continue;
+      const root = Math.sqrt(t.spec.mass);
+      const spent = this.causes.spent(t.cause);
+      const cause = this.causes.add('hit', t.kind, NOBODY, t.cause, this.tick, o.kind);
+      if (o.fixed) {
+        const reach = Math.min(t.spec.radius, 0.7) + (o.spec.rect ? 0 : o.spec.radius);
+        t.x = px + nx * (reach + 0.01);
+        t.y = py + ny * (reach + 0.01);
+        if (!spent) this.punish(o, 1.5 * root * into, cause);
+        if (o.broken && !o.spec.stands) {
+          // Smashed clean through it.
+          t.vx *= 0.6;
+          t.vy *= 0.6;
+          if (into > 1.5) this.clank(t, into);
+        } else this.rebound(t, nx, ny, into, o.kind);
+        this.punish(t, root * into * 0.7, cause);
+      } else {
+        const e = Math.max(t.spec.bounce, o.spec.bounce) * 0.8;
+        const j = ((1 + e) * into) / (1 / t.spec.mass + 1 / o.spec.mass);
+        t.vx += (j / t.spec.mass) * nx;
+        t.vy += (j / t.spec.mass) * ny;
+        if (o.drive) {
+          o.drive.jolt += t.spec.mass * into;
+          if (o.drive.jolt > 14) this.derail(o, cause);
+        } else {
+          o.vx -= (j / o.spec.mass) * nx;
+          o.vy -= (j / o.spec.mass) * ny;
+          if (into > 6) o.vz = Math.max(o.vz, Math.min(6, (j / o.spec.mass) * 0.3));
+          o.cause = cause;
+        }
+        o.dirty = true;
+        const overlap = t.spec.radius + o.spec.radius - Math.hypot(t.x - o.x, t.y - o.y);
+        if (overlap > 0) {
+          t.x += nx * overlap;
+          t.y += ny * overlap;
+        }
+        if (into > 1.5) this.clank(t, into);
+        if (t.bounces > 0) {
+          t.bounces--;
+          t.grace = 0;
+        }
+        if (!spent) {
+          this.punish(o, 1.2 * root * into, cause);
+          this.punish(t, 0.8 * Math.sqrt(o.spec.mass) * into, cause);
+        }
+      }
+      if (!this.things.has(t.id)) return true;
+    }
+    return false;
+  }
+
+  /** Contact between a loose thing and any owl. */
+  private touchOwls(t: Thing): void {
+    if (t.kind === 'peel') return;
+    const tv = Math.hypot(t.vx, t.vy);
+    for (const f of this.fighters.values()) {
+      if (!this.active(f) || (t.grace > 0 && t.graceSlot === f.slot)) continue;
+      const b = f.body;
+      const r = Math.min(t.spec.radius, 0.8) + BODY_RADIUS;
+      const dx = b.x - t.x;
+      const dy = b.y - t.y;
+      const d = Math.hypot(dx, dy);
+      if (d > r || t.z > b.z + OWL_HEIGHT || t.z + t.spec.height < b.z) continue;
+      if (t.spec.weapon && t.fuse <= 0 && t.flight <= 0 && tv < 3) continue; // a pickup, not an obstacle
+      const nx = d > 1e-4 ? dx / d : 1;
+      const ny = d > 1e-4 ? dy / d : 0;
+      const flung = b.stun > 0 && f.thrown !== NOBODY;
+      const falling = t.vz < -4.5 && t.z > 0.15 && t.spec.mass > 2;
+      const side = (t.vx - b.vx) * nx + (t.vy - b.vy) * ny;
+      const v = falling ? Math.max(side, -t.vz) : side;
+      if (v <= 0.05) {
+        if (tv < 1.5 && !flung && t.spec.mass < 8) this.nudge(t, -nx, -ny, r - d);
+        continue;
+      }
+      const m = t.spec.mass;
+      const w = t.spec.weapon && t.flight > 0 ? weapon(t.spec.weapon) : null;
+      const amount = w ? w.thrown * Math.min(1.3, tv / w.throwSpeed) * (t.mut === 'giant' ? 1.3 : 1) : t.spec.hurt * Math.sqrt(m) * Math.max(0, v - (falling ? 2 : 4)) * 1.75;
+      const j = (1.35 * v) / (1 / m + 1 / OWL_MASS);
+      const knock = w ? w.knockback * 0.9 : Math.min(17, j / OWL_MASS);
+      if ((tv > 4 || flung || falling) && amount >= 3) {
+        const parent = this.causes.get(t.cause) ? t.cause : f.thrown;
+        const cause = this.causes.add('hit', t.kind, NOBODY, parent, this.tick, 'owl', f.slot);
+        this.hurt(f, {
+          amount: Math.min(130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
+          dx: nx, dy: ny, knock, lift: w ? w.lift : Math.min(6.5, knock * 0.4), stun: w ? w.stun * 0.8 : Math.min(0.6, 0.15 + knock * 0.03), key: `t${t.id}`,
+        });
+        if (!this.things.has(t.id)) return;
+        if (falling) t.vz *= -0.2;
+        else {
+          t.vx -= (j / m) * nx * 0.9;
+          t.vy -= (j / m) * ny * 0.9;
+        }
+        if (t.bounces > 0) {
+          t.bounces--;
+          t.cause = this.causes.add('bounce', 'owl', NOBODY, t.cause, this.tick);
+          t.grace = 0;
+        }
+        t.dirty = true;
+        this.punish(t, Math.sqrt(OWL_MASS) * v * 0.8, cause);
+        if (!this.things.has(t.id)) return;
+      } else {
+        // The owl ran into it: a kick, or a flying owl clearing a table.
+        const jk = (1.5 * v) / (1 / m + 1 / (OWL_MASS * (b.dash > 0 ? 1.6 : 1)));
+        t.vx -= (jk / m) * nx;
+        t.vy -= (jk / m) * ny;
+        if (v > 6) t.vz = Math.max(t.vz, 2.2);
+        const moving = tv > 2 && this.causes.get(t.cause);
+        t.cause = flung ? this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot) : this.causes.add('kick', t.kind, f.slot, moving ? t.cause : NOBODY, this.tick);
+        t.dirty = true;
+        if (v > 3) this.clank(t, v);
+        if (v > 8) this.punish(t, v * 1.6, t.cause);
+        if (!this.things.has(t.id)) return;
+      }
+      this.nudge(t, -nx, -ny, r - d);
+    }
+  }
+  private nudge(t: Thing, nx: number, ny: number, by: number): void {
+    if (by <= 0) return;
+    t.x += nx * by;
+    t.y += ny * by;
+    t.dirty = true;
+  }
+
+  punish(t: Thing, dmg: number, cause: number): void {
+    if (!Number.isFinite(t.hp) || t.broken || this.causes.spent(cause)) return;
+    if (t.kind === 'sign' && t.fixed) {
+      if (dmg < 6) return;
+      // Hanging things do not break first. They come down.
+      t.fixed = false;
+      t.cause = this.causes.add('break', 'sign', NOBODY, cause, this.tick);
+      t.ttl = t.spec.ttl ?? 9;
+      t.dirty = true;
+      this.bill(t, cause);
+      this.emit({ k: 'break', id: t.id, t: kindCode(t.kind), x: c100(t.x), y: c100(t.y), z: c100(t.z), a: 0 });
+      return;
+    }
+    const before = t.hp;
+    t.hp -= dmg;
+    const half = (t.spec.hp * this.chaos.toughness) / 2;
+    if (before > half && t.hp <= half) t.dirty = true;
+    if (t.hp <= 0) this.smash(t, cause);
+  }
+
+  private bill(t: Thing, cause: number): void {
+    const inc = this.causes.incident(cause);
+    if (inc) inc.property += t.spec.value;
+    const f = this.fighters.get(this.causes.credit(cause));
+    if (f) f.stats.property += t.spec.value;
+  }
+
+  private smash(t: Thing, cause: number): void {
+    t.broken = true;
+    t.dirty = true;
+    const node = this.causes.add('break', t.kind, NOBODY, cause, this.tick);
+    this.bill(t, cause);
+    this.emit({ k: 'break', id: t.id, t: kindCode(t.kind), x: c100(t.x), y: c100(t.y), z: c100(t.z), a: c100(Math.atan2(t.vy, t.vx)) });
+    const { rng } = this;
+    switch (t.spec.onBreak) {
+      case 'garbage': {
+        for (let i = 0; i < 2; i++) this.fling('peel', t, node, 4.5, 4);
+        this.fling('can', t, node, 6, 4);
+        if (rng() < 0.22 + this.chaos.weirdness * 0.6) this.release(t.x, t.y, node);
+        break;
+      }
+      case 'geyser':
+        this.addZone('geyser', t.x, t.y, 0.8, 9, node);
+        this.addZone('puddle', t.x, t.y, 1.9, 24, node);
+        break;
+      case 'cans': {
+        // They come out of the front, which faces away from the nearest wall.
+        const face = t.y < 1 ? Math.PI / 2 : t.x < 1 ? 0 : rng() * Math.PI * 2;
+        for (let i = 0; i < 7; i++) {
+          const a = face + (i / 6 - 0.5) * 2.3 + (rng() - 0.5) * 0.2;
+          const can = this.spawn('can', t.x + Math.cos(face) * 0.75, t.y + Math.sin(face) * 0.75, 0.9, node);
+          if (!can) break;
+          const v = (13 + rng() * 6) * this.chaos.projectileSpeed;
+          can.vx = Math.cos(a) * v;
+          can.vy = Math.sin(a) * v;
+          can.vz = 1 + rng() * 2.5;
+        }
+        break;
+      }
+      case 'wreck':
+        t.cause = node;
+        t.fuse = 0.9;
+        break;
+      case 'sparks':
+        this.addZone('sparks', t.x, t.y, 1.05, 11, node);
+        break;
+      case 'food':
+        for (let i = 0; i < 3; i++) this.fling('can', t, node, 7, 4);
+        this.hooks.spill(t.x, t.y, 2, NOBODY);
+        break;
+      default:
+    }
+    if (t.fixed) this.rebuildSolids();
+    else if (t.spec.onBreak !== 'wreck') this.remove(t);
+  }
+
+  fling(kind: ThingKind, from: { x: number; y: number }, cause: number, speed: number, up: number): Thing | null {
+    const a = this.rng() * Math.PI * 2;
+    const t = this.spawn(kind, from.x + Math.cos(a) * 0.4, from.y + Math.sin(a) * 0.4, 0.6, cause);
+    if (!t) return null;
+    const v = speed * (0.7 + this.rng() * 0.6);
+    t.vx = Math.cos(a) * v;
+    t.vy = Math.sin(a) * v;
+    t.vz = up;
+    return t;
+  }
+  release(x: number, y: number, cause: number): void {
+    const r = this.fling('raccoon', { x, y }, cause, 4, 4);
+    if (r) r.legs = 1;
+  }
+
+  /** Tidied away, not destroyed. */
+  private retire(t: Thing): void {
+    if (t.loot > 0) this.hooks.spill(t.x, t.y, t.loot, NOBODY);
+    this.emit({ k: 'fx', id: 'poof', x: c100(t.x), y: c100(t.y) });
+    this.remove(t);
+  }
+
+  private detonate(t: Thing): void {
+    t.fuse = 0;
+    if (t.kind === 'duck') {
+      const w = weapon('duck');
+      const big = t.mut === 'giant' ? 1.35 : 1;
+      this.addBlast(t.x, t.y, w.range * big, w.damage * big, t.cause, 'duck');
+      this.remove(t);
+      return;
+    }
+    // Cars and taxis: a bigger bang, a fire, and tires with places to be.
+    this.addBlast(t.x, t.y, 2.9, 78, t.cause, t.kind);
+    this.addZone('fire', t.x, t.y, 1.2, 6, t.cause);
+    for (let i = 0; i < 2; i++) this.fling('tire', t, t.cause, 12, 5);
+    if (!t.fixed) this.remove(t);
+  }
+
+  addBlast(x: number, y: number, r: number, power: number, cause: number, what: Blast['what']): void {
+    if (this.causes.spent(cause)) {
+      this.emit({ k: 'fx', id: 'fizzle', x: c100(x), y: c100(y) });
+      return;
+    }
+    if (this.blasts.length < 24) this.blasts.push({ x, y, r: r * this.chaos.blastRadius, power, cause, what });
+  }
+
+  private flushBlasts(): void {
+    for (const b of this.blasts.splice(0, LIMITS.blastsPerTick)) {
+      const node = this.causes.add('blast', b.what, NOBODY, b.cause, this.tick);
+      this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what) });
+      const w = weapon('duck');
+      const starter = this.fighters.get(this.causes.credit(b.cause));
+      let caught = false;
+      for (const f of this.living()) {
+        const dx = f.body.x - b.x;
+        const dy = f.body.y - b.y;
+        const d = Math.hypot(dx, dy, f.body.z * 0.6);
+        if (d > b.r + 0.4) continue;
+        const k = 1 - (d / (b.r + 0.4)) * 0.62;
+        const did = this.hurt(f, { amount: b.power * k, kind: 'blast', cause: node, dx: dx || 0.01, dy, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, key: `x${node}` });
+        if (did && f !== starter) caught = true;
+      }
+      if (starter) {
+        starter.stats.blasts++;
+        if (caught) starter.stats.hits++;
+      }
+      for (const t of [...this.things.values()]) {
+        if (!this.near(t, b.x, b.y, b.r)) continue;
+        const dx = t.x - b.x;
+        const dy = t.y - b.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const k = Math.max(0.25, 1 - (d / (b.r + t.spec.radius)) * 0.65);
+        if (t.drive) this.derail(t, node, dx / d, dy / d);
+        if (t.kind === 'taxi' && !t.tireLost) {
+          t.tireLost = true;
+          const tire = this.spawn('tire', t.x + (dx / d) * 0.9, t.y + (dy / d) * 0.9, 0.3, node);
+          if (tire) {
+            const a = Math.atan2(dy, dx) + (this.rng() - 0.5) * 1.2;
+            tire.vx = Math.cos(a) * 15 * k + t.vx * 0.3;
+            tire.vy = Math.sin(a) * 15 * k;
+            tire.vz = 3;
+          }
+        }
+        if (!t.fixed) {
+          const v = (w.shove * k) / Math.sqrt(t.spec.mass);
+          t.vx += (dx / d) * v;
+          t.vy += (dy / d) * v;
+          t.vz = Math.max(t.vz, 6.5 * k * Math.min(1, 2 / t.spec.mass + 0.35));
+          t.cause = node;
+          t.flight = 0;
+          t.grace = 0;
+          t.dirty = true;
+          // Ducks take each other's explosions personally.
+          if (t.kind === 'duck') t.fuse = t.fuse > 0 ? Math.min(t.fuse, 0.2) : 0.25;
+        }
+        this.punish(t, b.power * k * 0.85, node);
+      }
+      for (const z of this.zones) if (z.kind === 'fire' && Math.hypot(z.x - b.x, z.y - b.y) < b.r) z.ttl = Math.max(z.ttl, 3);
+    }
+  }
+
+  /* ---------- traffic ---------- */
+
+  private stepTaxi(): void {
+    if (this.taxi) {
+      this.taxi.left -= DT;
+      if (this.taxi.left > 0) return;
+      const { lane, dir, cause } = this.taxi;
+      this.taxi = null;
+      const t = this.spawn('taxi', 1, ARENA.lanes[lane]!, 0, cause);
+      if (!t) return;
+      t.x = dir === 1 ? -7 : ARENA.w + 6;
+      t.ttl = Infinity;
+      t.drive = { lane, dir, jolt: 0 };
+      t.vx = dir * 13;
+      t.a = dir === 1 ? 0 : Math.PI;
+      return;
+    }
+    this.taxiIn -= DT;
+    if (this.taxiIn > 0) return;
+    const rush = this.taxiRush > 0;
+    if (rush) this.taxiRush--;
+    const lane = this.rng() < 0.5 ? 0 : 1;
+    const dir = lane === 0 ? 1 : -1;
+    this.taxi = { lane, dir, left: rush ? 0.9 : 1.5, cause: rush ? this.rushCause : NOBODY };
+    this.taxiIn = rush ? 0.5 : (5 + this.rng() * 5) / (1 + this.chaos.events * 0.12);
+    this.emit({ k: 'horn', lane, dir });
+  }
+
+  private driveTaxi(t: Thing): void {
+    const drive = t.drive!;
+    t.dirty = true;
+    t.vx = drive.dir * 13;
+    t.vy = 0;
+    t.x += t.vx * DT;
+    if (drive.dir === 1 ? t.x > ARENA.w + 5 : t.x < -7) return this.remove(t);
+    const HL = 1.25;
+    const HW = 0.66;
+    for (const f of this.living()) {
+      const b = f.body;
+      if (b.z > 1.2) continue;
+      const cx = Math.max(t.x - HL, Math.min(b.x, t.x + HL));
+      const cy = Math.max(t.y - HW, Math.min(b.y, t.y + HW));
+      if (Math.hypot(b.x - cx, b.y - cy) >= BODY_RADIUS) continue;
+      const parent = this.causes.get(t.cause) ? t.cause : f.thrown;
+      const cause = this.causes.add('crash', 'taxi', NOBODY, parent, this.tick);
+      if (f.thrown === NOBODY) f.decision = 'standing in the road';
+      this.hurt(f, {
+        amount: 100, kind: 'vehicle', cause, dx: drive.dir * 0.75, dy: b.y >= t.y ? 0.8 : -0.8, knock: 14, lift: 6, stun: 0.7, key: `t${t.id}`,
+      });
+    }
+    for (const o of [...this.things.values()]) {
+      if (o === t || o.z > 1.2 || o.fixed) continue;
+      const cx = Math.max(t.x - HL, Math.min(o.x, t.x + HL));
+      const cy = Math.max(t.y - HW, Math.min(o.y, t.y + HW));
+      if (Math.hypot(o.x - cx, o.y - cy) >= o.spec.radius) continue;
+      const cause = this.causes.add('crash', 'taxi', NOBODY, this.causes.get(o.cause) ? o.cause : t.cause, this.tick, o.kind);
+      if (o.kind === 'peel') {
+        this.remove(o);
+        return this.derail(t, this.causes.add('slip', 'peel', NOBODY, o.cause, this.tick, 'taxi'));
+      }
+      const v = 17 / Math.max(1, Math.sqrt(o.spec.mass) * 0.8);
+      o.vx = drive.dir * v;
+      o.vy = (o.y >= t.y ? 1 : -1) * v * (0.35 + this.rng() * 0.4);
+      o.vz = 4;
+      o.cause = cause;
+      o.dirty = true;
+      this.clank(o, 13);
+      this.punish(o, 30, cause);
+      drive.jolt += o.spec.mass * 6;
+      // Heavy enough, and the taxi stops being a taxi.
+      if (drive.jolt > 14) return this.derail(t, cause);
+    }
+  }
+
+  /** The driver has lost interest. From here on it is just mass and speed. */
+  derail(t: Thing, cause: number, dx = 0, dy = this.rng() < 0.5 ? 1 : -1): void {
+    if (!t.drive) return;
+    t.drive = null;
+    t.cause = cause;
+    t.ttl = t.spec.ttl ?? 6;
+    t.vx += dx * 4;
+    t.vy += dy * (4 + this.rng() * 3);
+    t.x = Math.max(-1, Math.min(ARENA.w - 0.2, t.x));
+    this.emit({ k: 'fx', id: 'skid', x: c100(t.x), y: c100(t.y) });
+  }
+
+  /* ---------- small animals ---------- */
+
+  private closest(x: number, y: number, want: (f: Fighter) => boolean = () => true): Fighter | null {
+    let best: Fighter | null = null;
+    let near = Infinity;
+    for (const f of this.living()) {
+      if (f.safe > 0 || !want(f)) continue;
+      const d = Math.hypot(f.body.x - x, f.body.y - y);
+      if (d < near) [near, best] = [d, f];
+    }
+    return best;
+  }
+  private walk(t: Thing, to: { x: number; y: number }, speed: number): void {
+    const a = Math.atan2(to.y - t.y, to.x - t.x);
+    t.vx += (Math.cos(a) * speed - t.vx) * 0.2;
+    t.vy += (Math.sin(a) * speed - t.vy) * 0.2;
+    t.dirty = true;
+  }
+  private scurry(t: Thing): void {
+    if (t.z > 0.05) return;
+    const f = this.closest(t.x, t.y);
+    if (!f) return;
+    this.walk(t, f.body, 5);
+    if (this.rng() < 0.06) t.vz = 3;
+    if (t.cool > 0 || Math.hypot(f.body.x - t.x, f.body.y - t.y) > 0.95 || f.body.z > 0.6) return;
+    t.cool = 1.1;
+    const cause = this.causes.add('bite', 'raccoon', NOBODY, t.cause, this.tick);
+    this.hurt(f, { amount: 11, kind: 'bite', cause, dx: f.body.x - t.x, dy: f.body.y - t.y, knock: 3, lift: 2, stun: 0, key: `r${t.id}` });
+    t.loot += this.hooks.stolen(f);
+  }
+  private waddle(t: Thing): void {
+    const f = this.closest(t.x, t.y);
+    if (f && t.z <= 0.05) this.walk(t, f.body, 2.7);
+  }
+
+  private stepMagnet(): void {
+    const m = this.magnet!;
+    m.left -= DT;
+    const f = this.fighters.get(m.slot);
+    if (m.left <= 0 || !f || !this.active(f)) {
+      this.magnet = null;
+      return;
+    }
+    for (const t of this.things.values()) {
+      if (t.fixed || t.drive || t.spec.mass > 12 || t.kind === 'peel') continue;
+      const dx = f.body.x - t.x;
+      const dy = f.body.y - t.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const pull = 34 / Math.sqrt(t.spec.mass);
+      t.vx += (dx / d) * pull * DT;
+      t.vy += (dy / d) * pull * DT;
+      if (t.z < 0.6) t.vz = Math.max(t.vz, 2);
+      t.cause = m.cause;
+      t.grace = 0;
+      t.dirty = true;
+    }
+  }
+
+  /* ---------- hazards ---------- */
+
+  addZone(kind: ZoneKind, x: number, y: number, r: number, ttl: number, cause: number): void {
+    if (this.zones.length >= LIMITS.zones) this.zones.shift();
+    this.zones.push({ id: this.nextZone++, kind, x, y, r, ttl, cause, live: kind === 'sparks' });
+    this.zonesDirty = true;
+  }
+
+  private stepZones(): void {
+    for (const z of this.zones) z.ttl -= DT;
+    if (this.zones.some((z) => z.ttl <= 0)) {
+      this.zones = this.zones.filter((z) => z.ttl > 0);
+      this.zonesDirty = true;
+    }
+    if (this.tick % 5 === 0) this.mixZones();
+    for (const z of this.zones) {
+      for (const f of this.living()) {
+        const b = f.body;
+        if (b.z > 0.35 || Math.hypot(b.x - z.x, b.y - z.y) > z.r + 0.15) continue;
+        const word = z.kind === 'puddle' ? 'live puddle' : z.kind;
+        if (z.kind === 'geyser') {
+          const cause = this.causes.add('spray', 'hydrant', NOBODY, z.cause, this.tick, 'owl', f.slot);
+          const a = this.rng() * Math.PI * 2;
+          if (this.hurt(f, { amount: 5, kind: 'object', cause, dx: Math.cos(a), dy: Math.sin(a), knock: 6.5, lift: 12.5, stun: 0.55, key: `z${z.id}` })) {
+            this.emit({ k: 'spray', x: c100(z.x), y: c100(z.y) });
+          }
+        } else if (z.kind === 'sparks' || (z.kind === 'puddle' && z.live)) {
+          const cause = this.causes.add('shock', word, NOBODY, z.cause, this.tick);
+          if (this.hurt(f, { amount: 15, kind: 'shock', cause, dx: 0, dy: 0, knock: 0, lift: 3.4, stun: 0.3, key: 'shock' })) this.emit({ k: 'zap', p: f.slot });
+        } else if (z.kind === 'fire') {
+          const cause = this.causes.add('burn', 'fire', NOBODY, z.cause, this.tick);
+          this.hurt(f, { amount: 11, kind: 'burn', cause, dx: b.x - z.x, dy: b.y - z.y, knock: 5, lift: 3, stun: 0, key: 'burn' });
+        }
+      }
+      if (z.kind !== 'geyser' && z.kind !== 'fire') continue;
+      for (const t of this.things.values()) {
+        if (t.fixed || t.drive || t.z > 0.3 || Math.hypot(t.x - z.x, t.y - z.y) > z.r + 0.1) continue;
+        if (z.kind === 'geyser' && t.spec.mass < 9) {
+          const a = this.rng() * Math.PI * 2;
+          t.vz = 11 / Math.max(1, Math.sqrt(t.spec.mass) * 0.7);
+          t.vx += Math.cos(a) * 5;
+          t.vy += Math.sin(a) * 5;
+          t.cause = this.causes.add('spray', 'hydrant', NOBODY, z.cause, this.tick, t.kind);
+          t.dirty = true;
+        } else if (z.kind === 'fire' && t.kind === 'duck' && !(t.fuse > 0 && t.fuse < 0.2)) {
+          t.cause = this.causes.add('burn', 'fire', NOBODY, this.causes.get(t.cause) ? t.cause : z.cause, this.tick);
+          t.fuse = 0.15;
+        }
+      }
+    }
+  }
+
+  /** Water puts out fire and carries current. */
+  private mixZones(): void {
+    const touch = (a: Zone, b: Zone) => Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 0.1;
+    for (const p of this.zones) {
+      if (p.kind !== 'puddle') continue;
+      const spark = this.zones.find((z) => z !== p && z.live && touch(p, z));
+      if (!!spark !== p.live) {
+        p.live = !!spark;
+        // Whoever broke the lamp owns what the water does next.
+        if (spark) p.cause = this.causes.add('shock', 'sparks', NOBODY, spark.cause, this.tick);
+        this.zonesDirty = true;
+      }
+      for (const z of this.zones) {
+        if (z.kind !== 'fire' || !touch(p, z) || z.ttl <= 0) continue;
+        z.ttl = 0;
+        this.emit({ k: 'fx', id: 'steam', x: c100(z.x), y: c100(z.y) });
+      }
+    }
+  }
+
+  /* ---------- supply ---------- */
+
+  freeSpot(r: number, away = 2): [number, number] | null {
+    let best: [number, number] | null = null;
+    let bestScore = -1;
+    for (let i = 0; i < 16; i++) {
+      const x = 0.8 + this.rng() * (ARENA.w - 1.6);
+      const y = 0.8 + this.rng() * (ARENA.d - 1.6);
+      if (!isFree(x, y, r, this.solids)) continue;
+      let near = away;
+      for (const f of this.living()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
+      for (const t of this.things.values()) if (!t.fixed) near = Math.min(near, Math.hypot(t.x - x, t.y - y) + 0.6);
+      if (near > bestScore) [bestScore, best] = [near, [x, y]];
+      if (near >= away) break;
+    }
+    return best;
+  }
+
+  private spawnGear(): void {
+    this.gearIn -= DT;
+    if (this.gearIn > 0) return;
+    this.gearIn = 2.4;
+    const lying = [...this.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0).length;
+    if (lying >= 3 + Math.ceil(this.fighters.size * 0.75)) return;
+    const spot = this.freeSpot(0.5, 2.5);
+    if (!spot) return;
+    let id: WeaponId = 'button';
+    if (this.rng() >= this.chaos.weirdness) {
+      const pool = WEAPON_IDS.filter((w) => weapon(w).weight > 0);
+      let roll = this.rng() * pool.reduce((n, w) => n + weapon(w).weight, 0);
+      id = pool.find((w) => (roll -= weapon(w).weight) < 0) ?? pool[0]!;
+    }
+    const t = this.spawn(id as ThingKind, spot[0], spot[1], 5, NOBODY);
+    if (!t) return;
+    t.ttl = 30;
+    if (id !== 'button' && this.rng() < this.chaos.weirdness * 0.6) t.mut = this.rng() < 0.5 ? 'giant' : 'triplets';
+  }
+
+  private nextEvent(): number {
+    return this.chaos.events > 0 ? (60 / this.chaos.events) * (0.6 + this.rng() * 0.8) : Infinity;
+  }
+  private streetEvents(): void {
+    this.eventIn -= DT;
+    if (this.eventIn > 0) return;
+    this.eventIn = this.nextEvent();
+    this.odd(pickOddity(this.rng, this.chaos, false), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
+  }
+
+  /* ---------- telling people ---------- */
+
+  emit(e: RoundEvent): void {
+    // Noise is the first thing to go when a lot is happening.
+    const noise = e.k === 'clank' || e.k === 'squeak' || e.k === 'fx';
+    if (this.events.length < (noise ? LIMITS.eventsPerSnapshot * 0.6 : LIMITS.eventsPerSnapshot * 3)) this.events.push(e);
+  }
+  private clank(t: Thing, force: number): void {
+    if (force > 2.5) this.emit({ k: 'clank', t: kindCode(t.kind), x: c100(t.x), y: c100(t.y), z: c100(t.z), f: c100(Math.min(30, force)) });
+  }
+  note(kind: CauseKind, what: string, by: number, parent: number): number {
+    return this.causes.add(kind, what, by, parent, this.tick);
+  }
+
+  snapshot(full: boolean, score: (slot: number) => number): RoundSnapshot {
+    const p: PlayerRow[] = [];
+    const q: CombatRow[] = [];
+    for (const f of this.fighters.values()) {
+      const b = f.body;
+      p.push([
+        f.slot, c100(b.x), c100(b.y), c100(b.vx), c100(b.vy), c100(b.a), Math.round(b.dash * 1000), Math.round(b.cool * 1000), Math.round(b.stun * 1000),
+        score(f.slot), (f.safe > 0 ? FLAG_SAFE : 0) | (f.away ? FLAG_AWAY : 0),
+      ]);
+      const status =
+        (f.ticking > 0 ? STATUS.ticking : 0) | (f.taunt > 0 ? STATUS.taunting : 0) | (f.grit > 0 ? STATUS.grit : 0) |
+        (f.swing || f.press > 0 ? STATUS.swinging : 0) | (f.hand?.mut === 'giant' ? STATUS.giant : 0) | (f.hand?.mut === 'triplets' ? STATUS.triplets : 0);
+      const n = f.hand?.charges ?? 0;
+      q.push([
+        f.slot, c100(b.z), c100(b.vz), Math.max(0, Math.round(f.hp)), weaponCode(f.hand?.id), Number.isFinite(n) ? n : 0, f.item ? weaponCode(f.item.id) * 10 + f.item.charges : 0,
+        c100(f.aim), status, Math.round(f.dead * 1000),
+      ]);
+    }
+    const snap: RoundSnapshot = { p, q };
+    const rows: ThingRow[] = [];
+    for (const t of this.things.values()) {
+      if (!full && !t.dirty) continue;
+      rows.push(this.row(t));
+      if (!full) t.dirty = false;
+    }
+    if (rows.length) snap.o = rows;
+    if (full) {
+      // Which of the street's original contents are no longer there.
+      const missing = LAYOUT.map((_, id) => id).filter((id) => !this.things.has(id));
+      if (missing.length) snap.gone = missing;
+    } else if (this.gone.length) {
+      snap.gone = this.gone;
+      this.gone = [];
+    }
+    if (full || this.zonesDirty) {
+      snap.z = this.zones.map((z): ZoneRow => [z.id, ZONE_KINDS.indexOf(z.kind), c100(z.x), c100(z.y), c100(z.r), z.live ? 1 : 0]);
+      if (!full) this.zonesDirty = false;
+    }
+    if (full || this.talliesDirty) {
+      snap.kd = [...this.fighters.values()].map((f) => [f.slot, f.stats.kills, f.stats.deaths]);
+      if (!full) this.talliesDirty = false;
+    }
+    const g = this.chaos.gravity * this.floaty.scale;
+    if (g !== 1) snap.g = Math.round(g * 100) / 100;
+    if (this.taxi) snap.c = [1, this.taxi.lane, this.taxi.dir, 0];
+    if (!full && this.events.length) {
+      snap.e = this.events;
+      this.events = [];
+    }
+    return snap;
+  }
+  private row(t: Thing): ThingRow {
+    const state =
+      (t.broken ? THING_STATE.broken : 0) | (t.fixed ? THING_STATE.fixed : 0) | (t.flight > 0 ? THING_STATE.thrown : 0) |
+      (t.hp <= (t.spec.hp * this.chaos.toughness) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0);
+    // The taxi's angle is the way it is heading; everything else spins.
+    const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
+    return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];
+  }
+}

@@ -1,4 +1,4 @@
-import { ARENA } from './arena.ts';
+import { ARENA, type Solid } from './arena.ts';
 
 export const BODY_RADIUS = 0.4;
 export const RUN_SPEED = 5.4;
@@ -22,6 +22,9 @@ export interface Body {
   cool: number;
   /** Seconds left with no control after being hit. */
   stun: number;
+  /** Height off the ground and upward speed. Always 0 in Classic. */
+  z: number;
+  vz: number;
 }
 
 /** What a player is holding down this tick. Never contains a position. */
@@ -29,19 +32,38 @@ export interface Input {
   x: number;
   y: number;
   dash: boolean;
+  /** Where the mouse points, world angle. Defaults to the way you face. */
+  aim?: number;
+  /** BUTTON bits held this tick. */
+  buttons?: number;
+  /** How far in the past this player sees others, ms. Capped by the server. */
+  lag?: number;
 }
+export const BUTTON = { attack: 1, alt: 2, interact: 4, item: 8, taunt: 16 } as const;
+
+/** What the street is like right now. Client and server must agree on it. */
+export interface MoveEnv {
+  solids: readonly Solid[];
+  gravity: number;
+  /** Flying owls leave the block over the railings. Off in Classic. */
+  open?: boolean;
+  /** Told when a body is stopped by something, with the speed it lost. */
+  onImpact?: (speed: number, nx: number, ny: number) => void;
+}
+export const GRAVITY = 22;
+export const CLASSIC_ENV: MoveEnv = { solids: ARENA.solids, gravity: GRAVITY };
 
 export const NO_INPUT: Input = { x: 0, y: 0, dash: false };
 
 export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
-  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0 };
+  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0 };
 }
 
 /**
  * Advance one owl by dt. Runs on the server as the truth and on the client as
  * a prediction, so it must depend only on its arguments and the static arena.
  */
-export function stepBody(b: Body, input: Input, dt: number): void {
+export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASSIC_ENV): void {
   let ix = Number.isFinite(input.x) ? input.x : 0;
   let iy = Number.isFinite(input.y) ? input.y : 0;
   const mag = Math.hypot(ix, iy);
@@ -52,7 +74,22 @@ export function stepBody(b: Body, input: Input, dt: number): void {
   }
 
   b.cool = Math.max(0, b.cool - dt);
-  if (b.stun > 0) {
+  if (b.z > 0 || b.vz > 0) {
+    // Airborne: gravity steers, and the stick only nudges.
+    b.dash = 0;
+    b.stun = Math.max(0, b.stun - dt);
+    const k = Math.exp(-0.35 * dt);
+    b.vx = b.vx * k + (b.stun > 0 ? 0 : ix * 9 * dt);
+    b.vy = b.vy * k + (b.stun > 0 ? 0 : iy * 9 * dt);
+    b.vz -= env.gravity * dt;
+    b.z += b.vz * dt;
+    if (b.z <= 0) {
+      b.z = 0;
+      b.vz = b.vz < -8 ? -b.vz * 0.32 : 0;
+      b.vx *= 0.72;
+      b.vy *= 0.72;
+    }
+  } else if (b.stun > 0) {
     b.stun = Math.max(0, b.stun - dt);
     const k = Math.exp(-STUN_DRAG * dt);
     b.vx *= k;
@@ -86,14 +123,17 @@ export function stepBody(b: Body, input: Input, dt: number): void {
   for (let i = 0; i < n; i++) {
     b.x += (b.vx * dt) / n;
     b.y += (b.vy * dt) / n;
-    resolveStatics(b);
+    resolveStatics(b, env);
   }
 }
 
 /** Push a body out of walls and props, cancelling velocity into them. */
-export function resolveStatics(b: Body): void {
+export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
   const r = BODY_RADIUS;
-  for (const s of ARENA.solids) {
+  // Owls that are out of control rebound. Owls that are walking just stop.
+  const spring = env.open && b.stun > 0 ? 0.5 : 0;
+  for (const s of env.solids) {
+    if (b.z > 0 && b.z >= (s.h ?? Infinity)) continue;
     let nx: number;
     let ny: number;
     let depth: number;
@@ -132,14 +172,24 @@ export function resolveStatics(b: Body): void {
     b.y += ny * depth;
     const into = b.vx * nx + b.vy * ny;
     if (into < 0) {
-      b.vx -= into * nx;
-      b.vy -= into * ny;
+      env.onImpact?.(-into, nx, ny);
+      b.vx -= into * nx * (1 + spring);
+      b.vy -= into * ny * (1 + spring);
     }
   }
-  const x = Math.max(r, Math.min(ARENA.w - r, b.x));
-  const y = Math.max(r, Math.min(ARENA.d - r, b.y));
-  if (x !== b.x) b.vx = 0;
-  if (y !== b.y) b.vy = 0;
+  const flying = env.open && b.z > RAILING;
+  const x = Math.max(r, Math.min(flying ? ARENA.w + 4 : ARENA.w - r, b.x));
+  const y = Math.max(r, Math.min(flying ? ARENA.d + 4 : ARENA.d - r, b.y));
+  if (x !== b.x) {
+    env.onImpact?.(Math.abs(b.vx), Math.sign(x - b.x), 0);
+    b.vx *= -spring;
+  }
+  if (y !== b.y) {
+    env.onImpact?.(Math.abs(b.vy), 0, Math.sign(y - b.y));
+    b.vy *= -spring;
+  }
   b.x = x;
   b.y = y;
 }
+/** Anything higher than this clears the railing at the front of the block. */
+export const RAILING = 0.7;
