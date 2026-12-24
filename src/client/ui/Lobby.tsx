@@ -1,0 +1,225 @@
+import { useMemo, useState } from 'react';
+import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
+import type { PlayerView, RoomView } from '../../shared/protocol.ts';
+import { sfx } from '../audio.ts';
+import { net } from '../net/connection.ts';
+import { encodeQr } from '../qr.ts';
+import { app, setProfile, toast, useApp } from '../store.ts';
+import { Button, Dialog, Icon, joinNames, Owl, OwlPicker } from './parts.tsx';
+
+export const inviteLink = (code: string) => `${location.origin}/${code}`;
+
+export function Qr({ text }: { text: string }) {
+  const { d, n } = useMemo(() => {
+    const g = encodeQr(text);
+    let path = '';
+    g.forEach((row, r) => row.forEach((on, c) => on && (path += `M${c + 3} ${r + 3}h1v1h-1z`)));
+    return { d: path, n: g.length + 6 };
+  }, [text]);
+  return (
+    <svg className="qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" role="img" aria-label={`QR code for ${text}`}>
+      <path d={d} fill="currentColor" />
+    </svg>
+  );
+}
+
+async function share(code: string): Promise<void> {
+  const url = inviteLink(code);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'After Hours', text: 'Join my After Hours room', url });
+      return;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Link copied');
+  } catch {
+    toast(url);
+  }
+}
+
+export function Lobby({ room }: { room: RoomView }) {
+  const you = useApp((s) => s.you);
+  const profile = useApp((s) => s.profile);
+  const [dialog, setDialog] = useState<'qr' | 'owl' | PlayerView | null>(null);
+  const me = room.players.find((p) => p.id === you);
+  const isHost = room.hostId === you;
+  const host = room.players.find((p) => p.id === room.hostId);
+  const waiting = room.players.filter((p) => p.online && !p.ready && p.id !== room.hostId);
+  const others = room.players.filter((p) => p.online && p.id !== you).length;
+
+  return (
+    <main className="lobby">
+      <section className="lobby-panel" data-panel="">
+        <div className="stub">
+          <div className="stub-code">
+            <span>Room code</span>
+            <strong>{room.code}</strong>
+          </div>
+          <Button kind="night" onClick={() => void share(room.code)}>
+            Share link
+          </Button>
+          <Button kind="night" onClick={() => setDialog('qr')}>
+            QR
+          </Button>
+        </div>
+
+        <div className="list">
+          <h2>
+            Guest list <span>{`${room.players.length} of ${MAX_PLAYERS}`}</span>
+          </h2>
+          <ul>
+            {room.players.map((p) => (
+              <li key={p.id}>
+                <Guest
+                  p={p}
+                  mine={p.id === you}
+                  host={p.id === room.hostId}
+                  onClick={p.id === you ? () => setDialog('owl') : isHost ? () => setDialog(p) : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+          <p className="rules">
+            <strong>Last Slice.</strong> Hold the most pizza when time runs out. Dash into owls to knock a slice loose. Mind the taxi.
+          </p>
+          <div className="lengths" role="radiogroup" aria-label="Round length">
+            {ROUND_SECONDS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={s === room.settings.roundSeconds}
+                disabled={!isHost}
+                onClick={() => (sfx.tap(), net.settings(s))}
+              >
+                {s} sec
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="go">
+          {isHost ? (
+            <>
+              <Button kind="main" disabled={waiting.length > 0} onClick={() => net.startRound()}>
+                {others === 0 ? 'Practice solo' : 'Start round'}
+              </Button>
+              <p>
+                {waiting.length
+                  ? `Waiting for ${joinNames(waiting.map((p) => p.name))}`
+                  : others === 0
+                    ? 'Share the link, or warm up alone.'
+                    : 'Everyone is ready.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <Button
+                kind={me?.ready ? 'plain' : 'main'}
+                pressed={!!me?.ready}
+                onClick={() => {
+                  if (!me?.ready) sfx.ready();
+                  net.ready(!me?.ready);
+                }}
+              >
+                {me?.ready ? 'Ready. Tap to undo' : "I'm ready"}
+              </Button>
+              <p>{me?.ready ? `Waiting for ${host?.name ?? 'the host'} to start` : `${host?.name ?? 'The host'} starts once everyone is ready.`}</p>
+            </>
+          )}
+        </div>
+      </section>
+
+      {dialog === 'qr' ? (
+        <Dialog title="Scan to join" onClose={() => setDialog(null)}>
+          <Qr text={inviteLink(room.code)} />
+          <p className="big-link">{inviteLink(room.code).replace(/^https?:\/\//, '')}</p>
+          <p>
+            Got a TV or laptop handy? Open <strong>{`${location.host}/tv/${room.code}`}</strong> on it to show the whole street.
+          </p>
+        </Dialog>
+      ) : null}
+      {dialog === 'owl' ? (
+        <Dialog
+          title="Your owl"
+          onClose={() => {
+            net.profile();
+            setDialog(null);
+          }}
+        >
+          <OwlPicker
+            name={profile.name}
+            look={profile.look}
+            onName={(name) => setProfile({ ...app.get().profile, name })}
+            onLook={(look) => setProfile({ ...app.get().profile, look })}
+          />
+          <p>If someone here already has that color, you get the next free one.</p>
+          <Button
+            kind="main"
+            onClick={() => {
+              net.profile();
+              setDialog(null);
+            }}
+          >
+            Save
+          </Button>
+        </Dialog>
+      ) : null}
+      {dialog && typeof dialog === 'object' ? (
+        <Dialog title={dialog.name} onClose={() => setDialog(null)}>
+          <Button
+            disabled={!dialog.online}
+            onClick={() => {
+              net.makeHost(dialog.id);
+              setDialog(null);
+            }}
+          >
+            Make host
+          </Button>
+          <Button
+            kind="danger"
+            onClick={() => {
+              net.kick(dialog.id);
+              setDialog(null);
+            }}
+          >
+            Remove from room
+          </Button>
+        </Dialog>
+      ) : null}
+    </main>
+  );
+}
+
+function Guest({ p, mine, host, onClick }: { p: PlayerView; mine: boolean; host: boolean; onClick?: () => void }) {
+  const status = !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
+  const inner = (
+    <>
+      <Owl look={p.look} size={44} asleep={!p.online} />
+      <span className="guest-name">
+        <strong>{p.name}</strong>
+        <span>
+          {status}
+          {p.wins ? `, ${p.wins} ${p.wins === 1 ? 'win' : 'wins'}` : ''}
+        </span>
+      </span>
+      {(p.ready || host) && p.online ? (
+        <span className="stamp">
+          <Icon name="check" size={20} />
+        </span>
+      ) : null}
+    </>
+  );
+  const cls = `guest${mine ? ' mine' : ''}${p.online ? '' : ' away'}`;
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick} aria-label={mine ? `${p.name}, ${status}. Change your owl` : `${p.name}, ${status}. Host options`}>
+      {inner}
+    </button>
+  ) : (
+    <div className={cls}>{inner}</div>
+  );
+}
