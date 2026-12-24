@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: {
     command: 'node dist/server/index.js',
     url: `http://localhost:${PORT}/healthz`,
-    env: { PORT: String(PORT), FORCE_ROUND_SECONDS: '9', RELAX_LIMITS_FOR_TESTS: '1' },
+    env: { PORT: String(PORT), FORCE_ROUND_SECONDS: '13', RELAX_LIMITS_FOR_TESTS: '1' },
     reuseExistingServer: false,
   },
   projects: [

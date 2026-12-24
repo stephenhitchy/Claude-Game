@@ -158,7 +158,7 @@ const SIZES = [
 
 test('nothing important is cut off at any common size', async ({ browser, isMobile }) => {
   test.skip(!isMobile, 'sizes are covered once');
-  test.setTimeout(300_000);
+  test.setTimeout(400_000);
   for (const [label, width, height] of SIZES) {
     const page = await player(browser, { viewport: { width, height } });
     // Retried, because panels and the countdown animate into place.

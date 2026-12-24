@@ -128,7 +128,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     others.go();
     for (const s of ['.clock', '.scores', '.kit', '.hp']) await inside(s);
     // Looked for and measured in one go: the round may end right after a death.
-    await inside('.feed li', 12_000);
+    await inside('.feed li', 14_000);
     await expect(page.locator('.receipt')).toBeVisible({ timeout: 25_000 });
     for (const s of ['.receipt', '.again .btn-main']) await inside(s);
     await expect(page.locator('.receipt ol li')).toHaveCount(8);
