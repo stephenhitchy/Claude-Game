@@ -1,0 +1,35 @@
+{
+  "name": "after-hours",
+  "version": "0.1.0",
+  "private": true,
+  "description": "After Hours: an online multiplayer party game set over one chaotic night.",
+  "type": "module",
+  "engines": { "node": ">=22 <27" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-reporter=spec \"tests/unit/*.test.ts\" \"tests/integration/*.test.ts\"",
+    "test:unit": "node --import tsx --test --test-reporter=spec \"tests/unit/*.test.ts\"",
+    "test:integration": "node --import tsx --test --test-reporter=spec \"tests/integration/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build",
+    "bots": "tsx scripts/bots.ts",
+    "load": "tsx scripts/load.ts"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "ws": "8.21.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.3",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  }
+}
