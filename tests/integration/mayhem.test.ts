@@ -38,7 +38,8 @@ for (const n of [2, 4, 8]) {
     // Hits, deaths, jokes and explosions are not left to each browser to invent.
     const told = cs.map((c) => JSON.stringify(heard(c)));
     assert.equal(new Set(told).size, 1, 'everyone is told the same events');
-    assert.ok(heard(h).some((e) => e.k === 'hit'), 'somebody got hit');
+    // Fewer bots than this can spend five seconds without finding each other.
+    if (n === 8) assert.ok(heard(h).some((e) => e.k === 'hit'), 'somebody got hit');
 
     const results = cs.map((c) => JSON.stringify(c.room!.results));
     assert.equal(new Set(results).size, 1);
@@ -74,6 +75,32 @@ describe('Mayhem over the network', () => {
     }
     stops.forEach((s) => s());
     [...cs, late, back].forEach((c) => c.close());
+  });
+
+  test('two players walk up to each other and fight, and both see every hit', async (t) => {
+    const s = await serverFor(t, { forceRoundSeconds: 20, msgRate: 200, msgBurst: 400 });
+    const cs = (await party(s.port, 2, { mode: 'mayhem', chaos: 'competitive' })) as [SimClient, SimClient];
+    cs[0].send({ t: 'start' });
+    await Promise.all(cs.map((c) => c.phase('playing')));
+    const [a, b] = cs.map((c) => c.me!.slot) as [number, number];
+    const timer = setInterval(() => {
+      for (const [c, foe] of [[cs[0], b], [cs[1], a]] as const) {
+        const [me, them] = [c.row(), c.row(foe)];
+        if (!me || !them) continue;
+        const dir = Math.atan2(them[2] - me[2], them[1] - me[1]);
+        const far = Math.hypot(them[1] - me[1], them[2] - me[2]) > 90;
+        // Weaving gets them around benches and planters.
+        const way = dir + Math.sin(Date.now() / 450) * 1.1;
+        c.input(far ? Math.cos(way) * 0.99 : 0, far ? Math.sin(way) * 0.99 : 0, false, dir, Date.now() % 500 < 250 ? BUTTON.attack : 0);
+      }
+    }, 33);
+    const hits = (c: SimClient) => heard(c).filter((e) => e.k === 'hit' && e.m === 'slap');
+    await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three slaps', 15_000)));
+    clearInterval(timer);
+    assert.deepEqual(hits(cs[0]).slice(0, 3), hits(cs[1]).slice(0, 3));
+    const hurt = cs[0].snaps.flatMap((x) => x.q ?? []).some((r) => r[3] < 100);
+    assert.ok(hurt, 'health went down');
+    cs.forEach((c) => c.close());
   });
 
   test('a browser cannot claim hits, health or weapons', async () => {
