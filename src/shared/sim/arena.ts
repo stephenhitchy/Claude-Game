@@ -1,0 +1,69 @@
+/**
+ * The street corner outside the club. Units are tiles; +x runs down-right on
+ * screen and +y runs down-left. The same data drives collision on the server,
+ * prediction on the client, and the props the renderer draws.
+ */
+export interface RectSolid {
+  kind: 'rect';
+  prop: 'truck' | 'planter' | 'bench' | 'newsstand' | 'dumpster';
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+}
+export interface CircleSolid {
+  kind: 'circle';
+  prop: 'lamp' | 'hydrant' | 'cone';
+  x: number;
+  y: number;
+  r: number;
+}
+export type Solid = RectSolid | CircleSolid;
+
+export const ARENA = {
+  w: 18,
+  d: 13,
+  /** The road is a strip across the block. The taxi drives along it. */
+  road: { y0: 5.2, y1: 8.8 },
+  lanes: [6.1, 7.9] as const,
+  solids: [
+    { kind: 'rect', prop: 'truck', x: 9.6, y: 0.9, w: 4.2, d: 1.8 },
+    { kind: 'rect', prop: 'planter', x: 5.2, y: 2.3, w: 2, d: 0.9 },
+    { kind: 'rect', prop: 'newsstand', x: 15.4, y: 2.4, w: 1.3, d: 1.3 },
+    { kind: 'rect', prop: 'bench', x: 2.6, y: 10.4, w: 2.2, d: 0.8 },
+    { kind: 'rect', prop: 'planter', x: 8.1, y: 10.3, w: 2, d: 0.9 },
+    { kind: 'rect', prop: 'dumpster', x: 13.2, y: 10.6, w: 2, d: 1.2 },
+    { kind: 'circle', prop: 'lamp', x: 3.4, y: 4.5, r: 0.22 },
+    { kind: 'circle', prop: 'lamp', x: 13.9, y: 4.5, r: 0.22 },
+    { kind: 'circle', prop: 'lamp', x: 6.4, y: 9.5, r: 0.22 },
+    { kind: 'circle', prop: 'lamp', x: 11.9, y: 9.5, r: 0.22 },
+    { kind: 'circle', prop: 'hydrant', x: 1.2, y: 9.6, r: 0.28 },
+    { kind: 'circle', prop: 'cone', x: 8.7, y: 4.6, r: 0.24 },
+    { kind: 'circle', prop: 'cone', x: 16.6, y: 9.6, r: 0.24 },
+  ] satisfies Solid[] as Solid[],
+  spawns: [
+    [2, 2],
+    [16, 11.6],
+    [16.8, 1],
+    [1.4, 11.8],
+    [8.2, 3.9],
+    [11, 11.8],
+    [2, 4.2],
+    [16.4, 4.6],
+  ] as ReadonlyArray<readonly [number, number]>,
+} as const;
+
+/** True if a circle at (x, y) overlaps nothing solid and is inside the block. */
+export function isFree(x: number, y: number, r: number): boolean {
+  if (x < r || y < r || x > ARENA.w - r || y > ARENA.d - r) return false;
+  for (const s of ARENA.solids) {
+    if (s.kind === 'circle') {
+      if (Math.hypot(x - s.x, y - s.y) < s.r + r) return false;
+    } else {
+      const nx = Math.max(s.x, Math.min(x, s.x + s.w));
+      const ny = Math.max(s.y, Math.min(y, s.y + s.d));
+      if (Math.hypot(x - nx, y - ny) < r) return false;
+    }
+  }
+  return true;
+}
