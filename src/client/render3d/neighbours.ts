@@ -1,5 +1,7 @@
+import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { CanvasTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, type Scene, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { PANES } from './panes.ts';
+import { PANES as MORE } from './panesStrip.ts';
 
 /**
  * The people who live here. They have work in the morning.
@@ -34,12 +36,17 @@ export class Neighbours {
   private readonly state: InstancedBufferAttribute;
   private readonly cards: Array<{ mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; at: Neighbour | null; t: number }> = [];
   private readonly scores = new Map<string, CanvasTexture>();
+  private readonly few: number;
   private rest = 0;
   private time = 0;
 
   constructor(scene: Scene) {
     // Only the walls you can see from here.
-    const seen = PANES.filter((p) => p[1] > 0 && (p[5] === 1 ? p[0] < 1 && p[0] > -1 : p[2] < 1 && p[2] > -1));
+    const facing = (all: typeof PANES) => all.filter((p) => p[1] > 0 && (p[5] === 1 ? p[0] < 1 && p[0] > -1 : p[2] < 1 && p[2] > -1));
+    const corner = facing(PANES);
+    // The Strip's come last, so leaving them out is a matter of counting less far.
+    const seen = [...corner, ...facing(MORE)];
+    this.few = corner.length;
     const g = new PlaneGeometry(1, 1);
     this.state = new InstancedBufferAttribute(new Float32Array(seen.length * 4), 4);
     this.state.setUsage(DynamicDrawUsage);
@@ -86,6 +93,7 @@ void main() {
 }`,
     }), seen.length);
     this.mesh.frustumCulled = false;
+    this.mesh.count = this.few;
     const m = new Matrix4();
     const turn = new Quaternion().setFromAxisAngle(UP, Math.PI / 2);
     seen.forEach(([x, y, z, w, h, wall], i) => {
@@ -102,6 +110,10 @@ void main() {
       scene.add(mesh);
       this.cards.push({ mesh, at: null, t: 9 });
     }
+  }
+
+  setMap(map: StreetMap): void {
+    this.mesh.count = map.id === 'strip' ? this.folk.length : this.few;
   }
 
   /** Somebody made a noise at x, y. `bang` sends them under the sill first. */
@@ -122,7 +134,7 @@ void main() {
   /** `merit` is how good it was, about 0 to 10. */
   judge(x: number, y: number, merit: number, sees: (x: number, y: number, z: number) => boolean): void {
     if (this.rest > 0) return;
-    const panel = this.folk.filter((n) => sees(n.x, n.z, n.y)).toSorted((a, b) => Math.hypot(a.x - x, a.z - y) - Math.hypot(b.x - x, b.z - y)).slice(0, 3);
+    const panel = this.folk.slice(0, this.mesh.count).filter((n) => sees(n.x, n.z, n.y)).toSorted((a, b) => Math.hypot(a.x - x, a.z - y) - Math.hypot(b.x - x, b.z - y)).slice(0, 3);
     if (panel.length < 2) return;
     this.rest = 7;
     const sour = Math.floor(Math.random() * panel.length);

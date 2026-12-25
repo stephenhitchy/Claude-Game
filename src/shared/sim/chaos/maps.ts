@@ -50,7 +50,7 @@ const STRIP: readonly Placed[] = [
   at('bench', 3.6, 14.4),
   at('bench', 10.6, 14.4),
   at('bench', 7.2, 19.3),
-  at('tree', 1.5, 15.6),
+  at('tree', 14.2, 16.9),
   at('tree', 13.1, 15.4),
   at('tree', 3.2, 18.6),
   at('tree', 11.7, 18.9),

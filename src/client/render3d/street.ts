@@ -3,7 +3,8 @@ import {
   type Scene, Shape, ShapeGeometry, type Texture, Vector3,
 } from 'three';
 import { ARENA } from '../../shared/sim/arena.ts';
-import { LAYOUT, thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { WorldView } from '../net/game.ts';
@@ -17,12 +18,12 @@ import { type ToyMaterial, toyMaterial } from './toy.ts';
 import { Vip } from './vip.ts';
 
 /** Tall enough to hide behind, so these open up around you. */
-const TALL = new Set<ThingKind>(['truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
+const TALL = new Set<ThingKind>(['tree', 'fountain', 'truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
 const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
 const LAMP_LIGHT = '#ffc070';
-const ROAD_END = 19.6;
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
+const STRIP_BLOCKS = [[18.15, -3.9, 7.3, 3.9, 3.9], [20.5, -3.2, 2.6, 2.6, 6.8], [25.6, -3.6, 4.4, 3.6, 2.6], [-3.9, 13.2, 3.9, 7.1, 3.5]] as const;
 const TAU = Math.PI * 2;
 const GLOWS = ['#ffc84a', '#b56bff', '#5fd6ff', '#ffb52e'].map((c) => new Color(c));
 const SPARKLE = ['#fff0b0', '#e2b8ff', '#c9f4ff', '#ffe9a0'];
@@ -78,7 +79,14 @@ export class Street {
   /** Wreckage, from just now to a while ago. */
   private readonly ash: ToyMaterial[];
   private readonly soft: Texture;
-  private readonly lamps: Array<{ x: number; y: number; light: PointLight; pool: Mesh; on: number }> = [];
+  private readonly lamps: Array<{ x: number; y: number; pool: Mesh; on: number }> = [];
+  /** Real light is dear, so four of them go round the lamps nearest the camera. */
+  private readonly bright: Array<{ light: PointLight; at: { x: number; y: number; on: number } | null; k: number }> = [];
+  /** Where the camera is looking. */
+  readonly focus = { x: 9, y: 6.5 };
+  map: StreetMap = MAPS.corner;
+  private strip: Group | null = null;
+  private edge: Object3D | null = null;
   private readonly landmark: ToyMaterial[] = [];
   /** One, three, five, ten. */
   private readonly money: Array<{ v: number; mesh: InstancedMesh; n: number }>;
@@ -118,15 +126,18 @@ export class Street {
     this.city(lib.city);
 
     const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    for (const s of ARENA.solids) {
-      if (s.prop !== 'lamp') continue;
-      const light = new PointLight(LAMP_LIGHT, 0, 8.5, 1.35);
-      light.position.set(s.x, 2.45, s.y);
+    for (const s of MAPS.strip.layout) {
+      if (s.kind !== 'lamp') continue;
       const pool = new Mesh(flat, new MeshBasicMaterial({ map: this.soft, color: LAMP_LIGHT, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       pool.position.set(s.x, 0.02, s.y);
       pool.scale.set(3.1, 1, 3.1);
-      scene.add(light, pool);
-      this.lamps.push({ x: s.x, y: s.y, light, pool, on: 1 });
+      scene.add(pool);
+      this.lamps.push({ x: s.x, y: s.y, pool, on: 1 });
+    }
+    for (let i = 0; i < 4; i++) {
+      const light = new PointLight(LAMP_LIGHT, 0, 8.5, 1.35);
+      scene.add(light);
+      this.bright.push({ light, at: null, k: 0 });
     }
     scene.add(this.ember);
 
@@ -177,7 +188,7 @@ export class Street {
     }
 
     this.lane = new Mesh(flat, new MeshBasicMaterial({ color: '#ffb22e', transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }));
-    this.lane.scale.set(ARENA.w / 2, 1, TAXI.halfWidth + 0.1);
+    this.lane.scale.set(this.map.w / 2, 1, TAXI.halfWidth + 0.1);
     this.lane.visible = false;
     const chev = new Shape();
     chev.moveTo(0, -0.42);
@@ -197,6 +208,18 @@ export class Street {
   }
 
   private city(g: Group): void {
+    this.build(g);
+    this.edge = g.getObjectByName('edge') ?? null;
+    for (const [x, z, w, d, h] of BLOCKS) this.cast(x, z, w, d, h, this.scene);
+  }
+  /** Whole buildings cast from plain boxes. Nobody can tell, and it halves the shadow pass. */
+  private cast(x: number, z: number, w: number, d: number, h: number, to: Object3D): void {
+    const b = new Mesh(new BoxGeometry(w, h, d), new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    b.position.set(x + w / 2, h / 2, z + d / 2);
+    b.castShadow = true;
+    to.add(b);
+  }
+  private build(g: Group): void {
     const plain = toyMaterial({ rim: 0.16 });
     // Ground a step darker than the birds, so the birds win.
     const flat = toyMaterial({ rim: 0.02 });
@@ -204,31 +227,23 @@ export class Street {
     const far = toyMaterial({ rim: 0 });
     g.traverse((o) => {
       if (!(o instanceof Mesh)) return;
-      o.material = o.name === 'ground' ? flat : o.name === 'skyline' ? far : plain;
+      o.material = o.name.endsWith('ground') ? flat : o.name === 'skyline' || o.name === 'strip_far' ? far : plain;
       if (o.name === 'landmark') {
         const m = toyMaterial({ rim: 0.16 });
         o.material = m;
         this.landmark.push(m);
       }
-      // Whole buildings cast from plain boxes. Nobody can tell, and it halves the shadow pass.
-      o.castShadow = o.name === 'pizza' || o.name === 'edge';
+      o.castShadow = o.name === 'pizza' || o.name === 'edge' || o.name === 'strip_edge';
       o.receiveShadow = true;
       o.matrixAutoUpdate = false;
       o.updateMatrix();
     });
     this.scene.add(g);
-    const nothing = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-    for (const [x, z, w, d, h] of BLOCKS) {
-      const b = new Mesh(new BoxGeometry(w, h, d), nothing);
-      b.position.set(x + w / 2, h / 2, z + d / 2);
-      b.castShadow = true;
-      this.scene.add(b);
-    }
   }
 
   /** Point lights cost every pixel something, so slower machines keep only the painted pools. */
   setQuality(q: Quality): void {
-    for (const l of this.lamps) l.light.visible = q !== 'low';
+    for (const l of this.bright) l.light.visible = q !== 'low';
     this.ember.visible = q === 'high';
   }
 
@@ -251,18 +266,60 @@ export class Street {
     }
     for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
     for (const l of this.lamps) {
-      const lit = !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
+      const here = l.x < this.map.w && l.y < this.map.d;
+      const lit = here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
       l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
-      l.light.intensity = 7.5 * l.on;
+      l.pool.visible = l.on > 0.01;
       (l.pool.material as MeshBasicMaterial).opacity = 0.24 * l.on;
     }
+    this.shine(dt);
     this.loot(world, dt, calm);
     this.zones(world, dt, calm);
     this.warn(world, dt, calm);
   }
 
+  /** Hand the four lights to the four nearest lamps. One that has to move goes out first. */
+  private shine(dt: number): void {
+    const far = (l: { x: number; y: number }) => Math.hypot(l.x - this.focus.x, l.y - this.focus.y);
+    const near = this.lamps.filter((l) => l.x < this.map.w && l.y < this.map.d).toSorted((a, b) => far(a) - far(b)).slice(0, 4);
+    for (const b of this.bright) {
+      const stay = b.at !== null && near.includes(b.at as (typeof near)[number]);
+      if (!stay && b.k < 0.03) {
+        b.at = near.find((l) => !this.bright.some((o) => o.at === l)) ?? null;
+        if (b.at) b.light.position.set(b.at.x, 2.45, b.at.y);
+      }
+      b.k += ((stay ? 1 : 0) - b.k) * Math.min(1, dt * 7);
+      b.light.intensity = 7.5 * b.k * (b.at?.on ?? 0);
+    }
+  }
+
+  /** Change of street. The corner is always there; the rest of The Strip comes and goes round it. */
+  setMap(map: StreetMap): void {
+    this.map = map;
+    const big = map.id === 'strip';
+    if (this.edge) this.edge.visible = !(big && this.strip);
+    if (this.strip) this.strip.visible = big;
+    this.lane.scale.x = map.w / 2;
+    if (big && !this.strip) this.fetch();
+  }
+  /** Bring the other half in early, so it is there when it is needed. */
+  fetch(): void {
+    if (this.fetching) return;
+    this.fetching = true;
+    this.lib.strip().then(
+      (g) => {
+        this.strip = g;
+        this.build(g);
+        for (const [x, z, w, d, h] of STRIP_BLOCKS) this.cast(x, z, w, d, h, g);
+        this.setMap(this.map);
+      },
+      () => (this.fetching = false),
+    );
+  }
+  private fetching = false;
+
   private geometry(t: ThingView): string {
-    const placed = t.id < LAYOUT.length ? LAYOUT[t.id] : null;
+    const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
@@ -289,7 +346,7 @@ export class Street {
       this.props.set(t.id, (q = { mesh, key, own, roll: 0, rattle: 0, dust: 0, age: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
     }
     const { mesh } = q;
-    const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
+    const placed = t.id < this.map.layout.length ? this.map.layout[t.id]! : null;
     q.shown += (1 - q.shown) * Math.min(1, dt * 16);
     const size = (t.giant ? 1.7 : 1) * q.shown;
     mesh.scale.setScalar(size);
@@ -320,7 +377,7 @@ export class Street {
     const { mass, height } = thingSpec(t.kind);
     if (t.kind === 'taxi') {
       mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
-      q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (ROAD_END - 0.2 - t.x) / 1.2));
+      q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (this.map.w + 1.4 - t.x) / 1.2));
       if (v > 9 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
     } else if (t.kind === 'tire' || t.kind === 'can') {
       // Rolls on its rim, leaning into the direction it is going.
@@ -380,9 +437,9 @@ export class Street {
   private pane(mesh: Mesh, p: Placed): void {
     const [top, wide, tall] = p.glass!;
     if (p.wall === 'x') {
-      mesh.position.set(0.01, (p.z ?? 0) + top, p.y);
+      mesh.position.set(0.01, top, p.y);
       mesh.rotation.y = Math.PI / 2;
-    } else mesh.position.set(p.x, (p.z ?? 0) + top, 0.01);
+    } else mesh.position.set(p.x, top, 0.01);
     mesh.scale.set(wide / 1.6, tall / 0.92, 1);
   }
   private drop(id: number, q: Prop): void {
@@ -550,10 +607,10 @@ export class Street {
     const [, lane, dir, x100] = row;
     const y = ARENA.lanes[lane]!;
     if (horn) {
-      this.lane.position.set(ARENA.w / 2, 0.026, y);
+      this.lane.position.set(this.map.w / 2, 0.026, y);
       (this.lane.material as MeshBasicMaterial).opacity = 0.2 + (calm ? 0 : 0.14 * Math.sin(this.time * 14));
       for (let i = 0; i < 9; i++) {
-        const x = (((i * 2 + (calm ? 0 : this.time * 5 * dir)) % ARENA.w) + ARENA.w) % ARENA.w;
+        const x = (((i * 2 + (calm ? 0 : this.time * 5 * dir)) % this.map.w) + this.map.w) % this.map.w;
         this.m.makeRotationY(dir === 1 ? 0 : Math.PI).setPosition(x, 0.03, y);
         this.arrows.setMatrixAt(i, this.m);
       }
@@ -564,7 +621,7 @@ export class Street {
     const x = x100 / 100;
     this.taxi.mesh.position.set(x, 0, y);
     this.taxi.mesh.rotation.y = dir === 1 ? 0 : Math.PI;
-    this.taxi.own.toy.uFade.value = Math.max(0, Math.min(1, (x + 1.6) / 1.5, (ROAD_END - 0.2 - x) / 1.2));
+    this.taxi.own.toy.uFade.value = Math.max(0, Math.min(1, (x + 1.6) / 1.5, (this.map.w + 1.4 - x) / 1.2));
     if (!calm && Math.random() < dt * 14) this.fx.dust(x - dir * 1.3, y);
   }
 

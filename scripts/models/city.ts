@@ -10,26 +10,27 @@ import { abs, blend, cos, egg, floor, hypot, limb, max, min, mix, PI, relief, si
  * simulation does not already know about.
  */
 let seed = 20;
-const rnd = () => {
+export const reseed = (n: number): void => void (seed = n);
+export const rnd = (): number => {
   seed = (seed * 16807) % 2147483647;
   return seed / 2147483647;
 };
-const pick = <T>(xs: readonly T[]): T => xs[floor(rnd() * xs.length)]!;
+export const pick = <T>(xs: readonly T[]): T => xs[floor(rnd() * xs.length)]!;
 const INK = '#141a33';
 const WARM = ['#ffd58a', '#ffc46b', '#ffe3ae', '#ffb35c'];
 
 /** Paint with a hand-mixed look: slightly lighter at the top, slightly mottled. */
-const wall = (c: string, lo = 0.24): Col => (x, y, z) => tint(tint(c, '#1b1a3a', lo * (1 - smooth(0, 1.1, y))), '#ffffff', 0.05 * speck(x, y, z, 7));
+export const wall = (c: string, lo = 0.24): Col => (x, y, z) => tint(tint(c, '#1b1a3a', lo * (1 - smooth(0, 1.1, y))), '#ffffff', 0.05 * speck(x, y, z, 7));
 
 /** Brick courses, modelled as paint so they cost nothing. */
-const brick = (c: string): Col => (x, y, z) => {
+export const brick = (c: string): Col => (x, y, z) => {
   const row = floor(y / 0.13);
   const u = (abs(x) > 1e-6 ? x + z : z) / 0.3 + (row & 1) * 0.5;
   const q = tint(c, speck(floor(u), row, 1, 1) > 0.5 ? '#2a1838' : '#ffd9c0', 0.13 * speck(floor(u), row, 3, 1));
   return tint(q, '#1b1a3a', 0.2 * (1 - smooth(0, 1.2, y)));
 };
 
-interface Win {
+export interface Win {
   on?: boolean;
   frame?: string;
   col?: string;
@@ -41,7 +42,7 @@ interface Win {
 /** Lit windows with somebody behind them: x, middle height, z, width, height, wall. */
 export const PANES: Array<[number, number, number, number, number, 0 | 1]> = [];
 /** A window you could reach into. Local axes: x along the wall, z out of it. */
-function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): void {
+export function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): void {
   const frame = o.frame ?? '#e9e2f2';
   const on = o.on ?? rnd() < 0.62;
   const life = o.life ?? floor(rnd() * 4);
@@ -63,7 +64,7 @@ function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): v
   if (life === 1) for (const s of [-1, 1]) k.box(x + s * w * 0.36, y + 0.01, 0.03, w * 0.24, h - 0.02, 0.012, { col: pick(['#c2476a', '#8b5fc0', '#3d8a8a']), r: 0, surf: [0.9, 0, 0.06, 0] });
   if (life === 2) for (let i = 0; i < 5; i++) k.box(x, y + h * (0.52 + i * 0.095), 0.032, w - 0.03, 0.016, 0.012, { col: '#8a6f5a', r: 0 });
 }
-function awning(k: Kit, x: number, y: number, w: number, reach: number, a: string, b: string): void {
+export function awning(k: Kit, x: number, y: number, w: number, reach: number, a: string, b: string): void {
   const n = Math.round(w / 0.26);
   const drop = reach * 0.62;
   for (let i = 0; i < n; i++) {
@@ -75,14 +76,14 @@ function awning(k: Kit, x: number, y: number, w: number, reach: number, a: strin
   k.box(x, y - 0.015, 0.03, w + 0.06, 0.06, 0.07, { col: '#f1e8ff', r: 0.02 });
   for (const s of [-1, 1]) k.tube([[x + s * (w / 2 - 0.05), y - drop - 0.55, 0.02], [x + s * (w / 2 - 0.05), y - drop + 0.02, reach - 0.02]], 0.014, { col: '#3a3f6e', surf: METAL });
 }
-function board(k: Kit, x: number, y: number, w: number, h: number, col: string, bulbs = '#ffd27a'): void {
+export function board(k: Kit, x: number, y: number, w: number, h: number, col: string, bulbs = '#ffd27a'): void {
   k.box(x, y, 0.07, w, h, 0.12, { col, r: 0.04, div: 0.35, surf: [0.5, 0, 0, 0] });
   k.box(x, y - 0.02, 0.045, w + 0.1, h + 0.04, 0.08, { col: tint(col, '#ffffff', 0.22), r: 0.03 });
   const n = Math.round(w / 0.24);
   for (let i = 0; i <= n; i++) for (const yy of [y + 0.03, y + h - 0.03]) k.turned(x - w / 2 + 0.05 + ((w - 0.1) * i) / n, yy - 0.018, 0.125, [[0, 0], [0.02, 0.008], [0.02, 0.028], [0, 0.036]], { col: bulbs, surf: lit(0.7), seg: 6 });
 }
 /** Walls, a proper cornice and a roof with things on it. */
-function block(k: Kit, x0: number, z0: number, w: number, d: number, h: number, col: Col, trim: string, roof: string, o: { cornice?: boolean } = {}): void {
+export function block(k: Kit, x0: number, z0: number, w: number, d: number, h: number, col: Col, trim: string, roof: string, o: { cornice?: boolean } = {}): void {
   k.box(x0 + w / 2, 0, z0 + d / 2, w, h, d, { col, r: 0.05, div: 0.42 });
   k.box(x0 + w / 2, h - 0.03, z0 + d / 2, w - 0.24, 0.05, d - 0.24, { col: roof, r: 0, div: 0.5 });
   const lip = 0.26, t = 0.15;
@@ -94,12 +95,12 @@ function block(k: Kit, x0: number, z0: number, w: number, d: number, h: number, 
     k.box(x0 + w / 2, h - 0.12, z0 + d / 2, w + 0.08, 0.07, d + 0.08, { col: trim, r: 0.025 });
   }
 }
-const vent = (k: Kit, x: number, y: number, z: number) => {
+export const vent = (k: Kit, x: number, y: number, z: number): void => {
   k.box(x, y, z, 0.62, 0.34, 0.5, { col: '#8f97c4', r: 0.05, surf: [0.55, 0.3, 0, 0] });
   k.post(x, y + 0.34, z, 0.19, 0.19, 0.03, { col: '#4a5288', seg: 14 });
   for (let i = 0; i < 4; i++) k.box(x, y + 0.07 + i * 0.06, z + 0.25, 0.46, 0.02, 0.02, { col: '#4a5288', r: 0 });
 };
-const pipe = (k: Kit, pts: V3[], r = 0.05, col = '#7c86b8') => k.tube(pts, r, { col, surf: [0.5, 0.35, 0, 0], seg: 8 });
+export const pipe = (k: Kit, pts: V3[], r = 0.05, col = '#7c86b8'): Kit => k.tube(pts, r, { col, surf: [0.5, 0.35, 0, 0], seg: 8 });
 const lamplit: Finish = { surf: lit(0.8) };
 
 export function city(): Part[] {

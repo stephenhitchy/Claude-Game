@@ -85,7 +85,7 @@ export function warnings(world: WorldView, me: { x: number; y: number } | null, 
   if (world.taxi?.[0] === 1) {
     const [, lane, dir] = world.taxi;
     const y = ARENA.lanes[lane]!;
-    const x = dir === 1 ? 0 : ARENA.w;
+    const x = dir === 1 ? 0 : (world.map?.w ?? ARENA.w);
     if (Math.abs(me.y - y) < 3.2 && !lens.sees(x, y, 0.5, -10)) out.push({ x, y, z: 0.6, icon: 'taxi', eta: 1.4 });
   }
   return out.sort((a, b) => a.eta - b.eta).slice(0, 3);

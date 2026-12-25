@@ -17,6 +17,7 @@ import { twoGuys } from './owls/twoguys.ts';
 import { vex } from './owls/vex.ts';
 import { win98 } from './owls/win98.ts';
 import { props } from './props.ts';
+import { strip } from './strip.ts';
 
 const OUT = new URL('../../public/models/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
@@ -27,16 +28,16 @@ const owl = (make: () => Sculpture) => (): Buffer => {
   const parts: Part[] = [{ name: 'body', geo: s.geo }];
   return writeGlb({ parts, bones: s.bones });
 };
-const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), props: () => writeGlb({ parts: props() }) };
+const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), strip: () => writeGlb({ parts: strip() }), props: () => writeGlb({ parts: props() }) };
 
 for (const [name, make] of Object.entries(MODELS)) {
   if (only.length && !only.includes(name)) continue;
   const t = performance.now();
   const b = make();
   writeFileSync(new URL(`${name}.glb`, OUT), b);
-  if (name === 'city') {
-    const rows = PANES.map((p) => `  [${p.join(', ')}],`).join('\n');
-    writeFileSync(new URL('../../src/client/render3d/panes.ts', import.meta.url), `/** Written by \`npm run models\`. Lit, empty windows: x, middle height, z, width, height, and 1 on the left-hand wall. */\nexport const PANES: ReadonlyArray<readonly [number, number, number, number, number, 0 | 1]> = [\n${rows}\n];\n`);
+  if (name === 'city' || name === 'strip') {
+    const rows = PANES.splice(0).map((p) => `  [${p.join(', ')}],`).join('\n');
+    writeFileSync(new URL(`../../src/client/render3d/panes${name === 'strip' ? 'Strip' : ''}.ts`, import.meta.url), `/** Written by \`npm run models\`. Lit, empty windows: x, middle height, z, width, height, and 1 on the left-hand wall. */\nexport const PANES: ReadonlyArray<readonly [number, number, number, number, number, 0 | 1]> = [\n${rows}\n];\n`);
   }
   const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { accessors: Array<{ count: number; type: string }> };
   const tris = json.accessors.filter((a) => a.type === 'SCALAR').reduce((n, a) => n + a.count / 3, 0);

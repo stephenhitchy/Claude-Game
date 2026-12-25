@@ -143,6 +143,8 @@ async function open(shot: Shot): Promise<unknown> {
     const canvas = make();
     const deep = await Stage3.open(canvas, source, () => {});
     deep.steady = true;
+    // A film cannot start before the scenery has arrived.
+    if (shot.map === 'strip') await deep.ready('strip');
     if (shot.at) deep.hold = shot.at;
     stages.push(deep);
     const words = canvas.nextElementSibling as HTMLCanvasElement;

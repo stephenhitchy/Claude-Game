@@ -1,8 +1,8 @@
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, type Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector3,
+  MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, type Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
-import { ARENA } from '../../shared/sim/arena.ts';
+import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import type { Quality } from '../stageTypes.ts';
 import type { Fx } from './fx.ts';
 import { smudge } from './fx.ts';
@@ -24,7 +24,14 @@ const WET: ReadonlyArray<readonly [x: number, y: number, width: number, long: nu
   [0.1, 11, 3.0, 3.6, '#56ffd0', 0.46],
   [14.35, 0.8, 0.9, 2.4, '#bfe9ff', 0.34],
   [0.9, 10.1, 0.8, 2.4, '#bfe9ff', 0.34],
+  // From here on, only on The Strip.
+  [21.8, 0.1, 5.6, 5.2, '#ffc23f', 0.5],
+  [21.8, 0.1, 2.0, 4.2, '#ff5a6a', 0.3],
+  [27.8, 0.1, 3.4, 4.0, '#ff7fb4', 0.44],
+  [0.1, 16.8, 4.6, 4.6, '#ff6fb0', 0.42],
+  [25.55, 0.8, 0.9, 2.4, '#bfe9ff', 0.34],
 ];
+const CORNER_WET = 8;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Light lying on wet stone: bright near the wall, torn into patches as it runs out. */
@@ -71,6 +78,10 @@ export class Mood {
   private rich = true;
   private puffs = 0;
 
+  /** Light does not lie on thin air, and where the air starts depends on the street. */
+  private readonly size = { value: new Vector2(18, 13) };
+  private big = false;
+
   constructor(
     scene: Scene,
     private readonly fx: Fx,
@@ -80,9 +91,9 @@ export class Mood {
     for (const [x, y, wide, long, color, k] of WET) {
       const m = new Mesh(flat, new MeshBasicMaterial({ map: damp, color, transparent: true, opacity: k, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       (m.material as MeshBasicMaterial).onBeforeCompile = (s) => {
-        // Light does not lie on thin air past the edge of the block.
+        s.uniforms.uSize = this.size;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xz;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vSpot.x < 0.0 || vSpot.y < 0.0 || vSpot.x > 18.0 || vSpot.y > 13.0) discard;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;\nuniform vec2 uSize;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vSpot.x < 0.0 || vSpot.y < 0.0 || vSpot.x > uSize.x || vSpot.y > uSize.y) discard;');
       };
       const d = (long / 2) * Math.SQRT1_2;
       m.position.set(x + d, 0.014, y + d);
@@ -96,8 +107,8 @@ export class Mood {
 
     // The light under a lamp, with something to shine on.
     const cone = new CylinderGeometry(0.16, 1.35, 2.35, 28, 1, true).translate(0, -1.175, 0);
-    for (const l of ARENA.solids) {
-      if (l.prop !== 'lamp') continue;
+    for (const l of MAPS.strip.layout) {
+      if (l.kind !== 'lamp') continue;
       const m = new Mesh(cone, new ShaderMaterial({
         transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
         uniforms: { uColor: { value: new Color('#ffbd6e') }, uK: { value: 0.16 } },
@@ -163,7 +174,21 @@ export class Mood {
 
   setQuality(q: Quality): void {
     this.rich = q !== 'low';
-    for (const o of [...this.streaks, ...this.cones, this.moths, this.motes]) o.visible = this.rich;
+    for (const o of [this.moths, this.motes]) o.visible = this.rich;
+    this.sort();
+  }
+  setMap(map: StreetMap): void {
+    this.big = map.id === 'strip';
+    this.size.value.set(map.w, map.d);
+    this.motes.scale.set(map.w / 18, 1, map.d / 13);
+    this.sort();
+  }
+  private sort(): void {
+    this.streaks.forEach((s, i) => (s.visible = this.rich && (this.big || i < CORNER_WET)));
+    for (const c of this.cones) c.visible = this.rich && this.here(c);
+  }
+  private here(c: Mesh): boolean {
+    return c.position.x < this.size.value.x && c.position.z < this.size.value.y;
   }
 
   /** `dark` names the lamps that have been put out. */
@@ -174,7 +199,7 @@ export class Mood {
       for (const [i, s] of this.streaks.entries()) (s.material as MeshBasicMaterial).opacity = (s.userData.k as number) * (0.93 + (calm ? 0 : 0.07 * Math.sin(t * 2.1 + i * 2)));
       let n = 0;
       for (const c of this.cones) {
-        c.visible = !dark.has(c.userData.key as string);
+        c.visible = this.here(c) && !dark.has(c.userData.key as string);
         for (let i = 0; i < 5; i++) {
           // Round and round, never quite arriving.
           const a = t * (1.6 + i * 0.5) * (i % 2 ? 1 : -1) + i * 2.2 + c.position.x;
@@ -190,6 +215,8 @@ export class Mood {
         this.puffs = 0.13;
         const [x, y, z, k] = ([[7.45, 7.0, 0.05, 0.75], [8.4, -2.4, 4.05, 1], [7.45, 7.0, 0.05, 0.75], [15.2, -1.9, 3.3, 0.8]] as const)[Math.floor(rand(0, 4))]!;
         this.fx.steam(x, y, z, k);
+        // The fountain has never once been switched off.
+        if (this.big) this.fx.drops(7.2, 16.7, 2.15, 3, 1.5, '#bfe4ff');
       }
     }
     this.spots.forEach((p, i) => this.bulbs.setColorAt(i, this.c.copy(p.color).multiplyScalar(calm ? 1.5 : 1.25 + 0.6 * Math.sin(t * 1.7 + p.phase))));
