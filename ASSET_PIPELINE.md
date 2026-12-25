@@ -5,7 +5,7 @@ made them.
 
 | File | Holds |
 | --- | --- |
-| `mochi.glb` `greg.glb` `twoguys.glb` | One skinned mesh and its skeleton each |
+| `mochi` `greg` `twoguys` `tony` `vex` `kevin` `win98` `pablo` `.glb` | One skinned mesh and its skeleton each |
 | `city.glb` | One mesh per building, plus `ground`, `edge`, `landmark`, `skyline` |
 | `props.glb` | One mesh per object, named after it. Broken ones end in `_x` |
 
@@ -34,6 +34,10 @@ into the paint. `npm run models` rebuilds everything in about 40 seconds;
 `wingL/R` `legL/R` `footL/R`. Also used when present: `chest` `neck` `bagL/R`
 (lower lids) `wingL2/R2` `shinL/R` `tuftL/R` `crest` `tail`, and whatever a
 persona dangles (`scarf`, `tie`, `coatL`, `hat`...).
+Characters with parts of their own animate those by name too: `belly` `chain`
+`medal` (Tony), `ribbonL/L2/R/R2` `tail2` (Vex), `neck2` `ring` `tongue` (Kevin),
+`disk` (Windows 98), `hood` (Pablo). A replacement model needs them, or the joke
+quietly stops working.
 
 **Custom properties** on a bone: `mass` (any unit; below 3 counts as a limb) and
 `swing` (degrees). They drive loose limbs now and the ragdoll later.
@@ -51,8 +55,8 @@ and has not been tried with a real Blender file.*
 ## Shipping
 
 The build names the models folder by content, so browsers may keep it for ever,
-and leaves a Brotli copy beside each file for the server to send: 12.7 MB of
-models travels as 2.3 MB. Positions snap to 1/2048 of a tile, which nobody can
+and leaves a Brotli copy beside each file for the server to send: 17 MB of
+models travels as about 3.4 MB. Positions snap to 1/2048 of a tile, which nobody can
 see and which halves the download. glTF Transform (Meshopt, simplification) is
 the next step once models come from Blender; it was not installable here.
 

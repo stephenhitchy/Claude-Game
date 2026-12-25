@@ -29,23 +29,30 @@ are is a costume with opinions.
 
 The top guy is Ray. The bottom one is Lou. Nobody else needs to know.
 
-## Next: the rest of the first eight (Phase 1.7)
+| | Big Tony | Vex | Kevin |
+| --- | --- | --- | --- |
+| Kind | Comedic | Cool | Silly |
+| Idea | Knows a guy. Is the guy | Meant to do that | Reacts to things, not always today |
+| Shape | A belly with a haircut | Knives, arranged as an owl | A long neck that was not consulted about the head |
+| Player colour | Bowling shirt | Collar and ribbons | Swimming ring |
+| Walk | Tiny feet do all the work; the belly arrives later | Does not run. Arrives | Each leg has its own stride |
+| Idle | Pats belly, shows chain, combs hair, laughs | Crosses wings, glances, adjusts ribbons | Stares, twitches, turns head right round, honks |
+| Attack | Belly back, belly through; the bat is a formality | Long wind-up, full turn, holds the finish | Winds up the wrong way, spins once too often |
+| Own ending | Hand on heart, tips over, rolls away, does not come back | Bits fall off. Topples like a statue, wings still crossed | Waves. Looks round. Then it happens all at once |
 
-- **Vex** (cool). Sleek, black, angular; violet eyes, serious eyebrows. Moves
-  smoothly and lands under control. Long, dramatic attack wind-up. *Ending*:
-  attempts to stay cool about it.
-- **Big Tony** (comedic). Enormous belly, tiny feet, gold chain that swings
-  with momentum. Belly jiggles, cannot stop running, sometimes rolls. *Ending*:
-  rolls away and does not come back.
-- **Kevin** (silly). Uneven eyes, crooked beak, no plan. Eyes track different
-  things, reactions arrive late, surprised by his own attacks. *Ending*: notices
-  afterwards.
-- **Windows 98** (niche). Chunky polygons, few animation frames, small harmless
-  glitches, loading indicators. Movement stays smooth; only the acting is
-  low-frame-rate. *Ending*: a system error. Original error art, no real logos.
-- **Pablo** (gimmick). A pigeon in an obviously fake owl costume with visible
-  seams and eyes in the wrong place. The costume slips; the pigeon peeks out.
-  *Ending*: the costume falls apart and he tries to keep up the act.
+| | Windows 98 | Pablo |
+| --- | --- | --- |
+| Kind | Niche | Gimmick |
+| Idea | State of the art, for a while | A pigeon in an owl suit bought online. Definitely an owl |
+| Shape | Boxes, big feet, a pointer hovering overhead | Baggy sack, stiff sleeves, one ear down |
+| Player colour | Floppy disk and the window on his chest | Bow tie |
+| Walk | Eight frames, elbows locked | Real pigeon head-bob inside a suit that lags behind |
+| Idle | Loads, clicks, runs a screensaver, defragments, T-poses | Checks both ways, straightens the head, pecks, hides, says hoo |
+| Attack | Back, forward, done | Eyes shut; the weapon swings him |
+| Own ending | Not responding. Then safe to turn off | The suit drops. A pigeon looks both ways and strolls off |
+
+Windows 98's window, pointer and signs are drawn for this game. Keep it that way:
+no real logos, icons, sounds or error screens.
 
 ## Later
 
@@ -55,11 +62,10 @@ Bongwater (green, confused), Owlbert (an actual wild owl), JPEG (loses quality
 with health), Biscuit (always eating), Pebble (tiny, absurdly fast legs), Ronin
 (scarred, dramatic).
 
-Not before the look of the first three has been approved.
-
 ## Making one
 
 Shape in `scripts/models/owls/` or Blender (ASSET_PIPELINE.md), then an entry in
-`BIRDS` (`shared/looks.ts`), a `Persona` (`render3d/personas.ts`), and a line in
-`SIGNATURE` (`render3d/demise.ts`). `npm run sheet` to look at it. The tests
+`BIRDS` (`shared/looks.ts`), a file in `render3d/cast/` with a `Persona` and its
+moves (add them to `PERSONAS` and `STUNTS`), and an ending in `farewells.ts` with a
+line in `SIGNATURE` (`demise.ts`). `npm run sheet` to look at it. The tests
 cover bones, budget, silhouette and every death.

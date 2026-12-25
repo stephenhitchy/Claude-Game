@@ -25,6 +25,40 @@ toward a pose. Nothing is keyframed, so states blend and interrupt freely.
 - **Wear**: feathers ruffle, soot builds up and beaks droop as health falls.
 - **Idles**: random, and more bored the longer nothing happens.
 
+## Exaggeration
+
+This is the house style: **every reaction is bigger than the thing that caused
+it, and belongs to one character only.** Nobody shares a slip.
+
+| Piece | File | What it does |
+| --- | --- | --- |
+| Stunts | `stunts.ts`, `cast/*.ts` | How each character slips, flies, lands, reels, swings and runs |
+| Limp limbs | `limp.ts` | Wings and legs with weight, that stretch, trail behind and hit the street |
+| Freeze and catch-up | `actor.ts` | On a hard hit the victim holds for a few frames where they were struck, then catches up |
+| Rubber | `actor.ts` | Bodies stretch along the way they are going and squash where they stop |
+| Cues | `stage3.ts` `read()` | A stunt asks for a slam, stars, papers or a poof; the stage draws it and plays the thud |
+
+A `Stunt` is a `length` and a `play()` that fills in a `Body` (lift, pitch, roll,
+spin, tall, wide...) and leans on bones. Rules:
+
+- The body may do anything **around** the spot where the simulation says the owl
+  is. The ring, shadow and hitbox stay put.
+- Control comes back when the rules say so. A stunt still running when its owner
+  moves is cut short.
+- Freezes and catch-up are drawn on one screen and last at most 0.13 seconds.
+- Reduced motion keeps the poses and drops the leaping, shaking and landing.
+
+| | Slips | Lands | Gets walloped |
+| --- | --- | --- | --- |
+| Mochi | Spinning top, then a bouncing ball | Splat, bounce | Rolls with it |
+| Greg | Cartwheels, looks bored at the top | On his back, paperwork follows | Folds |
+| Two Guys | Lou goes, Ray hangs in the air | In two parts | Bend in the middle |
+| Big Tony | Leaves the ground slowly, belly lands second | Belly flop, rocks on it | Ripples |
+| Vex | Two perfect turns, holds the pose, then falls | On one knee. The knee gives | Head only. Remembers you |
+| Kevin | Legs go. Notices a third of a second later | Head first, stays planted, legs still running | Hit now, hurts later |
+| Windows 98 | Stops responding in mid-air, then catches up at once | Halfway through the floor, then ejected | Comes apart at the seams |
+| Pablo | Pigeon goes up, suit goes round, head ends up backwards | Suit comes down on him like a tent | Big head spins, small one panics |
+
 ## Bodies: `render3d`
 
 Each character is a `Persona`: tuning numbers plus a `pose()` that leans on bones.
@@ -38,6 +72,8 @@ blends toward the total each frame.
   away from whatever did it.
 - **Faces** are `FACES` in `actor.ts`: lids, lower lids, brows, beak, pupils.
 - **Weapons**: the weapon goes where the swing says, then the wing reaches for it.
+- **Few frames**: a persona with `frames` (Windows 98: 12) holds each pose. Where
+  he *is* still moves smoothly, so he is no harder to hit.
 - **Business**: `acts` are idle bits a character does when nothing is chasing it.
 
 ### Ragdolls, prepared but not built
@@ -68,9 +104,9 @@ To add one:
 3. Run the tests. They play every film in every hat and fail on a missing one.
 
 15 of the 18 have a 3D performance; `chalk`, `constellation` and `lens` for
-bystanders borrow one until 1.7. Three more belong to one character each:
-Mochi compresses, Greg was expecting this, Two Guys separate. They replace a
-generic ending two times out of three.
+bystanders borrow one. Eight more belong to one character each (`demise.ts`,
+`farewells.ts`; CHARACTER_BIBLE.md says what happens). They replace a generic
+ending two times out of three.
 
 Rules: no blood, no gore, one gag each, readable among seven other owls. Rare
 ones are found, not advertised: no menu or changelog may list them.
@@ -95,6 +131,7 @@ Impact freezes and shake happen **on one screen only**. The server never waits.
 
 ## Looking at your work
 
-`npm run film -- walk`, `attack:bat`, `damage` and `deaths:regret,cliff,soul` film
-one thing at a time. `round --seed=7 --you=2` films a match as one player sees it.
+`npm run film -- walk`, `slip`, `launch`, `boom`, `attack:bat`, `damage` and
+`deaths:regret,cliff,soul` film one thing at a time. Choose who with `@`:
+`slip@tony,vex,kevin`. `round --seed=7 --you=2` films a match as one player sees it.
 `npm run sheet -- faces` shows every expression.

@@ -99,6 +99,19 @@ Rapier for this in 1.7, client side only.
 npm registry was unreachable when this was built. The lockfile has the registry's
 own checksums, so `npm ci` elsewhere fetches and verifies the published packages.
 
+**25. Performances, not physics, for the big moments.** Slips, flights, landings
+and reels are short scripted stunts per character, with weighted limbs on top.
+A ragdoll falls the same way whoever it is; the owner asked for unique and
+exaggerated. The ragdoll handover (23) stays, unused. *Revisit* if stunts repeat
+visibly in a long session.
+
+**26. Hit pauses hold the victim, not the game.** For at most 0.13 seconds your
+screen draws the struck owl where it was struck, then catches up. The server,
+the other seven screens and your own controls carry on.
+
+**27. Our own fire.** One small shader, one draw call, no textures. Postprocessing
+packages were ruled out for r188, and pictures of fire would not match the toys.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

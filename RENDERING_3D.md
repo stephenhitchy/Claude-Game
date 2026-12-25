@@ -17,10 +17,13 @@ pointing?" and "which way is up?".
 | `library.ts` | Loads the GLB files once |
 | `actor.ts` | One owl: facing, stride, face, weapon arm, recoil |
 | `rig.ts` | Bones, springs, and the handover to a ragdoll |
-| `personas.ts` | What makes Greg move like Greg |
-| `demise.ts` | Deaths. See ANIMATION.md |
+| `personas.ts`, `cast/` | What makes Greg move like Greg. `cast/` has one file per newer character |
+| `stunts.ts`, `limp.ts` | Slips, flights, landings, swings, and limbs with weight. See ANIMATION.md |
+| `demise.ts`, `farewells.ts` | Deaths. See ANIMATION.md |
 | `street.ts` | Props, loot, hazards, lamps, taxi warnings |
-| `fx.ts` | Pooled particles, rings, scorch marks, one flash light |
+| `fx.ts` | Pooled particles, stars, rings, cracks, scorch marks, explosions, one flash light |
+| `blaze.ts` | Fire that turns into smoke, and dust: one instanced draw call, own shader |
+| `mood.ts` | Wet neon on the ground, lamp cones, moths, string lights, televisions, steam, and the final colour grade |
 | `overlay.ts` | Names, health, damage numbers and warnings, on a flat canvas |
 | `toy.ts` | The one material everything is made of |
 | `light.ts` | Moon, sky glow, generated reflections |
@@ -57,6 +60,16 @@ models. Buildings cast from invisible boxes.
 Glow is `UnrealBloomPass` at strength 0.2 with a threshold above white, so only
 tubes, lamps and sparks bloom. Do not raise it to make something exciting.
 
+## Explosions
+
+One white frame, a star, a fireball, a stem and cap, a ring of dust along the
+ground, comets, debris, a cracked road. The smoke is solid but shrinks and frays
+from the outside in, and is gone in about a second: **big is good, hiding the
+players is not.** Several stars or headlines at once get smaller each time.
+
+The last pass (`GRADE` in `mood.ts`) adds contrast, darker corners, a brief flash
+and a slight colour split on heavy hits. Reduced motion turns the last two off.
+
 ## Budgets
 
 Particles live in fixed pools and thin out when the street is busy. Six deaths
@@ -79,9 +92,11 @@ visit. The flat view gets fixes, not features: it draws one kind of owl.
 - `THREE.Clock` is deprecated. The stage keeps its own time.
 - Compile shaders with the render target you will use, or they compile twice.
 - Rotating a left-hand brow by a positive z makes it angry. Negative is sad.
+- Holes in small round smoke look like skulls. Shrink it instead.
+- Dark characters vanish into this street. `lit` on a persona adds moonlight.
 - Headless Firefox has no WebGL at all. That is the test machine, not the user.
 
 ## Next
 
-Phase 1.7 and 1.8 in ROADMAP.md. Deliberately not here: React Three Fiber, Drei,
+ROADMAP.md, 1.8. Deliberately not here: React Three Fiber, Drei,
 a physics engine, screen-space effects, texture atlases.

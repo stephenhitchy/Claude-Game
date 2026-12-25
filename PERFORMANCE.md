@@ -11,12 +11,14 @@ there is the work we hand over, not how fast a real card does it.
 
 | | Title | Lobby, 8 owls | Mayhem, 8 owls |
 | --- | --- | --- | --- |
-| Draw calls | 113 | 111 | 105-175 |
-| Triangles, both passes | 0.87 M | 0.94 M | 1.0-2.4 M |
+| Draw calls | 130 | 128 | 110-240 |
+| Triangles, both passes | 0.8 M | 0.9 M | 1.0-2.6 M |
 
 - JavaScript per frame: 7-12 ms, on two shared cores that were also doing the
   graphics card's job. Expect much less on a real PC; do not quote it.
-- Models: 12.7 MB on disk, 2.3 MB sent. 3D code: about 180 KB sent, only when
+- Phase 1.7 made a title-screen frame 7-9% dearer than 1.6 in software, on the
+  same machine. That is the only like-for-like number there is.
+- Models: 17 MB on disk, about 3.4 MB sent. 3D code: about 180 KB sent, only when
   used. The flat view downloads none of it.
 - The server is untouched by all this: 9% of a core for one full room (TESTING.md).
 
@@ -32,7 +34,7 @@ there is the work we hand over, not how fast a real card does it.
 
 1. **Pixels.** 4x antialiasing plus glow. Detail caps the pixel ratio at 1, 1.5
    or 2; relief lowers it further.
-2. **Triangles.** Owls are 32,000-39,000 each, drawn twice for shadows. A
+2. **Triangles.** Owls are 32,000-45,000 each (Windows 98: 11,000), drawn twice for shadows. A
    half-size version for shadows and distant owls is the easy win.
 3. **Point lights.** Six, all unshadowed. Low detail turns them off.
 

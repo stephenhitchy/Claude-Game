@@ -8,8 +8,8 @@ night in a miniature city full of owls.
 
 **Playable now:** *Fowl Play*. Somebody has spilled a fortune in Hoot Loot outside
 The Roost. Hold the most when time runs out. There are frying pans, bats,
-explosive ducks and a button nobody should press. Play as Mochi (fragile), Greg
-(tired) or Two Guys (one adult owl). Everything breaks, everything
+explosive ducks and a button nobody should press. Pick from eight owls, from
+Mochi (fragile) to Pablo (definitely an owl). Everything breaks, everything
 rolls, and the physics keeps receipts. Mind the taxi.
 
 | | |
