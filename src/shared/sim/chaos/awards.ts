@@ -10,6 +10,8 @@ export interface Sheet extends FighterStats {
   won: boolean;
   slicesLost: number;
   slicesStolen: number;
+  /** Rings held to the end. */
+  captures: number;
   /** Largest lead held, and largest gap ever faced. */
   bestLead: number;
   worstGap: number;
@@ -46,6 +48,7 @@ export const AWARDS: readonly AwardSpec[] = [
   { id: 'property', title: { clean: "Taxpayer's Nightmare" }, value: (x) => over(x.property, 6000), line: (x) => `${$(x.property)} in damage. Uninsured.` },
   { id: 'insurance', title: { clean: 'Insurance Liability' }, value: (x) => over(x.taxis + x.slips, 2), line: (x) => `${s(x.taxis, 'taxi')} and ${s(x.slips, 'banana peel')}. In that order, somehow.` },
   { id: 'villain', title: { clean: 'The Villain' }, value: (x) => over(x.slicesStolen, 5), line: (x) => `Knocked loose and pocketed ${x.slicesStolen} Hoot Loot that belonged to other people.` },
+  { id: 'landlord', title: { clean: 'Landlord' }, value: (x) => over(x.captures, 2) * 1.15, line: (x) => `Held the ring ${times(x.captures)}. Rent is due.` },
   { id: 'disaster', title: { clean: 'Financial Disaster' }, value: (x) => over(x.slicesLost, 8), line: (x) => `Lost ${x.slicesLost} Hoot Loot over the night.` },
   { id: 'menace', title: { clean: 'Certified Menace' }, value: (x, all) => (x.kills === Math.max(...all.map((o) => o.kills)) ? over(x.kills, 4) : 0), line: (x) => `${s(x.kills, 'elimination')}, zero apologies.` },
   { id: 'streak', title: { clean: 'Public Enemy' }, value: (x) => over(x.bestStreak, 4) * 1.1, line: (x) => `${x.bestStreak} in a row without going down.` },

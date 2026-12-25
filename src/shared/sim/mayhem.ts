@@ -9,10 +9,15 @@ import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } fro
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
 import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
 import type { Input } from './movement.ts';
+import { DIAMOND, FEATHER, LANDING, Prize, RING } from './prize.ts';
 import { makeRng, type Rng } from './rng.ts';
 import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore } from './round.ts';
 
-const PIE_VALUE = 3;
+/** Seconds before the first ring, and between one being won and the next. */
+const FIRST_PRIZE = 11;
+const PRIZE_GAP = 13;
+/** About one coin in this many is a chip worth three. */
+const CHIP_ODDS = 14;
 const HEAL_PER_SLICE = 6;
 const LOOT_CAP = 44;
 const secs = (s: number) => Math.round(s * TICK_HZ);
@@ -31,6 +36,7 @@ interface Tally {
   score: number;
   lost: number;
   stolen: number;
+  captures: number;
   bestLead: number;
   worstGap: number;
   struck: number;
@@ -71,7 +77,9 @@ export class Mayhem implements Round {
   private nextLoot = 1;
   private lootDirty = true;
   private spawnIn = 0;
-  private pieIn = 14;
+  private prizeIn = FIRST_PRIZE;
+  private prize: Prize | null = null;
+  private finale = false;
   private lastCall = false;
   private headlineAt = -999;
 
@@ -105,7 +113,7 @@ export class Mayhem implements Round {
   addPlayer(slot: number): void {
     this.world.addFighter(slot);
     if (!this.tally.has(slot)) {
-      this.tally.set(slot, { score: 0, lost: 0, stolen: 0, bestLead: 0, worstGap: 0, struck: 0, dignity: 100, lastKiller: NOBODY, lastDeath: -9999 });
+      this.tally.set(slot, { score: 0, lost: 0, stolen: 0, captures: 0, bestLead: 0, worstGap: 0, struck: 0, dignity: 100, lastKiller: NOBODY, lastDeath: -9999 });
     }
   }
   removePlayer(slot: number): void {
@@ -177,17 +185,12 @@ export class Mayhem implements Round {
     if (!this.lastCall && left <= LAST_CALL_SECONDS) {
       this.lastCall = true;
       this.world.emit({ k: 'lastcall' });
-      this.spawnPie();
     }
-    this.pieIn -= TICK_DT;
-    if (this.pieIn <= 0 && !this.lastCall) {
-      this.pieIn = 18;
-      this.spawnPie();
-    }
+    this.tickPrize(left);
     this.spawnIn -= TICK_DT;
     if (this.spawnIn <= 0) {
       this.spawnIn = this.lastCall ? 0.4 : 0.85;
-      if (this.loot.length < Math.min(20, 5 + this.world.fighters.size * 2)) this.spawnLoot(1);
+      if (this.loot.length < Math.min(20, 5 + this.world.fighters.size * 2)) this.spawnLoot(this.rng() < 1 / CHIP_ODDS ? 3 : 1);
     }
     for (const l of this.loot) l.wait = Math.max(0, l.wait - TICK_DT);
     const list = [...this.world.fighters.values()];
@@ -207,9 +210,53 @@ export class Mayhem implements Round {
       }
     }
   }
-  private spawnPie(): void {
-    this.spawnLoot(PIE_VALUE);
-    this.world.emit({ k: 'pie' });
+  /** A diamond now and then, and a golden feather that lands exactly at last call. */
+  private tickPrize(left: number): void {
+    if (!this.finale && left <= LAST_CALL_SECONDS + LANDING) {
+      this.finale = true;
+      // Somebody was already fighting over a ring? The stakes just went up.
+      this.drop(FEATHER, this.prize ?? undefined);
+    }
+    const p = this.prize;
+    if (!p) {
+      this.prizeIn -= TICK_DT;
+      if (this.prizeIn <= 0 && !this.finale) this.drop(DIAMOND);
+      return;
+    }
+    const inside: number[] = [];
+    for (const f of this.world.fighters.values()) {
+      if (this.world.active(f) && f.body.stun <= 0 && f.safe <= 0 && f.body.z <= 0.8 && Math.hypot(f.body.x - p.x, f.body.y - p.y) <= RING) inside.push(f.slot);
+    }
+    let winner = p.tick(inside, TICK_DT);
+    // Time is up. It belongs to whoever has the ring, however little of it they filled.
+    if (winner === null && left <= 0 && p.landing <= 0 && p.holder >= 0) winner = p.holder;
+    if (winner === null) return;
+    const [f, t] = [this.world.fighters.get(winner), this.tally.get(winner)];
+    if (f && t) {
+      t.score += p.v;
+      t.captures++;
+      f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_SLICE * p.v);
+      this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
+    }
+    this.prize = null;
+    this.prizeIn = PRIZE_GAP;
+  }
+  private drop(v: number, at?: { x: number; y: number }): void {
+    let spot = at;
+    let bestScore = -1;
+    for (let i = 0; i < 40 && !at; i++) {
+      const m = RING + 0.35;
+      const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
+      const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
+      if (x > ARENA.w - m || y > ARENA.d - m || !isFree(x, y, 1)) continue;
+      // Nobody should be standing on it already, and nobody should be miles away.
+      const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
+      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 + 10;
+      if (score > bestScore) [bestScore, spot] = [score, { x, y }];
+    }
+    if (!spot) return;
+    this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v);
+    this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
   }
   private spawnLoot(v: number): void {
     let best: [number, number] | null = null;
@@ -322,6 +369,7 @@ export class Mayhem implements Round {
       snap.l = this.loot.map((l): LootRow => [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]);
       if (!full) this.lootDirty = false;
     }
+    if (this.prize) snap.w = this.prize.row();
     return snap;
   }
 
@@ -340,7 +388,7 @@ export class Mayhem implements Round {
   sheets(): Sheet[] {
     const top = Math.max(0, ...[...this.tally.values()].map((t) => t.score));
     return [...this.tally].map(([slot, t]) => ({
-      ...this.world.fighters.get(slot)!.stats, slot, score: t.score, won: top > 0 && t.score === top, slicesLost: t.lost, slicesStolen: t.stolen,
+      ...this.world.fighters.get(slot)!.stats, slot, score: t.score, won: top > 0 && t.score === top, slicesLost: t.lost, slicesStolen: t.stolen, captures: t.captures,
       bestLead: t.bestLead, worstGap: t.worstGap, struck: t.struck, dignity: t.dignity,
     }));
   }

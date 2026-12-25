@@ -13,6 +13,8 @@ export class Bot {
   private lastX = 0;
   private lastY = 0;
   private detour = 0;
+  /** Standing in a ring on purpose, not stuck. */
+  private holding = false;
   constructor(
     private readonly slot: number,
     private readonly random: () => number = Math.random,
@@ -80,6 +82,17 @@ export class Bot {
         if (this.likes(x, y) && d < best) [best, tx, ty] = [d, x, y];
       }
     }
+    // Most of them cannot resist a ring. The rest know what happens to owls in rings.
+    this.holding = false;
+    const prize = snap.w;
+    if (prize && (prize[0] * 7 + this.slot * 3) % 10 < 7) {
+      const [x, y] = [prize[1] / 100, prize[2] / 100];
+      const d = Math.hypot(x - mx, y - my2);
+      if (this.likes(x, y) && d / prize[3] < best) {
+        [best, tx, ty] = [d / prize[3], x, y];
+        this.holding = d < 0.9;
+      }
+    }
     // Now and then, someone rich and close is more tempting than loot on the ground.
     let dash = false;
     for (const r of snap.p) {
@@ -93,7 +106,7 @@ export class Bot {
 
     const moved = Math.hypot(mx - this.lastX, my2 - this.lastY);
     [this.lastX, this.lastY] = [mx, my2];
-    this.stuckFor = moved < 0.05 ? this.stuckFor + dt : 0;
+    this.stuckFor = moved < 0.05 && !this.holding ? this.stuckFor + dt : 0;
     if (this.stuckFor > 0.25) {
       this.detour = (0.6 + this.random() * 0.5) * (this.random() < 0.5 ? -1 : 1);
       this.stuckFor = 0;
@@ -103,6 +116,7 @@ export class Bot {
       a += Math.sign(this.detour) * 1.4;
       this.detour -= Math.sign(this.detour) * dt;
     }
-    return { x: Math.cos(a), y: Math.sin(a), dash };
+    const pace = this.holding ? 0.25 : 1;
+    return { x: Math.cos(a) * pace, y: Math.sin(a) * pace, dash };
   }
 }
