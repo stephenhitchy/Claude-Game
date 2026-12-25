@@ -178,6 +178,33 @@ export const sfx = {
     // And the hands, afterwards.
     [1.18, 1.38, 1.58].forEach((at) => hiss({ from: 2600, to: 1500, len: 0.07, gain: 0.14 * k, at }));
   },
+  /** The cash van: a diesel with a cough, brakes, a boiling radiator, and a getaway. */
+  van: (phase: number) => {
+    if (phase === 0) {
+      tone({ f: 46, to: 72, type: 'sawtooth', len: 1.9, gain: 0.3, attack: 0.5, vib: [23, 7] });
+      return hiss({ from: 160, to: 520, len: 1.9, gain: 0.2, attack: 0.6, type: 'lowpass' });
+    }
+    if (phase === 1) {
+      tone({ f: 1500, to: 820, type: 'sawtooth', len: 0.42, gain: 0.07, vib: [38, 60] });
+      hiss({ from: 3200, to: 900, len: 0.5, gain: 0.32 });
+      [0.5, 0.74, 1.06].forEach((at, i) => tone({ f: 88 - i * 14, to: 38, type: 'sawtooth', at, len: 0.15, gain: 0.26 }));
+      hiss({ from: 5200, to: 2600, len: 1.5, gain: 0.13, at: 1.2, attack: 0.2 });
+      return [0, 0.5, 1, 1.5].forEach((at) => [660, 550].forEach((f, i) => tone({ f, type: 'square', at: 1 + at + i * 0.22, len: 0.16, gain: 0.045 })));
+    }
+    if (phase === 3) {
+      tone({ f: 60, to: 190, type: 'sawtooth', len: 1.3, gain: 0.3, attack: 0.05, vib: [27, 10] });
+      tone({ f: 1100, to: 1700, type: 'sawtooth', len: 0.5, gain: 0.06, vib: [41, 70] });
+      hiss({ from: 900, to: 3000, len: 0.6, gain: 0.26 });
+      tone({ f: 120, to: 40, type: 'square', at: 1.05, len: 0.1, gain: 0.4 });
+    }
+  },
+  /** The doors go. Then everything that was behind them. */
+  vault: () => {
+    clang(210, 0.7, 0.9);
+    clang(330, 0.4, 0.7);
+    tone({ f: 120, to: 32, type: 'sine', len: 0.5, gain: 0.9, attack: 0.002 });
+    for (let i = 0; i < 26; i++) tone({ f: vary(2900, 0.3), type: 'triangle', at: 0.1 + (i / 26) ** 1.6 * 1.2, len: 0.06, gain: 0.11 });
+  },
   /** The door of The Roost, which wants oil, and what is behind it. */
   doorOpen: () => {
     tone({ f: 190, to: 320, type: 'sawtooth', len: 0.5, gain: 0.07, vib: [19, 16], attack: 0.05 });
@@ -439,6 +466,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'hit':
       sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
       break;
+    case 'van':
+      sfx.van(e.s);
+      break;
     case 'door':
       sfx.door(e.s === 1, e.p === me || all);
       break;
@@ -452,7 +482,8 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
       break;
     case 'break':
-      sfx.smash(THING_KINDS[e.t] ?? '');
+      if (THING_KINDS[e.t] === 'van') sfx.vault();
+      else sfx.smash(THING_KINDS[e.t] ?? '');
       break;
     case 'spray':
       sfx.spray();

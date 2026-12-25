@@ -5,6 +5,7 @@
  *   npm run film -- walk                  idle, walk, attack:pan, damage, deaths:a,b,c
  * Options:
  *   --map=corner|strip      which street
+ *   --van=0                 send the cash van at this second
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
  *   --zoom=9.4              tiles from the top of the screen to the bottom
@@ -37,6 +38,7 @@ const shot: Shot = {
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? 9.4), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
   ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
+  ...(opt.van ? { van: Number(opt.van) } : {}),
   ...(opt.win ? { win: Number(opt.win) } : {}),
   ...(look ? { look: { x: look[0]!, y: look[1]!, zoom: look[2]! } } : {}),
   ...(at ? { at: { x: at[0]!, y: at[1]!, z: at[2]!, tall: at[3]! } } : {}),

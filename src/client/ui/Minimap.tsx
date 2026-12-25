@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
@@ -131,6 +132,18 @@ export function Minimap({ room }: { room: RoomView }) {
         c.lineTo(px, py + 7);
         c.lineTo(px - 6, py);
         c.closePath();
+        c.stroke();
+        c.fill();
+      }
+      const van = world.van;
+      if (van && van[0] !== VAN_PHASE.leaving) {
+        // The egg on its roof, near enough.
+        const [px, py] = at(van[1] / 100, van[2] / 100);
+        c.fillStyle = '#7ff0c4';
+        c.strokeStyle = '#131c38';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.roundRect(px - 7, py - 5 - (calm ? 0 : Math.abs(Math.sin(now / 170)) * 2.5), 14, 9, 2.5);
         c.stroke();
         c.fill();
       }

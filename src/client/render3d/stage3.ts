@@ -15,6 +15,7 @@ import { type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
 import { makeDemo } from '../net/demo.ts';
@@ -887,6 +888,16 @@ export class Stage3 implements StageLike {
           if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 1.2, 1.9);
           break;
         }
+        case 'van': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          if (e.s === VAN_PHASE.stopped) {
+            fx.dust(x + 1.6, y, 8);
+            fx.dust(x - 1.6, y, 8);
+            fx.smoke(x, y, 1.4, '#c9c4e6', 0.7);
+            fx.kick(0.22);
+          } else if (e.s === VAN_PHASE.leaving) fx.dust(x, y, 14, '#c9c4e6');
+          break;
+        }
         case 'clank': {
           const kind = THING_KINDS[e.t];
           if (calm || e.f <= 600) break;
@@ -898,7 +909,8 @@ export class Stage3 implements StageLike {
         }
         case 'break':
           this.street.smash(THING_KINDS[e.t]!, e.x / 100, e.y / 100, e.z / 100, e.a / 100);
-          fx.kick(0.2);
+          fx.kick(THING_KINDS[e.t] === 'van' ? 0.65 : 0.2);
+          if (THING_KINDS[e.t] === 'van') overlay.say('CRACKED IT', e.x / 100, e.y / 100, 2.4, '#ffd23f', 0.8);
           break;
         case 'spray':
           fx.drops(e.x / 100, e.y / 100, 0.4, 16, 4);

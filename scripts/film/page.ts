@@ -45,6 +45,8 @@ export interface Shot {
   /** No words over the picture. */
   bare?: boolean;
   room?: 'title' | 'lobby' | 'results';
+  /** Send the cash van at this second, whoever's turn it is. */
+  van?: number;
   map?: MapId;
   /** Results only: who won. */
   win?: number;
@@ -101,7 +103,10 @@ async function open(shot: Shot): Promise<unknown> {
       } else {
         round = new Mayhem({ seconds: 60, slots, seed, map: shot.map, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
         const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
-        think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+        think = (view, loot, gear, tick) => {
+          if (shot.van !== undefined && tick === Math.round(shot.van * 30)) round.world.van.call(0, round.world.map.w * 0.45);
+          return new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+        };
       }
     }
     play = new LocalRound(round, think);

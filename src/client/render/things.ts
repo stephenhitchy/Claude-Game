@@ -82,6 +82,57 @@ export function drawCar(c: Ctx, l: Look, paint: string, taxi: boolean, t: number
   c.restore();
 }
 
+/** The Nest Egg bank's van. `full` is how much is left in it, 0 to 100, or null while hitting it is pointless. */
+export function drawVan(c: Ctx, l: Look, t: number, full: number | null): void {
+  c.save();
+  const [bx, by] = [isoX(l.x, l.y), isoY(l.x, l.y)];
+  c.fillStyle = 'rgba(17,25,54,.5)';
+  c.beginPath();
+  c.ellipse(bx, by, 2.2, 1.1, 0.3, 0, TAU);
+  c.fill();
+  const g = new Rig(c, l.x, l.y, full === null ? 0 : Math.abs(Math.sin(t * 23)) * 0.015, l.a, 0);
+  const [mint, green, gold] = ['#7fe0bd', '#1b6650', '#ffc93c'];
+  g.box('#1a2347', -1.4, 1.4, -0.62, 0.62, 0.1, 0.3);
+  g.box(mint, 0.55, 1.55, -0.7, 0.7, 0.26, 0.95);
+  g.box('#24326a', 0.5, 1.2, -0.62, 0.62, 0.95, 1.3);
+  g.box(mint, 0.45, 1.22, -0.64, 0.64, 1.3, 1.42);
+  g.box('#ffb02e', 0.85, 1.0, -0.35, 0.35, 1.42, 1.54, Math.sin(t * 9) > 0 ? '#fff3c9' : '#ffb02e');
+  g.box(mint, -1.5, 0.6, -0.72, 0.72, 0.26, 1.6);
+  for (const [side, w] of [['left', -0.725], ['right', 0.725]] as const) {
+    g.panel(green, side, w, -1.5, 0.6, 0.28, 0.5);
+    g.panel(gold, side, w, -1.5, 0.6, 0.56, 0.63);
+    g.panel(green, side, w, -1.2, 0.3, 0.86, 1.28);
+    // Too small for the name at this size. Everybody knows whose van it is.
+    for (let i = 0; i < 7; i++) if (i !== 4) g.panel(gold, side, w * 1.005, -1.08 + i * 0.18, -0.97 + i * 0.18, 0.95, 1.19);
+  }
+  for (const u of [-0.42, 0.42]) {
+    g.panel('#fff6cf', 'front', 1.555, u - 0.14, u + 0.14, 0.5, 0.74);
+    g.panel(l.broken ? '#ffcf5a' : '#66cba8', 'back', -1.505, u - 0.28, u + 0.28, 0.5, 1.45);
+  }
+  for (const wl of [-1.0, 1.02]) {
+    g.wheel(wl, 0.72, 0.28);
+    g.wheel(wl, -0.72, 0.28);
+  }
+  const back = Math.cos(l.a) > 0 ? -0.44 : 0.44;
+  const [ex, ey] = [isoX(l.x + back, l.y), isoY(l.x + back, l.y, 1.62)];
+  ink(c, 0.06);
+  if (l.broken) blob(c, ex, ey - 0.16, 0.34, 0.26, gold);
+  else blob(c, ex, ey - 0.42, 0.36, 0.5, gold);
+  blob(c, ex, ey, 0.52, 0.24, '#a8713f');
+  if (full !== null) {
+    const y = ey - 1.35;
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(bx - 0.95, y, 1.9, 0.3, 0.15);
+    c.fill();
+    c.fillStyle = gold;
+    c.beginPath();
+    c.roundRect(bx - 0.88, y + 0.07, Math.max(0.16, (1.76 * full) / 100), 0.16, 0.08);
+    c.fill();
+  }
+  c.restore();
+}
+
 /* ---------- loose things, drawn fresh each frame ---------- */
 
 /** Everything here is drawn around the centre of the object, upright at a = 0. */

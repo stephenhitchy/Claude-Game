@@ -5,6 +5,7 @@ import {
 import { ARENA } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { WorldView } from '../net/game.ts';
@@ -248,6 +249,8 @@ export class Street {
   }
 
   update(dt: number, world: WorldView, calm: boolean): void {
+    this.van = world.van ?? null;
+    if (!this.van) this.vault.phase = -1;
     this.time += dt;
     const { time } = this;
     // One tube is on its way out. It buzzes off for a moment every few seconds.
@@ -317,6 +320,7 @@ export class Street {
     );
   }
   private fetching = false;
+  private van: WorldView['van'] = null;
 
   private geometry(t: ThingView): string {
     const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
@@ -332,7 +336,7 @@ export class Street {
       if (q) this.drop(t.id, q);
       return;
     }
-    const special = t.kind === 'taxi' || t.fuse > 0;
+    const special = t.kind === 'taxi' || t.kind === 'van' || t.fuse > 0;
     const key = `${geo}${special ? '!' : ''}`;
     if (!q || q.key !== key) {
       if (q) this.drop(t.id, q);
@@ -358,7 +362,8 @@ export class Street {
       q.age += dt;
       mesh.material = this.ash[Math.min(this.ash.length - 1, Math.floor(q.age / 0.55))]!;
     }
-    if (t.fixed) this.fixture(mesh, t, placed, calm);
+    if (t.kind === 'van') this.cashVan(q, t, dt, calm);
+    else if (t.fixed) this.fixture(mesh, t, placed, calm);
     else this.loose(q, t, dt, calm, size);
     if (q.rattle > 0.01 && !calm) {
       const w = q.rattle * q.rattle;
@@ -420,6 +425,50 @@ export class Street {
       if (Math.random() < dt * 24) this.fx.sparks(t.x, t.y, t.z + height * 0.95, 1, '#ffe08a', 2.2);
       if (t.kind !== 'duck' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, height);
     }
+  }
+  /** What the van was doing a moment ago, so a change can throw it about. */
+  private vault = { full: 100, tip: 0, tipV: 0, phase: -1, struck: 0 };
+  /**
+   * Three tonnes of somebody else's money. It stops on its nose, sulks, jumps
+   * every time it is hit, and leaves on its back wheels.
+   */
+  private cashVan(q: Prop, t: ThingView, dt: number, calm: boolean): void {
+    const { mesh, own } = q;
+    const v = this.vault;
+    const row = this.van;
+    const dir = Math.cos(t.a) > 0 ? 1 : -1;
+    const phase = row?.[0] ?? VAN_PHASE.leaving;
+    if (row && row[3] < v.full - 1) {
+      // Every coin that falls out, everybody hears about.
+      q.rattle = Math.max(q.rattle, 0.95);
+      v.struck = 1;
+      if (!calm) this.fx.sparks(t.x + rand(-1, 1), t.y + 0.5, 1.4, 7, '#ffdf62', 5);
+    }
+    v.full = row?.[3] ?? 100;
+    if (phase !== v.phase) {
+      if (phase === VAN_PHASE.stopped) v.tipV = -3.4;
+      if (phase === VAN_PHASE.cracked) v.tipV = 2.6;
+      if (phase === VAN_PHASE.leaving && v.phase >= 0) v.tipV = 4.6;
+      v.phase = phase;
+    }
+    // Braking tips it on its nose. A spring brings it back, past level, and back again.
+    const braking = phase === VAN_PHASE.coming && Math.abs(t.vx) < 7.5 ? -0.13 : phase === VAN_PHASE.leaving && Math.abs(t.vx) < 9 ? 0.09 : 0;
+    v.tipV += ((braking - v.tip) * 130 - v.tipV * 7) * dt;
+    v.tip = Math.max(-0.35, Math.min(0.42, v.tip + v.tipV * dt));
+    const tip = calm ? 0 : v.tip;
+    const shiver = calm || !t.fixed ? 0 : Math.sin(this.time * 46) * 0.006;
+    mesh.rotation.set(shiver, -t.a, tip);
+    // It turns on whichever axle is still on the ground.
+    mesh.position.y = Math.abs(Math.sin(tip)) * 1.04;
+    const u = own!.toy;
+    u.uFade.value = Math.max(0, Math.min(1, (t.x + 2.4) / 1.8, (this.map.w + 2 - t.x) / 1.6));
+    v.struck = Math.max(0, v.struck - dt * 7);
+    u.uFlash.value.set('#fff3c0');
+    u.uFlashAmount.value = v.struck * (calm ? 0.2 : 0.55);
+    if (calm) return;
+    if (phase === VAN_PHASE.stopped && Math.random() < dt * 9) this.fx.smoke(t.x + dir * 1.25, t.y + rand(-0.3, 0.3), 1.05, '#8f8ab0', 0.42);
+    if (phase !== VAN_PHASE.stopped && Math.abs(t.vx) > 2 && Math.random() < dt * 26) this.fx.dust(t.x - dir * 1.5, t.y + rand(-0.5, 0.5));
+    if (t.broken && Math.random() < dt * (t.fixed ? 26 : 9)) this.fx.debris(t.x - dir * 1.8, t.y, 0.8, ['#ffcb45', '#ffe08a', '#e0961c'], 3.2, 0.5);
   }
   /** A thing that is still bolted to something. */
   private fixture(mesh: Mesh, t: ThingView, placed: Placed | null, calm: boolean): void {
@@ -628,6 +677,13 @@ export class Street {
   /** What comes off a thing when it breaks. */
   smash(kind: ThingKind, x: number, y: number, z: number, a: number): void {
     const { fx } = this;
+    if (kind === 'van') {
+      fx.pow(x, y, 1.4, 2, '#ffd45c');
+      fx.ring(x, y, 3.6, '#ffdf62', 0.5);
+      fx.sparks(x, y, 1.3, 40, '#ffdf62', 9);
+      for (let i = 0; i < 34; i++) fx.debris(x + Math.cos(a) * 1.7, y, 0.9, ['#ffcb45', '#ffe08a', '#e0961c', '#7fd6bb'], 6.5, 0.6);
+      return;
+    }
     const bits = (cols: string[], n: number, force = 4.5, size = 0.8) => {
       for (let i = 0; i < n; i++) fx.debris(x, y, z + 0.4, cols, force, size);
     };

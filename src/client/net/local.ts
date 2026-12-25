@@ -26,6 +26,7 @@ export class LocalRound {
   private warn: TaxiRow | null;
   private gravity: number;
   private ring: Snap['w'];
+  private van: Snap['v'];
 
   constructor(
     readonly round: Mayhem,
@@ -54,7 +55,7 @@ export class LocalRound {
       this.clock += TICK_DT * 1000;
       const gear: Array<[number, number]> = [];
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < 0.6) gear.push([t.x, t.y]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring }, this.loot, gear, this.round.tickCount));
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}) }, this.loot, gear, this.round.tickCount));
       const s = this.round.snapshot(false);
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;
@@ -65,6 +66,7 @@ export class LocalRound {
       this.warn = s.c ?? null;
       this.gravity = s.g ?? 1;
       this.ring = s.w;
+      this.van = s.v;
     }
     const { acc } = this;
     return {
@@ -75,6 +77,7 @@ export class LocalRound {
         zones: this.zones,
         gravity: this.gravity,
         prize: this.ring ?? null,
+        van: this.van ?? null,
         taxi: this.warn,
         things: this.store.view(this.clock - TICK_DT * 1000 + acc * 1000),
         owls: this.p.map((r, i) => {

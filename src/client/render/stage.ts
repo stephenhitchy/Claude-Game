@@ -3,6 +3,7 @@ import { freeArea, strolled } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { footprint, type Placed, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
@@ -20,7 +21,7 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
-import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawPuddle, drawWindow, arcs } from './things.ts';
+import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs } from './things.ts';
 
 const OWL_SCALE = 1.15;
 const MAX_BAKE_PIXELS: Record<Quality, number> = { low: 6e6, medium: 14e6, high: 26e6 };
@@ -543,6 +544,13 @@ export class Stage implements StageLike {
       const spec = thingSpec(t.kind);
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
       if (!placed || !t.fixed) {
+        if (t.kind === 'van') {
+          const alpha = Math.max(0, Math.min(1, (t.x + 2.2) / 1.6, (BLOCKS[this.map.id].roadEnd - 0.6 - t.x) / 1.4));
+          const full = world.van?.[0] === VAN_PHASE.stopped ? world.van[3] : null;
+          if (alpha > 0) items.push({ key: t.x + t.y, draw: () => { c.save(); c.globalAlpha = alpha; drawVan(c, t, this.time, full); c.restore(); } });
+          if (full !== null && Math.random() < 0.12) this.fx.smoke(t.x + Math.cos(t.a) * 1.2, t.y, 1.1, '#8f8ab0');
+          continue;
+        }
         if (t.kind === 'taxi' && Math.abs(t.x) > 0 && (t.x < 0.1 || t.x > this.map.w)) {
           // Fade in from the tunnel and out over the edge.
           const alpha = Math.max(0, Math.min(1, (t.x + 1.4) / 1.4, (BLOCKS[this.map.id].roadEnd - 0.4 - t.x) / 1.2));

@@ -5,6 +5,7 @@ import type { KillEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
 import { weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
 import { clearInput, keyName, keysFor, queueDash, setTouchAttack, stick } from '../input.ts';
@@ -372,6 +373,7 @@ function Aim({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
   const rows = useRows(room);
   const ring = useLive(() => (game.prize ? [game.prize[3], game.prize[6], game.prize[4]] as const : null), 90);
+  const van = useLive(() => game.van?.[0] ?? -1, 90);
   useFrame(() => {
     const r = game.prize;
     const o = me();
@@ -390,6 +392,8 @@ function Aim({ room }: { room: RoomView }) {
     else if (ring[1] === PRIZE_STATE.contested) [text, tone] = ['Contested. Clear the ring', ' aim-fight'];
     else if (ring[1] === PRIZE_STATE.held) text = ring[2] === game.slot ? 'Hold it' : `${nameOf(room, ring[2])} is taking the ${what}`;
     else text = `Stand in the ring for the ${what}`;
+  } else if (van === VAN_PHASE.coming || van === VAN_PHASE.stopped || van === VAN_PHASE.cracked) {
+    [text, tone] = [van === VAN_PHASE.coming ? 'The cash van is coming' : van === VAN_PHASE.stopped ? 'Hit the cash van' : 'It is open. Grab it', ' aim-van'];
   } else if (first && first.score > 0 && rows.length > 1) {
     if (first.p.id === you) text = first.score === second!.score ? `Tied with ${second!.p.name}` : `You lead by ${first.score - second!.score}`;
     else text = first.score === mine ? `Tied with ${first.p.name}` : `${first.score - mine} behind ${first.p.name}`;
