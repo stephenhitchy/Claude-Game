@@ -5,7 +5,7 @@ import { ARENA } from '../../shared/sim/arena.ts';
 import type { WorldView } from '../net/game.ts';
 import { STYLE } from '../render/comic.ts';
 import type { RoomView } from '../../shared/protocol.ts';
-import { Grudges, type Heap, labels, type Level, LEVELS, peril, type Peril, Shelf } from './clarity.ts';
+import { type Box, Grudges, type Heap, labels, type Level, LEVELS, peril, type Peril, Shelf } from './clarity.ts';
 import type { Lens } from './view.ts';
 
 /**
@@ -17,6 +17,8 @@ import type { Lens } from './view.ts';
 const INK = '#131c38';
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 
+/** A heap worth pointing at from off the screen. */
+const FORTUNE = 8;
 /** Hits on one owl within this many seconds add up to one number. */
 export const MERGE = 0.55;
 interface Total {
@@ -47,7 +49,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck' | 'heap';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -128,6 +130,8 @@ export class Overlay {
   private hush = 0;
   readonly grudges = new Grudges();
   level: Level = LEVELS.clear;
+  /** Parts of the screen that the display is standing on. */
+  panels: readonly Box[] = [];
   /** Labels come and go gently. Keyed by what they are and whose. */
   private readonly fades = new Map<string, number>();
   /** Seconds since you last turned up somewhere, so you can be pointed out. */
@@ -200,6 +204,7 @@ export class Overlay {
     const self = world.owls.find((q) => q.slot === o.you) ?? null;
     const mine = o.playing && !o.everyone && self && self.dead <= 0 ? self : null;
     const shelf = new Shelf();
+    for (const p of this.panels) shelf.keep(p);
     let head = 0;
     if (mine) {
       const at = lens.project(mine.x, mine.y, mine.z);
@@ -227,6 +232,7 @@ export class Overlay {
       let y = at.y - f * k * 0.25;
       // Not across your face.
       if (mine && !shelf.free({ x: at.x - w / 2, y: y - size * 0.6, w, h: size * 1.2 })) y = Math.min(y, head - k * 0.55 - size * 0.6);
+      if (size > 26) shelf.keep({ x: at.x - w / 2, y: y - size * 0.55, w, h: size * 1.1 });
       c.translate(at.x, y);
       c.rotate(o.calm ? 0 : s.rot);
       c.globalAlpha = Math.min(1, (1 - f) * 4);
@@ -286,9 +292,14 @@ export class Overlay {
       c.globalAlpha = 1;
     }
     if (me.dead > 0) return;
+    // Danger first, then what there is to win. Anything after that finds a free bit of edge.
+    this.edges.length = 0;
     for (const w of warnings(world, me, lens)) this.point(lens, w, o.calm);
     const van = world.van;
     if (van && van[0] < VAN_PHASE.cracked && !lens.sees(van[1] / 100, van[2] / 100, 0.8, 0)) this.point(lens, { x: van[1] / 100, y: van[2] / 100, z: 0.8, icon: 'van', eta: 2 }, o.calm);
+    // Somebody just lost a great deal of money, over there.
+    const rich = o.heaps.filter((q) => q.v >= FORTUNE).toSorted((p, q) => q.v - p.v)[0];
+    if (rich && Math.hypot(rich.x - me.x, rich.y - me.y) < 14 && !lens.sees(rich.x, rich.y, 0.5, -20)) this.point(lens, { x: rich.x, y: rich.y, z: 0.5, icon: 'heap', eta: 2 }, o.calm);
     const ring = world.prize;
     if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
   }
@@ -441,6 +452,7 @@ export class Overlay {
     c.globalAlpha = 1;
   }
 
+  private readonly edges: Array<{ x: number; y: number }> = [];
   private vaultWas = { full: 100, bump: 0, since: 0 };
   /** How much is left in the van, over the van, while hitting it does any good. */
   private vault(dt: number, lens: Lens, world: WorldView, calm: boolean): void {
@@ -540,13 +552,17 @@ export class Overlay {
     const [dx, dy] = [p.x - cx, p.y - cy];
     const [mx, my] = [lens.w / 2 - 54, lens.h / 2 - 96];
     const s = Math.min(mx / Math.max(1, Math.abs(dx)), my / Math.max(1, Math.abs(dy)));
-    const [x, y] = [cx + dx * Math.min(1, s), cy + dy * Math.min(1, s)];
+    let [x, y] = [cx + dx * Math.min(1, s), cy + dy * Math.min(1, s)];
+    // Two things the same way sit side by side along the edge, not on top of each other or under the display.
+    const side = Math.abs(dx) * my > Math.abs(dy) * mx;
+    for (let i = 0; i < 7 && (this.edges.some((e) => Math.hypot(e.x - x, e.y - y) < 52) || this.panels.some((p) => x > p.x - 28 && x < p.x + p.w + 28 && y > p.y - 28 && y < p.y + p.h + 28)); i++) side ? (y += y > cy ? -54 : 54) : (x += x > cx ? -54 : 54);
+    this.edges.push({ x, y });
     const beat = calm ? 0 : Math.sin(this.time * (w.eta < 0.8 ? 26 : 13));
     const r = 21 + beat * 2;
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' || w.icon === 'heap' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -577,6 +593,13 @@ export class Overlay {
         c.lineTo(11, -2);
       }
       c.stroke();
+    } else if (w.icon === 'heap') {
+      // A short stack of coins.
+      for (const [i, w2] of [11, 11, 11].entries()) {
+        c.beginPath();
+        c.ellipse(i === 1 ? 1.5 : 0, 7 - i * 6.5, w2, 3.6, 0, 0, 7);
+        c.fill();
+      }
     } else if (w.icon === 'duck') {
       c.beginPath();
       c.ellipse(-1, 4, 10, 6.5, 0, 0, 7);

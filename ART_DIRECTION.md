@@ -48,9 +48,11 @@ so the owls win. Only things that are really lights may glow.
 
 ## Who gets to be loud
 
-1. You: ring, outline, aim arrow. 2. Danger. 3. Other owls. 4. Loot. 5. Weapons.
-6. Things you can break. 7. Buildings. 8. Wreckage, which goes dark and dull once
-it settles. Damage numbers only for hits you gave or took, added together. Comic
+1. You: pin, outline, ring, aim arrow. 2. Danger: blast rings, the lane, your pin turning
+into an exclamation mark. 3. Other owls. 4. Objectives: the ring, the van. 5. Loot, then
+weapons. 6. Things you can break. 7. Buildings. 8. Wreckage, which goes dark and dull once
+it settles. 9. Smoke, dust and sparks, which get out of everybody's way. White edges belong
+to you and red rings to danger. Nothing else may use them. Damage numbers only for hits you gave or took, added together. Comic
 words only for hits that deserve one. If a new effect breaks this order, turn the
 effect down.
 

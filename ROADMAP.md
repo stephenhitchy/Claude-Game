@@ -11,7 +11,8 @@ Each phase ends playable, tested and merged.
 | 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | Done, bar a minimap |
 | 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Built, unplayed**: lobby, bouncer, ending, The Strip, cash van, falling duck, small map, music |
-| 2 | Sabotage Speedway: one full course | Not before 1.9 |
+| 1.95 | Identity, personality and game feel (IDENTITY.md) | **Now.** Checkpoints A and B built |
+| 2 | Sabotage Speedway: one full course | Not until the owner approves 1.95 |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
 | 5 | More tracks and championship scoring | |
@@ -46,6 +47,13 @@ room, the bouncer, an ending outside The Roost, a second and bigger street with 
 map, and a cash van that takes turns with the ring. Still to do:
 
 - Real measurements on real PCs (PERFORMANCE.md), then a real game night
+
+## 1.95: whose game is this
+
+Eight checkpoints, A to H, in IDENTITY.md. What the game lacked before it, in AUDIT.md.
+Recommended next: **E with the first half of F**, because the missing premise is the biggest reason the
+game feels generic (AUDIT.md 8 and 9). C is the alternative if the owner would rather see
+the cast first.
 
 ## What every mode inherits
 

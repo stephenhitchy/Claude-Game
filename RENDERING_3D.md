@@ -24,7 +24,10 @@ pointing?" and "which way is up?".
 | `fx.ts` | Pooled particles, stars, rings, cracks, scorch marks, explosions, one flash light |
 | `blaze.ts` | Fire that turns into smoke, and dust: one instanced draw call, own shader |
 | `mood.ts` | Wet neon on the ground, lamp cones, moths, string lights, televisions, steam, and the final colour grade |
-| `overlay.ts` | Names, health, damage numbers and warnings, on a flat canvas |
+| `clarity.ts` | Who gets to be seen when there is no room for everybody. No drawing, so it is tested |
+| `overlay.ts` | Your pin, names, health, damage numbers and warnings, on a flat canvas |
+| `danger.ts` | Blast rings round anything with a lit fuse |
+| `below.ts` | The city past the kerb: one painted sheet |
 | `vip.ts` | The capture ring |
 | `neighbours.ts` | People in the windows: they duck, stare, and mark good knock-outs out of ten. `panes.ts` says which windows, written by `npm run models` |
 | `outline.ts` | A character's shape as a line, for chalk and for stars |
@@ -48,7 +51,7 @@ flash, soot, dithered fading, and the cutaway.
 
 ## Seeing yourself
 
-1. Your owl has a ring, an aim arrow and a thin bright outline.
+1. Your owl has a pin, a ring, an aim arrow and a white outline that shows through everything.
 2. Tall props open a dithered hole around you when you walk behind them.
 3. Whatever still covers you shows your shape through it, in your colour. This
    uses the stencil buffer and only ever applies to your own owl.
@@ -110,6 +113,10 @@ visit. The flat view gets fixes, not features: it draws one kind of owl.
 - Compile shaders with the render target you will use, or they compile twice.
 - Rotating a left-hand brow by a positive z makes it angry. Negative is sad.
 - Holes in small round smoke look like skulls. Shrink it instead.
+- Noise shifted by the same amount on every axis is a mirror image about the diagonal, and the
+  camera looks along the diagonal. Every cloud had a face. Shift each axis differently.
+- Stencil bit 1 is any owl's body; bit 2 is everywhere *you* are, seen or hidden. The outline is
+  drawn where bit 2 is not.
 - Dark characters vanish into this street. `lit` on a persona adds moonlight.
 - Headless Firefox has no WebGL at all. That is the test machine, not the user.
 

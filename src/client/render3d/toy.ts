@@ -44,7 +44,7 @@ export const cutaway: Cutaway = { uHole: { value: new Vector2(-9999, -9999) }, u
 /** The same place, for loose smoke and rubble. */
 export const parting: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: cutaway.uHoleKeep };
 /** And again, for other owls. They thin out rather than vanish: who is on top of you matters too. */
-export const crowd: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: { value: 0.42 } };
+export const crowd: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: { value: 0.32 } };
 export const RIM = new Color('#8fa4ff');
 
 export function toyMaterial(o: ToyOptions = {}): ToyMaterial {

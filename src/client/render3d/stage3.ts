@@ -1,4 +1,4 @@
-import { freeArea, strolled } from '../free.ts';
+import { freeArea, panels, strolled } from '../free.ts';
 import {
   CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
   ShapeGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, Group,
@@ -275,6 +275,7 @@ export class Stage3 implements StageLike {
     if (this.time - this.measuredAt < 0.25 && this.measuredAt >= 0) return;
     this.measuredAt = this.time;
     this.free = freeArea(this.w, this.h);
+    this.overlay.panels = this.id === 'arena' ? panels() : [];
   }
 
   /* ---------- where to look ---------- */
@@ -502,7 +503,7 @@ export class Stage3 implements StageLike {
     const results = src.room?.phase === 'results';
     this.overlay.draw(dt, this.lens, world, {
       room: src.room, you: this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, waiting: src.scene === 'lobby', names: live && (!results || !!this.finale?.staged), calm: src.calm,
-      tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3, color: colorHex(this.lookOf(src, this.slotOf(src)).color), heaps: this.street.heaps, blast: this.reach(src),
+      tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3, color: this.slotOf(src) < 0 ? '#ffffff' : colorHex(this.lookOf(src, this.slotOf(src)).color), heaps: this.street.heaps, blast: this.reach(src),
     });
   }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import type { Stage3 } from '../../src/client/render3d/stage3.ts';
+import { ZOOMS } from '../../src/client/render3d/view.ts';
 import { SimClient } from '../helpers/client.ts';
 import { createRoom, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
 
@@ -115,14 +116,14 @@ test('the wheel zooms your own camera, and the choice is kept', async ({ browser
   await ready(page);
   // The wheel works from the countdown on, and a slow machine can spend a whole short round getting there.
   await page.getByRole('button', { name: 'Practice solo' }).click();
-  const zoom = () => page.evaluate(() => (JSON.parse(localStorage.getItem('ah:settings')!) as { zoom?: number }).zoom ?? 9.4);
+  const zoom = () => page.evaluate((usual) => (JSON.parse(localStorage.getItem('ah:settings')!) as { zoom?: number }).zoom ?? usual, ZOOMS.medium as number);
   const tall = () => page.evaluate(() => (window as unknown as Hooked).afterHours.stage.lens.shot.tall);
   await page.mouse.move(500, 300);
   await expect(async () => {
     await page.mouse.wheel(0, -120);
-    await expect.poll(zoom, { timeout: 1200 }).toBeLessThan(8);
+    await expect.poll(zoom, { timeout: 1200 }).toBeLessThan(ZOOMS.close + 0.4);
   }).toPass({ timeout: 30_000, intervals: [50] });
-  await expect.poll(tall, { timeout: 25_000 }).toBeLessThan(8.6);
+  await expect.poll(tall, { timeout: 25_000 }).toBeLessThan(ZOOMS.medium - 0.4);
   // Somebody alone is never going to The Strip, so nobody sends it to them.
   expect(sent.some((u) => u.includes('city.glb'))).toBe(true);
   expect(sent.filter((u) => u.includes('strip.glb'))).toEqual([]);
@@ -139,6 +140,8 @@ test('picture settings change the picture without a restart', async ({ browser }
   await page.getByRole('radiogroup', { name: 'Shadows' }).getByRole('radio', { name: 'Off' }).click();
   await expect.poll(async () => (await stats(page)).triangles, { timeout: 20_000 }).toBeLessThan(700_000);
   await page.getByRole('radiogroup', { name: 'Camera distance' }).getByRole('radio', { name: 'Wide' }).click();
+  await page.getByRole('radiogroup', { name: 'Effects on screen' }).getByRole('radio', { name: 'Fewest' }).click();
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('ah:settings')!) as { show: string }).show)).toBe('fewest');
   await page.getByRole('radiogroup', { name: 'Detail' }).getByRole('radio', { name: 'Low' }).click();
   expect(await colours(page)).toBeGreaterThan(40);
   await page.getByRole('radio', { name: 'Classic 2D' }).click();
