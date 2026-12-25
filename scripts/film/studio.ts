@@ -1,3 +1,5 @@
+import { LocalRound } from '../../src/client/net/local.ts';
+import { Hangout } from '../../src/shared/sim/hangout.ts';
 import { type BirdId, BIRD_IDS } from '../../src/shared/looks.ts';
 import { type WeaponId, weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
 import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
@@ -205,6 +207,21 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
         return { world: world([owl(0, 10.6, 3, { combat: false, dead: t > 4 ? 2 : 0 }), owl(1, 12.4, 3.6, { combat: false })]), events };
       },
     };
+  },
+  /** `door@tony` Somebody would like to go in. The real rules, and a very small plan. */
+  door() {
+    const h = new Hangout({ slots: CAST.map((_b, i) => i), seed: 5 });
+    h.world.taxiIn = Infinity;
+    const spot = (i: number) => ({ x: 2.9 + (i - (CAST.length - 1) / 2) * 1.0, y: 1.9 + Math.abs(i - (CAST.length - 1) / 2) * 0.5 });
+    CAST.forEach((_b, i) => Object.assign(h.world.fighters.get(i)!.body, { x: spot(i).x, y: 4.6 }));
+    const r = new LocalRound(h, (view) => new Map(view.p.map(([slot, x, y]) => {
+      const to = spot(slot);
+      const [dx, dy] = [to.x - x / 100, to.y - y / 100];
+      const d = Math.hypot(dx, dy);
+      const go = d > 0.15 && h.tickCount < 80 ? 0.8 / d : 0;
+      return [slot, { x: dx * go, y: dy * go, dash: false, aim: -Math.PI / 2 }];
+    })));
+    return { owls: cast(), step: (dt) => r.step(dt) };
   },
   /** One duck. */
   boom() {

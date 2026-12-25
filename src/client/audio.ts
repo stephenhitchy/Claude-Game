@@ -165,6 +165,19 @@ export const sfx = {
     for (let i = 0; i < (big ? 16 : 8); i++) tone({ f: vary(2700, 0.25), type: 'triangle', at: 0.3 + Math.random() * 0.8, len: 0.06, gain: 0.1 * k });
   },
   pie: () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, at: i * 0.05, type: 'square', len: 0.12, gain: 0.1 })),
+  /** The bouncer: a chest full of gravel, then a door in the shape of a wing. */
+  door: (go: boolean, mine: boolean) => {
+    const k = mine ? 1 : 0.6;
+    if (!go) {
+      tone({ f: 58, to: 104, type: 'sawtooth', len: 0.46, gain: 0.3 * k, attack: 0.05, vib: [31, 9] });
+      return hiss({ from: 180, to: 620, len: 0.44, gain: 0.26 * k, attack: 0.2, type: 'lowpass' });
+    }
+    hiss({ from: 500, to: 3600, len: 0.16, gain: 0.55 * k });
+    tone({ f: 130, to: 34, type: 'sine', at: 0.05, len: 0.34, gain: 0.95 * k, attack: 0.002 });
+    hiss({ from: 2400, to: 260, len: 0.13, gain: 0.55 * k, at: 0.05, type: 'lowpass' });
+    // And the hands, afterwards.
+    [1.18, 1.38, 1.58].forEach((at) => hiss({ from: 2600, to: 1500, len: 0.07, gain: 0.14 * k, at }));
+  },
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
   bump: () => {
     tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });
@@ -416,6 +429,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'hit':
       sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
+      break;
+    case 'door':
+      sfx.door(e.s === 1, e.p === me || all);
       break;
     case 'boom':
       sfx.boom(true);

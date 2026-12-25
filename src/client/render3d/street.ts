@@ -69,7 +69,6 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
   };
 });
 /** An untouched street, for the lobby. */
-const TIDY: readonly ThingView[] = LAYOUT.map((p, id) => ({ id, kind: p.kind, x: p.x, y: p.y, z: p.z ?? 0, a: 0, fixed: p.fixed, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0 }));
 
 /** Everything on the street that is not an owl. */
 export class Street {
@@ -233,8 +232,7 @@ export class Street {
     this.ember.visible = q === 'high';
   }
 
-  /** `lineup` clears the lamp that would stand in front of the lobby crowd. */
-  update(dt: number, world: WorldView | null, calm: boolean, lineup: boolean): void {
+  update(dt: number, world: WorldView, calm: boolean): void {
     this.time += dt;
     const { time } = this;
     // One tube is on its way out. It buzzes off for a moment every few seconds.
@@ -242,14 +240,11 @@ export class Street {
     const off = !calm && ((p > 5.1 && p < 5.2) || (p > 5.32 && p < 5.75) || (p > 5.82 && p < 5.88));
     for (const m of this.landmark) m.toy.uGlow.value = off ? 0.45 : 1;
 
-    const list = lineup ? TIDY : (world?.things ?? CLASSIC);
+    const list = world.things ?? CLASSIC;
     const seen = new Set<number>();
-    // The lamp that would stand in front of the lobby crowd is having the night off.
     const { dark } = this;
     dark.clear();
-    if (lineup) dark.add('3.4,4.5');
     for (const t of list) {
-      if (lineup && t.kind === 'lamp' && t.x < 5 && t.y < 5) continue;
       seen.add(t.id);
       this.prop(t, dt, calm);
       if (t.kind === 'lamp' && t.broken) dark.add(`${t.x.toFixed(1)},${t.y.toFixed(1)}`);

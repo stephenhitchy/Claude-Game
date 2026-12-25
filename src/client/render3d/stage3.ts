@@ -1,3 +1,4 @@
+import { freeArea } from '../free.ts';
 import {
   CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
   ShapeGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, Group,
@@ -9,8 +10,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
-import type { RoomView } from '../../shared/protocol.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
+import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
@@ -27,6 +28,7 @@ import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
+import { Doorman, DOORMAN_TALL } from './doorman.ts';
 import { Neighbours } from './neighbours.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
@@ -38,9 +40,8 @@ const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
 const MAX_DEMISES = 6;
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
 const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
-/** Where people stand outside the club, best spots first. Screen right is +x, -y. */
-const SPOTS: ReadonlyArray<readonly [across: number, down: number]> = [[-0.75, 6.5], [-3.15, 6.4], [1.7, 6.4], [-1.9, 4.2], [0.5, 4.1], [-5.5, 6.2], [-4.3, 4.2], [2.9, 4.2]];
-const NOBODY: Surroundings = { threat: null, other: null, leading: false, won: false, calm: false };
+/** The pavement outside The Roost, where everybody waits. */
+const DOOR = { x: 2.6, y: 3.6 };
 
 export interface Stats {
   calls: number;
@@ -65,6 +66,7 @@ export class Stage3 implements StageLike {
   private readonly street: Street;
   private readonly mood: Mood;
   private readonly neighbours: Neighbours;
+  private readonly doorman: Doorman;
   private readonly grade: ShaderPass;
   private readonly overlay: Overlay;
   private readonly follow = new Follow();
@@ -140,6 +142,8 @@ export class Stage3 implements StageLike {
     this.street = new Street(scene, lib, this.fx);
     this.mood = new Mood(scene, this.fx);
     this.neighbours = new Neighbours(scene);
+    this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
+    scene.add(this.doorman.root);
     this.props = toyMaterial({ rim: 0.45 });
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
@@ -246,12 +250,7 @@ export class Stage3 implements StageLike {
   private measure(): void {
     if (this.time - this.measuredAt < 0.25 && this.measuredAt >= 0) return;
     this.measuredAt = this.time;
-    const full = { x: 0, y: 0, w: this.w, h: this.h };
-    const r = document.querySelector('[data-panel]')?.getBoundingClientRect();
-    if (!r || !r.width) this.free = full;
-    else if (r.width > this.w * 0.62) this.free = { ...full, h: Math.max(140, r.top) };
-    else if (r.left > this.w / 2 - r.width / 2) this.free = { ...full, w: r.left };
-    else this.free = { ...full, x: r.right, w: this.w - r.right };
+    this.free = freeArea(this.w, this.h);
   }
 
   /* ---------- where to look ---------- */
@@ -261,6 +260,20 @@ export class Stage3 implements StageLike {
     const f = this.free;
     const scale = Math.min(f.w / wide, f.h / tall);
     return { x, y, z, tall: this.h / scale, ox: f.x + f.w / 2 - this.w / 2, oy: f.y + f.h / 2 - this.h / 2 };
+  }
+  /** The lobby: near you, but never so far along the street that The Roost is out of the picture. */
+  private outside(world: WorldView, me: OwlView | null): Shot & { ox: number; oy: number } {
+    if (me) {
+      const k = 0.72;
+      return this.frameOn(DOOR.x + (me.x - DOOR.x) * k, DOOR.y + (me.y - DOOR.y) * k, 0.9, 12.4, 8);
+    }
+    // Nobody in particular is watching, so take in everybody.
+    const xs = world.owls.map((o) => o.x);
+    const ys = world.owls.map((o) => o.y);
+    if (!xs.length) return this.frameOn(DOOR.x, DOOR.y, 0.9, 12.4, 8);
+    const [x, y] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    const spread = Math.max(...world.owls.map((o) => Math.hypot(o.x - x, o.y - y)));
+    return this.frameOn(x, y, 0.9, Math.max(11, spread * 2 + 4), Math.max(7.4, spread * 1.5 + 3.6));
   }
   private aimCamera(src: StageSource, world: WorldView, dt: number): void {
     const { lens } = this;
@@ -276,7 +289,7 @@ export class Stage3 implements StageLike {
       want = this.hold;
       ease = 1e3;
     } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
-    else if (src.scene === 'lobby') want = this.frameOn(2.1, 3.3, 0.95, 9.4, 6.4);
+    else if (src.scene === 'lobby') want = this.outside(world, me);
     else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
     else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
     else {
@@ -389,14 +402,15 @@ export class Stage3 implements StageLike {
         if (!gone && d < b.r * 3) actor.gust(b.x, b.y, 1 - d / (b.r * 3));
       }
     }
-    this.street.update(dt, src.scene === 'lobby' ? null : world, src.calm, src.scene === 'lobby');
-    this.street.ring(src.scene === 'lobby' ? null : world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
+    this.street.update(dt, world, src.calm);
+    this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     this.mood.update(dt, this.street.dark, src.calm);
-    const crowd = src.scene === 'lobby' ? this.lineup.owls : world.owls;
-    this.neighbours.update(dt, crowd.find((o) => o.slot === this.slotOf(src)) ?? crowd[0] ?? null, src.calm, this.quality !== 'low');
+    this.neighbours.update(dt, world.owls.find((o) => o.slot === this.slotOf(src)) ?? world.owls[0] ?? null, src.calm, this.quality !== 'low');
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
-    if (src.scene === 'lobby' && src.room) this.crowd(src.room, dt, src.calm);
-    else if (src.scene !== 'lobby') this.owls(src, world, dt);
+    this.owls(src, world, dt);
+    // Classic is played on a street he has never heard of.
+    this.doorman.root.visible = world.things !== null;
+    if (world.things) this.doorman.update(dt, world.owls, (slot) => this.lookOf(src, slot).bird, src.calm, src.scene === 'lobby');
     this.placeCamera(src);
     this.hole(src, world);
 
@@ -412,10 +426,10 @@ export class Stage3 implements StageLike {
     this.stats.triangles = info.render.triangles;
     this.stats.relief = this.relief;
 
-    const live = src.scene === 'arena' || src.scene === 'tv';
+    const live = src.scene !== 'title';
     const results = src.room?.phase === 'results';
-    this.overlay.draw(dt, this.lens, live ? world : src.scene === 'lobby' ? this.lineup : world, {
-      room: src.room, you: src.scene === 'lobby' ? -1 : this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, names: (live && !results) || src.scene === 'lobby', calm: src.calm,
+    this.overlay.draw(dt, this.lens, world, {
+      room: src.room, you: this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, waiting: src.scene === 'lobby', names: live && !results, calm: src.calm,
       tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3,
     });
   }
@@ -515,11 +529,12 @@ export class Stage3 implements StageLike {
       if (!here) continue;
       const leading = leaders.length === 1 && top > 0 && leaders[0] === o;
       const won = winners.has(o.slot);
-      const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won, calm: src.calm };
+      const glad = this.cheer(src, o.slot, dt);
+      const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad, calm: src.calm };
       // The winner turns to face the room.
       a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : undefined);
       this.read(a, o, o.slot === mine, dt, src.calm);
-      const me = o.slot === mine && src.scene === 'arena';
+      const me = o.slot === mine && (src.scene === 'arena' || src.scene === 'lobby');
       a.reveal(me && !results);
       a.outline(me && !results);
       this.blob(blobs++, o.x, o.y, o.z, a.persona.tall * 0.42);
@@ -539,14 +554,25 @@ export class Stage3 implements StageLike {
       if (me && !results) {
         this.marker.visible = true;
         this.marker.position.set(o.x, 0.035, o.y);
-        this.arrow.visible = o.combat;
+        this.arrow.visible = o.combat && (src.scene === 'arena' || !!o.weapon);
         this.dots.visible = o.combat && !!o.weapon;
         this.arrow.rotation.y = this.dots.rotation.y = -o.aim;
       }
     }
+    if (world.things) this.blob(blobs++, DOOR_AT.x, DOOR_AT.y, 0, 0.86);
     this.shadows.count = blobs;
     this.shadows.instanceMatrix.needsUpdate = true;
     this.forget(new Set(world.owls.map((o) => o.slot)));
+  }
+  /** Saying you are ready deserves a moment. */
+  private cheer(src: StageSource, slot: number, dt: number): boolean {
+    const p = src.scene === 'lobby' ? src.room?.players.find((q) => q.slot === slot) : null;
+    if (!p) return false;
+    if (p.ready && this.wasReady.get(p.id) === false) this.hops.set(p.id, 1.1);
+    this.wasReady.set(p.id, p.ready);
+    const left = Math.max(0, (this.hops.get(p.id) ?? 0) - dt);
+    this.hops.set(p.id, left);
+    return left > 0;
   }
   /** Put an owl's bangs, stars and paperwork on screen. */
   private read(a: Actor, o: OwlView, me: boolean, dt: number, calm: boolean): void {
@@ -579,41 +605,8 @@ export class Stage3 implements StageLike {
     return src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
   }
 
-  /** The lobby: everyone hanging around outside, being themselves. */
-  private lineup: WorldView = { owls: [], loot: [], taxi: null, things: null, zones: [], gravity: 1 };
-  private crowd(room: RoomView, dt: number, calm: boolean): void {
-    const owls: OwlView[] = room.players.map((p, i) => {
-      const [across, down] = SPOTS[i % SPOTS.length]!;
-      if (p.ready && this.wasReady.get(p.id) === false) this.hops.set(p.id, 0.55);
-      this.wasReady.set(p.id, p.ready);
-      const hop = Math.max(0, (this.hops.get(p.id) ?? 0) - dt);
-      this.hops.set(p.id, hop);
-      return {
-        slot: p.slot, x: (down + across) / 2, y: (down - across) / 2, vx: 0, vy: 0, a: Math.PI / 4, dash: false, stun: false, safe: false, away: !p.online, score: 0, cool: 0, combat: false,
-        z: calm ? 0 : Math.sin((hop / 0.55) * Math.PI) * 0.42, hp: null, dead: 0, weapon: null, charges: 0, giant: false, item: null, itemCharges: 0, aim: Math.PI / 4, taunting: hop > 0, ticking: false,
-      };
-    });
-    this.lineup = { ...this.lineup, owls };
-    this.marker.visible = this.crown.visible = false;
-    owls.forEach((o, i) => {
-      const p = room.players[i]!;
-      const a = this.actor(o.slot, p.look);
-      a.root.visible = true;
-      a.reveal(false);
-      a.outline(false);
-      const other = nearestOwl(o, owls);
-      // Mostly toward you. Now and then, toward whoever is making that noise.
-      const chat = Math.sin(this.time * 0.37 + i * 2.1) > 0.55 && other ? Math.atan2(other.x - o.x, other.y - o.y) : Math.PI / 4;
-      const turn = Math.atan2(Math.sin(chat - Math.PI / 4), Math.cos(chat - Math.PI / 4));
-      a.update(dt, o, { ...NOBODY, other, calm, won: (this.hops.get(p.id) ?? 0) > 0 }, Math.PI / 4 + Math.max(-0.7, Math.min(0.7, turn)) + Math.sin(i * 5) * 0.12);
-      if (a.crying > 0 && Math.random() < dt * 20) this.fx.tears(o.x, o.y, a.persona.tall * 0.72, a.root.rotation.y);
-      this.blob(i, o.x, o.y, o.z, a.persona.tall * 0.42);
-    });
-    this.shadows.count = owls.length;
-    this.shadows.instanceMatrix.needsUpdate = true;
-    this.forget(new Set(owls.map((o) => o.slot)));
-  }
-
+  /** Waiting outside: blows land, and mean nothing. */
+  private idle = false;
   private reset(): void {
     this.fx.clear();
     this.street.reset();
@@ -633,6 +626,7 @@ export class Stage3 implements StageLike {
   }
 
   onEvents(events: RoundEvent[], src: StageSource): void {
+    this.idle = src.scene === 'lobby';
     this.play(events, src.world(), (slot) => this.lookOf(src, slot), src.scene === 'tv' ? -2 : this.slotOf(src), src.calm);
   }
 
@@ -698,14 +692,22 @@ export class Stage3 implements StageLike {
           fx.kick(Math.min(1, (e.d / 48) * (near ? 1 : 0.2)));
           if (near) this.shove(a, Math.min(1, 0.12 + e.d / 60) * (e.p === mine ? 1 : 0.75));
           if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);
-          // Numbers are for the two people involved.
-          if (near || mine === -2) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
+          // Numbers are for the two people involved, and only when they count.
+          if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
           if ((near && e.d >= 13) || (mine < 0 && e.d >= 30)) overlay.shout(kind, x, y, z, Math.min(1, e.d / 60));
           if (e.p === mine && e.d > 0) overlay.hurt(a, e.d);
           break;
         }
+        case 'door': {
+          this.doorman.door(e.s);
+          if (!e.s) break;
+          fx.slam(DOOR_AT.x, DOOR_AT.y + 0.7, 0.55, calm);
+          fx.kick(e.p === mine ? 0.8 : 0.3);
+          break;
+        }
         case 'boom': {
           const [x, y, r] = [e.x / 100, e.y / 100, e.r / 100];
+          this.doorman.bang(x, y, 1);
           fx.boom(x, y, r, calm);
           this.neighbours.hear(x, y, true);
           const me = at(mine);

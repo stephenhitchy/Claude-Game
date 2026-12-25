@@ -3,6 +3,7 @@ import { PROTOCOL_VERSION, TICK_DT } from '../src/shared/constants.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../src/shared/looks.ts';
 import type { ClientMessage, RoomSettings, RoomView, ServerMessage, Snapshot } from '../src/shared/protocol.ts';
 import { Bot } from '../src/shared/sim/bot.ts';
+import { Loiterer } from '../src/shared/sim/loiter.ts';
 import { THING_KINDS, thingSpec } from '../src/shared/sim/chaos/things.ts';
 
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
@@ -23,6 +24,7 @@ export class BotClient {
   private readonly gear = new Map<number, readonly [number, number]>();
   private seq = 0;
   private bot: Bot | null = null;
+  private idler: Loiterer | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(
@@ -72,6 +74,10 @@ export class BotClient {
       this.room = m.room;
       const me = m.room.players.find((p) => p.id === this.you);
       if (m.room.phase === 'lobby' && me && !me.ready && m.room.hostId !== this.you) this.send({ t: 'ready', ready: true });
+      if (m.room.phase === 'lobby' && was !== 'lobby') {
+        this.seq = 0;
+        this.idler = me ? new Loiterer(me.slot) : null;
+      }
       if (m.room.phase === 'countdown' && was !== 'countdown') {
         this.seq = 0;
         this.lastSnapAt = 0;
@@ -93,8 +99,10 @@ export class BotClient {
   }
 
   private play(): void {
-    if (this.room?.phase !== 'playing' || !this.snap || !this.bot) return;
-    const i = this.bot.think(this.snap, this.loot, TICK_DT, [...this.gear.values()]);
+    const phase = this.room?.phase;
+    if (!this.snap || (phase !== 'playing' && phase !== 'lobby')) return;
+    const i = phase === 'lobby' ? this.idler?.think(this.snap, TICK_DT) : this.bot?.think(this.snap, this.loot, TICK_DT, [...this.gear.values()]);
+    if (!i) return;
     this.send({ t: 'input', s: this.seq++, x: +i.x.toFixed(3), y: +i.y.toFixed(3), d: i.dash ? 1 : 0, a: +(i.aim ?? 0).toFixed(3), b: i.buttons ?? 0 });
   }
 }

@@ -98,7 +98,8 @@ export function readInput(aim: () => number | null): Input {
     (on('attack') || touchAttack ? BUTTON.attack : 0) | (on('alt') ? BUTTON.alt : 0) | (on('interact') ? BUTTON.interact : 0) |
     (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0);
   // Classic has no weapons, so there a click is a dash.
-  const classic = app.get().room?.settings.mode === 'classic';
+  const { room } = app.get();
+  const classic = room?.settings.mode === 'classic' && room.phase !== 'lobby';
   const dash = tapped.has('dash') || (classic && tapped.has('attack'));
   tapped.clear();
   return { x, y, dash, aim: aim() ?? undefined, buttons };
@@ -111,14 +112,19 @@ export function bindUi(fn: typeof onUi): void {
 }
 
 export function bindControls(): void {
-  const inMenu = (e: Event) => e.target instanceof HTMLElement && !!e.target.closest('input, select, dialog');
+  // With a dialog open, everything belongs to the dialog, wherever the focus went.
+  const inMenu = (e: Event) => !!document.querySelector('dialog[open]') || (e.target instanceof HTMLElement && !!e.target.closest('input, select'));
   const playing = () => {
     const p = app.get().room?.phase;
     return p === 'playing' || p === 'countdown';
   };
+  const waiting = () => app.get().room?.phase === 'lobby' && !app.get().tv;
   const press = (code: string, e: Event) => {
     const a = actionFor(code);
     if (!a) return;
+    // In the lobby the page is still a page: a chosen button keeps its own keys.
+    const onButton = e.target instanceof HTMLElement && !!e.target.closest('button, a');
+    if (waiting() && onButton && (code === 'Space' || code === 'Enter')) return;
     if (a === 'menu') {
       if (inMenu(e)) return;
       // Otherwise the same key press would close the dialog it just opened.
@@ -131,8 +137,8 @@ export function bindControls(): void {
       e.preventDefault();
       return onUi('scores', true);
     }
-    if (!playing()) return;
-    e.preventDefault();
+    if (!playing() && !waiting()) return;
+    if (code !== 'Mouse0') e.preventDefault();
     if (!held.has(a)) tapped.add(a);
     held.add(a);
   };
@@ -149,12 +155,16 @@ export function bindControls(): void {
   window.addEventListener('keyup', (e) => release(e.code));
   window.addEventListener('mousedown', (e) => {
     // Buttons on the screen stay buttons.
-    if (inMenu(e) || (e.target instanceof HTMLElement && e.target.closest('button, a'))) return;
+    if (inMenu(e) || (e.target instanceof HTMLElement && e.target.closest('button, a, [data-ui]'))) return;
     press(`Mouse${e.button}`, e);
   });
   window.addEventListener('mouseup', (e) => release(`Mouse${e.button}`));
   window.addEventListener('contextmenu', (e) => {
-    if (playing()) e.preventDefault();
+    if (playing() || waiting()) e.preventDefault();
+  });
+  // A clicked button lets go of the keyboard, or the next dash would press it again.
+  window.addEventListener('click', (e) => {
+    if (waiting() && e.detail > 0 && !inMenu(e) && e.target instanceof HTMLElement) e.target.closest('button')?.blur();
   });
   window.addEventListener('pointermove', (e) => {
     pointer.at = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;

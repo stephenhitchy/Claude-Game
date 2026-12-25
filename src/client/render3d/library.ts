@@ -12,6 +12,7 @@ export interface Library {
   city: Group;
   props: Map<string, BufferGeometry>;
   owl(bird: BirdId): Group;
+  bouncer: Group;
 }
 
 /** Models from other tools have materials and textures, not painted surfaces. Translate them. */
@@ -42,14 +43,14 @@ export function loadLibrary(): Promise<Library> {
       gltf.scene.animations = gltf.animations;
       return gltf.scene;
     };
-    const [city, props, ...owls] = await Promise.all([get('city'), get('props'), ...BIRD_IDS.map(get)]);
+    const [city, props, bouncer, ...owls] = await Promise.all([get('city'), get('props'), get('bouncer'), ...BIRD_IDS.map(get)]);
     const shelf = new Map<string, BufferGeometry>();
     props!.traverse((o) => {
       if (o instanceof Mesh) shelf.set(o.name, painted(o));
     });
     city!.traverse((o) => void (o instanceof Mesh && painted(o)));
-    owls.forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
-    return { city: city!, props: shelf, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
+    [bouncer!, ...owls].forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
+    return { city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
   })();
   // A failed download may be retried; a finished one never needs to be.
   pending.catch(() => (pending = null));

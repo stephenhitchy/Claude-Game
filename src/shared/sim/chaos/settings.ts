@@ -89,5 +89,7 @@ export interface CombatRules {
   /** Seconds of protection after respawning. Attacking ends it early. */
   spawnShield: number;
   damage: number;
+  /** Where people appear, if not all over the street. */
+  spawns?: ReadonlyArray<readonly [number, number]>;
 }
 export const MAYHEM_RULES: CombatRules = { health: 100, respawn: 2.5, spawnShield: 1.6, damage: 1 };

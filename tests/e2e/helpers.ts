@@ -62,6 +62,13 @@ export async function joinByLink(page: Page, code: string, name: string): Promis
   await page.getByRole('button', { name: 'Join room' }).click();
   await expect(page.locator('.stub-code strong')).toHaveText(code);
 }
+/** The host changes something behind House rules, and shuts the drawer again. */
+export async function houseRule(page: Page, ...names: string[]): Promise<void> {
+  await page.getByRole('button', { name: 'House rules' }).click();
+  for (const name of names) await page.getByRole('radio', { name, exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
 /** Watches the room over the network, to check what the server really saw. */
 export async function witness(code: string): Promise<SimClient> {
   const w = await SimClient.open(PORT, 'witness');

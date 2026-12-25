@@ -134,7 +134,8 @@ function onError(code: string, msg: string): void {
 function syncGame(): void {
   const { room, you } = app.get();
   game.slot = room?.players.find((p) => p.id === you)?.slot ?? null;
-  game.playing = room?.phase === 'playing' && game.slot !== null;
+  // The lobby is the same street, so waiting is practice.
+  game.playing = (room?.phase === 'playing' || room?.phase === 'lobby') && game.slot !== null;
 }
 
 function leaveLocally(notice: string | null): void {

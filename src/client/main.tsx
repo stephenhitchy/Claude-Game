@@ -147,10 +147,8 @@ function watchPhases(): void {
     const { room, you } = app.get();
     const phase = room?.phase ?? null;
     if (phase !== was) {
-      if (phase === 'playing') {
-        clearInput();
-        sfx.go();
-      }
+      if (phase === 'playing' || phase === 'lobby') clearInput();
+      if (phase === 'playing') sfx.go();
       if (phase === 'results' && was === 'playing') (room?.results?.winners.includes(you ?? '') ? sfx.win : sfx.end)();
       was = phase;
     }

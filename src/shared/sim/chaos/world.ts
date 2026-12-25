@@ -9,6 +9,7 @@ import {
 import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
 import { ODDITIES, pickOddity } from './oddities.ts';
 import { LIMITS, type ChaosSettings, type CombatRules } from './settings.ts';
+import { Doorman } from './doorman.ts';
 import { blocks, FIRST_LOOSE_ID, footprint, kindCode, LAYOUT, MAYHEM_SPAWNS, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
 import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
 
@@ -204,6 +205,7 @@ export class ChaosWorld {
   taxiRush = 0;
   rushCause = NOBODY;
 
+  readonly doorman = new Doorman(this);
   private solids: Solid[] = [];
   private env: MoveEnv = { solids: [], gravity: GRAVITY, open: true };
   private gone: number[] = [];
@@ -230,13 +232,16 @@ export class ChaosWorld {
 
   /* ---------- people ---------- */
 
+  private get spawns(): ReadonlyArray<readonly [number, number]> {
+    return this.rules.spawns ?? MAYHEM_SPAWNS;
+  }
   addFighter(slot: number): void {
     const old = this.fighters.get(slot);
     if (old) {
       old.away = false;
       return;
     }
-    const [x, y] = MAYHEM_SPAWNS[slot % MAYHEM_SPAWNS.length]!;
+    const [x, y] = this.spawns[slot % this.spawns.length]!;
     this.fighters.set(slot, {
       slot, body: makeBody(x, y, Math.atan2(ARENA.d / 2 - y, ARENA.w / 2 - x)), hp: this.rules.health, away: false, dead: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
@@ -284,6 +289,7 @@ export class ChaosWorld {
     this.collideFighters();
     this.stepTaxi();
     if (this.magnet) this.stepMagnet();
+    this.doorman.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
     this.stepZones();
     this.flushBlasts();
@@ -698,9 +704,9 @@ export class ChaosWorld {
 
   private respawn(f: Fighter): void {
     // The safest corner wins: far from owls, live ducks and hazards.
-    let best = MAYHEM_SPAWNS[0]!;
+    let best = this.spawns[0]!;
     let bestScore = -Infinity;
-    for (const p of MAYHEM_SPAWNS) {
+    for (const p of this.spawns) {
       if (!isFree(p[0], p[1], BODY_RADIUS, this.solids)) continue;
       let score = 7 + this.rng() * 1.5;
       for (const o of this.living()) if (o !== f) score = Math.min(score, Math.hypot(o.body.x - p[0], o.body.y - p[1]));
@@ -858,6 +864,27 @@ export class ChaosWorld {
     t.dirty = true;
     return t;
   }
+  /**
+   * Put one broken, moved or missing piece of the street back, if nobody is in
+   * the way. Rounds never do this: what you break in a round stays broken.
+   */
+  tidy(): boolean {
+    for (const [id, p] of LAYOUT.entries()) {
+      const t = this.things.get(id);
+      if (t && !t.broken && !t.tireLost && Math.hypot(t.x - p.x, t.y - p.y) < 0.6 && Math.abs(t.z - (p.z ?? 0)) < 0.1) {
+        t.hp = t.spec.hp * this.chaos.toughness;
+        continue;
+      }
+      if (t && Math.hypot(t.vx, t.vy) > 0.05) continue;
+      const room = t?.spec.rect ? Math.hypot(t.spec.rect.w, t.spec.rect.d) / 2 : (t?.spec.radius ?? 0.5);
+      if (this.living().some((f) => Math.hypot(f.body.x - p.x, f.body.y - p.y) < room + 1.2)) continue;
+      this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed).dirty = true;
+      this.gone = this.gone.filter((g) => g !== id);
+      this.rebuildSolids();
+      return true;
+    }
+    return false;
+  }
   remove(t: Thing): void {
     if (this.things.delete(t.id)) this.gone.push(t.id);
     if (t.fixed) this.rebuildSolids();
@@ -865,6 +892,11 @@ export class ChaosWorld {
   private rebuildSolids(): void {
     this.solids = [...this.things.values()].filter((t) => t.fixed && blocks(t, t.broken)).map((t) => footprint(t));
     this.env.solids = this.solids;
+  }
+
+  /** Room for something of this size, among whatever is still standing. */
+  clear(x: number, y: number, r: number): boolean {
+    return isFree(x, y, r, this.solids);
   }
 
   private near(t: Thing, x: number, y: number, r: number): boolean {
@@ -1163,6 +1195,7 @@ export class ChaosWorld {
   }
 
   punish(t: Thing, dmg: number, cause: number): void {
+    if (t.kind === 'bouncer') return this.doorman.annoy(dmg, cause);
     if (!Number.isFinite(t.hp) || t.broken || this.causes.spent(cause)) return;
     if (t.kind === 'sign' && t.fixed) {
       if (dmg < 6) return;

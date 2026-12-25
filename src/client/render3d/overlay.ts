@@ -95,6 +95,7 @@ export class Overlay {
   private readonly c: CanvasRenderingContext2D;
   private readonly shouts: Shout[] = [];
   readonly tally = new Tally();
+  private speech: { lines: string[]; x: number; y: number; z: number; t: number; life: number } | null = null;
   private sting = { t: 9, a: 0, k: 0 };
   private hush = 0;
   private dpr = 1;
@@ -112,6 +113,18 @@ export class Overlay {
     this.shouts.length = 0;
     this.tally.totals.length = 0;
     this.sting.t = 9;
+    this.speech = null;
+  }
+
+  /** A line of dialogue, in a bubble, over somebody's head. One person talks at a time. */
+  speak(text: string, x: number, y: number, z: number, life: number): void {
+    const words = text.split(' ');
+    const lines = [''];
+    for (const w of words) {
+      if (lines.at(-1)!.length + w.length > 21) lines.push(w);
+      else lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim();
+    }
+    this.speech = { lines, x, y, z, t: 0, life: life + text.length * 0.02 };
   }
 
   /** A comic-book word, if nobody has said anything for a moment. */
@@ -132,7 +145,7 @@ export class Overlay {
     this.sting = { t: 0, a, k: Math.min(1, 0.35 + amount / 50) };
   }
 
-  draw(dt: number, lens: Lens, world: WorldView, o: { room: RoomView | null; you: number; everyone: boolean; playing: boolean; names: boolean; calm: boolean; tall: (slot: number) => number }): void {
+  draw(dt: number, lens: Lens, world: WorldView, o: { room: RoomView | null; you: number; everyone: boolean; playing: boolean; waiting: boolean; names: boolean; calm: boolean; tall: (slot: number) => number }): void {
     const { c } = this;
     this.time += dt;
     this.hush -= dt;
@@ -171,10 +184,12 @@ export class Overlay {
       c.globalAlpha = p.online ? 1 : 0.6;
       const text = p.online ? p.name : `${p.name} (away)`;
       this.text(text, at.x, at.y + k * 0.24, size, '#fff', INK);
+      if (o.waiting && p.online && (p.ready || p.id === o.room!.hostId)) this.tick(at.x + c.measureText(text).width / 2 + size * 0.95, at.y + k * 0.24 + size * 0.48, size * 0.62);
       c.globalAlpha = 1;
     }
 
     c.textBaseline = 'middle';
+    this.bubble(dt, lens, o.calm);
     for (let i = this.shouts.length - 1; i >= 0; i--) {
       const s = this.shouts[i]!;
       if ((s.t += dt) > s.life) {
@@ -230,6 +245,56 @@ export class Overlay {
     for (const w of warnings(world, me, lens)) this.point(lens, w, o.calm);
     const ring = world.prize;
     if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
+  }
+
+  private bubble(dt: number, lens: Lens, calm: boolean): void {
+    const s = this.speech;
+    if (!s) return;
+    if ((s.t += dt) > s.life || !lens.sees(s.x, s.y, s.z, 60)) {
+      if (s.t > s.life) this.speech = null;
+      return;
+    }
+    const { c } = this;
+    const at = lens.project(s.x, s.y, s.z);
+    const size = Math.max(14, Math.min(24, lens.scale * 0.235));
+    c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
+    const w = Math.max(...s.lines.map((l) => c.measureText(l).width)) + size * 1.3;
+    const h = s.lines.length * size * 1.16 + size * 0.85;
+    const pop = calm ? 1 : s.t < 0.09 ? 0.55 + (s.t / 0.09) * 0.55 : 1.1 - Math.min(0.1, (s.t - 0.09) * 1.4);
+    c.save();
+    c.translate(at.x, at.y);
+    c.scale(pop, pop);
+    c.globalAlpha = Math.min(1, (s.life - s.t) * 6);
+    c.fillStyle = '#fff';
+    c.strokeStyle = INK;
+    c.lineWidth = Math.max(3, size * 0.2);
+    c.beginPath();
+    c.roundRect(-w * 0.36, -h - size * 0.62, w, h, size * 0.62);
+    c.moveTo(-size * 0.1, -size * 0.66);
+    c.lineTo(size * 0.02, 0);
+    c.lineTo(size * 0.62, -size * 0.66);
+    c.stroke();
+    c.fill();
+    c.fillStyle = INK;
+    s.lines.forEach((l, i) => c.fillText(l, w * 0.14, -h - size * 0.62 + size * (0.96 + i * 1.16)));
+    c.restore();
+  }
+
+  /** Ready when you are. */
+  private tick(x: number, y: number, r: number): void {
+    const { c } = this;
+    c.fillStyle = '#6ff2cf';
+    c.strokeStyle = INK;
+    c.lineWidth = r * 0.36;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.stroke();
+    c.fill();
+    c.beginPath();
+    c.moveTo(x - r * 0.45, y + r * 0.02);
+    c.lineTo(x - r * 0.1, y + r * 0.38);
+    c.lineTo(x + r * 0.48, y - r * 0.36);
+    c.stroke();
   }
 
   /** A badge at the edge of the screen, pointing at trouble. */

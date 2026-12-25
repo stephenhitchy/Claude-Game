@@ -11,6 +11,8 @@ import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
+import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
@@ -86,9 +88,15 @@ async function open(shot: Shot): Promise<unknown> {
       slots = round.scores().map((s) => s.slot);
     } else {
       const seed = shot.seed ?? 1;
-      round = new Mayhem({ seconds: 60, slots, seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
-      const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
-      think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+      if (shot.room === 'lobby') {
+        const idlers = slots.map((i) => new Loiterer(i, makeRng(seed * 31 + i)));
+        round = new Hangout({ slots, seed });
+        think = (view) => new Map(idlers.map((b, i) => [i, b.think(view, TICK_DT)]));
+      } else {
+        round = new Mayhem({ seconds: 60, slots, seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
+        const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
+        think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+      }
     }
     play = new LocalRound(round, think);
   }

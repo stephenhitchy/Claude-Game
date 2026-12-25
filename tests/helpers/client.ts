@@ -41,7 +41,10 @@ export class SimClient {
   room: RoomView | null = null;
   you: string | null = null;
   token: string | null = null;
+  /** What the server showed of the round. */
   readonly snaps: Snapshot[] = [];
+  /** And of the street outside while everybody was waiting. */
+  readonly idling: Snapshot[] = [];
   readonly log: ServerMessage[] = [];
   closed: { code: number } | null = null;
   bytesIn = 0;
@@ -101,7 +104,7 @@ export class SimClient {
       this.token = m.token;
       this.room = m.room;
     } else if (m.t === 'room') this.room = m.room;
-    else if (m.t === 'snap') this.snaps.push(m);
+    else if (m.t === 'snap') (this.room?.phase === 'lobby' ? this.idling : this.snaps).push(m);
     this.poke();
   }
   private poke(): void {

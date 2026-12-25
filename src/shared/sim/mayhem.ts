@@ -169,7 +169,7 @@ export class Mayhem implements Round {
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
         const r = 0.9 + this.rng() * 1.5;
-        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
+        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
         px += Math.cos(a) * r;
         py += Math.sin(a) * r;
         break;
@@ -183,7 +183,7 @@ export class Mayhem implements Round {
     this.lootDirty = true;
   }
 
-  private tickLoot(left: number): void {
+  protected tickLoot(left: number): void {
     if (!this.lastCall && left <= LAST_CALL_SECONDS) {
       this.lastCall = true;
       this.world.emit({ k: 'lastcall' });
@@ -263,13 +263,13 @@ export class Mayhem implements Round {
     this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v);
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
   }
-  private spawnLoot(v: number): void {
+  protected spawnLoot(v: number): void {
     let best: [number, number] | null = null;
     let bestScore = -1;
     for (let i = 0; i < 24; i++) {
       const x = this.area.x + this.rng() * this.area.w;
       const y = this.area.y + this.rng() * this.area.d;
-      if (!isFree(x, y, 0.45)) continue;
+      if (!isFree(x, y, 0.45) || !this.world.clear(x, y, 0.45)) continue;
       let near = 4;
       for (const f of this.world.fighters.values()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const l of this.loot) near = Math.min(near, Math.hypot(l.x - x, l.y - y) * 1.5);
@@ -327,7 +327,7 @@ export class Mayhem implements Round {
     if (world.tick - f.bornAt < secs(4.5) && t.lastDeath > 0) story.push('quick');
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
-      fridge: 'fridge', taxi: 'taxi', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     const thing: Tag = by[d.what] ?? 'thing';

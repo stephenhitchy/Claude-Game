@@ -71,6 +71,8 @@ export type RoundEvent =
   | { k: 'take'; p: number; w: number }
   | { k: 'squeak'; id: number; x: number; y: number }
   | { k: 'odd'; id: string; p: number }
+  // The bouncer: s is 0 for the wind-up and 1 for the throw; p is who it is mostly about, or -1.
+  | { k: 'door'; s: 0 | 1; p: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number }

@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT } from '../shared/constants.ts';
 import { COLOR_IDS, type Look } from '../shared/looks.ts';
 import type { ClientMessage, ErrorCode, Phase, RoomSettings, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
+import { busy, Hangout } from '../shared/sim/hangout.ts';
 import type { Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
 import type { ServerConfig } from './config.ts';
@@ -49,8 +50,11 @@ export class Room {
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
   private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
-  private round: Round | null = null;
+  /** What is being played on the street outside. In the lobby that is nothing in particular. */
+  private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   private roundNo = 0;
+  /** Counts every round and every wait between rounds, so late packets can be told apart. */
+  private sceneNo = 1;
   private startsAt: number | null = null;
   private endsAt: number | null = null;
   private resultsAt = 0;
@@ -64,6 +68,7 @@ export class Room {
     now = Date.now(),
   ) {
     this.emptySince = now;
+    this.nextTickAt = now + TICK_MS;
   }
 
   /* ---------- people ---------- */
@@ -98,7 +103,7 @@ export class Room {
     };
     this.players.set(player.id, player);
     this.hostId ??= player.id;
-    this.round?.addPlayer(slot);
+    this.round.addPlayer(slot);
     this.attach(conn, player);
     return player;
   }
@@ -138,14 +143,14 @@ export class Room {
     player.lastSeq = -1;
     player.ack = -1;
     this.emptySince = null;
-    this.round?.setAway(player.slot, false);
+    this.round.setAway(player.slot, false);
     this.welcome(conn, player);
     this.broadcast();
   }
 
   private welcome(conn: Conn, player: Player | null): void {
     conn.send({ t: 'welcome', you: player?.id ?? null, token: player?.token ?? null, room: this.view(), now: Date.now() });
-    if (this.round && this.phase !== 'lobby') this.sendFull(conn);
+    this.sendFull(conn);
   }
 
   /** The socket is gone. The owl stays until the grace period runs out. */
@@ -162,14 +167,14 @@ export class Room {
     p.offlineSince = now;
     p.queue = [];
     p.held = { x: 0, y: 0, dash: false };
-    this.round?.setAway(p.slot, true);
+    this.round.setAway(p.slot, true);
     this.checkEmpty(now);
     this.broadcast();
   }
 
   private remove(p: Player): void {
     this.players.delete(p.id);
-    this.round?.removePlayer(p.slot);
+    this.round.removePlayer(p.slot);
     if (p.conn) {
       p.conn.room = null;
       p.conn.playerId = null;
@@ -232,7 +237,7 @@ export class Room {
       case 'lobby':
         if (!isHost || this.phase !== 'results') return;
         this.toLobby();
-        break;
+        return;
       case 'host': {
         const next = this.players.get(msg.id);
         if (!isHost || !next?.conn) return;
@@ -258,7 +263,7 @@ export class Room {
   }
 
   private onInput(p: Player, msg: Extract<ClientMessage, { t: 'input' }>): void {
-    if (this.phase !== 'playing' || msg.s <= p.lastSeq) return;
+    if ((this.phase !== 'playing' && this.phase !== 'lobby') || msg.s <= p.lastSeq) return;
     p.lastSeq = msg.s;
     p.queue.push({ s: msg.s, input: { x: msg.x, y: msg.y, dash: msg.d === 1, aim: msg.a, buttons: msg.b ?? 0, lag: msg.l } });
     if (p.queue.length > QUEUE_MAX) p.queue.splice(0, p.queue.length - QUEUE_MAX);
@@ -275,13 +280,7 @@ export class Room {
     const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
     this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings });
-    for (const p of this.players.values()) {
-      p.queue = [];
-      p.held = { x: 0, y: 0, dash: false };
-      p.lastSeq = -1;
-      p.ack = -1;
-      if (!p.conn) this.round.setAway(p.slot, true);
-    }
+    this.newScene();
     this.roundNo++;
     this.results = null;
     this.phase = 'countdown';
@@ -292,17 +291,34 @@ export class Room {
     for (const c of this.conns()) this.sendFull(c);
   }
 
-  private toLobby(): void {
+  /** Everyone starts counting inputs again whenever the street is swapped for a new one. */
+  private newScene(): void {
+    this.sceneNo++;
+    for (const p of this.players.values()) {
+      p.queue = [];
+      p.held = { x: 0, y: 0, dash: false };
+      p.lastSeq = -1;
+      p.ack = -1;
+      if (!p.conn) this.round.setAway(p.slot, true);
+    }
+  }
+
+  private toLobby(now = Date.now()): void {
     this.phase = 'lobby';
-    this.round = null;
+    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31) });
+    this.newScene();
+    this.nextTickAt = now + TICK_MS;
     this.results = null;
     this.startsAt = null;
     this.endsAt = null;
     for (const p of this.players.values()) p.ready = false;
+    // Players must hear about the lobby before the first look at it.
+    this.broadcast();
+    for (const c of this.conns()) this.sendFull(c);
   }
 
   private finish(now: number): void {
-    const round = this.round!;
+    const { round } = this;
     const bySlot = new Map([...this.players.values()].map((p) => [p.slot, p]));
     const scores = round.scores().filter((s) => bySlot.has(s.slot));
     const top = scores[0]?.score ?? 0;
@@ -329,8 +345,13 @@ export class Room {
       this.nextTickAt = this.startsAt! + TICK_MS;
       this.broadcast();
     }
-    if (this.phase !== 'playing') return;
-    const round = this.round!;
+    if (this.phase === 'lobby') {
+      if (this.emptySince !== null || this.asleep()) {
+        this.nextTickAt = now + TICK_MS;
+        return;
+      }
+    } else if (this.phase !== 'playing') return;
+    const { round } = this;
     for (let n = 0; now >= this.nextTickAt && !round.over; n++) {
       round.tick(this.takeInputs());
       this.nextTickAt += TICK_MS;
@@ -339,7 +360,7 @@ export class Room {
       if (n >= 5) {
         const skipped = Math.max(0, now - this.nextTickAt);
         this.nextTickAt += skipped;
-        this.endsAt! += skipped;
+        if (this.endsAt !== null) this.endsAt += skipped;
         break;
       }
     }
@@ -347,6 +368,20 @@ export class Room {
       this.finish(now);
       this.broadcast();
     }
+  }
+
+  /** A lobby nobody is touching costs nothing until somebody moves. */
+  private asleep(): boolean {
+    const { round } = this;
+    if (!(round instanceof Hangout) || !round.napping) return false;
+    for (const p of this.players.values()) {
+      if (p.queue.some((q) => busy(q.input))) {
+        round.wake();
+        return false;
+      }
+      p.queue = [];
+    }
+    return true;
   }
 
   /** At most one input per player per tick, so sending faster gains nothing. */
@@ -391,8 +426,8 @@ export class Room {
       }
     }
     if (this.phase === 'results' && now - this.resultsAt >= this.cfg.resultsMs) {
-      this.toLobby();
-      changed = true;
+      this.toLobby(now);
+      changed = false;
     }
     if (changed) this.broadcast();
     return false;
@@ -434,8 +469,8 @@ export class Room {
   }
 
   private snapshot(full: boolean, now: number): Snapshot {
-    const round = this.round!;
-    const snap: Snapshot = { t: 'snap', r: this.roundNo, k: round.tickCount, n: now, ...round.snapshot(full) };
+    const { round } = this;
+    const snap: Snapshot = { t: 'snap', r: this.sceneNo, k: round.tickCount, n: now, ...round.snapshot(full) };
     snap.a = [...this.players.values()].filter((p) => p.ack >= 0).map((p) => [p.slot, p.ack]);
     if (full) snap.full = 1;
     return snap;

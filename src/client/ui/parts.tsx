@@ -183,7 +183,8 @@ export function OwlPicker(props: {
   );
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** `side` slides it in from the right instead, so the street stays in view. */
+export function Dialog({ title, onClose, children, side }: { title: string; onClose: () => void; children: ReactNode; side?: boolean }) {
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -204,7 +205,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     };
   }, []);
   return (
-    <dialog ref={ref} className="dialog" aria-label={title}>
+    <dialog ref={ref} className={side ? 'dialog dialog-side' : 'dialog'} aria-label={title}>
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>

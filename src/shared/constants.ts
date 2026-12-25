@@ -1,5 +1,5 @@
 /** Bump when a message shape changes, so stale tabs are told to refresh. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const TICK_HZ = 30;
 export const TICK_DT = 1 / TICK_HZ;

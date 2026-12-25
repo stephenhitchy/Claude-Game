@@ -19,7 +19,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
-  'leader', 'broke', 'act', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
@@ -61,6 +61,7 @@ export const LINES: Record<Tag, readonly Line[]> = {
   pan: ['{k} served {v}.', '{v} heard the bell.', 'Non-stick. Unlike {v}.', '{v} was cooked by {k}.', ['unfiltered', '{k} rang {v}\'s damn bell.']],
   bat: ['{k} sent {v} to a better place. The next block.', 'And {v} is going, going.', '{v} has cleared the fence.', ['dark', '{k} went deep on {v}.']],
   wing: ['{k} slapped {v} to death.', '{v} lost to a bare wing.', 'Unarmed and still rude, {k}.', ['unfiltered', '{k} bitch-slapped {v} into next week.']],
+  door: ['{v} was not on the list.', '{v} has been shown the door. And the road.', 'The bouncer has a name. {v} should have asked.', '{v} asked to speak to a manager.', 'Nobody gets in, {v}. Nobody has ever got in.', ['unfiltered', '{v} told the bouncer to go to hell. He went first.'], ['dark', 'The bouncer handled {v} personally.']],
   thing: ['{v} was hit by {w}.', '{w} had somewhere to be. {v} was in the way.', 'Cause of death: {w}.'],
   nobody: ['{v} died of natural causes, if you count {w}.', '{v} managed that alone.'],
   any: ['{k} committed a felony over loose change.', '{v} has been asked to leave.', 'Outstanding work, {k}.', '{k} removed {v} from the conversation.', ['unfiltered', '{k} beat the hell out of {v}.'], ['dark', '{k} and {v} got very physical.']],

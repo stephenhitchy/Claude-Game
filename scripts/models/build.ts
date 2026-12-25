@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { city, PANES } from './city.ts';
 import { type Part, writeGlb } from './glb.ts';
 import type { Sculpture } from './owl.ts';
+import { bouncer } from './owls/bouncer.ts';
 import { greg } from './owls/greg.ts';
 import { kevin } from './owls/kevin.ts';
 import { mochi } from './owls/mochi.ts';
@@ -26,7 +27,7 @@ const owl = (make: () => Sculpture) => (): Buffer => {
   const parts: Part[] = [{ name: 'body', geo: s.geo }];
   return writeGlb({ parts, bones: s.bones });
 };
-const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), city: () => writeGlb({ parts: city() }), props: () => writeGlb({ parts: props() }) };
+const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), props: () => writeGlb({ parts: props() }) };
 
 for (const [name, make] of Object.entries(MODELS)) {
   if (only.length && !only.includes(name)) continue;

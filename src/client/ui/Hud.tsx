@@ -472,7 +472,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
 }
 
 /** Left half steers from wherever the thumb lands; the right half acts. */
-function Touch({ mayhem }: { mayhem: boolean }) {
+export function Touch({ mayhem }: { mayhem: boolean }) {
   const lefty = useApp((s) => s.settings.leftHanded);
   const zone = useRef<HTMLDivElement | null>(null);
   const base = useRef<HTMLDivElement | null>(null);

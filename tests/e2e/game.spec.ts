@@ -1,12 +1,12 @@
 import { expect, test } from 'playwright/test';
-import { at, contexts, createRoom, finish, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
+import { at, contexts, createRoom, finish, houseRule, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
 
 watchForErrors();
 
 test('two friends play a whole round and go back to the lobby', async ({ browser, isMobile }) => {
   const [host, guest] = [await player(browser), await player(browser)];
   const code = await createRoom(host, 'Priya');
-  await host.getByRole('radio', { name: 'Classic' }).click();
+  await houseRule(host, 'Classic');
   await joinByLink(guest, code, 'Sam');
   await expect(host.locator('.guest')).toHaveCount(2);
 
@@ -82,8 +82,8 @@ test('a dropped connection heals by itself', async ({ browser }) => {
   await page.routeWebSocket('**/ws', (ws) => {
     const server = ws.connectToServer();
     cut.push(() => {
-      void ws.close();
-      void server.close();
+      // The page's end first: it is still sending, and the stand-in socket complains if its other half goes early.
+      void ws.close().then(() => server.close());
     });
   });
   const code = await createRoom(page, 'Priya');
@@ -179,7 +179,7 @@ test('nothing important is cut off at any common size', async ({ browser, isMobi
       expect(Math.min(box.width, box.height), `${label}: ${await b.getAttribute('aria-label')}`).toBeGreaterThanOrEqual(28);
     }
     await createRoom(page, 'A name with W');
-    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.btn-main', '.go p']) await inside(s);
+    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.flyer .btn', '.btn-main', '.go p']) await inside(s);
     await page.getByRole('button', { name: 'Practice solo' }).click();
     for (const s of ['.clock', '.scores', '.countdown strong']) await inside(s);
     await expect(page.locator('.countdown')).toBeHidden({ timeout: 8000 });

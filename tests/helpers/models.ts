@@ -13,12 +13,12 @@ export async function model(name: string): Promise<GLTF['scene']> {
   return gltf.scene;
 }
 export async function library(): Promise<Library> {
-  const [city, props, ...owls] = await Promise.all(['city', 'props', ...BIRD_IDS].map(model));
+  const [city, props, bouncer, ...owls] = await Promise.all(['city', 'props', 'bouncer', ...BIRD_IDS].map(model));
   const shelf = new Map<string, BufferGeometry>();
   props!.traverse((o) => {
     if (o instanceof Mesh) shelf.set(o.name, o.geometry as BufferGeometry);
   });
-  return { city: city!, props: shelf, owl: (bird: BirdId) => clone(owls[BIRD_IDS.indexOf(bird)]!) as GLTF['scene'] };
+  return { city: city!, props: shelf, bouncer: bouncer!, owl: (bird: BirdId) => clone(owls[BIRD_IDS.indexOf(bird)]!) as GLTF['scene'] };
 }
 
 /** What a bird looks like cut out of black paper, seen from the game's own camera. */

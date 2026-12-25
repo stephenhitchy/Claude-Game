@@ -165,7 +165,7 @@ describe('objects', () => {
 
   test('no ricochets means no return', () => {
     const s = new Street({ chaos: { ricochets: 0 } });
-    s.put(0, 3, 1.8);
+    s.put(0, 13, 1.8);
     s.give(0, 'pan');
     s.click(0, UP, 'alt', 2);
     assert.equal(s.of('hit').length, 0);

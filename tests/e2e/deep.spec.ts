@@ -24,6 +24,12 @@ const colours = (page: Page) =>
     done(seen.size);
   })));
 const stats = (page: Page) => page.evaluate(() => ({ ...(window as unknown as Hooked).afterHours.stage.stats }));
+/**
+ * These two play a round, and a machine with no graphics card manages about
+ * one frame a second at full size. A smaller window and patient waits keep
+ * them about whether things work. They say nothing about speed.
+ */
+const SMALL = { deep: 'low', viewport: { width: 960, height: 600 } } as const;
 async function start(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Start round|Practice solo/ }).click();
   // At a few frames a second the countdown can come and go between two looks.
@@ -31,7 +37,7 @@ async function start(page: Page): Promise<void> {
 }
 
 test('a match with other people plays in 3D, from the title to the results', async ({ browser }) => {
-  const page = await player(browser, { deep: 'low' });
+  const page = await player(browser, SMALL);
   await page.goto('/');
   await ready(page);
   expect(await colours(page), 'the title street is drawn').toBeGreaterThan(60);
@@ -54,12 +60,12 @@ test('a match with other people plays in 3D, from the title to the results', asy
   const mine = () => w.snaps.at(-1)!.p.find((r) => r[0] === slot)!;
   const from = [mine()[1], mine()[2]];
   await page.keyboard.down('KeyD');
-  await w.until(() => Math.hypot(mine()[1] - from[0]!, mine()[2] - from[1]!) > 60 || w.snaps.at(-1)!.e?.some((e) => e.k === 'kill'), 'running');
+  await w.until(() => Math.hypot(mine()[1] - from[0]!, mine()[2] - from[1]!) > 60 || w.snaps.some((s) => s.e?.some((e) => e.k === 'kill' && e.p === slot)), 'running', 20_000);
   await page.keyboard.up('KeyD');
   // Somebody may have flattened Priya while she was running, and the flattened cannot swing. Ask again.
   const swung = () => w.snaps.some((s) => s.e?.some((e) => e.k === 'swing' && e.p === slot));
   await expect(async () => {
-    await page.mouse.click(900, 300);
+    await page.mouse.click(620, 240);
     await expect.poll(swung, { timeout: 2500 }).toBe(true);
   }).toPass({ timeout: 25_000 });
   expect(await colours(page), 'the round is drawn').toBeGreaterThan(60);
@@ -98,17 +104,18 @@ test('the mouse points where it looks like it points, at every desktop size', as
 });
 
 test('the wheel zooms your own camera, and the choice is kept', async ({ browser }) => {
-  const page = await player(browser, { deep: 'low' });
+  const page = await player(browser, SMALL);
   await createRoom(page, 'Priya');
   await ready(page);
   await start(page);
   const zoom = () => page.evaluate(() => (JSON.parse(localStorage.getItem('ah:settings')!) as { zoom?: number }).zoom ?? 9.4);
   const tall = () => page.evaluate(() => (window as unknown as Hooked).afterHours.stage.lens.shot.tall);
-  await page.mouse.move(700, 400);
-  await page.mouse.wheel(0, -120);
-  await page.mouse.wheel(0, -120);
-  await expect.poll(zoom).toBeLessThan(8);
-  await expect.poll(tall, { timeout: 10_000 }).toBeLessThan(8.6);
+  await page.mouse.move(500, 300);
+  await expect(async () => {
+    await page.mouse.wheel(0, -120);
+    await expect.poll(zoom, { timeout: 2500 }).toBeLessThan(8);
+  }).toPass({ timeout: 30_000 });
+  await expect.poll(tall, { timeout: 25_000 }).toBeLessThan(8.6);
 });
 
 test('picture settings change the picture without a restart', async ({ browser }) => {

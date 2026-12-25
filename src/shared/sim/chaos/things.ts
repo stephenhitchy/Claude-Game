@@ -62,6 +62,9 @@ export const THINGS = {
   bat: { a: 'a baseball bat', mass: 0.9, radius: 0.34, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bat' },
   duck: { a: 'a rubber duck', mass: 0.6, radius: 0.28, height: 0.5, bounce: 0.74, drag: 3.2, hp: Infinity, value: 0, hurt: 0.4, ttl: 24, weapon: 'duck', explosive: true },
   button: { a: 'a mystery button', mass: 0.6, radius: 0.3, height: 0.3, bounce: 0.4, drag: 6, hp: Infinity, value: 0, hurt: 0.5, ttl: 24, weapon: 'button' },
+
+  // Technically furniture. Do not tell him.
+  bouncer: { a: 'the bouncer', mass: 90, radius: 0.55, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -127,6 +130,7 @@ export const LAYOUT: readonly Placed[] = [
   loose('cone', 8.2, 4.6),
   loose('cone', 16.6, 9.7),
   loose('cone', 10.2, 12),
+  at('bouncer', 2.9, 1),
 ];
 /** Ids from here up are things that appeared during the round. */
 export const FIRST_LOOSE_ID = 100;
@@ -154,7 +158,7 @@ export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone'): S
 }
 
 export const MAYHEM_SPAWNS: ReadonlyArray<readonly [number, number]> = [
-  [2.2, 2], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [11.4, 11], [2.2, 3.6], [17, 5.8], [5, 11.9], [7.6, 6.9], [14.6, 9.7], [12.6, 6.9],
+  [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [11.4, 11], [2.2, 3.6], [17, 5.8], [5, 11.9], [7.6, 6.9], [14.6, 9.7], [12.6, 6.9],
 ];
 export const WALL_HEIGHT = 2.4;
 export { ARENA };

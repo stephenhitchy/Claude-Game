@@ -1,10 +1,11 @@
+import { DOOR } from '../../shared/sim/chaos/doorman.ts';
+import { freeArea } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
-import type { RoomView } from '../../shared/protocol.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
 import { makeDemo } from '../net/demo.ts';
 import type { ThingView } from '../net/things.ts';
@@ -71,8 +72,6 @@ export class Stage implements StageLike {
   private animators = new Map<number, Animator>();
   private shows: Show[] = [];
   private lens: Show | null = null;
-  private hops = new Map<string, number>();
-  private wasReady = new Map<string, boolean>();
   private demo = makeDemo();
   private slow = 0;
   private maxDpr = 2;
@@ -117,12 +116,7 @@ export class Stage implements StageLike {
   private measure(): void {
     if (this.time - this.measuredAt < 0.25 && this.measuredAt >= 0) return;
     this.measuredAt = this.time;
-    const full = { x: 0, y: 0, w: this.w, h: this.h };
-    const r = document.querySelector('[data-panel]')?.getBoundingClientRect();
-    if (!r || !r.width) this.free = full;
-    else if (r.width > this.w * 0.62) this.free = { ...full, h: Math.max(140, r.top) };
-    else if (r.left > this.w / 2 - r.width / 2) this.free = { ...full, w: r.left };
-    else this.free = { ...full, x: r.right, w: this.w - r.right };
+    this.free = freeArea(this.w, this.h);
   }
 
   private target(src: StageSource, world: WorldView): { x: number; y: number; zoom: number } {
@@ -141,8 +135,10 @@ export class Stage implements StageLike {
       return aim(0, top + f.h / zoom / 2, zoom);
     }
     if (src.scene === 'lobby') {
-      const zoom = Math.min(f.w / 9.4, f.h / 6.2, 92);
-      return aim(0, 1.15, zoom, 0.5, 0.56);
+      const zoom = Math.min(f.w / 12.4, f.h / 8, 92);
+      const mine = world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot);
+      const [x, y] = mine ? [2.6 + (mine.x - 2.6) * 0.72, 3.6 + (mine.y - 3.6) * 0.72] : [2.6, 3.6];
+      return aim(isoX(x, y), isoY(x, y) - 0.9, zoom);
     }
     const fit = Math.min(this.w / 32, this.h / 18.6);
     const mid = { x: isoX(ARENA.w / 2, ARENA.d / 2), y: isoY(ARENA.w / 2, ARENA.d / 2) - 0.7 };
@@ -282,26 +278,24 @@ export class Stage implements StageLike {
     this.sign(src.calm);
     if (src.scene !== 'arena') this.train();
     this.fx.drawGround(c);
-    if (world.things && src.scene !== 'lobby') {
+    if (world.things) {
       this.groundZones(world);
       const w = world.prize;
       if (w) drawRing(this.c, w, colorHex(src.room?.players.find((p) => p.slot === w[4])?.look.color ?? 'bone'), this.time);
     }
 
     const items: Drawable[] = [];
-    if (world.things && src.scene !== 'lobby') this.addThings(items, world);
-    else this.addProps(items, src.scene === 'lobby');
+    if (world.things) this.addThings(items, world);
+    else this.addProps(items);
     this.addShows(items, src.calm, dt);
-    if (src.scene === 'lobby' && src.room) this.addLineup(items, src.room, dt);
-    else if (src.scene !== 'lobby') this.addWorld(items, src, world, dt);
+    this.addWorld(items, src, world, dt);
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
 
     // Lamp heads bloom over whatever stands behind them.
     c.globalCompositeOperation = 'lighter';
     for (const s of ARENA.solids) {
-      if (s.prop !== 'lamp' || (src.scene === 'lobby' && blocksLineup(s))) continue;
-      if (this.dark.has(`${s.x},${s.y}`) && src.scene !== 'lobby') continue;
+      if (s.prop !== 'lamp' || this.dark.has(`${s.x},${s.y}`)) continue;
       const r = 1.7;
       c.globalAlpha = 0.75;
       c.drawImage(this.glow!, isoX(s.x, s.y) - r, isoY(s.x, s.y, 2.86) - r, r * 2, r * 2);
@@ -309,7 +303,7 @@ export class Stage implements StageLike {
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
     this.fx.drawAir(c);
-    if (src.scene === 'arena' || src.scene === 'tv') this.labels(src, world);
+    if (src.scene !== 'title') this.labels(src, world);
     this.drawLens(dt);
   }
 
@@ -361,9 +355,8 @@ export class Stage implements StageLike {
    * Long props are cut into vertical strips, each with its own depth, so an
    * owl can stand in front of one end of a truck and behind the other.
    */
-  private addProps(items: Drawable[], lineup: boolean): void {
+  private addProps(items: Drawable[]): void {
     for (const { sprite: sp, solid } of this.props) {
-      if (lineup && blocksLineup(solid)) continue;
       if (solid.kind === 'circle') {
         items.push({ key: solid.x + solid.y, draw: () => this.blit(sp) });
         continue;
@@ -460,7 +453,7 @@ export class Stage implements StageLike {
           c.beginPath();
           c.ellipse(0, 0, 0.5 * k, 0.25 * k, 0, 0, TAU);
           c.fill();
-          if (me && src.scene === 'arena' && src.room?.phase !== 'results') this.ownMarker(o);
+          if (me && (src.scene === 'arena' || src.scene === 'lobby') && src.room?.phase !== 'results') this.ownMarker(o);
           c.translate(0, -o.z * Z);
           if (o.away) c.globalAlpha = 0.5;
           else if (o.safe && !o.stun && Math.sin(this.time * 28) > 0.2) c.globalAlpha = 0.55;
@@ -547,6 +540,10 @@ export class Stage implements StageLike {
         items.push({ key: t.x + t.y + t.z * 0.3 + (t.kind === 'peel' ? -0.6 : 0), draw: () => drawLoose(c, t.kind, t, this.time) });
         continue;
       }
+      if (t.kind === 'bouncer') {
+        items.push({ key: t.x + t.y, draw: () => this.bouncer(t.x, t.y, world) });
+        continue;
+      }
       if (t.kind === 'window') {
         items.push({ key: -1, draw: () => drawWindow(c, placed, t.broken, this.time) });
         continue;
@@ -568,6 +565,24 @@ export class Stage implements StageLike {
       else items.push({ key: t.x + t.y, draw: () => this.blit(sp) });
     }
   }
+  /** The bouncer, flat. Bigger than you, and looking at you. */
+  private bouncer(x: number, y: number, world: WorldView): void {
+    const { c } = this;
+    const near = world.owls.filter((o) => o.dead <= 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const since = this.time - this.thrown;
+    c.save();
+    c.translate(isoX(x, y), isoY(x, y));
+    c.fillStyle = 'rgba(17,25,54,.42)';
+    c.beginPath();
+    c.ellipse(0, 0, 0.9, 0.45, 0, 0, TAU);
+    c.fill();
+    const lunge = since < 0.4 ? Math.sin((since / 0.4) * Math.PI) : 0;
+    c.translate(0, lunge * 0.3);
+    c.scale(2.1 + lunge * 0.3, 1.95 + lunge * 0.3);
+    drawOwl(c, { color: '#2b3566', hat: 'shades', turn: near ? Math.max(-1, Math.min(1, (near.x - near.y - (x - y)) / 3)) : 0, run: 0, t: this.time * 0.6, hop: 0, happy: false });
+    c.restore();
+  }
+  private thrown = -9;
   private fixture(t: ThingView, placed: (typeof LAYOUT)[number]): Sprite | null {
     const key = `${t.id}${t.broken ? 'x' : ''}`;
     let sp = this.fixed.get(key);
@@ -664,49 +679,6 @@ export class Stage implements StageLike {
     });
   }
 
-  /** In the lobby everyone queues on the pavement outside the club. */
-  private addLineup(items: Drawable[], room: RoomView, dt: number): void {
-    const { c } = this;
-    const n = room.players.length;
-    const gap = Math.min(1.9, 8.2 / Math.max(n, 1));
-    room.players.forEach((p, i) => {
-      const d = (i - (n - 1) / 2) * gap;
-      const x = (5.3 + d) / 2;
-      const y = (5.3 - d) / 2;
-      const ready = p.ready || p.id === room.hostId;
-      if (p.ready && this.wasReady.get(p.id) === false) this.hops.set(p.id, 0.5);
-      this.wasReady.set(p.id, p.ready);
-      const hop = Math.max(0, (this.hops.get(p.id) ?? 0) - dt);
-      this.hops.set(p.id, hop);
-      items.push({
-        key: x + y,
-        draw: () => {
-          c.save();
-          c.translate(isoX(x, y), isoY(x, y));
-          c.fillStyle = 'rgba(17,25,54,.42)';
-          c.beginPath();
-          c.ellipse(0, 0, 0.5, 0.25, 0, 0, TAU);
-          c.fill();
-          if (!p.online) c.globalAlpha = 0.5;
-          const s = Math.min(1.35, gap * 1.02);
-          c.scale(s, s);
-          drawOwl(c, {
-            color: colorHex(p.look.color),
-            hat: p.look.hat,
-            turn: Math.sin(this.time * 0.5 + i * 2) * 0.35,
-            run: 0,
-            t: this.time + i * 1.7,
-            hop: Math.sin((hop / 0.5) * Math.PI) * 0.5,
-            happy: hop > 0,
-            asleep: !p.online,
-            sleepy: !ready,
-          });
-          c.restore();
-        },
-      });
-    });
-  }
-
   private labels(src: StageSource, world: WorldView): void {
     const { c } = this;
     const k = this.cam.zoom * this.dpr;
@@ -739,7 +711,8 @@ export class Stage implements StageLike {
       c.lineWidth = size * 0.28;
       c.strokeStyle = INK;
       c.globalAlpha = p.online ? 1 : 0.6;
-      const text = p.online ? p.name : `${p.name} (away)`;
+      const set = src.room?.phase === 'lobby' && (p.ready || p.id === src.room.hostId);
+      const text = p.online ? `${p.name}${set ? ' \u2713' : ''}` : `${p.name} (away)`;
       c.strokeText(text, px, py);
       c.fillStyle = '#fff';
       c.fillText(text, px, py);
@@ -769,6 +742,12 @@ export class Stage implements StageLike {
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
     for (const e of events) {
       switch (e.k) {
+        case 'door':
+          if (e.s) {
+            this.thrown = this.time;
+            fx.number(DOOR.x, DOOR.y, 2, 'OUT!', PAL.rose, 1.1);
+          }
+          break;
         case 'grab': {
           const o = at(e.p);
           if (!o) break;
@@ -875,7 +854,6 @@ export class Stage implements StageLike {
 }
 
 /** One lamp post would stand right in front of the queue outside the club. */
-const blocksLineup = (s: { prop: string; x: number; y: number }) => s.prop === 'lamp' && s.x < 5 && s.y < 5;
 
 /** Depth of the middle of a box along one vertical line on screen. */
 function stripDepth(b: RectSolid, col: number): number {

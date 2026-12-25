@@ -63,7 +63,9 @@ describe('3D models', () => {
     }
   });
   test('there is a model for everything the simulation can put in the street', () => {
-    for (const k of THING_KINDS) assert.ok(k === 'window' || k === 'sign' || lib.props.has(k), k);
+    for (const k of THING_KINDS) assert.ok(k === 'window' || k === 'sign' || k === 'bouncer' || lib.props.has(k), k);
+    const him = new Rig(lib.bouncer);
+    for (const b of ['hips', 'spine', 'chest', 'head', 'wingL', 'wingL2', 'wingR', 'wingR2', 'legL', 'legR', 'shades']) assert.ok(him.has(b), `the bouncer's ${b}`);
     for (const k of ['window_x', 'sign0', 'sign1', 'sign2', 'token', 'chip', 'feather', 'puff', 'chunk', 'shard', 'crown']) assert.ok(lib.props.has(k), k);
     for (const h of HAT_IDS) assert.ok(h === 'none' || lib.props.has(`hat_${h}`), h);
   });
