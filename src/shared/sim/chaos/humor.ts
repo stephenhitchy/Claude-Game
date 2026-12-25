@@ -26,7 +26,7 @@ export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
 
 export const LINES: Record<Tag, readonly Line[]> = {
-  loop: ['{v} finished what {v} started.', 'Technically, that was your fault, {v}.', 'Instant karma. Free delivery.', '{v} got a taste of their own {v}.', ['unfiltered', '{v} started this shit and {v} ended it.']],
+  loop: ['{v} finished what {v} started.', 'Technically, that was your fault, {v}.', 'Instant karma. Free delivery.', '{v} got a taste of their own medicine, in public.', ['unfiltered', '{v} started this shit and {v} ended it.']],
   multi: ['That was a group activity.', '{k} hosted a clearance event.', 'Everyone involved has regrets.', ['unfiltered', '{k} just did that to several people at once. Damn.'], ['dark', 'A group finish, courtesy of {k}.']],
   chainLong: ['One thing led to several others.', 'Nobody could have predicted that.', 'That escalated considerably.', 'Physics has entered the chat.', 'Investigators are calling {v} a loose end.', ['unfiltered', 'How the hell did that kill {v}?']],
   selfDuck: ['{v} blew up. Nobody was surprised.', '{v} hugged the duck.', 'Task failed successfully, {v}.', 'The duck was never on your side, {v}.', ['unfiltered', '{v} fucked around with a duck and found out.'], ['dark', '{v} went off early. It happens.']],
