@@ -49,7 +49,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck' | 'heap';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck' | 'heap' | 'star';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -115,6 +115,8 @@ export interface Drawn {
   /** Your own colour. */
   color: string;
   heaps: readonly Heap[];
+  /** Where the legendary things are. */
+  treasure: ReadonlyArray<{ x: number; y: number }>;
   /** How far the house rules stretch an explosion. */
   blast: number;
 }
@@ -304,6 +306,8 @@ export class Overlay {
     // Somebody just lost a great deal of money, over there.
     const rich = o.heaps.filter((q) => q.v >= FORTUNE).toSorted((p, q) => q.v - p.v)[0];
     if (rich && Math.hypot(rich.x - me.x, rich.y - me.y) < 14 && !lens.sees(rich.x, rich.y, 0.5, -20)) this.point(lens, { x: rich.x, y: rich.y, z: 0.5, icon: 'heap', eta: 2 }, o.calm);
+    // Worth leaving a fight for, on its way down or lying about.
+    for (const s of o.treasure) if (!lens.sees(s.x, s.y, 0.5, -20)) this.point(lens, { x: s.x, y: s.y, z: 0.5, icon: 'star', eta: 2 }, o.calm);
     const ring = world.prize;
     if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
   }
@@ -567,7 +571,7 @@ export class Overlay {
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' || w.icon === 'heap' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'star' ? '#ffb52e' : w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' || w.icon === 'heap' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -598,6 +602,11 @@ export class Overlay {
         c.lineTo(11, -2);
       }
       c.stroke();
+    } else if (w.icon === 'star') {
+      c.beginPath();
+      for (let i = 0; i < 10; i++) c.lineTo(Math.sin((i * Math.PI) / 5) * (i % 2 ? 5.4 : 12.5), -Math.cos((i * Math.PI) / 5) * (i % 2 ? 5.4 : 12.5));
+      c.closePath();
+      c.fill();
     } else if (w.icon === 'heap') {
       // A short stack of coins.
       for (const [i, w2] of [11, 11, 11].entries()) {

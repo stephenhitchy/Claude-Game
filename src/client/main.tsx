@@ -13,7 +13,8 @@ import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { callTime, listen } from './music/cue.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
-import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
+import { hudBanner, hudCapture, hudKill, hudTake } from './ui/Hud.tsx';
+import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
@@ -111,6 +112,9 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
   return <canvas ref={ref} className="city" aria-hidden="true" />;
 }
 
+/** A light has gone on. */
+const UPSTAIRS = ['Some of us have work tomorrow', 'A light has gone on upstairs', 'The neighbours have had enough', 'Somebody upstairs is opening a window', 'Do you know what time it is'] as const;
+
 /** Sounds and headlines for one event. The stage has already drawn it. */
 function react(e: RoundEvent): void {
   const me = game.slot;
@@ -147,6 +151,20 @@ function react(e: RoundEvent): void {
       break;
     case 'kill':
       hudKill(e);
+      break;
+    case 'drop': {
+      // The best of them are worth stopping a fight for. The rest have a beam.
+      const id = weaponFromCode(e.w);
+      if (id && weapon(id).rarity === 'legendary') hudBanner(`Legendary: ${weapon(id).name}`, 'legend');
+      break;
+    }
+    case 'take': {
+      const id = weaponFromCode(e.w);
+      if (id && e.p === me) hudTake(id);
+      break;
+    }
+    case 'window':
+      if (!e.s) hudBanner(UPSTAIRS[Math.floor(Math.random() * UPSTAIRS.length)]!, 'news');
       break;
     case 'say':
       hudBanner(e.line, 'news');

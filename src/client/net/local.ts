@@ -3,7 +3,7 @@ import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import type { Mayhem } from '../../shared/sim/mayhem.ts';
 import type { Input } from '../../shared/sim/movement.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
-import type { WorldView } from './game.ts';
+import { carryAlong, stateOf, type WorldView } from './game.ts';
 import { ThingStore } from './things.ts';
 
 type Snap = ReturnType<Mayhem['snapshot']>;
@@ -69,7 +69,7 @@ export class LocalRound {
       this.van = s.v;
     }
     const { acc } = this;
-    return {
+    const out = {
       events,
       world: {
         map: this.round.world.map,
@@ -86,10 +86,12 @@ export class LocalRound {
             slot: r[0], x: (r[1] + r[3] * acc) / 100, y: (r[2] + r[4] * acc) / 100, vx: r[3] / 100, vy: r[4] / 100, a: r[5] / 100,
             dash: r[6] > 0, stun: r[8] > 0, safe: (r[10] & FLAG_SAFE) !== 0, away: false, score: r[9], cool: 0, combat: true, z: Math.max(0, (k[1] + k[2] * acc) / 100),
             hp: k[3], dead: k[9] / 1000, weapon: weaponFromCode(k[4]), charges: k[5], giant: !!(k[8] & STATUS.giant), item: null, itemCharges: 0, aim: k[7] / 100,
-            taunting: !!(k[8] & STATUS.taunting), ticking: !!(k[8] & STATUS.ticking),
+            taunting: !!(k[8] & STATUS.taunting), ticking: !!(k[8] & STATUS.ticking), ...stateOf(k),
           };
         }),
       },
     };
+    carryAlong(out.world.owls, out.world.things);
+    return out;
   }
 }

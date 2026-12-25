@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { ARENA } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
-import { thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { ROOTED, thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import { BigDuck } from './bigDuck.ts';
 import { CAR_PAINT, carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
@@ -15,6 +15,7 @@ import type { ThingView } from '../net/things.ts';
 import type { Look } from '../../shared/looks.ts';
 import type { Quality } from '../stageTypes.ts';
 import { type Heap, Heaps } from './clarity.ts';
+import { Extras } from './extras.ts';
 import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
@@ -24,6 +25,8 @@ import { Vip } from './vip.ts';
 /** Tall enough to hide behind, so these open up around you. */
 const TALL = new Set<ThingKind>(['tree', 'fountain', 'truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
 const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
+/** Weapons with a handle. They lie down on the road, and swing. The rest stand up. */
+export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic']);
 const LAMP_LIGHT = '#ffc070';
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
@@ -99,6 +102,8 @@ export class Street {
   private readonly beams: InstancedMesh;
   private readonly halos: InstancedMesh;
   private readonly vip: Vip;
+  /** What has been done to it all: balloons, eyes, beams, holes. */
+  readonly extras: Extras;
   private readonly flights: Flight[] = [];
   private readonly gather = new Heaps();
   /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
@@ -172,6 +177,7 @@ export class Street {
       return [lit, lit, lit];
     }).flat(), 3));
     this.vip = new Vip(scene, lib, fx, shaft);
+    this.extras = new Extras(scene, lib, fx, shaft);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
     for (const i of [...this.money.map((q) => q.mesh), this.beams, this.halos]) {
@@ -285,7 +291,10 @@ export class Street {
     for (const t of list) {
       seen.add(t.id);
       this.prop(t, dt, calm);
-      if (t.kind === 'lamp' && t.broken) dark.add(`${t.x.toFixed(1)},${t.y.toFixed(1)}`);
+      if (t.kind !== 'lamp') continue;
+      // Its light stays where it was planted, so a lamp that has gone anywhere leaves the dark behind.
+      const at = this.map.layout[t.id] ?? t;
+      if (t.broken || !t.fixed || Math.hypot(at.x - t.x, at.y - t.y) > 0.1) dark.add(`${at.x.toFixed(1)},${at.y.toFixed(1)}`);
     }
     for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
     for (const l of this.lamps) {
@@ -414,19 +423,21 @@ export class Street {
       mesh.position.y += v > 0.3 || t.z > 0.05 ? 0.02 : t.kind === 'tire' ? 0.1 : 0;
     } else if (t.z > 0.06 || (t.thrown && v > 2)) {
       // In the air everything turns end over end, about its middle.
-      const heading = v > 0.2 ? Math.atan2(t.vx, t.vy) : 0;
-      const spin = calm ? 0 : t.a * (mass > 5 ? 0.6 : 1);
+      // Unless it was bolted down a moment ago. That kind of thing sways, and thinks about it.
+      const stately = ROOTED.has(t.kind) || t.kind === 'crate' || t.kind === 'piano';
+      const heading = stately ? (t.kind === 'piano' ? Math.PI / 4 : 0) : v > 0.2 ? Math.atan2(t.vx, t.vy) : 0;
+      const spin = calm ? 0 : stately ? 0.17 * Math.sin(this.time * 3.1 + t.id) : t.a * (mass > 5 ? 0.6 : 1);
       const mid = (height / 2) * size;
       mesh.rotation.set(spin, heading, 0, 'YXZ');
       this.v.set(0, -height / 2, 0).applyEuler(mesh.rotation).multiplyScalar(size);
       mesh.position.set(t.x + this.v.x, t.z + mid + this.v.y, t.y + this.v.z);
     } else {
       mesh.rotation.y = -t.a;
-      if (t.kind === 'pan' || t.kind === 'bat') {
+      if (LONG.has(t.kind)) {
         // Weapons lie down, and turn slowly enough to notice.
         mesh.rotation.set(Math.PI / 2, 0, this.time * 0.9 + t.id, 'XYZ');
         mesh.position.y = 0.16 + Math.sin(this.time * 2.4 + t.id) * 0.04;
-      } else if (t.kind === 'duck' || t.kind === 'button') {
+      } else if (thingSpec(t.kind).weapon) {
         mesh.rotation.y = this.time * 0.9 + t.id;
         mesh.position.y = 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
       } else if (t.kind === 'raccoon') {
@@ -444,7 +455,7 @@ export class Street {
       u.uFlashAmount.value = beat ? 0.45 : 0;
       mesh.scale.multiplyScalar(1 + (beat ? 0.1 : 0) + Math.max(0, 0.5 - t.fuse) * 0.4);
       if (Math.random() < dt * 24) this.fx.sparks(t.x, t.y, t.z + height * 0.95, 1, '#ffe08a', 2.2);
-      if (t.kind !== 'duck' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, height);
+      if (t.kind !== 'duck' && t.kind !== 'disco' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, height);
     }
   }
   /** What the van was doing a moment ago, so a change can throw it about. */
@@ -734,6 +745,7 @@ export class Street {
     }
   }
   reset(): void {
+    this.extras.clear();
     this.mascot?.reset();
     for (const [id, q] of this.props) this.drop(id, q);
     this.flights.length = 0;

@@ -18,9 +18,8 @@ export class Street {
       seconds: o.seconds ?? 60, slots: o.slots ?? [0, 1], seed: o.seed ?? 7, humor: o.humor ?? 'clean',
       chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, weirdness: 0, ...o.chaos },
     });
-    const w = this.m.world as unknown as { gearIn: number; taxiIn: number };
-    w.gearIn = 1e9;
-    w.taxiIn = 1e9;
+    this.w.supply.wait = 1e9;
+    this.w.taxiIn = 1e9;
     for (const f of this.w.fighters.values()) f.safe = 0;
   }
   get w() {

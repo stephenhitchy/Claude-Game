@@ -311,6 +311,132 @@ const PIECES: Record<string, (k: Kit) => void> = {
     k.turned(0, 0.14, 0, [[0.155, 0], [0.155, 0.05], [0.13, 0.09], [0.06, 0.115], [0, 0.12]], { col: '#ff2f4a', surf: [0.2, 0, 0.22, 0], seg: 20 });
   },
 
+  plunger(k) {
+    k.post(0, -0.18, 0, 0.032, 0.03, 0.82, { col: (x, y, z) => tint('#e0a662', '#a8703a', 0.6 * speck(atan2(x, z), y * 0.3, 0, 5)), surf: [0.45, 0, 0, 0], seg: 10 });
+    k.turned(0, 0.6, 0, [[0.045, 0], [0.09, 0.05], [0.13, 0.13], [0.235, 0.24], [0.262, 0.32], [0.25, 0.345], [0.225, 0.33], [0.19, 0.24], [0.08, 0.15], [0, 0.14]], { col: (_x, y) => tint('#ff5545', '#b3261f', smooth(0.3, 0, y) * 0.7), surf: [0.42, 0, 0, 0], seg: 24 });
+    // Rope, coiled by somebody in a hurry.
+    for (let i = 0; i < 4; i++) k.tube(Array.from({ length: 13 }, (_, j) => [sin((j / 12) * 2 * PI) * (0.075 + (i % 2) * 0.012), 0.12 + i * 0.045 + 0.02 * sin((j / 12) * 2 * PI + i), cos((j / 12) * 2 * PI) * 0.075] as V3), 0.021, { col: i % 2 ? '#fff1dc' : '#dcc7a4', seg: 6 });
+  },
+  soda(k) {
+    k.turned(0, 0, 0, [[0, 0.015], [0.12, 0], [0.155, 0.03], [0.16, 0.12], [0.16, 0.135], [0.158, 0.15], [0.158, 0.19], [0.158, 0.205], [0.158, 0.245], [0.158, 0.26], [0.158, 0.3], [0.16, 0.315], [0.16, 0.33], [0.13, 0.41], [0.065, 0.5], [0.055, 0.57], [0, 0.57]], { col: (_x, y) => (y > 0.14 && y < 0.31 ? (y > 0.2 && y < 0.25 ? '#ffd23f' : '#ffffff') : tint('#ff3f7d', '#ff9dc0', smooth(0.33, 0.55, y))), surf: [0.12, 0, 0.04, 0], seg: 20 });
+    k.turned(0, 0.56, 0, [[0.068, 0], [0.068, 0.065], [0.055, 0.08], [0, 0.08]], { col: '#ffd23f', surf: GLOSS, seg: 14 });
+    // It would like to come out.
+    for (const [x, y, z, r] of [[0.05, 0.66, 0.02, 0.035], [-0.04, 0.68, 0.03, 0.028], [0, 0.71, -0.03, 0.03]] as const) k.clay(ball([x, y, z], r), [[x - r - 0.02, y - r - 0.02, z - r - 0.02], [x + r + 0.02, y + r + 0.02, z + r + 0.02]], 0.018, { col: '#ffffff', surf: lit(0.15) });
+  },
+  mic(k) {
+    k.turned(0, -0.18, 0, [[0, 0], [0.04, 0], [0.046, 0.02], [0.062, 0.6], [0.07, 0.63]], { col: '#2b2f55', surf: [0.36, 0.4, 0, 0], seg: 16 });
+    k.box(0, 0.24, 0.05, 0.035, 0.07, 0.03, { col: '#6ff2cf', r: 0.01, surf: lit(0.7) });
+    k.turned(0, 0.44, 0, [[0.078, 0], [0.09, 0.02], [0.09, 0.055], [0.078, 0.075]], { col: '#ff5d98', surf: lit(0.45), seg: 18 });
+    k.turned(0, 0.51, 0, Array.from({ length: 13 }, (_, i) => [0.158 * sin(0.42 + (i / 12) * (PI - 0.42)), 0.15 - 0.158 * cos(0.42 + (i / 12) * (PI - 0.42))] as [number, number]), { col: (x, y, z) => ((floor((atan2(x, z) / (2 * PI)) * 32 + 32.5) + floor(((0.66 - y) / 0.158) * 6 + 20.5)) % 2 ? '#f2f5ff' : '#7681b8'), surf: [0.3, 0.8, 0, 0], seg: 32 });
+  },
+  disco(k) {
+    const cols = ['#ffffff', '#ff8ab8', '#8fe8ff', '#ffe08a', '#c9a6ff', '#9fb2ee'];
+    const ringAt = (i: number) => -PI / 2 + (i / 11) * PI;
+    for (let i = 0; i < 11; i++) {
+      const [a, b] = [ringAt(i), ringAt(i + 1)];
+      const n = max(4, floor(18 * cos((a + b) / 2)));
+      for (let j = 0; j < n; j++) {
+        const m = (a + b) / 2;
+        const t = ((j + 0.5) / n) * 2 * PI;
+        const p: V3 = [0.236 * cos(m) * sin(t), 0.27 + 0.236 * sin(m), 0.236 * cos(m) * cos(t)];
+        k.at(p, () => k.box(0, -0.031, 0, (2 * PI * 0.236 * cos(m)) / n - 0.008, 0.062, 0.02, { col: cols[floor(speck(i * 3.1, j * 1.7, 2, 1) * 5.99)]!, r: 0, surf: [0.08, 0.7, 0.14, 0] }), { rx: -m, ry: t });
+      }
+    }
+    k.turned(0, 0.27, 0, Array.from({ length: 11 }, (_, i) => [0.23 * sin((i / 10) * PI), -0.23 * cos((i / 10) * PI)] as [number, number]), { col: '#3a4270', surf: [0.3, 0.6, 0, 0], seg: 18 });
+    k.post(0, 0.49, 0, 0.06, 0.05, 0.09, { col: '#5a6794', surf: METAL, seg: 12 });
+    k.tube(Array.from({ length: 11 }, (_, j) => [0.09 + 0.055 * sin((j / 10) * 2 * PI), 0.56 + 0.055 * cos((j / 10) * 2 * PI), 0] as V3), 0.014, { col: '#ffc857', surf: METAL, seg: 6 });
+  },
+  balloons(k) {
+    for (const [x, y, z, col] of [[-0.24, 1.02, 0.04, '#ff5d98'], [0.25, 1.06, 0.02, '#5fb8ff'], [0, 1.3, -0.12, '#ffd23f']] as const) {
+      k.tube([[0, 0, 0], [x * 0.16, y * 0.35, z * 0.3], [x * 0.7, y * 0.65, z * 0.8], [x, y - 0.27, z]], 0.008, { col: '#fff1dc', seg: 5 });
+      k.turned(x, y - 0.29, z, [[0.035, 0], [0.012, 0.035], [0.06, 0.07], [0.17, 0.18], [0.215, 0.31], [0.2, 0.42], [0.13, 0.5], [0.05, 0.54], [0, 0.545]], { col: (_x, h) => tint(col, '#ffffff', 0.35 * smooth(y + 0.05, y + 0.3, h)), surf: [0.12, 0, 0.05, 0], seg: 20 });
+    }
+  },
+  eyes(k) {
+    for (const s of [-1, 1]) k.at([s * 0.19, 0.2, 0], () => PIECES.eye!(k), { rz: s * 0.7, s: 0.95 });
+  },
+  /** One of them, looking at you, with the pupil hanging low. Roll it and it rattles round. */
+  eye(k) {
+    k.at([0, 0, 0], () => {
+      k.turned(0, -0.03, 0, [[0, 0], [0.18, 0], [0.185, 0.02], [0.165, 0.06], [0.11, 0.095], [0, 0.11]], { col: '#ffffff', surf: [0.1, 0, 0.12, 0], seg: 24 });
+      k.turned(0, 0.03, 0.062, [[0.1, 0], [0.1, 0.045], [0.085, 0.056], [0, 0.058]], { col: '#0d1026', surf: GLOSS, seg: 18 });
+    }, { rx: PI / 2 });
+  },
+  drink(k) {
+    k.turned(0, 0, 0, [[0, 0.012], [0.09, 0], [0.12, 0.03], [0.12, 0.05], [0.12, 0.16], [0.12, 0.28], [0.12, 0.375], [0.12, 0.395], [0.095, 0.44], [0.085, 0.43], [0, 0.43]], { col: (_x, y) => (y > 0.385 || y < 0.035 ? '#dfe6ff' : tint('#16a34c', '#4fe07f', smooth(0.05, 0.38, y))), surf: [0.18, 0.5, 0.05, 0], seg: 22 });
+    // Lightning, by a lawyer's cousin.
+    for (const r of [0, PI]) k.at([0, 0, 0], () => {
+      k.poly([[0.05, 0.35, 0.126], [-0.06, 0.2, 0.126], [0.005, 0.2, 0.126], [0.005, 0.24, 0.126]], [0, 0, 1], { col: '#131c38' });
+      k.poly([[-0.04, 0.08, 0.126], [0.065, 0.24, 0.126], [0, 0.24, 0.126], [0, 0.2, 0.126]], [0, 0, 1], { col: '#131c38' });
+    }, { ry: r });
+    for (const [x, y, r] of [[0.03, 0.5, 0.032], [-0.03, 0.56, 0.026], [0.02, 0.62, 0.018]] as const) k.clay(ball([x, y, 0], r), [[x - r - 0.02, y - r - 0.02, -r - 0.02], [x + r + 0.02, y + r + 0.02, r + 0.02]], 0.014, { col: '#b6ff5a', surf: lit(0.8) });
+  },
+
+  /* ---------- deliveries, and what was by the window ---------- */
+  crate(k) {
+    const wood: Col = (x, y, z) => tint('#d79a5c', '#9a6536', 0.7 * speck(floor(y * 6.5), x * 1.4, z * 1.4, 4));
+    k.box(0, 0.03, 0, 0.84, 0.84, 0.84, { col: wood, r: 0.02, div: 0.14 });
+    for (const x of [-0.42, 0.42]) for (const z of [-0.42, 0.42]) k.box(x, 0, z, 0.13, 0.9, 0.13, { col: '#8a5a30', r: 0.02 });
+    for (const y of [0.0, 0.78]) for (const s of [-0.43, 0.43]) {
+      k.box(0, y, s, 0.84, 0.12, 0.08, { col: '#a56c3a', r: 0.015 });
+      k.box(s, y, 0, 0.08, 0.12, 0.84, { col: '#a56c3a', r: 0.015 });
+    }
+    // Gift-wrapped, up to a point.
+    k.box(0, 0.02, 0, 0.17, 0.875, 0.9, { col: '#ff5d98', r: 0.012, surf: [0.3, 0, 0.12, 0] });
+    k.box(0, 0.02, 0, 0.9, 0.875, 0.17, { col: '#ff5d98', r: 0.012, surf: [0.3, 0, 0.12, 0] });
+    for (const s of [-1, 1]) k.at([s * 0.13, 0.95, 0], () => k.turned(0, -0.05, 0, [[0.05, 0], [0.12, 0.02], [0.12, 0.08], [0.05, 0.1]], { col: '#ff8ab8', surf: [0.3, 0, 0.12, 0], seg: 14 }), { rx: PI / 2, rz: s * 0.3 });
+    k.box(0, 0.88, 0, 0.12, 0.13, 0.12, { col: '#ff5d98', r: 0.04, surf: [0.3, 0, 0.12, 0] });
+  },
+  lid(k) {
+    k.turned(0, 0, 0, [[0, 0], [0.42, 0], [0.44, 0.02], [0.44, 0.05], [0.42, 0.07], [0.36, 0.07], [0.35, 0.055], [0, 0.055]], { col: (x, _y, z) => tint('#8a93bb', '#4e567f', 0.7 * speck(x, 0, z, 14)), surf: [0.42, 0.7, 0, 0], seg: 28 });
+    for (const r of [0.1, 0.2, 0.29]) k.turned(0, 0.05, 0, [[r - 0.022, 0], [r - 0.014, 0.022], [r + 0.014, 0.022], [r + 0.022, 0]], { col: '#a5afdb', surf: METAL, seg: 26 });
+    for (let i = 0; i < 6; i++) k.at([0, 0, 0], () => k.box(0, 0.05, 0.22, 0.035, 0.02, 0.2, { col: '#a5afdb', r: 0.006, surf: METAL }), { ry: (i / 6) * 2 * PI });
+  },
+  /** What is under the lid, more or less. */
+  hole(k) {
+    k.turned(0, 0, 0, [[0.62, 0], [0.61, 0.035], [0.5, 0.045], [0.475, 0.016]], { col: '#8a93bb', surf: [0.42, 0.7, 0, 0], seg: 32 });
+    k.turned(0, 0.014, 0, [[0.48, 0], [0, 0.002]], { col: (x, _y, z) => tint('#020309', '#1a2146', smooth(0.1, 0.5, x + z) * 0.8), surf: [1, 0, 0, 0], seg: 30 });
+  },
+  boot(k) {
+    k.clay(blend(0.05, limb([0, 0.42, -0.1], [0, 0.14, -0.09], 0.105, 0.095), limb([0, 0.105, -0.08], [0, 0.085, 0.17], 0.09, 0.085)), [[-0.16, 0, -0.24], [0.16, 0.54, 0.3]], 0.03, { col: (_x, y) => (y > 0.44 ? '#e8c89a' : tint('#7a4738', '#a5654c', smooth(0.05, 0.3, y))), surf: [0.5, 0, 0, 0] });
+    k.box(0, 0, 0.04, 0.2, 0.05, 0.44, { col: '#1c1f3a', r: 0.02 });
+    for (let i = 0; i < 4; i++) k.tube([[-0.05, 0.2 + i * 0.055, 0.0 - i * 0.006], [0.05, 0.215 + i * 0.055, 0.0 - i * 0.006]], 0.011, { col: '#fff1dc', seg: 5 });
+  },
+  pot(k) {
+    k.turned(0, 0, 0, [[0, 0.01], [0.13, 0], [0.15, 0.02], [0.2, 0.24], [0.235, 0.25], [0.235, 0.32], [0.2, 0.325], [0.19, 0.28], [0, 0.28]], { col: (x, y, z) => (hypot(x, z) < 0.18 && y > 0.26 ? '#4a2e36' : tint('#d9693a', '#a8482a', 0.6 * speck(x, y, z, 10))), seg: 22 });
+    k.tube([[0, 0.28, 0], [0.02, 0.42, 0.01], [0, 0.56, 0]], 0.018, { col: '#2f9a6c', seg: 6 });
+    for (let i = 0; i < 5; i++) k.at([0, 0.28, 0], () => k.clay(limb([0, 0.02, 0.03], [0, 0.17, 0.15], 0.035, 0.012), [[-0.06, -0.03, -0.03], [0.06, 0.2, 0.19]], 0.025, { col: '#3fb980' }), { ry: (i / 5) * 2 * PI });
+    for (let i = 0; i < 6; i++) k.at([0, 0.59, 0], () => k.clay(ball([0, 0, 0.07], 0.05), [[-0.06, -0.06, 0.01], [0.06, 0.06, 0.13]], 0.025, { col: '#ff5d98' }), { ry: (i / 6) * 2 * PI });
+    k.clay(ball([0, 0.6, 0], 0.055), [[-0.07, 0.53, -0.07], [0.07, 0.67, 0.07]], 0.025, { col: '#ffd23f' });
+  },
+  toaster(k) {
+    k.box(0, 0.03, 0, 0.5, 0.32, 0.32, { col: '#dfe6ff', r: 0.09, div: 0.12, surf: [0.16, 0.85, 0, 0] });
+    k.box(0, 0, 0, 0.46, 0.05, 0.28, { col: '#23274a', r: 0.02 });
+    for (const z of [-0.065, 0.065]) {
+      k.box(0, 0.335, z, 0.34, 0.018, 0.06, { col: '#16162a', r: 0.004 });
+      k.box(z * 0.3, 0.3, z, 0.27, 0.16, 0.042, { col: (x, y) => (abs(x) > 0.115 || y > 0.055 ? '#a5652f' : '#f0c070'), r: 0.018 });
+    }
+    k.box(0.27, 0.2, 0, 0.05, 0.035, 0.09, { col: '#23274a', r: 0.01 });
+    k.turned(0.2, 0.1, 0.16, [[0, 0], [0.03, 0.005], [0.03, 0.02], [0, 0.02]], { col: '#ff5d8f', seg: 10 });
+  },
+  piano(k) {
+    const lacquer: Col = (x, y, z) => tint('#4a2a3a', '#2c1826', 0.6 * speck(x * 0.6, y * 3, z, 5));
+    const sheen: Surface = [0.16, 0, 0, 0];
+    k.box(0, 0.08, -0.12, 1.5, 1.12, 0.42, { col: lacquer, r: 0.03, div: 0.3, surf: sheen });
+    k.box(0, 1.19, -0.11, 1.58, 0.05, 0.5, { col: '#5a3448', r: 0.02, surf: sheen });
+    k.box(0, 0.54, 0.2, 1.5, 0.1, 0.34, { col: lacquer, r: 0.02, surf: sheen });
+    k.box(0, 0.635, 0.22, 1.36, 0.03, 0.22, { col: (x) => (abs(((x + 5) * 18) % 1) < 0.1 ? '#a5a5b8' : '#ffffff'), r: 0, div: 0.028, surf: GLOSS });
+    for (let i = 0; i < 24; i++) if (![2, 6].includes(i % 7)) k.box(-0.64 + i * 0.0555, 0.66, 0.175, 0.03, 0.022, 0.13, { col: '#16162a', r: 0, surf: GLOSS });
+    for (const x of [-0.68, 0.68]) {
+      k.box(x, 0, 0.3, 0.08, 0.56, 0.08, { col: '#3a2030', r: 0.02, surf: sheen });
+      k.box(x, 0, 0.02, 0.1, 0.09, 0.66, { col: '#3a2030', r: 0.02, surf: sheen });
+    }
+    // Somebody was in the middle of something.
+    k.box(0.05, 0.82, 0.115, 0.42, 0.28, 0.02, { col: '#fff6e4', r: 0 });
+    for (let i = 0; i < 5; i++) k.box(0.05, 0.86 + i * 0.045, 0.127, 0.34, 0.012, 0.004, { col: '#8a86a8', r: 0 });
+    for (const x of [-0.1, 0, 0.1]) k.box(x, 0.06, 0.12, 0.05, 0.02, 0.1, { col: '#ffc857', r: 0.008, surf: GOLD });
+  },
+
   /* ---------- Hoot Loot ---------- */
   token(k) {
     const R = 0.27, T = 0.052;
@@ -640,9 +766,9 @@ export function props(): Part[] {
   }
   // Baked against itself and an imaginary floor, except things too small to matter.
   for (const p of out) {
-    if (/token|chip|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo/.test(p.name)) continue;
+    if (/token|chip|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole/.test(p.name)) continue;
     const floorTile = make((k) => k.box(0, -0.2, 0, 5, 0.2, 5, { r: 0 }));
-    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
+    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
   }
   return out;
 }

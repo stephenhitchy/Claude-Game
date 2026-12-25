@@ -3,7 +3,7 @@ import { colorHex, type Look } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { KillEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
-import { weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { RARITY, weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
@@ -67,13 +67,19 @@ interface FeedItem {
   /** Whether the joke is shown, or just who did what. */
   told: boolean;
 }
-type Tone = 'plain' | 'odd' | 'news' | 'gem';
+type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend';
 let announce: (text: string, tone?: Tone) => void = () => {};
 let report: (e: KillEvent) => void = () => {};
 export const hudBanner = (text: string, tone: Tone = 'plain') => announce(text, tone);
 export const hudKill = (e: KillEvent) => report(e);
 let took: (p: number, v: number) => void = () => {};
 export const hudCapture = (p: number, v: number) => took(p, v);
+/** How many of each you have ever picked up on this screen. After two you know. */
+const met = new Map<WeaponId, number>();
+const LESSONS = 2;
+let found: (id: WeaponId) => void = () => {};
+export const hudTake = (id: WeaponId) => found(id);
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', hook: 'fire', blare: 'sing', balloons: 'tie on', eyes: 'stick on' };
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -188,6 +194,22 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
   const dash = useRef<HTMLDivElement | null>(null);
   const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; item: WeaponId | null; itemCharges: number; dead: number }>({ weapon: null, charges: 0, item: null, itemCharges: 0, dead: 0 });
   const [last, setLast] = useState<FeedItem | null>(null);
+  const [lesson, setLesson] = useState<WeaponId | null>(null);
+  const [load, setLoad] = useState<string | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    found = (id) => {
+      const n = (met.get(id) ?? 0) + 1;
+      met.set(id, n);
+      clearTimeout(timer);
+      setLesson(n <= LESSONS ? id : null);
+      timer = setTimeout(() => setLesson(null), 3600);
+    };
+    return () => {
+      clearTimeout(timer);
+      found = () => {};
+    };
+  }, []);
   useApp((s) => s.settings.keys);
   const pad = useApp((s) => s.pad);
   useEffect(() => {
@@ -215,6 +237,8 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
     dash.current?.style.setProperty('--cool', cool.toFixed(2));
     dash.current?.classList.toggle('ready', cool === 0);
     const dead = Math.ceil(o.dead);
+    const over = o.carry !== undefined && o.carry >= 0 ? (game.things.kindOf(o.carry) ?? null) : null;
+    if (over !== load) setLoad(over);
     if (o.weapon !== kit.weapon || o.charges !== kit.charges || o.item !== kit.item || o.itemCharges !== kit.itemCharges || dead !== kit.dead) {
       setKit({ weapon: o.weapon, charges: o.charges, item: o.item, itemCharges: o.itemCharges, dead });
     }
@@ -231,6 +255,13 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
           <strong>{last?.e.line ? fill(last.e.line, room, last.e) : 'You are out.'}</strong>
           <span>Back in {kit.dead}</span>
         </div>
+      ) : null}
+      {lesson && kit.dead <= 0 ? (
+        <p key={lesson} className="lesson" style={{ '--c': RARITY[weapon(lesson).rarity].color }} role="status">
+          <small>{RARITY[weapon(lesson).rarity].name}</small>
+          <strong>{weapon(lesson).name}</strong>
+          <span>{weapon(lesson).hint}</span>
+        </p>
       ) : null}
       <div className="kit">
         <div ref={vitals} className="vitals" style={{ '--c': colorHex(look.color) }}>
@@ -249,10 +280,16 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
         </div>
         <div className="arms">
           <div className="arms-name">
-            <strong>{hand === 'wing' ? 'Bare wing' : w.name}</strong>
+            <strong style={load || hand === 'wing' ? undefined : { color: RARITY[w.rarity].color }}>{load ? phrase(load).replace(/^(a|an|the) /, '').replace(/^./, (c) => c.toUpperCase()) : hand === 'wing' ? 'Bare wing' : w.name}</strong>
             <span>
-              <kbd>{prompt('attack', pad)}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
-              {w.secondary ? (
+              <kbd>{prompt('attack', pad)}</kbd> {load ? 'throw' : (VERB[hand] ?? VERB[w.primary] ?? 'use')}
+              {load || hand === 'wing' ? (
+                <>
+                  {' '}
+                  <kbd>{prompt('interact', pad)}</kbd> {load ? 'put down' : 'grab something'}
+                </>
+              ) : null}
+              {w.secondary && !load ? (
                 <>
                   {' '}
                   <kbd>{prompt('alt', pad)}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
@@ -469,7 +506,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
             {key('up')} {key('left')} {key('down')} {key('right')} run, {key('dash')} dash
             {mayhem ? (
               <>
-                , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('item')} use item
+                , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item
               </>
             ) : null}
           </p>

@@ -40,6 +40,9 @@ drinks. The target is always the *situation* or the *decision*.
 
 No AI service, no network calls. It is a list, and it is quick to extend.
 
+The neighbours shout from their windows (`UPSTAIRS` in `stage3.ts`) and get a headline of their own (`main.tsx`). Being attacked by
+a vending machine is `alive`; anything thrown out of a window is `neighbour`, except pianos, which have earned their own.
+
 ## Adding lines
 
 Edit `LINES` in `sim/chaos/humor.ts`. `{v}` is the victim, `{k}` the killer,

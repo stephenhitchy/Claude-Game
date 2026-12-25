@@ -5,9 +5,9 @@ project. Read this, then AGENTS.md, then IDENTITY.md. Open the rest when you nee
 
 ## Before anything else
 
-**`main` contains only a README. The game is on `feat/phase-1.95-identity`.**
+**`main` contains only a README. The newest game is on `feat/phase-1.95-weapons-street`.**
 
-    git fetch origin && git checkout feat/phase-1.95-identity
+    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-weapons-street
     npm ci && npm run check && npm run dev     # http://localhost:3000
 
 Node 24 is what CI uses; 22 works. If `npm ci` is refused, the owner has to allow package
@@ -22,7 +22,7 @@ React menus. No accounts, no database, no paid services, no secrets.
 
 ## Where it stands
 
-Four pull requests, stacked. All open, all passing on GitHub, **none merged, nothing deployed**.
+Five pull requests, stacked. All open, **none merged, nothing deployed**.
 
 | PR | Branch | Holds |
 | --- | --- | --- |
@@ -30,41 +30,20 @@ Four pull requests, stacked. All open, all passing on GitHub, **none merged, not
 | 2 | `feat/phase-1.6-3d` into 1 | The 3D city, eight characters, animation, the ring, the lobby |
 | 3 | `feat/phase-1.9-map` into 2 | The Strip, cash van, golden duck, music, computer players, controllers |
 | 4 | `feat/phase-1.95-identity` into 3 | Audit, finding yourself, danger rings, closer camera, less clutter |
+| 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
 
-Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are built and waiting for the
-owner's verdict. C to H are not started.
+Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with
+the new weapons, waiting for his verdict. C and E to H are not started.
 
 ## Pick up here
 
-1. **Ask the owner two things**, if he has not already said: is the new camera distance
-   right, and is the next checkpoint The Guest List or the characters?
-2. **Recommended: E, The Guest List, with the first of F** (clipboard, ticket, stamp). AUDIT.md's
-   biggest finding is that nothing in a round says you are trying to get into a club.
-3. Make a new branch from `feat/phase-1.95-identity` and open PR 5 onto it.
+1. **Look at PR 5 in 3D before anything else.** It was written in a session that could not install the 3D library, so
+   nobody has seen it move. `npm run film -- round --you=0`, then `npm run baseline -- after`. PROGRESS.md says where to look hardest.
+2. **Then The Guest List.** The owner approved it on 25 December 2026. The rules, the measurements behind them and the build order
+   are in GUEST_LIST.md. Branch from `feat/phase-1.95-weapons-street`, open PR 6 onto it.
 
-### If it is The Guest List
-
-An optional rule set beside today's scoring, never instead of it. Carry loot, bank it at The
-Roost, and the banking is short, exposed and can be interrupted. What you have not banked can be
-knocked out of you. No permanent camping, no runaway leader, nobody ruined beyond recovery.
-
-| Already there | Where |
-| --- | --- |
-| Loot, score, dropping and stealing | `sim/mayhem.ts` (`lose`, `scatter`) |
-| "Hold still, alone, with a meter", including contested and drained | `sim/prize.ts` |
-| Bags that grow with what you carry | `render3d/swag.ts`. Should follow unbanked loot only |
-| The door, the bouncer, his lines | `sim/chaos/doorman.ts`, `render3d/doorman.ts`, HUMOR.md |
-| Host settings, strictly checked | `protocol.ts`, `server/modes.ts`. A new field means `PROTOCOL_VERSION` 8 |
-
-Problems to solve first:
-
-- **The bouncer throws out anybody who stands within 1.35 tiles of the door for 2.8 seconds**
-  (`NUISANCE`, `PATIENCE`), and grabs everybody within 1.7. Banking happens at that door. Give him a
-  reason to let a customer stand there, or put the counter beside him.
-- **On The Strip the door is in one corner**, 33 tiles from the far one: six seconds' run with
-  everybody after you. That may be the fun of it, or it may need a second drop.
-- **`sim/bot.ts` has to learn to bank**, or testing alone shows nothing.
-- The announcer, the awards and the ending all read the score. Decide what they read now.
+He also said, the same day: more random, funnier, and creative freedom with both. Common weapons less common, rare, epic and
+legendary more so. Weapons should arrive with some drama.
 
 ### What the owner asked of the other checkpoints
 
@@ -73,7 +52,8 @@ Problems to solve first:
   theatrical, Kevin late to everything, Windows 98 glitching, Pablo and his small companion reacting
   separately. Anticipation, follow-through, eyes and heads that track, skids, airborne panic, visible
   wear, recoveries. **Hitboxes, timing and abilities stay equal.**
-- **D, a street that joins in.** Hydrants, electrical boxes, lamps, dumpsters, vending, vehicles,
+- **D, a street that joins in.** *Mostly built in PR 5; roof decorations, balconies, building sites, traffic lights and karaoke
+  machines are not.* Hydrants, electrical boxes, lamps, dumpsters, vending, vehicles,
   manholes, roof decorations, kitchen gear, balconies, building sites, traffic lights, karaoke
   machines. Believable properties, never scripted chains. Track who started it, what it went
   through, who it hit, how long it was. No deaths nobody could have avoided.
@@ -112,8 +92,8 @@ Small, and worth doing before or alongside the next checkpoint.
    damage numbers already avoid each other (`Shelf`); shouts only avoid you.
 3. **Library types are written by hand** (`types/vendor.d.ts`) because npm was once blocked.
    Swap in the real ones. The file says how.
-4. **Split `sim/chaos/world.ts` (1,770 lines) before checkpoint D** and `render3d/stage3.ts` (1,060) when
-   convenient. D will add to both.
+4. **Split `sim/chaos/world.ts` (about 1,900 lines)** and `render3d/stage3.ts` (about 1,170) when
+   convenient. PR 5 put its rules in files of their own (`tricks.ts`, `block.ts`, `supply.ts`) and only hooks in there.
 5. **Rooms start on Unfiltered humor**, which swears. Fine among friends. Decide before strangers get
    a link.
 
@@ -123,8 +103,8 @@ Small, and worth doing before or alongside the next checkpoint.
    fun comes from bots. One evening will teach more than another month of building.
 2. **Real speed is unknown.** It has only been drawn in software, at about a second a frame. If a PC
    struggles, look first at antialiasing plus glow, then triangles (PERFORMANCE.md).
-3. **Four unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
-   1 to 4, once he has looked.
+3. **Five unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
+   1 to 5, once he has looked.
 4. **Clutter will come back.** Checkpoints D and G add things to a screen that was only just calmed
    down. Run `npm run baseline` before and after, and keep "You clear" from falling.
 5. **Jokes wear out.** HUMOR.md has the rules against repeating. Things players cause age better than lines.
@@ -148,6 +128,8 @@ Blender model, deployment.
 - To see the game before Phase 1.95 beside the new one: `git worktree add ../old 2e83812`, then
   `cp -r scripts/film* scripts/baseline.ts ../old/scripts/`, `ln -s $PWD/node_modules ../old/`, and
   run `npx tsx scripts/baseline.ts before` in there.
+- If npm is blocked, look in `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` before giving up. Everything but Three.js
+  was there once, which is enough for the rules, the server, the flat view and `npm run models`.
 - Lists that travel (`WEAPONS`, `THINGS`) are append-only. RENDERING_3D.md ends with the drawing traps.
 
 ## What did not come along

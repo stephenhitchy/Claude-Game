@@ -83,7 +83,7 @@ single value; the server refuses anything outside its range.
 | Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
 | What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
 
-**Awards** come from 27 candidates measured during the round, five at most and
+**Awards** come from 32 candidates measured during the round, five at most and
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
@@ -111,6 +111,15 @@ There is a 0.45 second wind-up to get out of the way. The throw does 15 damage a
 lot of distance. **Whoever sent you there gets the credit**, because the cause
 chain runs through him like through everything else. He is in Mayhem and the lobby,
 not in Classic.
+
+### Weapons and the street
+
+Eleven weapons in five tiers, announced before they land (WEAPONS.md). Anything loose can be picked up with E and thrown.
+The street answers back: neighbours, manholes, fire, current, machines with things in them (COMBAT.md).
+
+Forty simulated rounds each, eight owls: knock-outs a minute stayed where they were (45 to 43 on The Corner, 31 and 31 on The
+Strip), each has a longer story behind it (2.1 links to 2.5 on The Strip), and there are 47 ways to go instead of 26. About 20
+things are thrown, 10 people landed on and 5 trips made through the sewer in a round. *People have not tried any of it.*
 
 ## The lobby
 

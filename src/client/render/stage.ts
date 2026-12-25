@@ -6,8 +6,11 @@ import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { PERCH } from '../../shared/sim/chaos/mascot.ts';
 import { carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
-import { footprint, type Placed, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
-import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
+import { footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
+import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
+import { Signals } from '../signals.ts';
+import { adorn, drawAura, drawBeacon, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
+import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
@@ -24,7 +27,7 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
-import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs } from './things.ts';
+import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
 const OWL_SCALE = 1.15;
 const MAX_BAKE_PIXELS: Record<Quality, number> = { low: 6e6, medium: 14e6, high: 26e6 };
@@ -306,12 +309,20 @@ export class Stage implements StageLike {
     }
 
     const items: Drawable[] = [];
+    const { signals } = this;
+    signals.update(dt);
+    for (const b of signals.beacons) items.push({ key: b.x + b.y - 0.2, draw: () => drawBeacon(c, b, this.time) });
     if (world.things) this.addThings(items, world);
     else this.addProps(items);
     this.addShows(items, src.calm, dt);
     this.addWorld(items, src, world, dt);
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
+    for (const r of signals.ropes) {
+      const o = world.owls.find((q) => q.slot === r.from);
+      if (o && o.dead <= 0) drawRope(c, { x: o.x, y: o.y, z: o.z + 0.6 }, signals.end(r, world.owls, world.things));
+    }
+    for (const n of signals.notes) drawNote(c, n);
 
     // Lamp heads bloom over whatever stands behind them.
     c.globalCompositeOperation = 'lighter';
@@ -450,7 +461,7 @@ export class Stage implements StageLike {
     for (const o of world.owls) {
       if (o.dead > 0) continue;
       const look = lookOf(o.slot);
-      const party = won(o.slot);
+      const party = won(o.slot) || !!o.dancing;
       if (party && !src.calm && Math.random() < dt * 14) this.fx.confetti(o.x, o.y);
       const me = o.slot === mine;
       const around: Surroundings = {
@@ -478,7 +489,13 @@ export class Stage implements StageLike {
           c.translate(0, -o.z * Z);
           if (o.away) c.globalAlpha = 0.5;
           else if (o.safe && !o.stun && Math.sin(this.time * 28) > 0.2) c.globalAlpha = 0.55;
-          c.scale(OWL_SCALE, OWL_SCALE);
+          if (o.floating) {
+            c.save();
+            c.translate(0, -1.25);
+            drawBalloons(c, this.time, 0.85);
+            c.restore();
+          }
+          c.scale(OWL_SCALE * (o.big ? 1.45 : 1), OWL_SCALE * (o.big ? 1.45 : 1));
           drawOwl(c, { ...pose, color: colorHex(look.color), hat: look.hat });
           if (around.leading && src.scene !== 'title' && !pose.spin) crown(c, this.time);
           c.restore();
@@ -493,8 +510,10 @@ export class Stage implements StageLike {
     return a;
   }
 
+  private readonly signals = new Signals();
   /** Forget the last round: marks, bodies, bruises. */
   private reset(): void {
+    this.signals.clear();
     this.fx.clear();
     this.animators.clear();
     this.shows = [];
@@ -550,6 +569,26 @@ export class Stage implements StageLike {
       const placed = this.map.layout[t.id] ?? null;
       const spec = thingSpec(t.kind);
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
+      if (t.floating || t.alive || t.burning || t.live || t.alarm) items.push({ key: t.x + t.y + t.z * 0.3 + 0.9, draw: () => adorn(c, t, spec.height, this.time) });
+      if (spec.weapon && t.z < 0.3 && !t.thrown && t.fuse <= 0) {
+        const { rarity } = weapon(spec.weapon);
+        if (rarity !== 'common') items.push({ key: t.x + t.y - 0.1, draw: () => drawAura(c, t.x, t.y, RARITY[rarity].color, { common: 0, uncommon: 1, rare: 1.7, epic: 2.8, legendary: 4.4 }[rarity], this.time) });
+      }
+      if (placed && t.kind === 'lamp' && Math.hypot(t.x - placed.x, t.y - placed.y) + t.z > 0.05) this.dark.add(`${placed.x},${placed.y}`);
+      // Out for a walk, or a flight, or home from one.
+      if (placed && ROOTED.has(t.kind) && (!t.fixed || Math.hypot(t.x - placed.x, t.y - placed.y) > 0.03)) {
+        const sp = this.fixture(t, placed);
+        const [dx, dy] = [isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y) - isoY(placed.x, placed.y) - t.z * Z];
+        items.push({
+          key: t.x + t.y + t.z * 0.3,
+          draw: () => {
+            shadowAt(c, t.x, t.y, t.z, spec.radius);
+            if (sp) this.blit(sp, dx, dy);
+            else drawCar(c, { ...t, a: 0.06 }, carPaint(t.id), false, this.time);
+          },
+        });
+        continue;
+      }
       if (!placed || !t.fixed) {
         if (t.kind === 'statue') {
           items.push({ key: t.x + t.y + (t.y < 0 ? -9 : 0), draw: () => drawBigDuck(c, t.x, t.y, t.z, t.a * 1.6) });
@@ -625,7 +664,13 @@ export class Stage implements StageLike {
   }
 
   private groundZones(world: WorldView): void {
-    for (const [, kind, x, y, r, live] of world.zones) if (ZONE_KINDS[kind] === 'puddle') drawPuddle(this.c, x / 100, y / 100, r / 100, live === 1, this.time);
+    for (const [x, y] of this.map.holes) drawLid(this.c, x, y);
+    for (const [, kind, x, y, r, live] of world.zones) {
+      const k = ZONE_KINDS[kind];
+      if (k === 'puddle') drawPuddle(this.c, x / 100, y / 100, r / 100, live === 1, this.time);
+      else if (k === 'hole') drawHole(this.c, x / 100, y / 100, r / 100);
+      else if (k === 'party') drawParty(this.c, x / 100, y / 100, r / 100, this.time, false);
+    }
   }
   private addZones(items: Drawable[], world: WorldView): void {
     const { c } = this;
@@ -775,7 +820,11 @@ export class Stage implements StageLike {
     const { fx } = this;
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
     for (const e of events) {
+      this.signals.hear(e, world.owls);
       switch (e.k) {
+        case 'window':
+          if (!e.s) fx.number(e.x / 100, e.y / 100, 3, 'SHH!', '#ffd23f', 1.1);
+          break;
         case 'door':
           if (e.s) {
             this.thrown = this.time;
@@ -861,10 +910,15 @@ export class Stage implements StageLike {
           if (o) fx.shockwave(o.x, o.y, 1.2, PAL.mint);
           break;
         }
-        case 'fx':
-          if (e.id === 'skid') for (let i = 0; i < 5; i++) fx.dust(e.x / 100, e.y / 100);
-          else for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#aab6e0');
+        case 'fx': {
+          if (e.id === 'skid' || e.id === 'flop') for (let i = 0; i < (e.id === 'flop' ? 12 : 5); i++) fx.dust(e.x / 100, e.y / 100);
+          if (e.id === 'flop') fx.shockwave(e.x / 100, e.y / 100, 2, '#c9d5ff');
+          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO' }[e.id];
+          if (word) fx.number(e.x / 100, e.y / 100, 1.2, word, e.id === 'pop' ? '#ff8ab8' : '#ffd23f', 0.9);
+          if (word || e.id === 'skid') break;
+          for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#aab6e0');
           break;
+        }
         case 'kill':
           this.die(e, look(e.p), calm);
           break;

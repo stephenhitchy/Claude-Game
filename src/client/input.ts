@@ -13,7 +13,7 @@ export const ACTIONS = {
   attack: { name: 'Attack', keys: ['Mouse0'] },
   alt: { name: 'Throw', keys: ['Mouse2'] },
   dash: { name: 'Dash', keys: ['Space'] },
-  interact: { name: 'Pick up or swap', keys: ['KeyE'] },
+  interact: { name: 'Grab, swap or put down', keys: ['KeyE'] },
   item: { name: 'Use item', keys: ['KeyQ'] },
   taunt: { name: 'Taunt', keys: ['KeyT'] },
   scores: { name: 'Scoreboard', keys: ['Tab'] },

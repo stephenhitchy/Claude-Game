@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -64,6 +64,18 @@ export const LINES: Record<Tag, readonly Line[]> = {
   bat: ['{k} sent {v} to a better place. The next block.', 'And {v} is going, going.', '{v} has cleared the fence.', ['dark', '{k} went deep on {v}.']],
   wing: ['{k} slapped {v} to death.', '{v} lost to a bare wing.', 'Unarmed and still rude, {k}.', ['unfiltered', '{k} bitch-slapped {v} into next week.']],
   door: ['{v} was not on the list.', '{v} has been shown the door. And the road.', 'The bouncer has a name. {v} should have asked.', '{v} asked to speak to a manager.', 'Nobody gets in, {v}. Nobody has ever got in.', ['unfiltered', '{v} told the bouncer to go to hell. He went first.'], ['dark', 'The bouncer handled {v} personally.']],
+  neighbour: ['Some people are trying to sleep, {v}.', '{v} was moderated from the first floor.', 'The neighbours have seen enough of {v}.', '{v} received {w} and a complaint.', ['unfiltered', 'Shut up, {v}. Signed, everybody upstairs.']],
+  piano: ['{v} has been composed.', 'It took four people to get that piano up there, {v}.', '{v} went out on a low note.', ['unfiltered', 'A piano, {v}. An actual goddamn piano.']],
+  crate: ['{v} signed for it.', 'Delivered to {v}. All of it.', '{v} was standing on the X.', 'Please rate your delivery, {v}.'],
+  lid: ['{v} was franked.', 'The road threw something at {v}.', 'Heads, {v}. It was heads.', '{v} caught a municipal frisbee.'],
+  hole: ['{v} took the scenic route.', '{v} is familiar with the sewer now.', 'What goes down, {v}.'],
+  flop: ['{k} landed. {v} was the landing.', '{k} fell on {v} with intent.', '{v} broke the fall.', ['unfiltered', '{k} dropped their whole ass on {v}.'], ['dark', '{k} was on top. {v} did not finish.']],
+  soda: ['{v} should have let it settle.', 'Two litres, {v}. No witnesses.', '{v} was carbonated.', ['dark', '{v} got it in the face when the top came off.']],
+  mic: ['{v} is not a fan.', '{k} did all four verses at {v}.', '{v} left before the chorus.', ['unfiltered', '{k} sings like hell and {v} has been there.']],
+  dance: ['{v} died doing what {v} was made to do.', 'Last dance, {v}.', '{v} could not stop. That was the problem.'],
+  floated: ['{v} had a lovely time until the end.', 'It was somebody\'s birthday, {v}.', '{v} was let down.'],
+  plunger: ['{v} was unblocked.', '{k} caught {v}. Did not throw it back.', ['dark', '{k} pulled {v} without even buying a drink.']],
+  alive: ['{v} was attacked by {w}. Read that again.', '{w} had been waiting for this.', 'It has eyes now, {v}. It chose you.', 'Nobody will believe {v}.', ['unfiltered', '{v} just got their ass kicked by {w}.']],
   thing: ['{v} was hit by {w}.', '{w} had somewhere to be. {v} was in the way.', 'Cause of death: {w}.'],
   nobody: ['{v} died of natural causes, if you count {w}.', '{v} managed that alone.'],
   any: ['{k} committed a felony over loose change.', '{v} has been asked to leave.', 'Outstanding work, {k}.', '{k} removed {v} from the conversation.', ['unfiltered', '{k} beat the hell out of {v}.'], ['dark', '{k} and {v} got very physical.']],

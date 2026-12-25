@@ -4,7 +4,7 @@ import { WEAPONS, type WeaponId } from './weapons.ts';
 
 const OTHER: Record<string, string> = {
   owl: 'another owl', edge: 'the edge of the street', wall: 'a wall', pavement: 'the pavement', railing: 'a railing', shoulder: 'a shoulder', fire: 'an unattended fire',
-  sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', nothing: 'nothing in particular',
+  sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
 };
 /** "a frying pan", for sentences. */
 export function phrase(what: string): string {
@@ -16,7 +16,7 @@ const VERB: Partial<Record<Cause['kind'], (w: string) => string>> = {
   drop: (w) => `set down ${w}`,
   swing: (w) => `swung ${w}`,
   press: () => 'pressed a mystery button',
-  dash: () => 'dashed into someone',
+  dash: (w) => (w === 'a belly flop' ? 'jumped on someone' : 'dashed into someone'),
   kick: (w) => `kicked ${w}`,
 };
 const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');
@@ -24,16 +24,16 @@ const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');
 const target = (c: Cause) => (c.to === 'owl' && c.what !== 'owl' ? who(c) : c.to ? phrase(c.to) : 'something');
 const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   blast: (w) => `${w} exploded`,
-  break: (w, c) => (c.what === 'sign' ? 'a hanging sign came down' : c.what === 'hydrant' ? 'a fire hydrant burst' : `${w} broke`),
+  break: (w, c) => (c.what === 'sign' ? 'a hanging sign came down' : c.what === 'hydrant' ? 'a fire hydrant burst' : c.what === 'lid' ? 'a manhole cover left' : `${w} broke`),
   bounce: (w) => `it bounced off ${w}`,
   hit: (w, c) => (c.what === 'owl' ? `${who(c)} flew into ${c.to === 'owl' ? 'another owl' : target(c)}` : `${w} hit ${target(c)}`),
   crash: (w, c) => (c.to ? `${w} hit ${target(c)}` : `collision with ${w}`),
   slip: (_w, c) => `${target(c)} found a banana peel`,
-  spray: (_w, c) => `the water launched ${target(c)}`,
+  spray: (_w, c) => (c.what === 'hole' ? `${target(c)} went down one manhole and up another` : `the ${c.what === 'soda' ? 'soda' : 'water'} launched ${target(c)}`),
   shock: (w) => `${w} electrified the area`,
   burn: (w) => `${w} spread`,
   bite: (w) => `${w} got angry`,
-  event: () => 'fate intervened',
+  event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : 'fate intervened'),
 };
 /** One link of a chain in plain words. {0}-{7} stand for player slots. */
 export function describe(c: Cause): string {

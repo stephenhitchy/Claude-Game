@@ -13,9 +13,10 @@ import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
 import { CROWD, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { CHAOS } from '../../shared/sim/chaos/settings.ts';
-import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
+import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
-import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { BIG } from '../../shared/sim/chaos/tricks.ts';
+import { weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { doorOpen } from '../music/cue.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
@@ -61,6 +62,9 @@ export interface Stats {
   cpu: number;
   relief: number;
 }
+
+/** Out of an upstairs window. */
+const UPSTAIRS = ['Some of us work nights! Quietly!', 'SHUT UP!', 'I am calling somebody!', 'Not again.', 'It is a Tuesday!', 'I have a boot and I will use it!', 'Take it to The Roost!'] as const;
 
 /** The street in 3D. Same job as the flat `Stage`, same inputs, same events. */
 export class Stage3 implements StageLike {
@@ -472,7 +476,14 @@ export class Stage3 implements StageLike {
         if (!gone && d < b.r * 3) actor.gust(b.x, b.y, 1 - d / (b.r * 3));
       }
     }
+    // Overhead means over this head. They are not all the same height.
+    const tall = (slot: number) => (this.actors.get(slot)?.actor.persona.tall ?? 1.3) * (this.swollen.get(slot) ?? 1);
+    for (const o of world.owls) {
+      const t = o.carry !== undefined && o.carry >= 0 ? world.things?.find((q) => q.id === o.carry) : null;
+      if (t && o.dead <= 0) t.z = o.z + tall(o.slot) + 0.04;
+    }
     this.street.update(dt, world, src.calm);
+    this.street.extras.update(dt, world, src.calm, tall);
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     const self = world.owls.find((o) => o.slot === this.slotOf(src)) ?? null;
     this.danger.update(fuses(world.things, self, this.reach(src)), self, dt, src.calm);
@@ -503,8 +514,18 @@ export class Stage3 implements StageLike {
     const results = src.room?.phase === 'results';
     this.overlay.draw(dt, this.lens, world, {
       room: src.room, you: this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, waiting: src.scene === 'lobby', names: live && (!results || !!this.finale?.staged), calm: src.calm,
-      tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3, color: this.slotOf(src) < 0 ? '#ffffff' : colorHex(this.lookOf(src, this.slotOf(src)).color), heaps: this.street.heaps, blast: this.reach(src),
+      tall: (slot) => (this.actors.get(slot)?.actor.persona.tall ?? 1.3) * (this.swollen.get(slot) ?? 1), color: this.slotOf(src) < 0 ? '#ffffff' : colorHex(this.lookOf(src, this.slotOf(src)).color), heaps: this.street.heaps, treasure: this.treasure(world), blast: this.reach(src),
     });
+  }
+
+  /** Anything legendary that nobody has yet. */
+  private treasure(world: WorldView): Array<{ x: number; y: number }> {
+    const out: Array<{ x: number; y: number }> = this.street.extras.signals.beacons.filter((b) => b.rarity === 'legendary').map(({ x, y }) => ({ x, y }));
+    for (const t of world.things ?? []) {
+      const w = thingSpec(t.kind).weapon;
+      if (w && weapon(w).rarity === 'legendary' && !t.thrown && t.z < 2) out.push({ x: t.x, y: t.y });
+    }
+    return out.slice(0, 3);
   }
 
   /** Results: play the ending, and hand back the street with everyone in their places. */
@@ -697,6 +718,8 @@ export class Stage3 implements StageLike {
       this.actors.delete(slot);
     }
   }
+  /** How much of each owl there is. Usually one. */
+  private readonly swollen = new Map<number, number>();
   private blob(i: number, x: number, y: number, z: number, r: number): void {
     const k = r / (1 + z * 0.35);
     this.m.makeScale(k, 1, k).setPosition(x, 0.028, y);
@@ -734,7 +757,11 @@ export class Stage3 implements StageLike {
       const leading = leaders.length === 1 && top > 0 && leaders[0] === o;
       const won = winners.has(o.slot) && !this.finale?.staged;
       const glad = this.finale?.staged ? this.finale.glad(o.slot) : this.cheer(src, o.slot, dt);
-      const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad, calm: src.calm };
+      // Not allowed to stop, and it looks just like being happy.
+      const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad || !!o.dancing, calm: src.calm };
+      const puffed = this.swollen.get(o.slot) ?? 1;
+      this.swollen.set(o.slot, puffed + ((o.big ? BIG.scale : 1) - puffed) * Math.min(1, dt * 9));
+      a.root.scale.setScalar(this.swollen.get(o.slot)!);
       // The winner turns to face the room.
       const me = o.slot === mine && (src.scene === 'arena' || src.scene === 'lobby');
       const mirror = me && src.dressing != null;
@@ -744,7 +771,7 @@ export class Stage3 implements StageLike {
       this.read(a, o, o.slot === mine, dt, src.calm);
       a.reveal(me && !results);
       a.outline(me && !results && !mirror, 0.0034 * this.lens.shot.tall);
-      this.blob(blobs++, o.x, o.y, o.z, a.persona.tall * 0.42);
+      this.blob(blobs++, o.x, o.y, o.z, a.persona.tall * 0.42 * puffed);
       if (!src.calm) {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
@@ -756,7 +783,7 @@ export class Stage3 implements StageLike {
       if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
       if (leading && !results) {
         this.crown.visible = true;
-        this.crown.position.set(o.x, o.z + a.persona.tall + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
+        this.crown.position.set(o.x, o.z + a.persona.tall * puffed + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
         this.crown.rotation.y = this.time * 1.3;
       }
       if (me && !results && !mirror) {
@@ -845,8 +872,23 @@ export class Stage3 implements StageLike {
     const { fx, overlay } = this;
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
     const act = (slot: number) => this.actors.get(slot)?.actor;
+    const { signals } = this.street.extras;
     for (const e of events) {
+      signals.hear(e, world.owls);
       switch (e.k) {
+        case 'window': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          this.neighbours.hear(x, y, true);
+          if (!e.s) overlay.speak(UPSTAIRS[Math.floor(Math.random() * UPSTAIRS.length)]!, x, y, 3.3, 1.5);
+          else fx.dust(x, y, 3);
+          break;
+        }
+        case 'rope':
+          if (e.o >= 0 || e.t >= 0) fx.pow(e.x / 100, e.y / 100, 0.8, 0.6, '#ff5545');
+          break;
+        case 'blare':
+          if (e.p === mine) fx.kick(0.35);
+          break;
         case 'grab': {
           const o = at(e.p);
           if (o) this.street.collect(e.id, { slot: e.p, x: o.x, y: o.y, z: o.z });
@@ -1002,6 +1044,7 @@ export class Stage3 implements StageLike {
         }
         case 'fx':
           if (e.id === 'skid') fx.dust(e.x / 100, e.y / 100, 5);
+          else if (this.antics(e.id, e.x / 100, e.y / 100, at(mine), calm)) break;
           else for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#8f8ac0');
           break;
         case 'kill':
@@ -1009,6 +1052,49 @@ export class Stage3 implements StageLike {
           break;
         default:
       }
+    }
+  }
+
+  /** The small print of the night. Returns whether it knew what that was. */
+  private antics(id: string, x: number, y: number, me: OwlView | undefined, calm: boolean): boolean {
+    const { fx, overlay } = this;
+    const near = me ? Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 7) : 0.3;
+    switch (id) {
+      case 'clash':
+        fx.sparks(x, y, 0.9, calm ? 6 : 26, '#fff6cf', 7);
+        fx.ring(x, y, 1.6, '#ffffff', 0.25, 0.8);
+        fx.kick(0.5 * near);
+        if (near > 0) overlay.say('CLASH', x, y, 0.5, '#fff6cf', 0.6);
+        return true;
+      case 'pop':
+        for (let i = 0; i < 14; i++) fx.debris(x, y, 3.6, ['#ff5d98', '#5fb8ff', '#ffd23f'], 4, 0.5);
+        if (near > 0) overlay.say('POP', x, y, 2.4, '#ff8ab8', 0.55);
+        return true;
+      case 'grow':
+        fx.ring(x, y, 3.4, '#8dffb0', 0.5);
+        fx.pow(x, y, 0.8, 1.5, '#8dffb0');
+        fx.kick(0.6 * near);
+        overlay.say('UH OH', x, y, 1.8, '#8dffb0', 0.8);
+        return true;
+      case 'shrink':
+        for (let i = 0; i < 9; i++) fx.smoke(x, y, 0.9, '#8dffb0', 0.5);
+        if (near > 0) overlay.say('oh', x, y, 0.4, '#8dffb0', 0.3);
+        return true;
+      case 'gulp':
+        fx.ring(x, y, 1.1, '#8a93bb', 0.3);
+        if (near > 0) overlay.say('GLUG', x, y, 0, '#8fe8ff', 0.5);
+        return true;
+      case 'flop':
+        fx.slam(x, y, 1.15, calm);
+        fx.ring(x, y, 2.6, '#ffe2b0', 0.35);
+        fx.kick(0.7 * near);
+        if (near > 0) overlay.say('FLOP', x, y, 0.4, '#ffd23f', 0.65);
+        return true;
+      case 'alarm':
+        fx.ring(x, y, 1.9, '#ff9a45', 0.35, 0.6);
+        return true;
+      default:
+        return false;
     }
   }
 

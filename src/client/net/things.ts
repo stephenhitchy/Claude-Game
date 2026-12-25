@@ -15,6 +15,13 @@ export interface ThingView {
   dented: boolean;
   thrown: boolean;
   giant: boolean;
+  burning?: boolean;
+  /** Carrying current. Do not lean on it. */
+  live?: boolean;
+  floating?: boolean;
+  /** Has eyes, and is using them. */
+  alive?: boolean;
+  alarm?: boolean;
   /** Seconds left on the fuse, 0 when unlit. */
   fuse: number;
   /** Tiles per second as drawn, for skid marks and spin. */
@@ -88,15 +95,25 @@ export class ThingStore {
     if (street) {
       this.solids = layoutSolids((id) => {
         const t = this.tracks.get(id);
-        if (!t || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) return 'gone';
+        if (!t || t.goneAt < Infinity || !(t.state & THING_STATE.fixed) || this.strayed(t)) return 'gone';
         return t.state & THING_STATE.broken ? 'broken' : 'ok';
       }, this.map.layout);
       for (const t of this.tracks.values()) {
-        if (t.id < this.map.layout.length || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) continue;
+        if ((t.id < this.map.layout.length && !this.strayed(t)) || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) continue;
         const { x, y } = t.samples.at(-1)!;
         if (blocks({ kind: t.kind }, (t.state & THING_STATE.broken) !== 0)) this.solids.push(footprint({ kind: t.kind, x, y }));
       }
     }
+  }
+
+  kindOf(id: number): ThingKind | undefined {
+    return this.tracks.get(id)?.kind;
+  }
+  /** Bolted down again, but not where the map says. */
+  private strayed(t: Track): boolean {
+    const p = this.map.layout[t.id];
+    const s = t.samples.at(-1);
+    return !!p && !!s && Math.hypot(s.x - p.x, s.y - p.y) > 0.03;
   }
 
   /** Everything as it stood at server time t. */
@@ -123,6 +140,8 @@ export class ThingStore {
         id, kind: k.kind, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, a: a.a + turn * f,
         fixed: (k.state & THING_STATE.fixed) !== 0, broken: (k.state & THING_STATE.broken) !== 0, dented: (k.state & THING_STATE.dented) !== 0,
         thrown: (k.state & THING_STATE.thrown) !== 0, giant: (k.state & THING_STATE.giant) !== 0,
+        burning: (k.state & THING_STATE.burning) !== 0, live: (k.state & THING_STATE.live) !== 0, floating: (k.state & THING_STATE.floating) !== 0,
+        alive: (k.state & THING_STATE.alive) !== 0, alarm: (k.state & THING_STATE.alarm) !== 0,
         fuse: k.fuse > 0 ? Math.max(0.01, k.fuse - (t - k.fuseAt) / 1000) : 0,
         vx: span > 0 ? ((b.x - a.x) / span) * 1000 : 0, vy: span > 0 ? ((b.y - a.y) / span) * 1000 : 0,
       });

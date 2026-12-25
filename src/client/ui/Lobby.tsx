@@ -198,6 +198,7 @@ function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
         <span>{key('up')}{pad ? null : <>{key('left')}{key('down')}{key('right')}</>} walk</span>
         <span>{key('attack')} swing</span>
         <span>{key('dash')} dash</span>
+        <span>{key('interact')} grab</span>
         <span>{key('taunt')} taunt</span>
       </p>
     </section>

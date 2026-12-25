@@ -1,0 +1,43 @@
+# Films the real 3D view on GitHub's machine, for sessions that cannot install
+# Three.js themselves. It runs only when .github/films.json changes. Nobody has a
+# graphics card here either: the pictures are real, the speed means nothing.
+name: Film
+on:
+  push:
+    paths: ['.github/films.json']
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      shots: ${{ steps.read.outputs.shots }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: read
+        run: echo "shots=$(jq -c . .github/films.json)" >> "$GITHUB_OUTPUT"
+  film:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ${{ fromJson(needs.list.outputs.shots) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg
+      - run: mkdir -p films && eval "$RUN"
+        env:
+          NAME: ${{ matrix.shot.name }}
+          RUN: ${{ matrix.shot.run || format('npm run film -- {0} --size=960x600 --fps=24 --out=films/{1}.{2}', matrix.shot.args, matrix.shot.name, matrix.shot.ext || 'mp4') }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: film-${{ matrix.shot.name }}
+          path: films/
+          retention-days: 14

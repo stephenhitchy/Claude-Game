@@ -2,6 +2,7 @@
  * Films the real game, frame by frame, with its own sound. Needs ffmpeg.
  *   npm run film -- flowchart             a chain reaction from the tests
  *   npm run film -- round --seed=7        bots, from any seed
+ *   npm run film -- staged:eyes           one weapon or one corner of the street, with the real rules (staged.ts)
  *   npm run film -- walk                  idle, walk, attack:pan, damage, deaths:a,b,c
  * Options:
  *   --map=corner|strip      which street

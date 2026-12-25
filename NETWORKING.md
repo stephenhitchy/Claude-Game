@@ -47,6 +47,9 @@ that only things that changed are sent, and resting ones go quiet. Anyone who
 joins, returns or falls behind gets one full snapshot. Tests replay every
 player's messages and require the same street, down to the last can.
 
+Something carried is sent like any other object, but drawn over the head of whoever has it, or your own would trail
+behind you (`carryAlong` in `net/game.ts`). Things that have been moved and bolted down again are solid where they are now.
+
 ## Dropping out and coming back
 
 Joining returns a secret token, stored on the phone. Reconnecting with it

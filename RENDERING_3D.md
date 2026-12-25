@@ -29,6 +29,7 @@ pointing?" and "which way is up?".
 | `danger.ts` | Blast rings round anything with a lit fuse |
 | `below.ts` | The city past the kerb: one painted sheet |
 | `vip.ts` | The capture ring |
+| `extras.ts` | What has been done to the street: delivery beams, balloons, googly eyes, ropes, dance floors, manholes. Fed by `client/signals.ts`, which both views share |
 | `neighbours.ts` | People in the windows: they duck, stare, and mark good knock-outs out of ten. `panes.ts` says which windows, written by `npm run models` |
 | `outline.ts` | A character's shape as a line, for chalk and for stars |
 | `lean.ts` | Cheaper copies of models, made in the browser |

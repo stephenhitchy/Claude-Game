@@ -116,7 +116,7 @@ export class Finale {
       if (!real) return;
       const home = spot(i > 0 && i === this.order.length - 1 ? ALONE : PLACES[min(i, PLACES.length - 1)]!);
       const o: OwlView = {
-        ...real, ...home, vx: 0, vy: 0, z: 0, dash: false, stun: false, safe: false, combat: false, hp: null, dead: 0, weapon: null, item: null, taunting: false, ticking: false, giant: false,
+        ...real, ...home, vx: 0, vy: 0, z: 0, dash: false, stun: false, safe: false, combat: false, hp: null, dead: 0, weapon: null, item: null, carry: -1, floating: false, dancing: false, big: false, taunting: false, ticking: false, giant: false,
         a: PI / 4, aim: PI / 4,
       };
       if (slot === this.star && !this.plain) this.lead(o, at);

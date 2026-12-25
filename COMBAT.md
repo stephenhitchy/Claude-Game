@@ -26,6 +26,11 @@ Set in `things.ts`. Leave out what it does not need.
 | `stands` | Still an obstacle when broken |
 | `weapon`, `explosive`, `ttl` | Can be picked up, goes off, tidies itself away |
 
+| `metal` | Carries current. Standing in sparks or a live puddle makes it live too |
+| `burns` | Catches fire from a fire, burns down, passes it on. Water ends it |
+| `holds` | Snacks or rubbish. Something falls out when it is hit hard enough |
+| `alarm` | Goes off when hit, and is loud |
+
 ## What happens when things meet
 
 1. Movement is 2.5D: `x`, `y` in tiles and `z` for height, with gravity.
@@ -34,6 +39,18 @@ Set in `things.ts`. Leave out what it does not need.
 4. Breaking runs `onBreak`, which makes more things.
 5. **Hazards mix.** Water puts out fire. Sparks electrify any water they touch.
    Geysers throw owls and cans alike.
+
+## What the block does by itself: `block.ts`
+
+- **The neighbours.** Explosions, singing, breaking glass and car alarms add up, less so far from the houses, and are forgiven
+  slowly. Past the limit a light goes on, and 0.9 seconds later somebody throws a boot, a flowerpot, a toaster, and once in a while a
+  fridge or a piano. Whoever was loud gets the credit, or the blame.
+- **The sewer.** A bang lifts a manhole cover, which is a steel frisbee. Whatever goes down one hole comes up another, at speed:
+  owls, ducks, trash cans. Coming up under a closed lid opens it.
+- **Fire** spreads between things that burn. Five fires at most, and water stops it.
+- **Current** runs through metal. Hitting a live dumpster with a pan is a mistake.
+- **Things bolted down are not bolted down very well.** Balloons, googly eyes or somebody enormous can lift anything in `ROOTED`. Where
+  it stops moving, it is bolted down again, and in the way there. Browsers know (`strayed` in `net/things.ts`).
 
 ## Who gets the blame
 
@@ -65,7 +82,7 @@ duck back at them.
 
 | Limit | Value |
 | --- | --- |
-| Loose and fixed things | 72 |
+| Things that turn up during a round | 38, on top of what the street starts with |
 | Hazards | 14 |
 | Speed of anything | 30 tiles/s |
 | Links in one chain | 12. Past that, things move but cause nothing new |

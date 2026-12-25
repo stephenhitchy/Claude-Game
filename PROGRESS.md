@@ -2,8 +2,9 @@
 
 Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game feel.**
 [IDENTITY.md](IDENTITY.md) is the direction and lists eight checkpoints, A to H; AUDIT.md says what was
-wrong and why. A and B are built on `feat/phase-1.95-identity` (PR 4, on top of PR 3) and
-wait for the owner. No racing until he has approved the whole phase.
+wrong and why. A and B are done (PR 4; he likes the camera). **Weapons and most of D are built** on
+`feat/phase-1.95-weapons-street` (PR 5, on top of PR 4) and wait for the owner. **Next: The Guest List**, which he has
+approved (GUEST_LIST.md). No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
 
@@ -72,7 +73,21 @@ New in PR 4 (checkpoints A and B):
 - A city below the kerb instead of nothing. Smoke no longer has faces
 - `npm run baseline`: the same four fights, filmed and measured, before and after
 
+New in PR 5 (weapons and a street that joins in):
+
+- **Seven new weapons**: Plunger on a Rope, Shaken Soda, Karaoke Mic, Disco Grenade, Party Balloons, Googly Eyes,
+  Expired Energy Drink (WEAPONS.md)
+- **Five tiers, and better odds.** At Party, common went from 63% to 20%, and rare or better is 64%
+- **Deliveries you cannot miss**: a beam, a closing ring, crates for the good ones, a banner for legendary
+- **Pick up and throw** almost anything loose, with E. Belly flops from the air. Swings that clash
+- **The street answers back**: neighbours who throw things at whoever is loud, manholes that are all one sewer, fire that
+  spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
+- Five new awards, about fifty new lines, fourteen new models
+
 ## Not verified
+
+- **Nobody has looked at PR 5 in 3D.** The 3D library could not be installed in that session. The new drawing (`extras.ts`) is
+  type-checked, unit-tested and run by GitHub, and the models were checked by eye outside the game. Film it first thing.
 
 - **No real graphics card has run the 3D view.** Speed is unknown. PERFORMANCE.md
   says how to check in five minutes.
@@ -103,12 +118,10 @@ More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
-1. Owner: look at checkpoint 1 (PR 4). Is Medium close enough or too close? Do the blast rings help or
-   spoil the surprise? Both are quick to change (`ZOOMS` in `view.ts`, `danger.ts`).
-2. The next checkpoint. Recommended: **The Guest List** (stage E) with the first paper screens
-   (stage F), because the missing premise is the biggest gap in AUDIT.md. Or stage C, the cast.
-3. Owner, whenever there is a PC: one round with Settings, Picture, **Show speed** on, and the two
-   numbers it shows afterwards. While there: whether holding a ring feels too long (`HOLD` in
-   `sim/prize.ts`), and whether the bouncer is funny or in the way (`sim/chaos/doorman.ts`).
-4. Owner: merge PR 1, 2, 3 and 4 in that order, once each looks right.
-5. A game night on The Strip with five or more.
+1. **Film PR 5 in 3D and fix what looks wrong**, in a session that can install packages. Look hardest at beam brightness,
+   eyes on every kind of object, a car held overhead by a small owl, and eight players on a dance floor.
+2. **The Guest List** (GUEST_LIST.md), approved. Branch from `feat/phase-1.95-weapons-street`, PR 6.
+3. Owner: which new weapon is the funniest, and which is only annoying? Every number is one line in `weapons.ts`.
+4. Owner, whenever there is a PC: one round with Settings, Picture, **Show speed** on, and the two numbers it shows afterwards.
+5. Owner: merge PR 1 to 5 in that order, once each looks right.
+6. A game night on The Strip with five or more.
