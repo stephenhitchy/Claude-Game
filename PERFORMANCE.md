@@ -41,7 +41,27 @@ live match with seven bots at 1366 by 768 reached 209-255 draw calls and 1.4-1.6
 The outline costs one more skinned draw, for your own owl only. No new downloads. **The rules,
 the messages and the snapshots did not change at all.**
 
+## Terrain (PR 6) against the weapons (PR 5)
+
+Checkpoint 0's baseline. Both builds drawn in software on the same GitHub machine, one after the other, twice. **For comparing builds
+only: this says nothing about frames a second on a real card.**
+
+| | The Corner, 8 owls | The Strip, 8 owls | The Yard, 8 owls |
+| --- | --- | --- | --- |
+| A frame, typical | 1887 to 1947 ms, 3% dearer | 3161 to 3116 ms, 1% cheaper | |
+| Draw calls | 196 to 209 | 218 to 202 | 200-224 |
+| Triangles | 0.84 M to 0.85 M | 1.06 M to 1.02 M | 0.85-0.88 M |
+| You clear, on average | 88% to 92% | 80% to 79%, three fights | 81% and 91%, two fights |
+
+Harder hits make different fights out of the same seeds, so part of any difference is luck. In the
+worst fight on The Strip you were less than half visible for three moments in ten, before and after alike, and in the worse of the two
+in the yard for one in eight. The outline still shows where you are. Find out what is in the way, in 3D.
+
+Every floor in the yard together is 1,400 triangles, made once. Nothing new is downloaded.
+
 ## Check on a real PC
+
+The quickest way: `npm run portable`, open the file, read the top of the screen, and write down the name of the machine.
 
 0. Turn on **Show speed** in Settings, Picture. It shows frames a second now, and for the
    whole of the last round. Those two numbers and the name of the PC are most of the answer.

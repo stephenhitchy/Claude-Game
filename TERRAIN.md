@@ -143,8 +143,10 @@ A tick may take 33 ms. The 50 is the first route map, made once as a yard opens.
 
 ## Not done, not known
 
-- **Nobody has seen any of it move in 3D**, me included: no session has yet had the 3D library and a pair of eyes. It is
-  type-checked, tested and filmed on GitHub. The flat view and the shapes have been looked at.
+- **Nobody has seen any of it move in 3D**: no session has yet had the 3D library and a pair of eyes. GitHub type-checks it, plays a
+  round of it, films every scene and opens the single file at desktop and phone size, with no errors. That is not the same as
+  somebody looking. The flat view and the shapes have been looked at.
+- Floors hide you a little more often than streets do (PERFORMANCE.md).
 - **No person has jumped.** Every number for feel is the brief's, checked by a machine.
 - Pablo has no companion to react by itself, so his tie does.
 - No ledge grabbing, wall jumps or swinging. `ceiling`, `wallAt` and `footing` are what they would be built on.

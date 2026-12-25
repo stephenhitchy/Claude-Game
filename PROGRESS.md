@@ -131,7 +131,7 @@ More worth fixing or watching: HANDOFF.md.
 ## Next
 
 1. **Look at both in 3D.** `npm run portable` and open the file, or `npm run film -- staged:climb --you=0`. Look hardest at: the cut-away under
-   roofs, the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
+   roofs (you are half hidden more often than you should be, on The Strip too), the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
 2. **Owner: play the yard.** Is a jump right? Is the bat too much, or not enough? Are the ways up obvious?
 3. Then the rest of D2, the material table first, or straight to D3's greybox if he would rather see the map (TERRAIN.md).
 4. Owner, whenever there is a PC: the speed the yard file shows at the top, and the name of the PC.
