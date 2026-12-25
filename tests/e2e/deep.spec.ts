@@ -107,14 +107,15 @@ test('the wheel zooms your own camera, and the choice is kept', async ({ browser
   const page = await player(browser, SMALL);
   await createRoom(page, 'Priya');
   await ready(page);
-  await start(page);
+  // The wheel works from the countdown on, and a slow machine can spend a whole short round getting there.
+  await page.getByRole('button', { name: 'Practice solo' }).click();
   const zoom = () => page.evaluate(() => (JSON.parse(localStorage.getItem('ah:settings')!) as { zoom?: number }).zoom ?? 9.4);
   const tall = () => page.evaluate(() => (window as unknown as Hooked).afterHours.stage.lens.shot.tall);
   await page.mouse.move(500, 300);
   await expect(async () => {
     await page.mouse.wheel(0, -120);
-    await expect.poll(zoom, { timeout: 2500 }).toBeLessThan(8);
-  }).toPass({ timeout: 30_000 });
+    await expect.poll(zoom, { timeout: 1200 }).toBeLessThan(8);
+  }).toPass({ timeout: 30_000, intervals: [50] });
   await expect.poll(tall, { timeout: 25_000 }).toBeLessThan(8.6);
 });
 
