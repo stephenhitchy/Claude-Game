@@ -1,6 +1,7 @@
 import type { RoomView } from '../shared/protocol.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 import type { WorldView } from './net/game.ts';
+import type { EffectsLevel } from './render3d/clarity.ts';
 
 export type Quality = 'low' | 'medium' | 'high';
 export type Scene = 'title' | 'lobby' | 'arena' | 'tv';
@@ -12,6 +13,8 @@ export interface StageSource {
   quality: Quality;
   /** 3D only: tiles from the top of the screen to the bottom. */
   zoom: number;
+  /** 3D only: how much smoke, dust and shouting. */
+  show: EffectsLevel;
   shadows: 'off' | 'low' | 'high';
   bloom: boolean;
   room: RoomView | null;

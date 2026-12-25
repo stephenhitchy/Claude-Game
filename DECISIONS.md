@@ -173,6 +173,20 @@ tests. No second set of rules, no messages, and nothing they can see that a pers
 not. They exist because the owner opens this alone on a PC, and an empty street shows
 nothing.
 
+**42. The camera came closer and looks further ahead.** The brief asked for 15 to 25%. Medium went
+from 9.4 to 7.8 tiles, 17%, because at 25% a duck could be thrown from off the screen. Lead and
+lean became shares of the picture instead of distances, so zooming in does not blind anybody.
+
+**43. Make room for the player instead of removing the effect.** Smoke parts, owls thin out and the
+outline goes through everything. The alternative, less smoke for everybody, would have cost
+the explosions the owner likes. The old amount is still there as *Everything*.
+
+**44. Heaps are drawn, not real.** Merging coins on the server would have been simpler and would
+have changed who gets what when two people reach the same pile. The rules still have every coin.
+
+**45. Blast size has one definition.** `blastOf` in `things.ts` is used by the explosion and by the
+ring on the road that warns about it. Two copies would sooner or later have lied to somebody.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

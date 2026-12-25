@@ -18,7 +18,7 @@ import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
+  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
 }
 
 /** `?renderer=2d` picks the flat view for one visit, whatever the settings say. */

@@ -1,9 +1,11 @@
 # Progress
 
-Last updated 25 December 2026. Everything in Phase 1.9 is built except measuring it on
-a real PC and playing it with people. PR 3 (`feat/phase-1.9-map`) sits on top of PR 2.
-The owner likes the look and the animation, asked for loot that has to be fought over,
-and asked for work to continue overnight.
+Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game feel.**
+[IDENTITY.md](IDENTITY.md) is the direction and lists eight checkpoints, A to H; AUDIT.md says what was
+wrong and why. A and B are built on `feat/phase-1.95-identity` (PR 4, on top of PR 3) and
+wait for the owner. No racing until he has approved the whole phase.
+
+New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
 
 ## Works now
 
@@ -58,6 +60,18 @@ New in PR 3:
 - **Show speed** in Settings, Picture: frames a second, now and over the last round
 - Owls look up and panic when something very large is coming
 
+New in PR 4 (checkpoints A and B):
+
+- **You can find yourself.** A pin over your head, a white outline drawn through everything, and
+  owls, trees and smoke that thin out where they cover you
+- **You can see danger coming**: blast rings with a closing clock, and a pin that turns into a red **!**
+- **A closer camera** (17%) that looks further ahead, opens up when you are launched and never loses you
+- **Quieter fights**: names for the people you are fighting, health only over them, fewer numbers,
+  coins that gather into heaps, chains that do not bury the street
+- **Effects on screen** in Settings, Picture: Fewest, Clear or Everything (as it was)
+- A city below the kerb instead of nothing. Smoke no longer has faces
+- `npm run baseline`: the same four fights, filmed and measured, before and after
+
 ## Not verified
 
 - **No real graphics card has run the 3D view.** Speed is unknown. PERFORMANCE.md
@@ -81,17 +95,20 @@ New in PR 3:
 
 ## Open bugs
 
-None known.
+- After respawning far away you are off your own screen for up to 0.7 s on The Strip while the camera
+  travels (0.4 s on The Corner).
+- Comic words can land on top of each other.
+
+More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
-1. Owner: play a round on a real PC with Settings, Picture, **Show speed** on, and pass on
-   the two numbers it shows afterwards. While there: whether holding a ring feels
-   too long or too short (`HOLD` in `sim/prize.ts`), and whether the bouncer is funny
-   or in the way (`PATIENCE` and `GRASP` in `sim/chaos/doorman.ts`).
-2. Owner: merge PR 1, then PR 2, then PR 3, once each looks right.
-3. A game night on The Strip with five or more. Watch for: people who cannot find a
-   fight, whether the van dies too fast (`hp` of `van` in `things.ts`), whether the duck
-   comes down often enough to be a treat and rarely enough to be a surprise
-   (`mascot.ts`), and whether anybody turns the music off.
-4. Then Phase 2, when the owner says so.
+1. Owner: look at checkpoint 1 (PR 4). Is Medium close enough or too close? Do the blast rings help or
+   spoil the surprise? Both are quick to change (`ZOOMS` in `view.ts`, `danger.ts`).
+2. The next checkpoint. Recommended: **The Guest List** (stage E) with the first paper screens
+   (stage F), because the missing premise is the biggest gap in AUDIT.md. Or stage C, the cast.
+3. Owner, whenever there is a PC: one round with Settings, Picture, **Show speed** on, and the two
+   numbers it shows afterwards. While there: whether holding a ring feels too long (`HOLD` in
+   `sim/prize.ts`), and whether the bouncer is funny or in the way (`sim/chaos/doorman.ts`).
+4. Owner: merge PR 1, 2, 3 and 4 in that order, once each looks right.
+5. A game night on The Strip with five or more.

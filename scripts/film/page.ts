@@ -21,6 +21,7 @@ import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
+import { type Clarity, clarity } from './clarity.ts';
 import { hire, STUDIO } from './studio.ts';
 
 /** Runs in a headless browser. scripts/film.ts drives it one frame at a time. */
@@ -40,6 +41,7 @@ export interface Shot {
   /** Follow this player, the way their own screen would. Left out, it is a TV. */
   you?: number;
   zoom: number;
+  show?: StageSource['show'];
   /** Hold the 3D camera here: x, y, height, and tiles from top to bottom. */
   at?: { x: number; y: number; z: number; tall: number };
   /** 2D camera, in tiles. */
@@ -54,6 +56,8 @@ export interface Shot {
   map?: MapId;
   /** 0 to 1. 0 leaves only what happens on the street. */
   music?: number;
+  /** How many people are playing. */
+  players?: number;
   /** Results only: who won. */
   win?: number;
 }
@@ -69,9 +73,12 @@ window.requestAnimationFrame = (fn) => pending.push(fn);
 window.cancelAnimationFrame = () => {};
 
 let step: () => string;
+let look: () => (Clarity & { calls: number; triangles: number }) | null = () => null;
 let sound: OfflineAudioContext;
 
 async function open(shot: Shot): Promise<unknown> {
+  // The same feathers in the same places, or no two pictures could be compared.
+  Math.random = makeRng((shot.seed ?? 1) * 7919);
   // Give the game's own synthesiser an offline context that lives on our clock.
   sound = new OfflineAudioContext(2, Math.ceil((shot.seconds / shot.speed + 2) * RATE), RATE);
   Object.defineProperty(sound, 'currentTime', { get: () => now / 1000 });
@@ -91,7 +98,7 @@ async function open(shot: Shot): Promise<unknown> {
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
   let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };
-  let slots = NAMES.map((_n, i) => i);
+  let slots = NAMES.slice(0, shot.players ?? NAMES.length).map((_n, i) => i);
   if (studio) {
     play = studio;
     slots = studio.owls.map((_o, i) => i);
@@ -136,7 +143,7 @@ async function open(shot: Shot): Promise<unknown> {
   const wide = both ? shot.width / 2 : shot.width;
   const source = (): StageSource => ({
     scene: shot.room === 'title' ? 'title' : shot.room === 'lobby' ? 'lobby' : shot.you === undefined ? 'tv' : 'arena',
-    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
+    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
   });
   const make = () => {
     const canvas = document.createElement('canvas');
@@ -161,6 +168,10 @@ async function open(shot: Shot): Promise<unknown> {
     if (shot.map === 'strip') await deep.ready('strip');
     if (shot.at) deep.hold = shot.at;
     stages.push(deep);
+    look = () => {
+      const c = shot.you === undefined ? null : clarity(deep, shot.you);
+      return c && { ...c, calls: deep.stats.calls, triangles: deep.stats.triangles };
+    };
     const words = canvas.nextElementSibling as HTMLCanvasElement;
     words.style.cssText = canvas.style.cssText;
     sheets.push([canvas, words]);
@@ -243,4 +254,4 @@ async function audio(): Promise<string> {
   return btoa(s);
 }
 
-Object.assign(window, { film: { open, frame: () => step(), audio } });
+Object.assign(window, { film: { open, frame: () => step(), look: () => look(), audio } });

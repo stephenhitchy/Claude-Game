@@ -14,6 +14,7 @@ import type { WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import type { Look } from '../../shared/looks.ts';
 import type { Quality } from '../stageTypes.ts';
+import { type Heap, Heaps } from './clarity.ts';
 import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
@@ -99,6 +100,11 @@ export class Street {
   private readonly halos: InstancedMesh;
   private readonly vip: Vip;
   private readonly flights: Flight[] = [];
+  private readonly gather = new Heaps();
+  /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
+  heaped = true;
+  /** What is lying about, as drawn. */
+  heaps: readonly Heap[] = [];
   private readonly where = new Map<number, [number, number, number]>();
   private readonly water: Mesh[] = [];
   private readonly spouts: Mesh[] = [];
@@ -547,10 +553,11 @@ export class Street {
       dummy.updateMatrix();
       q.mesh.setMatrixAt(q.n++, dummy.matrix);
     };
-    for (const [id, lx, ly, v] of world?.loot ?? []) {
-      const [x, y] = [lx / 100, ly / 100];
-      this.where.set(id, [x, y, v]);
-      const [best, ...rest] = change(v);
+    const worth = new Map((world?.loot ?? []).map((l) => [l[0], l[3]]));
+    this.heaps = this.gather.gather(world?.loot ?? [], dt, this.heaped);
+    for (const { id, x, y, v, ids } of this.heaps) {
+      for (const i of ids) this.where.set(i, [x, y, worth.get(i)!]);
+      const [best, ...rest] = change(v).slice(0, 13);
       const rich = best! >= 2;
       // The best of it stands up and turns. The rest is the pile it is standing on.
       rest.forEach((kind, i) => {

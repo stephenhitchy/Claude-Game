@@ -5,15 +5,20 @@ import { ARENA } from '../../shared/sim/arena.ts';
 import type { WorldView } from '../net/game.ts';
 import { STYLE } from '../render/comic.ts';
 import type { RoomView } from '../../shared/protocol.ts';
+import { type Box, Grudges, type Heap, labels, type Level, LEVELS, peril, type Peril, Shelf } from './clarity.ts';
 import type { Lens } from './view.ts';
 
 /**
  * Words and warnings, drawn flat over the scene. The rule for all of it: if
- * it is not about you, or about to be, it stays quiet.
+ * it is not about you, or about to be, it stays quiet. Nothing is written
+ * across your own owl, and when two things want the same spot the one that
+ * matters less goes without (`clarity.ts`).
  */
 const INK = '#131c38';
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 
+/** A heap worth pointing at from off the screen. */
+const FORTUNE = 8;
 /** Hits on one owl within this many seconds add up to one number. */
 export const MERGE = 0.55;
 interface Total {
@@ -44,7 +49,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck' | 'heap';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -96,6 +101,24 @@ export function warnings(world: WorldView, me: { x: number; y: number } | null, 
   return out.sort((a, b) => a.eta - b.eta).slice(0, 3);
 }
 
+/** Everything it needs to know about the moment. */
+export interface Drawn {
+  room: RoomView | null;
+  you: number;
+  /** A TV: nobody is you, and everybody counts. */
+  everyone: boolean;
+  playing: boolean;
+  waiting: boolean;
+  names: boolean;
+  calm: boolean;
+  tall: (slot: number) => number;
+  /** Your own colour. */
+  color: string;
+  heaps: readonly Heap[];
+  /** How far the house rules stretch an explosion. */
+  blast: number;
+}
+
 export class Overlay {
   private readonly c: CanvasRenderingContext2D;
   private readonly shouts: Shout[] = [];
@@ -105,6 +128,15 @@ export class Overlay {
   private speech: { lines: string[]; x: number; y: number; z: number; t: number; life: number } | null = null;
   private sting = { t: 9, a: 0, k: 0 };
   private hush = 0;
+  readonly grudges = new Grudges();
+  level: Level = LEVELS.clear;
+  /** Parts of the screen that the display is standing on. */
+  panels: readonly Box[] = [];
+  /** Labels come and go gently. Keyed by what they are and whose. */
+  private readonly fades = new Map<string, number>();
+  /** Seconds since you last turned up somewhere, so you can be pointed out. */
+  private arrived = 9;
+  private wasDead = true;
   private dpr = 1;
   private time = 0;
 
@@ -121,6 +153,9 @@ export class Overlay {
     this.tally.totals.length = 0;
     this.sting.t = 9;
     this.speech = null;
+    this.grudges.clear();
+    this.fades.clear();
+    this.wasDead = true;
   }
 
   /** A line of dialogue, in a bubble, over somebody's head. One person talks at a time. */
@@ -139,6 +174,8 @@ export class Overlay {
     if ((this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
     this.hush = 0.32;
     const s = STYLE[kind];
+    if (this.level.words < 1 && big < 1) return;
+    big *= this.level.words;
     // A chain of explosions gets one headline and some small print.
     if (this.shouts.some((q) => q.size > 0.6)) big *= 0.35;
     this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.3, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
@@ -152,48 +189,32 @@ export class Overlay {
     this.sting = { t: 0, a, k: Math.min(1, 0.35 + amount / 50) };
   }
 
-  draw(dt: number, lens: Lens, world: WorldView, o: { room: RoomView | null; you: number; everyone: boolean; playing: boolean; waiting: boolean; names: boolean; calm: boolean; tall: (slot: number) => number }): void {
+  draw(dt: number, lens: Lens, world: WorldView, o: Drawn): void {
     const { c } = this;
     this.time += dt;
     this.hush -= dt;
     this.tally.step(dt);
+    this.grudges.step(dt);
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.canvas.width, this.canvas.height);
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.lineJoin = 'round';
     c.textAlign = 'center';
     const k = lens.scale;
-
-    if (o.names) for (const owl of world.owls) {
-      if (owl.dead > 0) continue;
-      const p = o.room?.players.find((q) => q.slot === owl.slot);
-      if (!p || !lens.sees(owl.x, owl.y, 0, 60)) continue;
-      const me = owl.slot === o.you;
-      const size = Math.max(11, Math.min(17, k * 0.2));
-      if (o.playing && owl.hp !== null && owl.hp < 100) {
-        // Overhead health appears once there is something to report.
-        const at = lens.project(owl.x, owl.y, owl.z + o.tall(owl.slot) + 0.42);
-        const w = Math.max(34, k * 0.72);
-        const h = Math.max(4, k * 0.075);
-        c.fillStyle = INK;
-        c.beginPath();
-        c.roundRect(at.x - w / 2 - 2, at.y - 2, w + 4, h + 4, 3);
-        c.fill();
-        c.fillStyle = owl.hp > 55 ? '#6ff2cf' : owl.hp > 25 ? '#ffc857' : '#ff5d8f';
-        c.beginPath();
-        c.roundRect(at.x - w / 2, at.y, Math.max(2, (w * owl.hp) / 100), h, 2);
-        c.fill();
-      }
-      if (me) continue;
-      const at = lens.project(owl.x, owl.y, 0);
-      c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
-      c.textBaseline = 'top';
-      c.globalAlpha = p.online ? 1 : 0.6;
-      const text = p.online ? p.name : `${p.name} (away)`;
-      this.text(text, at.x, at.y + k * 0.24, size, '#fff', INK);
-      if (o.waiting && p.online && (p.ready || p.id === o.room!.hostId)) this.tick(at.x + c.measureText(text).width / 2 + size * 0.95, at.y + k * 0.24 + size * 0.48, size * 0.62);
-      c.globalAlpha = 1;
+    const self = world.owls.find((q) => q.slot === o.you) ?? null;
+    const mine = o.playing && !o.everyone && self && self.dead <= 0 ? self : null;
+    const shelf = new Shelf();
+    for (const p of this.panels) shelf.keep(p);
+    let head = 0;
+    if (mine) {
+      const at = lens.project(mine.x, mine.y, mine.z);
+      head = lens.project(mine.x, mine.y, mine.z + o.tall(mine.slot)).y;
+      // You, your pin, and the word over it when there is one.
+      const above = k * (this.arrived < 2.8 ? 1.05 : 0.68);
+      shelf.keep({ x: at.x - k * 0.5, y: head - above, w: k, h: at.y - head + above + k * 0.12 });
     }
+    if (o.names) this.names(dt, lens, world, o, shelf);
+    if (mine && this.level.heaps) this.worth(dt, lens, mine, o.heaps, shelf);
 
     c.textBaseline = 'middle';
     this.bubble(dt, lens, o.calm);
@@ -207,26 +228,37 @@ export class Overlay {
       const f = s.t / s.life;
       const pop = o.calm ? 1 : f < 0.16 ? 0.5 + (f / 0.16) * 0.72 : 1.22 - Math.min(0.22, (f - 0.16) * 1.6);
       c.save();
-      c.translate(at.x, at.y - f * k * 0.25);
+      const size = Math.max(16, Math.min(k * s.size, 0.1 * lens.h)) * pop;
+      c.font = `${size}px Anton, Impact, sans-serif`;
+      const w = c.measureText(s.text).width;
+      let y = at.y - f * k * 0.25;
+      // Not across your face.
+      if (mine && !shelf.free({ x: at.x - w / 2, y: y - size * 0.6, w, h: size * 1.2 })) y = Math.min(y, head - k * 0.55 - size * 0.6);
+      if (size > 26) shelf.keep({ x: at.x - w / 2, y: y - size * 0.55, w, h: size * 1.1 });
+      c.translate(at.x, y);
       c.rotate(o.calm ? 0 : s.rot);
       c.globalAlpha = Math.min(1, (1 - f) * 4);
-      const size = Math.max(16, k * s.size) * pop;
-      c.font = `${size}px Anton, Impact, sans-serif`;
       this.text(s.text, 0, 0, size * 1.15, s.fill, s.edge);
       c.restore();
     }
 
     if (o.playing) this.vault(dt, lens, world, o.calm);
 
-    // Damage totals, nudged apart so they can all be read.
-    const placed: Array<{ x: number; y: number }> = [];
-    for (const t of this.tally.totals) {
-      const at = lens.project(t.x, t.y, t.z + 0.95);
+    // What was done to you, then the biggest thing you did. A scratch is not news during a beating.
+    const most = Math.max(0, ...this.tally.totals.map((t) => t.amount));
+    let shown = 0;
+    for (const t of this.tally.totals.toSorted((p, q) => Number(q.mine) - Number(p.mine) || q.amount - p.amount)) {
+      if (!t.mine && (shown >= 4 || (t.amount < 7 && most >= 20))) continue;
+      // What was done to you stays beside you, wherever you were sent.
+      const from = t.mine && mine ? mine : t;
+      const at = lens.project(from.x, from.y, from.z + 0.95);
       let y = at.y - (t.t / t.life) * k * 0.4;
-      const x = at.x + (t.mine ? -1 : 1) * k * 0.66;
-      for (const q of placed) if (Math.abs(q.x - x) < 46 && Math.abs(q.y - y) < 26) y = q.y - 27;
-      placed.push({ x, y });
-      const size = Math.max(19, Math.min(40, k * (0.24 + Math.min(0.2, t.amount / 260)))) * (1 + t.bump * 0.28);
+      const x = at.x + (t.mine ? -0.8 : 0.72) * k;
+      const size = Math.max(19, Math.min(46, k * (0.2 + Math.min(0.2, t.amount / 260)))) * (1 + t.bump * 0.28);
+      const box = () => ({ x: x - size * 0.6, y: y - size * 0.45, w: size * 1.2, h: size * 0.9 });
+      for (let i = 0; i < 2 && !shelf.free(box()); i++) y -= size * 0.95;
+      if (!shelf.take(box()) && !t.mine) continue;
+      shown++;
       c.globalAlpha = Math.min(1, (t.life - t.t) * 4);
       c.font = `${size}px Anton, Impact, sans-serif`;
       this.text(String(t.amount), x, y, size, t.mine ? '#ff6b7d' : '#ffffff', INK);
@@ -242,8 +274,12 @@ export class Overlay {
       c.arc(x, y, Math.max(0, r), 0, Math.PI * 2, true);
       c.fill();
     }
-    const me = world.owls.find((q) => q.slot === o.you) ?? null;
+    const me = self;
     if (!o.playing || !me || o.everyone) return;
+    this.arrived += dt;
+    if (this.wasDead && me.dead <= 0) this.arrived = 0;
+    this.wasDead = me.dead > 0;
+    if (mine) this.pin(dt, lens, mine, head, world, o);
     this.sting.t += dt;
     if (this.sting.t < 0.55) {
       // An arc on the side it came from.
@@ -260,13 +296,168 @@ export class Overlay {
       c.globalAlpha = 1;
     }
     if (me.dead > 0) return;
+    // Danger first, then what there is to win. Anything after that finds a free bit of edge.
+    this.edges.length = 0;
     for (const w of warnings(world, me, lens)) this.point(lens, w, o.calm);
     const van = world.van;
     if (van && van[0] < VAN_PHASE.cracked && !lens.sees(van[1] / 100, van[2] / 100, 0.8, 0)) this.point(lens, { x: van[1] / 100, y: van[2] / 100, z: 0.8, icon: 'van', eta: 2 }, o.calm);
+    // Somebody just lost a great deal of money, over there.
+    const rich = o.heaps.filter((q) => q.v >= FORTUNE).toSorted((p, q) => q.v - p.v)[0];
+    if (rich && Math.hypot(rich.x - me.x, rich.y - me.y) < 14 && !lens.sees(rich.x, rich.y, 0.5, -20)) this.point(lens, { x: rich.x, y: rich.y, z: 0.5, icon: 'heap', eta: 2 }, o.calm);
     const ring = world.prize;
     if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
   }
 
+  private fade(key: string, to: number, dt: number): number {
+    const v = this.fades.get(key) ?? 0;
+    const next = v + (to - v) * Math.min(1, dt * (to > v ? 12 : 7));
+    if (next < 0.02 && to === 0) this.fades.delete(key);
+    else this.fades.set(key, next);
+    return next;
+  }
+  private bar(x: number, y: number, k: number, hp: number, alpha: number): void {
+    const { c } = this;
+    const [w, h] = [Math.max(34, k * 0.66), Math.max(4, k * 0.062)];
+    c.globalAlpha = alpha;
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 3);
+    c.fill();
+    c.fillStyle = hp > 55 ? '#6ff2cf' : hp > 25 ? '#ffc857' : '#ff5d8f';
+    c.beginPath();
+    c.roundRect(x - w / 2, y, Math.max(2, (w * hp) / 100), h, 2);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+
+  /** Who everybody is. In a fight, only as many as there is room for, starting with the ones it is about. */
+  private names(dt: number, lens: Lens, world: WorldView, o: Drawn, shelf: Shelf): void {
+    const { c } = this;
+    const k = lens.scale;
+    // Grows with the monitor: 15 pixels on a laptop, 27 on a big desk.
+    const size = Math.max(12, Math.min(lens.h * 0.019, k * 0.15));
+    c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
+    c.textBaseline = 'top';
+    for (const l of labels(world.owls, o.you, this.grudges)) {
+      const owl = world.owls.find((q) => q.slot === l.slot)!;
+      const p = o.room?.players.find((q) => q.slot === l.slot);
+      if (!p) continue;
+      const seen = lens.sees(owl.x, owl.y, 0, 60);
+      const at = lens.project(owl.x, owl.y, 0);
+      const text = p.online ? p.name : `${p.name} (away)`;
+      const w = c.measureText(text).width;
+      let y = at.y + k * 0.22;
+      const box = () => ({ x: at.x - w / 2 - 3, y: y - 1, w: w + 6, h: size * 1.15 });
+      // Waiting outside, everybody gets a name, one under another if they have to.
+      if (!o.playing) for (let i = 0; i < 3 && !shelf.free(box()); i++) y += size * 1.2;
+      const room = seen && (shelf.take(box()) || !o.playing);
+      const a = this.fade(`n${l.slot}`, room ? (o.playing && !o.everyone ? l.k : 1) : 0, dt) * (p.online ? 1 : 0.6);
+      if (seen && a > 0.03) {
+        c.globalAlpha = a;
+        this.text(text, at.x, y, size, '#fff', INK);
+        if (o.waiting && p.online && (p.ready || p.id === o.room!.hostId)) this.tick(at.x + w / 2 + size * 0.95, y + size * 0.48, size * 0.62);
+      }
+      const hurt = this.fade(`h${l.slot}`, o.playing && l.health ? 1 : 0, dt);
+      if (seen && hurt > 0.03 && owl.hp !== null) {
+        const up = lens.project(owl.x, owl.y, owl.z + o.tall(owl.slot) + 0.36);
+        this.bar(up.x, up.y, k, owl.hp, hurt);
+      }
+    }
+    c.globalAlpha = 1;
+  }
+
+  /** What the nearest heaps come to, once they are worth crossing the road for. */
+  private worth(dt: number, lens: Lens, me: { x: number; y: number }, heaps: readonly Heap[], shelf: Shelf): void {
+    const { c } = this;
+    const k = lens.scale;
+    const near = heaps.filter((h) => h.v >= 5).map((h) => ({ h, d: Math.hypot(h.x - me.x, h.y - me.y) })).filter((q) => q.d < 6).toSorted((a, b) => a.d - b.d).slice(0, 3);
+    const size = Math.max(14, Math.min(26, k * 0.2));
+    c.textBaseline = 'middle';
+    c.font = `${size}px Anton, Impact, sans-serif`;
+    for (const { h, d } of near) {
+      const at = lens.project(h.x, h.y, 1.02);
+      const w = size * (h.v > 9 ? 1.2 : 0.7);
+      if (!shelf.take({ x: at.x - w / 2, y: at.y - size / 2, w, h: size })) continue;
+      c.globalAlpha = Math.min(1, (6 - d) * 0.8);
+      this.text(String(h.v), at.x, at.y, size, '#ffd45c', INK);
+    }
+    void dt;
+    c.globalAlpha = 1;
+  }
+
+  private fear = 0;
+  private dread: Peril['what'] | null = null;
+  /**
+   * The one thing on the screen that is always yours: a pin over your head, in
+   * your colour. It grows in a crowd and says so when you have just arrived.
+   * When something is about to happen to you, it is the thing that tells you.
+   */
+  private pin(dt: number, lens: Lens, me: WorldView['owls'][number], head: number, world: WorldView, o: Drawn): void {
+    const { c } = this;
+    const k = lens.scale;
+    const danger = peril(world, me, o.blast);
+    this.dread = danger?.what ?? this.dread;
+    this.fear = danger ? Math.min(1, this.fear + dt * 14) : Math.max(0, this.fear - dt * 6);
+    const crowd = world.owls.filter((q) => q !== me && q.dead <= 0 && Math.hypot(q.x - me.x, q.y - me.y) < 1.7).length;
+    const fresh = Math.max(0, 1 - Math.max(0, this.arrived - 2.2) * 2);
+    const grow = this.fade('pin', 1 + Math.min(2, crowd) * 0.18 + fresh * 0.3, dt);
+    const x = lens.project(me.x, me.y, me.z).x;
+    let y = head - k * 0.3;
+    if (me.hp !== null && me.hp < 100) {
+      this.bar(x, y, k, me.hp, 1);
+      y -= k * 0.09;
+    }
+    const r = Math.max(9, k * 0.105) * grow;
+    y -= r * 0.9 + (o.calm ? 0 : Math.abs(Math.sin(this.time * 4.2)) * r * 0.35 * (1 - this.fear));
+    c.save();
+    c.translate(x + (o.calm ? 0 : Math.sin(this.time * 61) * this.fear * r * 0.16), y);
+    c.lineJoin = 'round';
+    if (this.fear > 0.4) {
+      const big = r * (1.25 + this.fear * 0.35);
+      c.fillStyle = '#ff2b3d';
+      for (const [style, wide] of [[INK, big * 0.62], ['#ffffff', big * 0.26]] as const) {
+        c.strokeStyle = style;
+        c.lineWidth = wide;
+        c.beginPath();
+        c.roundRect(-big * 0.34, -big * 1.5, big * 0.68, big * 1.3, big * 0.2);
+        c.stroke();
+        c.beginPath();
+        c.arc(0, big * 0.3, big * 0.34, 0, 7);
+        c.stroke();
+      }
+      c.beginPath();
+      c.roundRect(-big * 0.34, -big * 1.5, big * 0.68, big * 1.3, big * 0.2);
+      c.fill();
+      c.beginPath();
+      c.arc(0, big * 0.3, big * 0.34, 0, 7);
+      c.fill();
+    } else {
+      c.beginPath();
+      c.moveTo(-r, -r * 0.62);
+      c.lineTo(r, -r * 0.62);
+      c.lineTo(0, r * 0.72);
+      c.closePath();
+      c.strokeStyle = INK;
+      c.lineWidth = r * 0.86;
+      c.stroke();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = r * 0.42;
+      c.stroke();
+      c.fillStyle = o.color;
+      c.fill();
+      if (fresh > 0.02) {
+        c.globalAlpha = fresh;
+        c.textBaseline = 'middle';
+        const size = r * 1.75;
+        c.font = `${size}px Anton, Impact, sans-serif`;
+        this.text('YOU', 0, -r * 2.2, size, '#ffffff', INK);
+      }
+    }
+    c.restore();
+    c.globalAlpha = 1;
+  }
+
+  private readonly edges: Array<{ x: number; y: number }> = [];
   private vaultWas = { full: 100, bump: 0, since: 0 };
   /** How much is left in the van, over the van, while hitting it does any good. */
   private vault(dt: number, lens: Lens, world: WorldView, calm: boolean): void {
@@ -366,13 +557,17 @@ export class Overlay {
     const [dx, dy] = [p.x - cx, p.y - cy];
     const [mx, my] = [lens.w / 2 - 54, lens.h / 2 - 96];
     const s = Math.min(mx / Math.max(1, Math.abs(dx)), my / Math.max(1, Math.abs(dy)));
-    const [x, y] = [cx + dx * Math.min(1, s), cy + dy * Math.min(1, s)];
+    let [x, y] = [cx + dx * Math.min(1, s), cy + dy * Math.min(1, s)];
+    // Two things the same way sit side by side along the edge, not on top of each other or under the display.
+    const side = Math.abs(dx) * my > Math.abs(dy) * mx;
+    for (let i = 0; i < 7 && (this.edges.some((e) => Math.hypot(e.x - x, e.y - y) < 52) || this.panels.some((p) => x > p.x - 28 && x < p.x + p.w + 28 && y > p.y - 28 && y < p.y + p.h + 28)); i++) side ? (y += y > cy ? -54 : 54) : (x += x > cx ? -54 : 54);
+    this.edges.push({ x, y });
     const beat = calm ? 0 : Math.sin(this.time * (w.eta < 0.8 ? 26 : 13));
     const r = 21 + beat * 2;
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' || w.icon === 'heap' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -403,6 +598,13 @@ export class Overlay {
         c.lineTo(11, -2);
       }
       c.stroke();
+    } else if (w.icon === 'heap') {
+      // A short stack of coins.
+      for (const [i, w2] of [11, 11, 11].entries()) {
+        c.beginPath();
+        c.ellipse(i === 1 ? 1.5 : 0, 7 - i * 6.5, w2, 3.6, 0, 0, 7);
+        c.fill();
+      }
     } else if (w.icon === 'duck') {
       c.beginPath();
       c.ellipse(-1, 4, 10, 6.5, 0, 0, 7);

@@ -22,7 +22,8 @@
     "chains": "tsx scripts/chains.ts",
     "models": "tsx scripts/models/build.ts",
     "sheet": "tsx scripts/sheet.ts",
-    "film": "tsx scripts/film.ts"
+    "film": "tsx scripts/film.ts",
+    "baseline": "tsx scripts/baseline.ts"
   },
   "dependencies": {
     "express": "5.3.0",

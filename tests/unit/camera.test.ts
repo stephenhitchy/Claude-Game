@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { clampZoom, ELEVATION, Follow, Glide, Lens, SLOPE, wholeMap, ZOOM_RANGE, ZOOMS } from '../../src/client/render3d/view.ts';
+import { clampZoom, ELEVATION, Follow, Glide, Lens, resettle, SLOPE, wholeMap, ZOOM_RANGE, ZOOMS } from '../../src/client/render3d/view.ts';
 
 const SCREENS = [[1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]] as const;
 const still = (x: number, y: number) => ({ x, y, z: 0, vx: 0, vy: 0, dead: 0 });
@@ -17,13 +17,14 @@ describe('3D camera', () => {
       }
     }
   });
-  test('an average player fills 7-12% of the screen height, or a little more in close', () => {
+  test('an average player fills 10-15% of the screen height, and you still see a good deal more than yourself', () => {
     // An average bird is about 1.4 tiles, seen from above.
     const share = (tall: number) => (1.4 * Math.cos(ELEVATION)) / tall;
-    for (const z of ['medium', 'wide'] as const) assert.ok(share(ZOOMS[z]) > 0.07 && share(ZOOMS[z]) < 0.12, `${z}: ${(share(ZOOMS[z]) * 100).toFixed(1)}%`);
-    assert.ok(share(ZOOMS.close) < 0.14);
-    const closer = wholeMap(16 / 9).tall / ZOOMS.medium;
-    assert.ok(closer >= 1.6 && closer <= 2.05, `${closer.toFixed(2)}x closer than the whole-map view`);
+    for (const z of ['medium', 'wide'] as const) assert.ok(share(ZOOMS[z]) > 0.1 && share(ZOOMS[z]) < 0.15, `${z}: ${(share(ZOOMS[z]) * 100).toFixed(1)}%`);
+    assert.ok(share(ZOOMS.close) < 0.17);
+    // What the owner asked for: 15 to 25% nearer than the 9.4 it used to be.
+    const nearer = 1 - ZOOMS.medium / 9.4;
+    assert.ok(nearer >= 0.15 && nearer <= 0.25, `${(nearer * 100).toFixed(0)}% nearer`);
     assert.ok(ELEVATION >= (35 * Math.PI) / 180 && ELEVATION <= (50 * Math.PI) / 180);
   });
   test('up on the keyboard is up on the screen', () => {
@@ -80,6 +81,42 @@ describe('3D camera', () => {
     assert.ok(Math.hypot(s.x - held.x, s.y - held.y) < 0.6, 'no cut');
     for (let i = 0; i < 90; i++) s = f.update(1 / 60, still(14, 9), 8.8, 16 / 9, null, false);
     assert.ok(Math.hypot(s.x - 14, s.y - 9) < 1, 'arrived');
+  });
+  test('however hard you are launched, you do not leave the picture', () => {
+    for (const [w, h] of SCREENS) for (const tall of [ZOOM_RANGE.min, ZOOMS.close, ZOOMS.medium]) for (const [vx, vy] of [[19, 0], [-19, 0], [0, 19], [0, -19], [13, 13], [-13, -13]] as const) {
+      const f = new Follow();
+      const l = new Lens();
+      Object.assign(l, { w, h });
+      f.cut(9, 6.5, tall);
+      let [x, y] = [9, 6.5];
+      for (let t = 0; t < 0.7; t += 1 / 60) {
+        x = Math.max(0.4, Math.min(17.6, x + vx / 60));
+        y = Math.max(0.4, Math.min(12.6, y + vy / 60));
+        const z = Math.max(0, 7 * t - 10 * t * t);
+        l.shot = f.update(1 / 60, { x, y, z, vx, vy, dead: 0 }, tall, w / h, null, false);
+        assert.ok(l.sees(x, y, z + 0.6, -h * 0.06), `${w}x${h} at ${tall}, going ${vx},${vy}, after ${t.toFixed(2)}s`);
+      }
+    }
+  });
+  test('running, the picture gets ahead of you, and in the air it opens up', () => {
+    const f = new Follow();
+    f.cut(5, 6.5, ZOOMS.medium);
+    let shot = f.update(1 / 60, still(5, 6.5), ZOOMS.medium, 16 / 9, null, false);
+    let x = 5;
+    for (let i = 0; i < 60; i++) shot = f.update(1 / 60, { ...still((x += 5.4 / 60), 6.5), vx: 5.4 }, ZOOMS.medium, 16 / 9, null, false);
+    assert.ok(shot.x < x + 1.2 && shot.x > x - 1.3, `camera at ${shot.x.toFixed(2)}, owl at ${x.toFixed(2)}`);
+    const stood = shot.tall;
+    for (let i = 0; i < 30; i++) shot = f.update(1 / 60, { ...still(x, 6.5), z: 2, vx: 3 }, ZOOMS.medium, 16 / 9, null, false);
+    assert.ok(shot.tall > stood * 1.08);
+  });
+  test('saved settings from before the camera moved keep their preset, and only once', () => {
+    for (const [old, now] of [[7.8, ZOOMS.close], [9.4, ZOOMS.medium], [12, ZOOMS.wide], [8.7, 8.7]] as const) {
+      const s = resettle({ zoom: old, volume: 0.4 } as { zoom: number; volume: number; lens?: number })!;
+      assert.equal(s.zoom, now);
+      assert.equal(s.volume, 0.4);
+      assert.deepEqual(resettle(s), s);
+    }
+    assert.equal(resettle(null), null);
   });
   test('zoom settings are kept within reason, and the TV view shows the whole block', () => {
     assert.equal(clampZoom(1), ZOOM_RANGE.min);

@@ -5,6 +5,10 @@ Instructions for any developer or AI assistant. Start with
 
 ## Direction, set by the owner
 
+**[IDENTITY.md](IDENTITY.md) is the creative direction**: eight dysfunctional owls, one
+nightclub, one bouncer, one disastrous night. Read it before adding anything a player
+will see. The short version of the rest:
+
 - **A desktop browser is the platform.** Chrome, Edge and Firefox, with a
   mouse and keyboard. Touch still works and must not be removed, but nothing
   waits for it and phone tests are optional.
@@ -37,6 +41,7 @@ Instructions for any developer or AI assistant. Start with
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
+| `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
 | `npm run models` | Rebuild the 3D models from `scripts/models` |
 

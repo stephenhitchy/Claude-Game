@@ -59,6 +59,9 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) | Who the owls are, and who is next |
 | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) | Making and replacing models, Blender rules |
 | [PERFORMANCE.md](PERFORMANCE.md) | What was measured, budgets, how to check a PC |
+| [HANDOFF.md](HANDOFF.md) | Taking over: where things stand and what to do next |
+| [IDENTITY.md](IDENTITY.md) | What makes it After Hours. Read this first |
+| [AUDIT.md](AUDIT.md) | What the game got wrong, with pictures you can retake |
 | [ART_DIRECTION.md](ART_DIRECTION.md) | Look, sound, motion and wording |
 | [ROADMAP.md](ROADMAP.md) | The twelve phases |
 | [TESTING.md](TESTING.md) | What is tested, and what is not |

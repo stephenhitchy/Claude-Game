@@ -11,6 +11,14 @@ export interface Area {
   h: number;
 }
 
+/** Where the display sits during a round, so that nothing is written underneath it. */
+export function panels(): Area[] {
+  return [...document.querySelectorAll('.purse, .scores, .minimap, .middle, .feed li, .vitals, .arms, .stick, .dash')].flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width ? [{ x: r.left, y: r.top, w: r.width, h: r.height }] : [];
+  });
+}
+
 /**
  * The part of the screen not covered by anything marked data-panel. A wide
  * panel takes the top or the bottom, a narrow one takes its side.

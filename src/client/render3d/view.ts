@@ -12,10 +12,19 @@ const S = Math.SQRT1_2;
 const [SIN, COS] = [Math.sin(ELEVATION), Math.cos(ELEVATION)];
 
 /** How much of the world is on screen, in tiles from top to bottom. */
-export const ZOOMS = { close: 7.8, medium: 9.4, wide: 12 } as const;
+export const ZOOMS = { close: 6.6, medium: 7.8, wide: 9.8 } as const;
 export type ZoomId = keyof typeof ZOOMS;
-export const ZOOM_RANGE = { min: 6.8, max: 14 } as const;
+export const ZOOM_RANGE = { min: 5.8, max: 14 } as const;
 export const clampZoom = (tiles: number): number => Math.max(ZOOM_RANGE.min, Math.min(ZOOM_RANGE.max, Number.isFinite(tiles) ? tiles : ZOOMS.medium));
+
+/** Goes up when the presets move. */
+export const LENS = 2;
+/** The camera moved closer. Anybody who was on a preset is still on that preset; a distance picked by hand is left alone. */
+export function resettle<T extends { zoom?: number; lens?: number }>(saved: T | null): T | null {
+  if (!saved || saved.lens === LENS) return saved;
+  const moved = ({ 7.8: ZOOMS.close, 9.4: ZOOMS.medium, 12: ZOOMS.wide } as Record<number, number>)[saved.zoom ?? 0];
+  return { ...saved, lens: LENS, ...(moved ? { zoom: moved } : {}) };
+}
 
 export interface Shot {
   /** What the camera is centred on, in simulation tiles. */
@@ -91,14 +100,19 @@ export interface Subject {
   dead: number;
 }
 const DEAD_ZONE = 0.32;
+/** How far the picture runs ahead of you, and how far it leans toward the cursor, as a share of its height. Closer in, there is less to spare, so it has to look where you are going. */
+const LEAD = 0.14;
+const LEAN = 0.13;
+/** You never get nearer to the edge than this, however hard you were hit: a share of the way out from the middle. */
+const LEASH = 0.62;
 /** The corner. A bigger street says so. */
 const BOUNDS = { w: 18, d: 13 };
 
 /**
- * Follows one owl. Small shuffles do not move it; running looks a little
- * ahead; the cursor leans it a little further. Being launched slows it down,
- * so you see yourself leave. Death holds the shot, then travels to the new
- * body instead of cutting.
+ * Follows one owl. Small shuffles do not move it; running looks ahead; the
+ * cursor leans it a little further. Being launched slows it down and opens it
+ * up, so you see yourself leave and where you are about to land. Death holds
+ * the shot, then travels to the new body instead of cutting.
  */
 export class Follow {
   private readonly gx = new Glide(9);
@@ -124,7 +138,8 @@ export class Follow {
   }
 
   update(dt: number, me: Subject | null, tall: number, aspect: number, cursor: { x: number; y: number } | null, calm: boolean): Shot {
-    const t = this.tall.to(tall, calm ? 0.05 : 0.35, dt);
+    const high = me && me.dead <= 0 && me.z > 0.4 && !calm ? Math.min(0.2, 0.07 + me.z * 0.05) : 0;
+    const t = this.tall.to(tall * (1 + high), calm ? 0.05 : 0.35, dt);
     if (me) {
       if (!this.started) this.cut(me.x, me.y, tall);
       if (me.dead > 0) this.away = 0.9;
@@ -141,21 +156,34 @@ export class Follow {
       }
       const flying = me.z > 0.4;
       const speed = Math.hypot(me.vx, me.vy);
-      const ahead = me.dead > 0 || flying ? 0 : Math.min(1, speed / 5.4) * 0.8;
-      const lean = me.dead > 0 ? 0 : 1;
-      this.lead.x.to((speed > 0.4 ? (me.vx / speed) * ahead : 0) + (cursor ? cursor.x * 0.75 * lean : 0), 0.55, dt);
-      this.lead.y.to((speed > 0.4 ? (me.vy / speed) * ahead : 0) + (cursor ? cursor.y * 0.75 * lean : 0), 0.55, dt);
+      const ahead = me.dead > 0 || flying ? 0 : Math.min(1, speed / 5.4) * tall * LEAD;
+      const lean = me.dead > 0 ? 0 : tall * LEAN;
+      this.lead.x.to((speed > 0.4 ? (me.vx / speed) * ahead : 0) + (cursor ? cursor.x * lean : 0), 0.55, dt);
+      this.lead.y.to((speed > 0.4 ? (me.vy / speed) * ahead : 0) + (cursor ? cursor.y * lean : 0), 0.55, dt);
       // Near the edge, stop before the picture is mostly night sky.
       const half = (t * aspect * S) / 2;
-      const m = Math.min(4.6, half * 0.56);
-      const wantX = Math.max(m, Math.min(this.size.w - m, this.rest.x + this.lead.x.x));
-      const wantY = Math.max(m * 0.72, Math.min(this.size.d - m * 0.72, this.rest.y + this.lead.y.x));
+      const m = Math.min(4.6, half * 0.62);
+      // Past the near kerbs there is nothing but a dark wall, so it stops sooner on that side.
+      const wantX = Math.max(m, Math.min(this.size.w - m * 1.1, this.rest.x + this.lead.x.x));
+      const wantY = Math.max(m * 0.72, Math.min(this.size.d - m * 1.2, this.rest.y + this.lead.y.x));
       const time = calm ? 0.12 : this.away > 0 ? 0.5 : flying ? 0.34 : 0.2;
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
       this.gz.to(flying ? Math.min(2.4, me.z * 0.55) : 0, 0.3, dt);
+      if (me.dead <= 0 && this.away <= 0) this.leash(me, t, aspect);
     }
     return { x: this.gx.x, y: this.gy.x, z: this.gz.x, tall: t };
+  }
+  /** A smooth follow falls behind anything fast enough. This is where it stops being polite. */
+  private leash(me: Subject, tall: number, aspect: number): void {
+    const [dx, dy] = [me.x - this.gx.x, me.y - this.gy.x];
+    const right = (dx - dy) * S;
+    const down = (dx + dy) * S * SIN - (me.z - this.gz.x) * COS;
+    const over = (v: number, most: number) => (Math.abs(v) > most ? v - Math.sign(v) * most : 0);
+    const r = over(right, (tall / 2) * aspect * LEASH) / S;
+    const d = over(down, (tall / 2) * LEASH) / (S * SIN);
+    this.gx.x += (d + r) / 2;
+    this.gy.x += (d - r) / 2;
   }
 }
 
