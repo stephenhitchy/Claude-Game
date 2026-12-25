@@ -107,8 +107,11 @@ test('waiting is practice: walk about, swing, and still press the buttons', asyn
   await guest.keyboard.press('Space');
   await w.until(() => w.idling.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
   await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
-  await guest.mouse.click(760, 330);
-  await w.until(() => swings() > 0, 'a swing');
+  // Nobody swings in mid-air, and the bouncer has his moods. Ask again, like a person would.
+  await expect(async () => {
+    await guest.mouse.click(760, 330);
+    await expect.poll(swings, { timeout: 1500 }).toBeGreaterThan(0);
+  }).toPass({ timeout: 15_000 });
   // Typing a name is not walking.
   const stood = row();
   await guest.getByRole('button', { name: 'Change your owl' }).first().click();
