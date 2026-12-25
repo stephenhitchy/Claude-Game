@@ -72,55 +72,99 @@ export class Portraits {
   show(canvas: HTMLCanvasElement, look: Look, o: Sitting): () => void {
     const px = Math.round(o.size * Math.min(devicePixelRatio || 1, 3));
     canvas.width = canvas.height = px;
-    const c = canvas.getContext('2d')!;
-    const page = o.live ? '' : [look.bird, look.color, look.hat, px, o.face, o.asleep, o.happy, o.mood].join();
+    return o.live ? this.film(canvas, look, o, px) : this.still(canvas, look, o, px);
+  }
+
+  /** Stills come out of the album. A face is photographed once, a little too big, and shrunk to fit wherever it is wanted. */
+  private still(canvas: HTMLCanvasElement, look: Look, o: Sitting, px: number): () => void {
+    const size = px <= 128 ? 128 : px <= 256 ? 256 : px;
+    const page = [look.bird, look.color, look.hat, size, o.face, !!o.asleep, !!o.happy, o.mood ?? ''].join();
+    const put = (from: HTMLCanvasElement) => {
+      const c = canvas.getContext('2d')!;
+      c.imageSmoothingQuality = 'high';
+      c.clearRect(0, 0, px, px);
+      c.drawImage(from, 0, 0, px, px);
+    };
     const old = this.album.get(page);
     if (old) {
-      c.drawImage(old, 0, 0);
+      put(old);
       return () => {};
     }
-    const actor = new Actor(this.lib, look, 3, this.prop);
-    const view = still(!!o.asleep);
-    const around = { threat: null, other: null, leading: false, won: !!o.happy, calm: !o.live };
-    const { tall } = actor.persona;
+    const waiting = this.queue.get(page) ?? { wants: new Set<(from: HTMLCanvasElement) => void>(), shoot: () => this.photograph(look, o, size) };
+    waiting.wants.add(put);
+    this.queue.set(page, waiting);
+    this.next();
+    return () => void waiting.wants.delete(put);
+  }
+  /** One sitter at a time, with a gap for the game to draw in. Eight at once is a stutter exactly when the round starts. */
+  private next(): void {
+    if (this.busy || !this.queue.size) return;
+    this.busy = true;
+    setTimeout(() => {
+      this.busy = false;
+      const [page, job] = this.queue.entries().next().value!;
+      this.queue.delete(page);
+      if (job.wants.size) {
+        const done = job.shoot();
+        if (this.album.size > 160) this.album.clear();
+        this.album.set(page, done);
+        for (const put of job.wants) put(done);
+      }
+      this.next();
+    }, 40);
+  }
+  private readonly queue = new Map<string, { wants: Set<(from: HTMLCanvasElement) => void>; shoot: () => HTMLCanvasElement }>();
+  private busy = false;
+
+  /** Where to point the camera: heads fill the frame, whole birds keep their real proportions, so Two Guys stays suspiciously tall. */
+  private frame(look: Look, tall: number, face: boolean): [cy: number, half: number] {
     const hat = look.hat === 'none' ? 0 : 0.3;
-    // Heads fill the frame. Whole birds keep their real proportions, so Two Guys stays suspiciously tall.
     const [at, near] = CLOSE[look.bird] ?? [0.8, 0.4];
-    const [cy, half] = o.face ? [tall * at + hat * 0.35, near + hat * 0.4] : [(tall + hat) / 2, (tall + hat) / 2 + 0.1];
-    let raf = 0;
-    let last = 0;
-    let t = 0;
-    const paint = (dt: number) => {
-      t += dt;
-      actor.update(dt, view, around, o.live ? Math.sin(t * 0.8) * 0.5 : 0.22);
-      if (o.asleep) actor.toy.toy.uFade.value = 1;
-      this.shoot(actor, c, px, cy, half);
-    };
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      paint(Math.min(0.05, last ? (now - last) / 1000 : 0.016));
-      last = now;
-    };
-    // Give a still sitter a moment to settle into the pose.
-    for (let i = 0; i < 24; i++) actor.update(1 / 30, view, around, 0.22);
+    return face ? [tall * at + hat * 0.35, near + hat * 0.4] : [(tall + hat) / 2, (tall + hat) / 2 + 0.1];
+  }
+  private photograph(look: Look, o: Sitting, px: number): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    const actor = new Actor(this.lib, look, 3, this.prop);
+    const [cy, half] = this.frame(look, actor.persona.tall, o.face);
+    const view = still(!!o.asleep);
+    const around = { threat: null, other: null, leading: false, won: !!o.happy, calm: true };
+    // Give the sitter a moment to settle into the pose.
+    for (let i = 0; i < 25; i++) actor.update(1 / 30, view, around, 0.22);
+    if (o.asleep) actor.toy.toy.uFade.value = 1;
     if (o.mood) {
       const m: Motion = { t: 1, dt: 0.03, state: 'idle', age: 0, mood: o.mood, run: 0, step: 0, push: 0, side: 0, swing: 0, ouch: 0, leading: false, act: '', actT: 0, actK: 0, calm: true };
       const beak = o.mood === 'ouch' || o.mood === 'scared' ? 0.8 : 0;
-      paint(1 / 30);
       for (let i = 0; i < 24; i++) {
         actor.face(0.001, m, { gaze: { x: 0, y: 0 }, beak }, null);
         actor.rig.settle(1 / 30, 20);
       }
-      this.shoot(actor, c, px, cy, half);
-    } else if (o.live) raf = requestAnimationFrame(loop);
-    else paint(1 / 30);
-    if (page) {
-      const copy = document.createElement('canvas');
-      copy.width = copy.height = px;
-      copy.getContext('2d')!.drawImage(canvas, 0, 0);
-      if (this.album.size > 160) this.album.clear();
-      this.album.set(page, copy);
     }
+    this.shoot(actor, canvas.getContext('2d')!, px, cy, half);
+    actor.dispose();
+    return canvas;
+  }
+  /** The one on the title screen who turns, blinks and waits for you to pick a hat. */
+  private film(canvas: HTMLCanvasElement, look: Look, o: Sitting, px: number): () => void {
+    const c = canvas.getContext('2d')!;
+    const actor = new Actor(this.lib, look, 3, this.prop);
+    const [cy, half] = this.frame(look, actor.persona.tall, o.face);
+    const view = still(!!o.asleep);
+    const around = { threat: null, other: null, leading: false, won: !!o.happy, calm: false };
+    let raf = 0;
+    let last = 0;
+    let t = 0;
+    for (let i = 0; i < 24; i++) actor.update(1 / 30, view, around, 0.22);
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      t += dt;
+      actor.update(dt, view, around, Math.sin(t * 0.8) * 0.5);
+      if (o.asleep) actor.toy.toy.uFade.value = 1;
+      this.shoot(actor, c, px, cy, half);
+    };
+    raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
       actor.dispose();
