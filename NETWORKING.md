@@ -56,7 +56,7 @@ restores the same owl, score and wins.
 | Socket drops | Owl sleeps. The phone retries at once, then backs off to 4 s |
 | Host gone 12 s | Host duty passes to the longest-present player |
 | Host taps Leave | Passes immediately |
-| Player gone 2 min | Seat released, slices dropped |
+| Player gone 2 min | Seat released, loot dropped |
 | Everyone gone 5 min | Room deleted |
 | Room opened in a second tab | The new tab takes over, so nobody plays twice |
 

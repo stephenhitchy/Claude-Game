@@ -1,0 +1,62 @@
+# Asset pipeline
+
+The game loads plain binary glTF from `public/models`. It does not care what
+made them.
+
+| File | Holds |
+| --- | --- |
+| `mochi.glb` `greg.glb` `twoguys.glb` | One skinned mesh and its skeleton each |
+| `city.glb` | One mesh per building, plus `ground`, `edge`, `landmark`, `skyline` |
+| `props.glb` | One mesh per object, named after it. Broken ones end in `_x` |
+
+## Today: sculpted in code
+
+Blender was not available, so the models come from `scripts/models`: a small
+clay kit that blends shapes and turns them into smooth meshes, a cloth tool for
+coats, a hard-surface kit for buildings, and ray-traced contact shadows baked
+into the paint. `npm run models` rebuilds everything in about 40 seconds;
+`npm run models -- greg` just him. Commit the results.
+
+## Tomorrow: Blender
+
+**Overwrite the file and it is in the game.** No code changes, if:
+
+- 1 unit is 1 tile. Feet at the origin, facing **+Z** in glTF (that is **-Y** in
+  Blender; the exporter's "+Y up" handles it).
+- One mesh, one armature, at most four weights per vertex, under 45,000
+  triangles and 64 bones.
+- The names below exist. Extra bones are fine.
+- Materials are plain Principled ones. Without the painted attributes, the
+  loader copies each material's colour, roughness, metalness and emission onto
+  the vertices. **Image textures are ignored for now.**
+
+**Bones**: `root` `hips` `spine` `head` `jaw` `eyeL/R` `lidL/R` `browL/R`
+`wingL/R` `legL/R` `footL/R`. Also used when present: `chest` `neck` `bagL/R`
+(lower lids) `wingL2/R2` `shinL/R` `tuftL/R` `crest` `tail`, and whatever a
+persona dangles (`scarf`, `tie`, `coatL`, `hat`...).
+
+**Custom properties** on a bone: `mass` (any unit; below 3 counts as a limb) and
+`swing` (degrees). They drive loose limbs now and the ragdoll later.
+
+**Painted attributes**, optional: `COLOR_0`, and `_SURFACE` with roughness,
+metalness, glow, and 0-1 for "takes the player's colour". Without that last one
+the character ignores the player's colour, so paint it.
+
+**Clips**, optional: one named after a state (`idle`, `running`, `attacking`...;
+the list is in ANIMATION.md) plays when that state starts. *This path is written
+and has not been tried with a real Blender file.*
+
+`npm test` checks bones, budgets and silhouettes. `npm run sheet` shows it.
+
+## Shipping
+
+The build names the models folder by content, so browsers may keep it for ever,
+and leaves a Brotli copy beside each file for the server to send: 12.7 MB of
+models travels as 2.3 MB. Positions snap to 1/2048 of a tile, which nobody can
+see and which halves the download. glTF Transform (Meshopt, simplification) is
+the next step once models come from Blender; it was not installable here.
+
+## Rules
+
+Original work only. Log everything in ASSET_LICENSES.md. No downloaded models,
+no characters or shapes from other games.

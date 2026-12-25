@@ -3,7 +3,8 @@
 ## The idea
 
 A lovingly built scale model of one city block, at night, with somebody's
-kitchen light on. Isometric, chunky, warm windows against blue dusk. Every
+kitchen light on. Isometric, 3D, chunky, warm windows against blue dusk. Things
+look like painted vinyl toys: soft edges, thick shapes, a little shine. Every
 menu is a piece of paper from a night out: a **ticket** gets you in, a **guest
 list** is the lobby, a **receipt** is the damage at the end.
 
@@ -33,10 +34,30 @@ iPhones zoom in.
 
 ## Owls
 
-About 1.35 units tall, drawn by `render/owl.ts` at any size from vectors. Ear
-tufts carry the silhouette and big eyes carry the mood. They turn on the spot,
-so hats and faces must make sense from every side. An owl that is not ready
-has heavy eyelids. How they move, panic and die is in ANIMATION.md.
+A cast, not a colour chart. Each has its own body, walk, face and way to die, and
+must be recognisable as a black shape (CHARACTER_BIBLE.md). Player colour goes on
+one thing they wear, never the whole bird. Eyes are big, glossy and do most of
+the acting; brows and lids do the rest. How they move, panic and die is in
+ANIMATION.md.
+
+## Light and glow
+
+Moonlight from the upper left, one shadow direction, cool fill. Warm pools under
+street lamps. Neon for places that matter. Ground is a step darker than the owls,
+so the owls win. Only things that are really lights may glow.
+
+## Who gets to be loud
+
+1. You: ring, outline, aim arrow. 2. Danger. 3. Other owls. 4. Loot. 5. Weapons.
+6. Things you can break. 7. Buildings. 8. Wreckage, which goes dark and dull once
+it settles. Damage numbers only for hits you gave or took, added together. Comic
+words only for hits that deserve one. If a new effect breaks this order, turn the
+effect down.
+
+## Hoot Loot
+
+Gold tokens with the house owl on both sides are worth 1. The purple casino chip
+is worth 3. They hover, turn, sparkle a little and fly to whoever took them.
 
 ## Things that break
 
@@ -73,7 +94,8 @@ feed, never in errors or instructions. HUMOR.md covers the jokes.
 
 ## Technique
 
-The block is painted once onto an offscreen canvas and blitted. Long props are
-sliced into strips so owls sort in front of and behind them correctly. Glows
-are layered strokes and one shared sprite, never `shadowBlur`. If a phone
-cannot keep up, resolution drops by itself. Detail can also be set by hand.
+3D: RENDERING_3D.md. Models: ASSET_PIPELINE.md. No image textures; everything is
+painted onto the shapes themselves.
+
+The flat view paints the block once and blits it, slicing long props into strips
+so owls sort correctly in front and behind. It is the fallback and is finished.

@@ -1,7 +1,7 @@
 # Combat and chaos
 
 Everything here lives in `src/shared/sim/chaos`, runs on the server, and knows
-nothing about pizza. Any mode can use it by creating a `ChaosWorld`.
+nothing about loot. Any mode can use it by creating a `ChaosWorld`.
 
 ## The one rule
 

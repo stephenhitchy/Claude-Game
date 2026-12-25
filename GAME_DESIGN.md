@@ -12,15 +12,19 @@
 The world: a miniature city block at night. Players are night owls trying to
 get into a club called The Roost.
 
-## Last Slice: Mayhem (the default)
+## Fowl Play: Mayhem (the default)
 
-Pizza is all over the street. Hold the most slices when time runs out. Other
-owls would like them, and there are weapons.
+**Hoot Loot** is all over the street. Hold the most when time runs out. Other
+owls would like it, and there are weapons.
+
+A **gold token** is worth 1. A **purple casino chip** is worth 3. These are the
+old slices and whole pies with the same values, timing and scoring; only the name
+and the look changed. Code and file names still say `lastSlice`.
 
 | Rule | Value | Where |
 | --- | --- | --- |
-| Health | 100. Each slice you pick up heals 6 | `settings.ts`, `mayhem.ts` |
-| Dying | Drop half your slices, back in 2.5 s | `MAYHEM_RULES` |
+| Health | 100. Each token you pick up heals 6 | `settings.ts`, `mayhem.ts` |
+| Dying | Drop half your loot, back in 2.5 s | `MAYHEM_RULES` |
 | Arriving | 1.6 s of protection, ended early by attacking | `MAYHEM_RULES` |
 | Arrival point | Of 12, the one farthest from owls, live ducks and hazards | `world.ts` |
 | Stuns | For a second after one ends, new ones last a quarter as long | `world.ts` |
@@ -44,7 +48,7 @@ single value; the server refuses anything outside its range.
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
-## Last Slice: Classic
+## Fowl Play: Classic
 
 The Phase 1 rules, untouched: no health, no weapons, no deaths.
 
@@ -54,19 +58,19 @@ The Phase 1 rules, untouched: no health, no weapons, no deaths.
 | Round | 45, 60, 90 or 120 s | `constants.ts` |
 | Run speed | 5.4 tiles/s on an 18 x 13 street | `movement.ts` |
 | Dash | 13.5 tiles/s for 0.17 s, every 1.8 s | `movement.ts` |
-| Bump | Dash into an owl: it drops 1 slice, stunned 0.35 s | `lastSlice.ts` |
-| Taxi | Horn 1.5 s before, then drops 3 slices, stunned 0.65 s | `lastSlice.ts` |
+| Bump | Dash into an owl: it drops 1, stunned 0.35 s | `lastSlice.ts` |
+| Taxi | Horn 1.5 s before, then drops 3, stunned 0.65 s | `lastSlice.ts` |
 | After a hit | 1.3 s when you cannot be hit again | `lastSlice.ts` |
-| Whole pie | Worth 3. At 14 s, every 18 s, and at last call | `lastSlice.ts` |
-| Last call | Final 10 s: slices appear twice as fast | `lastSlice.ts` |
+| Purple chip | Worth 3. At 14 s, every 18 s, and at last call | `lastSlice.ts` |
+| Last call | Final 10 s: loot appears twice as fast | `lastSlice.ts` |
 | Tie | Everyone tied for first wins | `room.ts` |
 
-Dropped slices stay on the street, so bumping moves pizza around and never
-destroys it. The leader wears a crown, which is the comeback mechanic: the
+Dropped loot stays on the street, so bumping moves it around and never destroys
+it. The leader wears a crown, which is the comeback mechanic: the
 person ahead is the person worth chasing. That is true in both versions.
 
 Latecomers drop straight into a running round. A disconnected owl falls asleep
-where it stands, keeps its slices, and cannot be robbed.
+where it stands, keeps its loot, and cannot be robbed.
 
 **Classic awards** (up to three per round, one each): Generational Choke, Certified
 Menace, Hood Ornament, Professional Victim, Participation Trophy.
@@ -95,3 +99,25 @@ The whole game works without alcohol. Prompts, when they arrive in Phase 10,
 are off by default, skippable, and can be hidden privately by any player. They
 never affect results, never reward speed, never stack up, and never ask for
 proof.
+
+## Bigger maps (Phase 1.9 and later)
+
+The street is 18 by 13 tiles, built for a camera that showed all of it. With a
+camera each, it can grow. Targets, against today's area:
+
+| Players | 2 | 3-4 | 5-6 | 7-8 | 9-12 |
+| --- | --- | --- | --- | --- | --- |
+| Area | 1x | 1.5-2x | 2-3x | 3-4x | 4-6x |
+
+Never big and empty. A **rotating objective** pulls everyone to one place for
+twenty seconds, then lets them scatter: a cash truck drives in, the casino hits a
+jackpot, a legendary weapon lands, a nightclub opens, one district loses power,
+somebody gets a bounty, a vault unlocks. Exploring, chasing, fighting, chaos, and
+round again.
+
+Ideas for places: the casino strip, the docks, the rooftops, the subway below the
+tunnel, a diner that should have closed.
+
+What it needs: `ARENA` and `LAYOUT` become data per map, `BOUNDS` in
+`render3d/view.ts` reads from it, city models split into districts, a minimap, and
+snapshots that send only nearby things.

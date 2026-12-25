@@ -8,7 +8,7 @@ free hosting. *Revisit* for saved friend-group stats (Phase 10).
 **2. Server-authoritative with client prediction.** Required by the brief, and
 the only way a phone on mobile data feels responsive without trusting it.
 
-**3. Our own Canvas 2D renderer instead of Phaser.** The scene is one baked
+**3. Our own Canvas 2D renderer instead of Phaser.** (Replaced by 18.) The scene is one baked
 background plus a few dozen moving sprites, with collision already in shared
 code, so most of Phaser would sit unused. It was also not installable in the
 session that built this. The whole client was 93 KB gzipped then, and is 148 KB
@@ -70,6 +70,35 @@ just fire. The setting becomes friendly fire when a team mode exists.
 
 **17. Presets reset the sliders.** Choosing "Party" should mean Party.
 
+**18. Three.js r188, plain, for a 3D game** (replaces 3; owner's decision, 24
+December 2026). `WebGLRenderer` on WebGL 2, our own loop, React for panels only.
+Not adopted: React Three Fiber, Drei, react-three-rapier, pmndrs postprocessing,
+Blender MCP, Lemo-Opuscar. *Revisit* the WebGPU renderer when Three.js calls it
+the default.
+
+**19. Two renderers behind one interface.** Reverses "never run both" from 3. The
+flat view costs nothing to keep, works without a graphics card, and lets us change
+the picture without touching rules or networking. It is frozen: fixes only.
+*Revisit* when 3D has survived a few real game nights.
+
+**20. Models sculpted in code until Blender is available.** Blender could not run
+here, and waiting would have meant judging the direction from spheres with eyes.
+Output is ordinary glTF with a naming contract, so artists can replace files one
+at a time.
+
+**21. Vertex paint, no textures.** One material, one draw call per owl, tiny
+downloads, and it suits the toy look. *Revisit* for Windows 98, who needs pixels.
+
+**22. Owl size beats arena share.** CAMERA.md explains the clash in the brief.
+
+**23. Limp limbs now, ragdolls later.** Springs and loose joints cover tumbling.
+The skeletons carry masses and limits, and the rig can hand them over. *Revisit*
+Rapier for this in 1.7, client side only.
+
+**24. Three.js and its types were taken from their official Git repositories.** The
+npm registry was unreachable when this was built. The lockfile has the registry's
+own checksums, so `npm ci` elsewhere fetches and verifies the published packages.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
@@ -79,15 +108,14 @@ anyway; that is noted where it mattered.
 | Tool | Verdict |
 | --- | --- |
 | Phaser | No. See 3 |
-| PixiJS | **Best next step** if drawing becomes the limit. WebGL batching behind `Stage`, same art. Not needed at 3 ms a frame |
-| Three.js | Not for this view. Worth a look for Phase 4 racing |
-| Matter.js, Rapier | No. See 13 |
+| PixiJS | No longer needed. See 18 |
+| Three.js | **In use.** See 18 |
+| Matter.js, Rapier | No. See 13, and 23 for ragdolls |
 | GSAP, Motion | No. Owls use springs driven by game state, and menus use CSS |
 | Howler | No. It plays sound files, and we have none. Reconsider with music |
-| Blender | Useful later for pre-rendered cinematics (Phase 11). Needs a computer |
+| Blender, glTF Transform | The long-term asset pipeline. See 20 and ASSET_PIPELINE.md |
 | Lemo-Opuscar | A Claude skill that renders videos in many styles from code. Nothing for live play; possibly good for a trailer. It has its own license, so read that first |
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |
 | Playwright | In use, for tests, screenshots and `npm run film` |
 
-**To install when a session has npm access**: the real `@types` packages (see
-7), then `pixi.js` only if a real PC cannot hold 60 frames a second.
+**To install when a session has npm access**: the real `@types` packages (see 7).
