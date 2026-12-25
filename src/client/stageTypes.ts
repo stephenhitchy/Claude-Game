@@ -16,6 +16,8 @@ export interface StageSource {
   bloom: boolean;
   room: RoomView | null;
   you: string | null;
+  /** The camera is on your owl while you dress it, turned this far round. */
+  dressing?: number | null;
   /** The live round. Unused on the title screen, which plays its own demo. */
   world: () => WorldView;
 }

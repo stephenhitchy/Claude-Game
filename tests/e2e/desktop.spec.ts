@@ -114,9 +114,48 @@ test('waiting is practice: walk about, swing, and still press the buttons', asyn
   await guest.getByRole('button', { name: 'Change your owl' }).first().click();
   await guest.getByRole('dialog').getByPlaceholder('Your name').fill('');
   await guest.getByRole('dialog').getByPlaceholder('Your name').pressSequentially('Swaddawsd');
-  await guest.getByRole('button', { name: 'Save' }).click();
+  await guest.getByRole('button', { name: 'Done' }).click();
   await expect(host.locator('.guest').nth(1)).toContainText('Swaddawsd');
   expect(Math.hypot(row()[1] - stood[1], row()[2] - stood[2])).toBeLessThan(260);
+  w.close();
+});
+
+test('the dressing room: everybody sees you change, and nobody loses their colour', async ({ browser }) => {
+  const [host, guest] = [await player(browser), await player(browser)];
+  const code = await createRoom(host, 'Priya');
+  await joinByLink(guest, code, 'Sam');
+  const w = await witness(code);
+  const sam = () => w.room!.players.find((p) => p.id !== w.room!.hostId)!;
+  const theirs = w.room!.players.find((p) => p.id === w.room!.hostId)!.look.color;
+  await guest.locator('.guest.mine').click();
+  const room = guest.getByRole('dialog', { name: 'Your owl' });
+  await room.getByRole('radio', { name: 'Kevin' }).click();
+  await w.until(() => sam().look.bird === 'kevin', 'Kevin, at once');
+  await expect(room).toContainText('Reacts to things');
+  await room.getByRole('radio', { name: 'Traffic cone' }).click();
+  await w.until(() => sam().look.hat === 'cone', 'a hat');
+  // The host's colour is spoken for.
+  await expect(room.getByRole('radio', { name: /taken by Priya/ })).toBeDisabled();
+  await room.getByRole('radiogroup', { name: 'Your color' }).locator('button:enabled').last().click();
+  await w.until(() => sam().look.color !== theirs, 'a colour of their own');
+  await w.until(() => w.idling.length > 0, 'the street');
+  await room.getByRole('button', { name: 'Show off' }).click();
+  await w.until(() => w.idling.some((s) => s.e?.some((e) => e.k === 'taunt' && e.p === sam().slot)), 'showing off');
+  // Half a name typed while trying on hats is not a name yet.
+  await room.getByPlaceholder('Your name').fill('Samw');
+  await room.getByRole('radio', { name: 'Beanie' }).click();
+  await w.until(() => sam().look.hat === 'beanie', 'another hat');
+  expect(sam().name).toBe('Sam');
+  await room.getByPlaceholder('Your name').fill('Samwise');
+  // Dragging the street turns the owl; clicking it says you are finished.
+  await guest.mouse.move(300, 400);
+  await guest.mouse.down();
+  await guest.mouse.move(420, 400, { steps: 4 });
+  await guest.mouse.up();
+  await expect(room).toBeVisible();
+  await guest.mouse.click(300, 400);
+  await expect(room).toBeHidden();
+  await w.until(() => sam().name === 'Samwise', 'the whole name');
   w.close();
 });
 

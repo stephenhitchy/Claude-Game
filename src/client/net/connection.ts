@@ -1,3 +1,4 @@
+import type { Look } from '../../shared/looks.ts';
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
 import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
 import { app, storage, toast } from '../store.ts';
@@ -178,6 +179,8 @@ export const net = {
     start({ t: 'join', v: PROTOCOL_VERSION, code, ...profile, ...(old?.code === code ? { token: old.token } : {}) });
   },
   profile: () => act({ t: 'profile', ...app.get().profile }),
+  /** Trying something on, without touching the name that may be half typed. */
+  wear: (name: string, look: Look) => act({ t: 'profile', name, look }),
   ready: (ready: boolean) => act({ t: 'ready', ready }),
   settings: (patch: Partial<RoomSettings>) => act({ t: 'settings', ...patch }),
   startRound: () => act({ t: 'start' }),

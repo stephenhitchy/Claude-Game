@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
-import { Hangout, DOORSTEP } from '../../src/shared/sim/hangout.ts';
+import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { DOORSTEP } from '../../src/shared/sim/homes.ts';
 import { ARENA, isFree } from '../../src/shared/sim/arena.ts';
 import { footprint, LAYOUT } from '../../src/shared/sim/chaos/things.ts';
 import { BUTTON, type Input } from '../../src/shared/sim/movement.ts';

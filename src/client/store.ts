@@ -64,6 +64,8 @@ export interface AppState {
   busy: boolean;
   /** The flat renderer is in use, by choice or because 3D could not start. */
   flat: boolean;
+  /** Choosing an outfit: how far your owl has been turned round, in radians. null when not. */
+  dressing: number | null;
   /** Whether 3D character portraits can be drawn yet, or at all. */
   portraits: 'wait' | 'ready' | 'none';
   toast: { id: number; text: string } | null;
@@ -112,6 +114,7 @@ export const app = createStore<AppState>({
   notice: null,
   busy: false,
   flat: false,
+  dressing: null,
   portraits: 'wait',
   toast: null,
   profile: cleanProfile(savedProfile),

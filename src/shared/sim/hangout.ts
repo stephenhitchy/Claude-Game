@@ -1,12 +1,9 @@
 import { TICK_DT, TICK_HZ } from '../constants.ts';
 import { CHAOS, MAYHEM_RULES } from './chaos/settings.ts';
+import { DOORSTEP } from './homes.ts';
 import { Mayhem } from './mayhem.ts';
-import type { Input } from './movement.ts';
+import { busy, type Input } from './movement.ts';
 
-/** On the pavement outside The Roost, off the road. Close enough to talk, far enough to swing. */
-export const DOORSTEP: ReadonlyArray<readonly [number, number]> = [
-  [2.9, 2.8], [1.8, 3.6], [4.3, 2.2], [3, 3.95], [4.3, 3.4], [1.8, 2.4], [4.5, 4.6], [2.2, 4.8],
-];
 /** With nobody touching anything for this long, the street stops until somebody does. */
 const NAP_AFTER = 120 * TICK_HZ;
 /** Seconds between things being put back where they belong. */
@@ -22,7 +19,7 @@ export class Hangout extends Mayhem {
   private sweepIn = SWEEP;
 
   constructor(o: { slots: number[]; seed: number }) {
-    super({ seconds: Infinity, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP } });
+    super({ seconds: Infinity, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 2 } });
   }
 
   /** Nothing is happening and nobody is asking for anything. */
@@ -49,6 +46,3 @@ export class Hangout extends Mayhem {
   protected override tickLoot(): void {}
   protected override spawnLoot(): void {}
 }
-
-/** Somebody is actually doing something, as opposed to standing there being an owl. */
-export const busy = (i: Input): boolean => i.x !== 0 || i.y !== 0 || i.dash || !!i.buttons;

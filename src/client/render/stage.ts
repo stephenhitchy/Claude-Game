@@ -1,5 +1,5 @@
 import { DOOR } from '../../shared/sim/chaos/doorman.ts';
-import { freeArea } from '../free.ts';
+import { freeArea, strolled } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
@@ -135,9 +135,11 @@ export class Stage implements StageLike {
       return aim(0, top + f.h / zoom / 2, zoom);
     }
     if (src.scene === 'lobby') {
-      const zoom = Math.min(f.w / 12.4, f.h / 8, 92);
       const mine = world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot);
-      const [x, y] = mine ? [2.6 + (mine.x - 2.6) * 0.72, 3.6 + (mine.y - 3.6) * 0.72] : [2.6, 3.6];
+      if (mine && src.dressing != null) return aim(isoX(mine.x, mine.y), isoY(mine.x, mine.y) - 0.8, Math.min(f.w / 4, f.h / 3.6, 190));
+      const zoom = Math.min(f.w / 10.8, f.h / 7.1, 110);
+      const k = mine ? strolled(mine) : 0;
+      const [x, y] = mine ? [3.35 + (mine.x - 3.35) * k, 3.2 + (mine.y - 3.2) * k] : [3.35, 3.2];
       return aim(isoX(x, y), isoY(x, y) - 0.9, zoom);
     }
     const fit = Math.min(this.w / 32, this.h / 18.6);

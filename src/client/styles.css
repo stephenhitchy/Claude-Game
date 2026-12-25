@@ -113,6 +113,20 @@ h1, h2 { font: 400 26px/1.05 var(--display); text-wrap: balance; }
 }
 .swatch[aria-checked='true'] { box-shadow: 0 0 0 3px #fff; }
 
+/* Trying things on */
+.rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.rack-hats { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.peg { display: grid; justify-items: center; padding: 4px 2px 6px; border-radius: 12px; border: 3px solid transparent; background: var(--paper-2); font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.rack-hats .peg { padding: 2px 0; }
+.peg:hover { background: #cbd4f2; }
+.peg[aria-checked='true'] { background: #fff; border-color: var(--ink); }
+.about { display: grid; gap: 10px; }
+.about p { min-height: 2.7em; text-wrap: pretty; }
+.about-try { display: grid; grid-template-columns: 44px 1fr 44px; gap: 8px; align-items: center; }
+.about-try .step { background: var(--paper-2); }
+.dialog-side .swatches { grid-template-columns: repeat(10, 1fr); }
+.swatch:disabled { cursor: default; opacity: .28; }
+
 /* ---------- lobby ----------
    The street is the screen. Who is here hangs on the left like a door list,
    you are in the corner you will have in the round, and what happens next is
@@ -433,6 +447,9 @@ p.again { display: block; text-align: center; }
 .dialog::backdrop { background: rgba(13, 19, 42, .66); }
 .dialog-side { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(100vw, 440px); border-width: 0 0 0 4px; border-radius: 0; animation: slide var(--settle); }
 .dialog-side::backdrop { background: rgba(13, 19, 42, .3); }
+.dialog-clear::backdrop { background: none; cursor: grab; }
+.dialog-side .btn-main { margin-top: auto; }
+.dialog-side .dialog-body { min-height: 100%; align-content: start; padding: calc(var(--top) + 2px) 18px calc(var(--bottom) + 8px); }
 @keyframes slide { from { transform: translateX(60%); opacity: 0; } }
 .dialog-body { padding: 10px 18px 20px; display: grid; gap: 14px; }
 .dialog header { display: flex; justify-content: space-between; align-items: center; margin-right: -10px; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Phase } from '../shared/protocol.ts';
 import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
+import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
 import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
@@ -13,9 +14,9 @@ import { App } from './ui/App.tsx';
 import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
 
 function source(): StageSource {
-  const { room, tv, you, settings } = app.get();
+  const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, shadows: settings.shadows, bloom: settings.bloom, room, you, world: () => game.view() };
+  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
 }
 
 /** `?renderer=2d` picks the flat view for one visit, whatever the settings say. */
@@ -37,6 +38,7 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const canvas = ref.current!;
+    const homing = new Homing();
     const tick = (dt: number) => game.update(dt);
     let stage: StageLike | null = null;
     let gone = false;
@@ -73,11 +75,15 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
         fail(e);
       },
     );
-    game.readInput = () =>
-      readInput(() => {
+    game.readInput = () => {
+      const real = readInput(() => {
         const o = pointer.at && game.view().owls.find((v) => v.slot === game.slot);
         return o && stage ? stage.aimAt(pointer.at!.x, pointer.at!.y, o) : null;
       });
+      const { room } = app.get();
+      if (room?.phase !== 'lobby' || game.slot === null || app.get().dressing !== null) return real;
+      return homing.steer(real, game.view().owls.find((v) => v.slot === game.slot) ?? null, homeOf(game.slot, room.players));
+    };
     game.onEvents = (events) => {
       stage?.onEvents(events, source());
       events.forEach(react);

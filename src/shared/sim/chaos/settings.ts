@@ -91,5 +91,7 @@ export interface CombatRules {
   damage: number;
   /** Where people appear, if not all over the street. */
   spawns?: ReadonlyArray<readonly [number, number]>;
+  /** The most weapons lying about at once, if not decided by the crowd. */
+  weapons?: number;
 }
 export const MAYHEM_RULES: CombatRules = { health: 100, respawn: 2.5, spawnShield: 1.6, damage: 1 };

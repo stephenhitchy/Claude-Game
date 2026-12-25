@@ -1,4 +1,4 @@
-import { freeArea } from '../free.ts';
+import { freeArea, strolled } from '../free.ts';
 import {
   CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
   ShapeGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, Group,
@@ -13,6 +13,7 @@ import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
+import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
@@ -41,7 +42,7 @@ const MAX_DEMISES = 6;
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
 const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
 /** The pavement outside The Roost, where everybody waits. */
-const DOOR = { x: 2.6, y: 3.6 };
+const DOOR = { x: 3.35, y: 3.2 };
 
 export interface Stats {
   calls: number;
@@ -67,6 +68,9 @@ export class Stage3 implements StageLike {
   private readonly mood: Mood;
   private readonly neighbours: Neighbours;
   private readonly doorman: Doorman;
+  /** Who has been seen outside, and since when anybody has. */
+  private readonly met = new Set<number>();
+  private metAt = 0;
   private readonly grade: ShaderPass;
   private readonly overlay: Overlay;
   private readonly follow = new Follow();
@@ -262,18 +266,19 @@ export class Stage3 implements StageLike {
     return { x, y, z, tall: this.h / scale, ox: f.x + f.w / 2 - this.w / 2, oy: f.y + f.h / 2 - this.h / 2 };
   }
   /** The lobby: near you, but never so far along the street that The Roost is out of the picture. */
-  private outside(world: WorldView, me: OwlView | null): Shot & { ox: number; oy: number } {
+  private outside(src: StageSource, world: WorldView, me: OwlView | null): Shot & { ox: number; oy: number } {
+    if (me && src.dressing != null) return this.frameOn(me.x, me.y, 0.82, 3, 2.9);
     if (me) {
-      const k = 0.72;
-      return this.frameOn(DOOR.x + (me.x - DOOR.x) * k, DOOR.y + (me.y - DOOR.y) * k, 0.9, 12.4, 8);
+      const k = strolled(me);
+      return this.frameOn(DOOR.x + (me.x - DOOR.x) * k, DOOR.y + (me.y - DOOR.y) * k, 0.9, 10.8, 7.1);
     }
     // Nobody in particular is watching, so take in everybody.
     const xs = world.owls.map((o) => o.x);
     const ys = world.owls.map((o) => o.y);
-    if (!xs.length) return this.frameOn(DOOR.x, DOOR.y, 0.9, 12.4, 8);
+    if (!xs.length) return this.frameOn(DOOR.x, DOOR.y, 0.9, 10.8, 7.1);
     const [x, y] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
     const spread = Math.max(...world.owls.map((o) => Math.hypot(o.x - x, o.y - y)));
-    return this.frameOn(x, y, 0.9, Math.max(11, spread * 2 + 4), Math.max(7.4, spread * 1.5 + 3.6));
+    return this.frameOn(x, y, 0.9, Math.max(10.8, spread * 2 + 4), Math.max(7.1, spread * 1.5 + 3.6));
   }
   private aimCamera(src: StageSource, world: WorldView, dt: number): void {
     const { lens } = this;
@@ -289,7 +294,7 @@ export class Stage3 implements StageLike {
       want = this.hold;
       ease = 1e3;
     } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
-    else if (src.scene === 'lobby') want = this.outside(world, me);
+    else if (src.scene === 'lobby') want = this.outside(src, world, me);
     else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
     else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
     else {
@@ -486,6 +491,9 @@ export class Stage3 implements StageLike {
     const key = `${look.bird}/${look.color}/${look.hat}`;
     let a = this.actors.get(slot);
     if (a && a.key !== key) {
+      // A change of outfit, behind a small amount of smoke.
+      const at = a.actor.root.position;
+      for (let i = 0; i < 9; i++) this.fx.smoke(at.x + (Math.random() - 0.5) * 0.7, at.z + (Math.random() - 0.5) * 0.7, 0.2 + Math.random(), '#e6dcff', 0.4);
       a.actor.dispose();
       a = undefined;
     }
@@ -522,6 +530,15 @@ export class Stage3 implements StageLike {
       const a = this.actor(o.slot, look);
       a.distant((this.h * Math.min(devicePixelRatio || 1, 2)) / this.shot!.tall < 62 || this.relief > 1);
       const slot = this.actors.get(o.slot)!;
+      if (src.scene === 'lobby' && !this.met.has(o.slot)) {
+        // Everybody is new when you arrive yourself. After that, one at a time.
+        if (this.met.size && this.time - this.metAt > 1.5) {
+          this.doorman.arrival();
+          this.fx.slam(o.x, o.y, 0.3, src.calm);
+        }
+        if (!this.met.size) this.metAt = this.time;
+        this.met.add(o.slot);
+      }
       const here = o.dead <= 0;
       if (here && slot.gone) a.reset();
       slot.gone = !here;
@@ -532,11 +549,14 @@ export class Stage3 implements StageLike {
       const glad = this.cheer(src, o.slot, dt);
       const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad, calm: src.calm };
       // The winner turns to face the room.
-      a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : undefined);
-      this.read(a, o, o.slot === mine, dt, src.calm);
       const me = o.slot === mine && (src.scene === 'arena' || src.scene === 'lobby');
+      const mirror = me && src.dressing != null;
+      const home = src.scene === 'lobby' && src.room && !mirror ? homeOf(o.slot, src.room.players) : null;
+      a.home = !!home?.own && Math.hypot(o.x - home.x, o.y - home.y) < 0.5;
+      a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : mirror ? Math.PI / 4 + src.dressing! : a.hanging ? home!.face : undefined);
+      this.read(a, o, o.slot === mine, dt, src.calm);
       a.reveal(me && !results);
-      a.outline(me && !results);
+      a.outline(me && !results && !mirror);
       this.blob(blobs++, o.x, o.y, o.z, a.persona.tall * 0.42);
       if (!src.calm) {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
@@ -551,7 +571,7 @@ export class Stage3 implements StageLike {
         this.crown.position.set(o.x, o.z + a.persona.tall + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
         this.crown.rotation.y = this.time * 1.3;
       }
-      if (me && !results) {
+      if (me && !results && !mirror) {
         this.marker.visible = true;
         this.marker.position.set(o.x, 0.035, o.y);
         this.arrow.visible = o.combat && (src.scene === 'arena' || !!o.weapon);
@@ -562,7 +582,9 @@ export class Stage3 implements StageLike {
     if (world.things) this.blob(blobs++, DOOR_AT.x, DOOR_AT.y, 0, 0.86);
     this.shadows.count = blobs;
     this.shadows.instanceMatrix.needsUpdate = true;
-    this.forget(new Set(world.owls.map((o) => o.slot)));
+    const here = new Set(world.owls.map((o) => o.slot));
+    this.forget(here);
+    for (const slot of this.met) if (!here.has(slot)) this.met.delete(slot);
   }
   /** Saying you are ready deserves a moment. */
   private cheer(src: StageSource, slot: number, dt: number): boolean {

@@ -1,3 +1,9 @@
+/** Outside the club, the picture stays put while you are with everybody else, and comes along when you wander off. */
+export function strolled(me: { x: number; y: number }): number {
+  const far = Math.hypot(me.x - 3.35, me.y - 3.2);
+  return Math.max(0, Math.min(0.86, (far - 2.4) / 4.2));
+}
+
 export interface Area {
   x: number;
   y: number;

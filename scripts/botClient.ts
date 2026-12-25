@@ -3,6 +3,7 @@ import { PROTOCOL_VERSION, TICK_DT } from '../src/shared/constants.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../src/shared/looks.ts';
 import type { ClientMessage, RoomSettings, RoomView, ServerMessage, Snapshot } from '../src/shared/protocol.ts';
 import { Bot } from '../src/shared/sim/bot.ts';
+import { homeOf } from '../src/shared/sim/homes.ts';
 import { Loiterer } from '../src/shared/sim/loiter.ts';
 import { THING_KINDS, thingSpec } from '../src/shared/sim/chaos/things.ts';
 
@@ -76,7 +77,7 @@ export class BotClient {
       if (m.room.phase === 'lobby' && me && !me.ready && m.room.hostId !== this.you) this.send({ t: 'ready', ready: true });
       if (m.room.phase === 'lobby' && was !== 'lobby') {
         this.seq = 0;
-        this.idler = me ? new Loiterer(me.slot) : null;
+        this.idler = me ? new Loiterer(me.slot, homeOf(me.slot, m.room.players)) : null;
       }
       if (m.room.phase === 'countdown' && was !== 'countdown') {
         this.seq = 0;

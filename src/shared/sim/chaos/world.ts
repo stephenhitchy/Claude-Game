@@ -1611,7 +1611,7 @@ export class ChaosWorld {
     if (this.gearIn > 0) return;
     this.gearIn = 2.4;
     const lying = [...this.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0).length;
-    if (lying >= 3 + Math.ceil(this.fighters.size * 0.75)) return;
+    if (lying >= (this.rules.weapons ?? 3 + Math.ceil(this.fighters.size * 0.75))) return;
     const spot = this.freeSpot(0.5, 2.5);
     if (!spot) return;
     let id: WeaponId = 'button';

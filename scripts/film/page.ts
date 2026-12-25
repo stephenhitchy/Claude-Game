@@ -12,6 +12,7 @@ import { Bot } from '../../src/shared/sim/bot.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { homeOf } from '../../src/shared/sim/homes.ts';
 import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
@@ -74,6 +75,7 @@ async function open(shot: Shot): Promise<unknown> {
   hire(birds);
   const recipe = CHAINS[shot.scene]?.stage?.(shot.params!);
   const studio = STUDIO[name!]?.(arg);
+  const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
   let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };
   let slots = NAMES.map((_n, i) => i);
   if (studio) {
@@ -89,7 +91,7 @@ async function open(shot: Shot): Promise<unknown> {
     } else {
       const seed = shot.seed ?? 1;
       if (shot.room === 'lobby') {
-        const idlers = slots.map((i) => new Loiterer(i, makeRng(seed * 31 + i)));
+        const idlers = slots.map((i) => new Loiterer(i, homeOf(i, slots.map((slot) => ({ slot, look: lookOf(slot) }))), makeRng(seed * 31 + i)));
         round = new Hangout({ slots, seed });
         think = (view) => new Map(idlers.map((b, i) => [i, b.think(view, TICK_DT)]));
       } else {
@@ -100,7 +102,6 @@ async function open(shot: Shot): Promise<unknown> {
     }
     play = new LocalRound(round, think);
   }
-  const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
   const room = {
     code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
     results: shot.room === 'results' ? { winners: ['p1'], rows: [], awards: [], certificates: [] } : null,

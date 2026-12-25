@@ -138,7 +138,7 @@ test('host tools: change an owl, hand over, and remove', async ({ browser }) => 
   await joinByLink(guest, code, 'Sam');
   await guest.locator('.guest.mine').click();
   await guest.getByRole('dialog').getByPlaceholder('Your name').fill('Sammy');
-  await guest.getByRole('button', { name: 'Save' }).click();
+  await guest.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: /^Sammy/ }).click();
   await host.getByRole('button', { name: 'Remove from room' }).click();
   await expect(guest.getByRole('alert')).toContainText('The host removed you');

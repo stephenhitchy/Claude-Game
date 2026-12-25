@@ -183,8 +183,11 @@ export function OwlPicker(props: {
   );
 }
 
-/** `side` slides it in from the right instead, so the street stays in view. */
-export function Dialog({ title, onClose, children, side }: { title: string; onClose: () => void; children: ReactNode; side?: boolean }) {
+/**
+ * `side` slides it in from the right instead, so the street stays in view, and
+ * `clear` leaves that view undimmed. Dragging outside it calls `onDrag`.
+ */
+export function Dialog({ title, onClose, children, side, clear, onDrag }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; clear?: boolean; onDrag?: (dx: number) => void }) {
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -193,19 +196,34 @@ export function Dialog({ title, onClose, children, side }: { title: string; onCl
       e.preventDefault();
       onClose();
     };
-    const outside = (e: Event) => {
-      if (e.target === d) onClose();
+    let from: { x: number; far: boolean } | null = null;
+    const down = (e: PointerEvent) => {
+      from = e.target === d ? { x: e.clientX, far: false } : null;
     };
+    const move = (e: PointerEvent) => {
+      if (!from || !onDrag || !e.buttons) return;
+      from.far ||= Math.abs(e.clientX - from.x) > 5;
+      if (!from.far) return;
+      onDrag(e.clientX - from.x);
+      from.x = e.clientX;
+    };
+    const outside = (e: Event) => {
+      if (e.target === d && !from?.far) onClose();
+    };
+    d.addEventListener('pointerdown', down);
+    d.addEventListener('pointermove', move);
     d.addEventListener('cancel', cancel);
     d.addEventListener('click', outside);
     return () => {
       d.removeEventListener('cancel', cancel);
+      d.removeEventListener('pointerdown', down);
+      d.removeEventListener('pointermove', move);
       d.removeEventListener('click', outside);
       d.close();
     };
   }, []);
   return (
-    <dialog ref={ref} className={side ? 'dialog dialog-side' : 'dialog'} aria-label={title}>
+    <dialog ref={ref} className={`dialog${side ? ' dialog-side' : ''}${clear ? ' dialog-clear' : ''}`} aria-label={title} data-panel={side ? '' : undefined}>
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>

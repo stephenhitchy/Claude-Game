@@ -8,9 +8,10 @@ import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { encodeQr } from '../qr.ts';
 import { type Action, keyName, keysFor } from '../input.ts';
-import { app, setProfile, toast, useApp } from '../store.ts';
+import { toast, useApp } from '../store.ts';
 import { Touch } from './Hud.tsx';
-import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl, OwlPicker } from './parts.tsx';
+import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl } from './parts.tsx';
+import { Wardrobe } from './Wardrobe.tsx';
 
 export const inviteLink = (code: string) => `${location.origin}/${code}`;
 
@@ -48,7 +49,6 @@ async function share(code: string): Promise<void> {
 
 export function Lobby({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
-  const profile = useApp((s) => s.profile);
   const [dialog, setDialog] = useState<'qr' | 'owl' | 'rules' | 'tune' | PlayerView | null>(null);
   const me = room.players.find((p) => p.id === you);
   const isHost = room.hostId === you;
@@ -91,7 +91,7 @@ export function Lobby({ room }: { room: RoomView }) {
         </div>
       </section>
 
-      {me ? <You me={me} onChange={() => setDialog('owl')} /> : null}
+      {me && dialog !== 'owl' ? <You me={me} onChange={() => setDialog('owl')} /> : null}
 
       <section className="tonight" data-ui="">
         <div className="flyer">
@@ -146,32 +146,7 @@ export function Lobby({ room }: { room: RoomView }) {
         </Dialog>
       ) : null}
       {dialog === 'tune' ? <Tune room={room} isHost={isHost} onClose={() => setDialog('rules')} /> : null}
-      {dialog === 'owl' ? (
-        <Dialog
-          title="Your owl"
-          onClose={() => {
-            net.profile();
-            setDialog(null);
-          }}
-        >
-          <OwlPicker
-            name={profile.name}
-            look={profile.look}
-            onName={(name) => setProfile({ ...app.get().profile, name })}
-            onLook={(look) => setProfile({ ...app.get().profile, look })}
-          />
-          <p>If someone here already has that color, you get the next free one.</p>
-          <Button
-            kind="main"
-            onClick={() => {
-              net.profile();
-              setDialog(null);
-            }}
-          >
-            Save
-          </Button>
-        </Dialog>
-      ) : null}
+      {dialog === 'owl' && me ? <Wardrobe room={room} me={me} onClose={() => setDialog(null)} /> : null}
       {dialog && typeof dialog === 'object' ? (
         <Dialog title={dialog.name} onClose={() => setDialog(null)}>
           <Button

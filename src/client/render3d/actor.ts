@@ -7,6 +7,7 @@ import type { Mood } from '../render/owl.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, skinOf } from './library.ts';
 import { type Motion, type Persona, PERSONAS } from './personas.ts';
+import { HANGS, hold, slice } from './hangs.ts';
 import { Limp } from './limp.ts';
 import { Rig } from './rig.ts';
 import { seg } from './ease.ts';
@@ -129,6 +130,11 @@ export class Actor {
   /** Seconds of stars still to see. */
   dazed = 0;
   footfall = false;
+  /** Standing in its own place outside The Roost, with nothing else to do. */
+  home = false;
+  private settled = 0;
+  private hangK = 0;
+  private snack: Mesh | null = null;
 
   constructor(
     private readonly lib: Library,
@@ -189,6 +195,10 @@ export class Actor {
       this.hat.scale.setScalar(size);
       b.add(this.hat);
     }
+    if (look.bird === 'tony') {
+      hold(this.rig.get('wingR2')!, (this.snack = slice()));
+      this.snack.visible = false;
+    }
     // A clip named after a state, animated in Blender, takes over the bones it touches.
     if (this.model.animations.length) this.mixer = new AnimationMixer(this.model);
   }
@@ -208,6 +218,10 @@ export class Actor {
     m.scale.setScalar((Math.abs(l.x - r.x) / 0.2) * size);
     this.rig.get('head')!.add(m);
     return m;
+  }
+  /** Settled in, so the way it faces is its own business. */
+  get hanging(): boolean {
+    return this.home && this.settled > 0.35;
   }
   get bird(): BirdId {
     return this.look.bird;
@@ -360,7 +374,9 @@ export class Actor {
     this.rig.jolt(push * dt * 1.1, side * dt * 1.1);
 
     /* Little bits of business when nothing is trying to kill you. */
-    const idle = state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking';
+    this.settled = this.home && speed < 0.25 && o.z < 0.05 && !this.stunt && !o.taunting && !around.won && (state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking') ? this.settled + dt : 0;
+    this.hangK += ((this.settled > 0.35 ? 1 : 0) - this.hangK) * (1 - Math.exp(-dt * (this.settled > 0.35 ? 5 : 16)));
+    const idle = this.hangK < 0.3 && (state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking');
     if (!idle || this.stunt) this.act = '';
     else if (this.act) {
       this.actT += dt;
@@ -380,6 +396,8 @@ export class Actor {
     };
     m.age = this.stateAge(state, dt);
     p.pose(this.rig, m);
+    if (this.hangK > 0.01) HANGS[this.bird](this.rig, this.settled, this.hangK, around.calm);
+    if (this.snack) this.snack.visible = this.hangK > 0.5;
     this.rig.turn('spine', 0, twist * 0.35).turn('head', 0, twist * 0.45);
 
     /* The big stuff. */

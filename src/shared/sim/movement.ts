@@ -193,3 +193,6 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
 }
 /** Anything higher than this clears the railing at the front of the block. */
 export const RAILING = 0.7;
+
+/** Somebody is actually doing something, as opposed to standing there being an owl. */
+export const busy = (i: Input): boolean => i.x !== 0 || i.y !== 0 || i.dash || !!i.buttons;

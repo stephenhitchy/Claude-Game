@@ -21,6 +21,7 @@ const KNOWN: Record<BirdId, readonly string[]> = {
 const ANYONE = ['You\u2019re not on the list.', 'This is the list. This isn\u2019t your name.', 'Private event.', 'Not in those feet.', 'We\u2019re at capacity. Forever.', 'Step back from the rope.'];
 const PARTING = ['Out.', 'And stay out.', 'Next.', 'Mind the road.', 'Goodnight.', 'Refused.'];
 const BUSY = ['\u2026no, they\u2019re still here.', '\u2026yes. Owls. All of them.', '\u2026copy. Nobody gets in.', '\u2026one of them is two raccoons.'];
+const ARRIVAL = ['Back of the queue.', 'Another one.', 'Do I know you?', 'No. Hello, and no.', 'Behind the rope, please.'];
 const pick = <T>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 const { sin, max, min, PI } = Math;
 const ease = (k: number) => k * k * (3 - 2 * k);
@@ -75,6 +76,12 @@ export class Doorman {
     this.act = { k: s ? 'throw' : 'wind', t: 0 };
     if (s) this.say(pick(PARTING), 1.5);
     this.rig.jolt(s ? 9 : -3, 0);
+  }
+  /** Somebody new has turned up. He is thrilled. */
+  arrival(): void {
+    if (this.wait > 0 || this.act.k) return;
+    this.wait = 3;
+    this.say(pick(ARRIVAL), 2.2);
   }
   /** Something loud nearby. He has been to louder. */
   bang(x: number, y: number, k: number): void {

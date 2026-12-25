@@ -61,6 +61,10 @@ let touchAttack = false;
 export function queueDash(): void {
   tapped.add('dash');
 }
+/** From a button on the screen rather than a key. */
+export function queueTaunt(): void {
+  tapped.add('taunt');
+}
 export function setTouchAttack(on: boolean): void {
   touchAttack = on;
   if (on) tapped.add('attack');
