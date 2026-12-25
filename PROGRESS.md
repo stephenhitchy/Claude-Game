@@ -94,6 +94,8 @@ New in PR 9 (The Roost District, as a greybox):
   market, a building site, and a bridge over the traffic. Auto uses it for six or more
 - **Two ways up to everywhere**, checked by a test that takes the ramps away one at a time
 - Being knocked off a roof hurts. Jumping off does not
+- **On a phone**: a button that grabs, throws, drops or sets down, depending on what you are holding, and one for the thing in your pocket. Neither
+  could be done there before
 - Computer players no longer think the two ends of a street are next to each other
 
 New in PR 8 (staying alive):
