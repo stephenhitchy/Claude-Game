@@ -112,16 +112,16 @@ export function strip(): Part[] {
     return tint('#56508e', '#6e5f9c', speck(floor((x + z) / 0.36 + (row & 1) * 0.5), row, 2, 1));
   };
   const dirt: Col = (x, y, z) => (y > -0.42 ? '#7c88be' : y > -0.62 ? '#4b5590' : tint(brickish(x, y, z), '#171c3c', 0.35 * smooth(-0.6, -2.2, y)));
-  e.box(W / 2 - 1.95, -2.5, D - 0.09, W + 3.9, 2.38, 0.18, { col: dirt, r: 0, div: 0.3 });
-  e.box(W - 0.09, -2.5, R0 / 2, 0.18, 2.38, R0, { col: dirt, r: 0, div: 0.3 });
-  e.box(W - 0.09, -2.5, (R1 + D) / 2, 0.18, 2.38, D - R1, { col: dirt, r: 0, div: 0.3 });
+  e.box(W / 2 - 1.95, -2.5, D - 0.06, W + 3.9, 2.38, 0.18, { col: dirt, r: 0, div: 0.3 });
+  e.box(W - 0.06, -2.5, R0 / 2, 0.18, 2.38, R0, { col: dirt, r: 0, div: 0.3 });
+  e.box(W - 0.06, -2.5, (R1 + D) / 2, 0.18, 2.38, D - R1, { col: dirt, r: 0, div: 0.3 });
   e.box((W + END) / 2, -0.72, (R0 + R1) / 2, END - W, 0.42, R1 - R0 + 0.1, { col: '#4b5590', r: 0.03, div: 0.5 });
   for (const z of [R0 + 0.25, R1 - 0.25]) e.box(END - 0.5, -2.6, z, 0.36, 2, 0.36, { col: '#40487e', r: 0.04, div: 0.4 });
-  e.at([W, -1.75, 15], () => {
+  e.at([W + 0.03, -1.75, 15], () => {
     win(e, 0, 0, 1.5, 0.75, { on: true, life: 0, col: '#7fe0ff', cols: 3, rows: 1 });
     win(e, 3.6, 0, 1.0, 0.7, { on: true, life: 0, cols: 2, rows: 1 });
   }, { ry: PI / 2 });
-  e.at([4, -1.8, D], () => {
+  e.at([4, -1.8, D + 0.03], () => {
     win(e, 0, 0, 1.4, 0.7, { on: true, life: 1, cols: 3, rows: 1 });
     win(e, 9.5, 0, 1.2, 0.7, { on: true, life: 0, col: '#ff9d5c', cols: 2, rows: 1 });
     win(e, 18, 0, 1.2, 0.7, { on: true, life: 0, cols: 2, rows: 1 });
