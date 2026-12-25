@@ -44,7 +44,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -80,6 +80,10 @@ export function warnings(world: WorldView, me: { x: number; y: number } | null, 
     if ((t.kind === 'taxi' || t.kind === 'van') && v > 3 && !lens.sees(t.x, t.y, 0.5, -10)) {
       const along = ((me.x - t.x) * t.vx + (me.y - t.y) * t.vy) / v;
       if (along > 0 && Math.abs(me.y - t.y) < 3.2) out.push({ x: t.x, y: t.y, z: 0.6, icon: 'taxi', eta: along / v });
+    } else if (t.kind === 'statue' && v > 3 && d < 13 && !lens.sees(t.x, t.y, 1, 20)) {
+      const along = ((me.x - t.x) * t.vx + (me.y - t.y) * t.vy) / v;
+      // Only if it is coming this way.
+      if (along > 0 && Math.abs((me.x - t.x) * t.vy - (me.y - t.y) * t.vx) / v < 3) out.push({ x: t.x, y: t.y, z: 1, icon: 'duck', eta: along / v });
     } else if (t.fuse > 0 && d < 9 && !lens.sees(t.x, t.y, 0.3, -10)) out.push({ x: t.x, y: t.y, z: 0.3, icon: 'bomb', eta: t.fuse });
     else if (t.z > 2.4 && !t.fixed && thingSpec(t.kind).mass > 2 && d < 2.4 && !lens.sees(t.x, t.y, t.z, 0)) out.push({ x: t.x, y: t.y, z: t.z, icon: 'drop', eta: Math.sqrt(t.z / 11) });
   }
@@ -368,7 +372,7 @@ export class Overlay {
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -399,6 +403,14 @@ export class Overlay {
         c.lineTo(11, -2);
       }
       c.stroke();
+    } else if (w.icon === 'duck') {
+      c.beginPath();
+      c.ellipse(-1, 4, 10, 6.5, 0, 0, 7);
+      c.arc(4, -5, 5.6, 0, 7);
+      c.moveTo(9, -6);
+      c.lineTo(14, -3.5);
+      c.lineTo(9, -2);
+      c.fill();
     } else if (w.icon === 'van') {
       // An egg, in a nest.
       c.beginPath();

@@ -109,27 +109,15 @@ export function stripRight(p: Pen, c: Ctx, rnd: Rng): void {
       });
     }
   });
-  // It knows the odds.
-  const at = (z: number, dx = 0) => [isoX(21.8 + dx, -1.9), isoY(21.8 + dx, -1.9, z)] as const;
-  const blob = (x: number, y: number, rx: number, ry: number, col: string, turn = 0) => {
+  const blob = (x: number, y: number, rx: number, ry: number, col: string) => {
     c.beginPath();
-    c.ellipse(x, y, rx, ry, turn, 0, TAU);
+    c.ellipse(x, y, rx, ry, 0, 0, TAU);
     c.fillStyle = col;
     c.fill();
   };
-  const [dx, dy] = at(4.9);
-  blob(dx, dy + 0.62, 1.55, 0.5, '#b8842c');
-  blob(dx, dy, 1.42, 0.86, '#f2b32e');
-  blob(dx - 0.15, dy - 0.2, 1.1, 0.5, '#ffd84a');
-  blob(dx + 0.85, dy + 0.02, 0.62, 0.4, '#d99420', 0.3);
-  blob(dx - 0.4, dy - 1.25, 0.8, 0.8, '#ffd84a');
-  blob(dx - 0.98, dy - 1.06, 0.42, 0.17, '#ff6a2e', -0.1);
-  c.fillStyle = INK;
-  c.beginPath();
-  c.roundRect(dx - 1.14, dy - 1.56, 0.5, 0.32, 0.1);
-  c.roundRect(dx - 0.52, dy - 1.5, 0.52, 0.32, 0.1);
-  c.fill();
-  c.fillRect(dx - 0.8, dy - 1.44, 1.1, 0.08);
+  // Where the duck sits. The duck is drawn by the stage, since it does not always.
+  blob(isoX(21.8, -1.9), isoY(21.8, -1.9, 4.05), 1.6, 0.62, '#b8842c');
+  blob(isoX(21.8, -1.9), isoY(21.8, -1.9, 4.12), 1.5, 0.56, '#e8b84a');
 
   const teal = '#2f9c95';
   p.box(teal, 25.6, -3.6, 0, 4.4, 3.6, 2.6);
@@ -235,4 +223,35 @@ export function paintTree(p: Pen, c: Ctx, b: Box, broken: boolean): void {
     c.arc(at(z)[0] + dx, at(z)[1], 0.05, 0, TAU);
     c.fill();
   }
+}
+
+/** The duck off the Lucky Duck. `roll` turns it about its middle, `z` is the bottom of it. */
+export function drawBigDuck(c: Ctx, x: number, y: number, z: number, roll: number): void {
+  if (z < 3.5) {
+    c.fillStyle = 'rgba(17,25,54,.5)';
+    c.beginPath();
+    c.ellipse(isoX(x, y), isoY(x, y), 1.7, 0.85, 0, 0, TAU);
+    c.fill();
+  }
+  c.save();
+  c.translate(isoX(x, y), isoY(x, y, z) - 0.95);
+  c.rotate(roll);
+  const blob = (px: number, py: number, rx: number, ry: number, col: string, turn = 0) => {
+    c.beginPath();
+    c.ellipse(px, py, rx, ry, turn, 0, TAU);
+    c.fillStyle = col;
+    c.fill();
+  };
+  blob(0, 0, 1.42, 0.9, '#f2b32e');
+  blob(-0.15, -0.2, 1.1, 0.52, '#ffd84a');
+  blob(0.85, 0.02, 0.62, 0.4, '#d99420', 0.3);
+  blob(-0.4, -1.25, 0.8, 0.8, '#ffd84a');
+  blob(-0.98, -1.06, 0.42, 0.17, '#ff6a2e', -0.1);
+  c.fillStyle = INK;
+  c.beginPath();
+  c.roundRect(-1.14, -1.56, 0.5, 0.32, 0.1);
+  c.roundRect(-0.52, -1.5, 0.52, 0.32, 0.1);
+  c.fill();
+  c.fillRect(-0.8, -1.44, 1.1, 0.08);
+  c.restore();
 }

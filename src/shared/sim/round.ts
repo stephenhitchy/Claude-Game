@@ -75,6 +75,8 @@ export type RoundEvent =
   | { k: 'door'; s: 0 | 1; p: number }
   /** The cash van: coming, stopped, cracked open, leaving. */
   | { k: 'van'; s: number; x: number; y: number }
+  /** The duck on the casino: creaking, leaning, falling, down. */
+  | { k: 'duck'; s: number; x: number; y: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number }

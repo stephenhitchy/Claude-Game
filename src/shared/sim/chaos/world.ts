@@ -10,6 +10,7 @@ import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
 import { ODDITIES, pickOddity } from './oddities.ts';
 import { LIMITS, type ChaosSettings, type CombatRules } from './settings.ts';
 import { Doorman } from './doorman.ts';
+import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type StreetMap } from './maps.ts';
 import { blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
@@ -209,6 +210,7 @@ export class ChaosWorld {
 
   readonly doorman = new Doorman(this);
   readonly van = new CashVan(this);
+  readonly mascot = new Mascot(this);
   private solids: Solid[] = [];
   private readonly env: MoveEnv;
   private gone: number[] = [];
@@ -294,6 +296,7 @@ export class ChaosWorld {
     this.collideFighters();
     this.stepTaxi();
     this.van.step();
+    this.mascot.step();
     if (this.magnet) this.stepMagnet();
     this.doorman.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
@@ -905,6 +908,10 @@ export class ChaosWorld {
     return isFree(x, y, r, this.solids, this.map);
   }
 
+  /** How far out it counts when things touch. Most things are kinder than they look. */
+  private girth(t: Thing, most: number): number {
+    return t.kind === 'statue' ? t.spec.radius : Math.min(t.spec.radius, most);
+  }
   private near(t: Thing, x: number, y: number, r: number): boolean {
     if (t.fixed && t.spec.rect) {
       const { w, d } = t.spec.rect;
@@ -1024,7 +1031,8 @@ export class ChaosWorld {
   }
 
   private hitWalls(t: Thing): void {
-    const r = Math.min(t.spec.radius, 0.6);
+    const r = this.girth(t, 0.6);
+    const big = t.kind === 'statue';
     if (t.x < r && t.vx < 0) {
       t.x = r;
       if (t.z < WALL_HEIGHT) this.rebound(t, 1, 0, -t.vx, 'wall');
@@ -1036,8 +1044,8 @@ export class ChaosWorld {
       else t.vy = Math.abs(t.vy) * 0.5;
     }
     // The railing stops things that roll; anything airborne leaves the block.
-    if (t.z < 0.35 && t.z >= 0) {
-      const road = t.y > ARENA.road.y0 && t.y < ARENA.road.y1;
+    if ((t.z < 0.35 || big) && t.z >= 0) {
+      const road = !big && t.y > ARENA.road.y0 && t.y < ARENA.road.y1;
       if (t.x > this.map.w - r && t.x < this.map.w + 0.3 && t.vx > 0 && !road) {
         t.x = this.map.w - r;
         this.rebound(t, -1, 0, t.vx, 'railing');
@@ -1055,7 +1063,10 @@ export class ChaosWorld {
     for (const o of [...this.things.values()]) {
       if (o === t || !this.things.has(o.id) || (o.broken && !o.spec.stands)) continue;
       if (t.z > o.z + o.spec.height || o.z > t.z + t.spec.height) continue;
-      if (!this.near(o, t.x, t.y, Math.min(t.spec.radius, 0.7))) continue;
+      // Some things you go round. Some go over you.
+      const over = t.kind === 'statue' && o.spec.mass < t.spec.mass * 0.4;
+      if (over && o.broken) continue;
+      if (!this.near(o, t.x, t.y, this.girth(t, 0.7))) continue;
       if (o.kind === 'peel') {
         if (t.kind === 'taxi') this.remove(o);
         continue;
@@ -1082,14 +1093,14 @@ export class ChaosWorld {
       const spent = this.causes.spent(t.cause);
       const cause = this.causes.add('hit', t.kind, NOBODY, t.cause, this.tick, o.kind);
       if (o.fixed) {
-        const reach = Math.min(t.spec.radius, 0.7) + (o.spec.rect ? 0 : o.spec.radius);
+        const reach = this.girth(t, 0.7) + (o.spec.rect ? 0 : o.spec.radius);
         t.x = px + nx * (reach + 0.01);
         t.y = py + ny * (reach + 0.01);
         if (!spent) this.punish(o, 1.5 * root * into, cause);
-        if (o.broken && !o.spec.stands) {
+        if (o.broken && (!o.spec.stands || over)) {
           // Smashed clean through it.
-          t.vx *= 0.6;
-          t.vy *= 0.6;
+          t.vx *= over ? 0.86 : 0.6;
+          t.vy *= over ? 0.86 : 0.6;
           if (into > 1.5) this.clank(t, into);
         } else this.rebound(t, nx, ny, into, o.kind);
         this.punish(t, root * into * 0.7, cause);
@@ -1135,7 +1146,7 @@ export class ChaosWorld {
     for (const f of this.fighters.values()) {
       if (!this.active(f) || (t.grace > 0 && t.graceSlot === f.slot)) continue;
       const b = f.body;
-      const r = Math.min(t.spec.radius, 0.8) + BODY_RADIUS;
+      const r = this.girth(t, 0.8) + BODY_RADIUS;
       const dx = b.x - t.x;
       const dy = b.y - t.y;
       const d = Math.hypot(dx, dy);
@@ -1203,6 +1214,7 @@ export class ChaosWorld {
   punish(t: Thing, dmg: number, cause: number): void {
     if (t.kind === 'bouncer') return this.doorman.annoy(dmg, cause);
     if (t.kind === 'van') return this.van.hit(dmg, cause);
+    if (t.kind === 'statue') return this.mascot.hit(dmg, cause);
     if (!Number.isFinite(t.hp) || t.broken || this.causes.spent(cause)) return;
     if (t.kind === 'sign' && t.fixed) {
       if (dmg < 6) return;
@@ -1334,6 +1346,7 @@ export class ChaosWorld {
   private flushBlasts(): void {
     for (const b of this.blasts.splice(0, LIMITS.blastsPerTick)) {
       const node = this.causes.add('blast', b.what, NOBODY, b.cause, this.tick);
+      this.mascot.shake(b.x, b.y, b.power, node);
       this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what) });
       const w = weapon('duck');
       const starter = this.fighters.get(this.causes.credit(b.cause));
@@ -1368,6 +1381,7 @@ export class ChaosWorld {
             tire.vz = 3;
           }
         }
+        if (t.kind === 'statue') this.mascot.launch((dx / d) * 6.5 * k, (dy / d) * 6.5 * k, node);
         if (!t.fixed) {
           const v = (w.shove * k) / Math.sqrt(t.spec.mass);
           t.vx += (dx / d) * v;
@@ -1450,6 +1464,15 @@ export class ChaosWorld {
     }
     const van = this.van.thing;
     if (van && Math.abs(van.x - t.x) < HL + VAN.w / 2 && Math.abs(van.y - t.y) < HW + VAN.d / 2) return this.rearEnd(t, van);
+    const duck = this.mascot.thing;
+    if (duck?.fixed && Math.abs(duck.x - t.x) < HL + 0.9 && Math.abs(duck.y - t.y) < HW + 0.9) {
+      // The duck wins. The duck also leaves.
+      const cause = this.causes.add('crash', 'taxi', NOBODY, t.cause, this.tick, 'statue');
+      this.mascot.launch(drive.dir * 10, (duck.y >= t.y ? 1 : -1) * (2 + this.rng() * 3), cause);
+      this.clank(duck, 16);
+      this.derail(t, cause, -drive.dir);
+      return this.punish(t, 400, cause);
+    }
     for (const o of [...this.things.values()]) {
       if (o === t || o.z > 1.2 || o.fixed || o.kind === 'van') continue;
       const cx = Math.max(t.x - HL, Math.min(o.x, t.x + HL));

@@ -3,6 +3,7 @@ import { freeArea, strolled } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { PERCH } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { footprint, type Placed, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
@@ -16,6 +17,7 @@ import { Animator, type Surroundings } from './animator.ts';
 import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCKS, BOUNDS, SIGN, type Sprite } from './city.ts';
 import { FILMS, onLens, type Film } from './deaths.ts';
 import { Effects } from './effects.ts';
+import { drawBigDuck } from './flatStrip.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
 import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
@@ -290,6 +292,10 @@ export class Stage implements StageLike {
 
     this.blit(this.city!);
     this.sign(src.calm);
+    if (this.map.id === 'strip' && !world.things?.some((t) => t.kind === 'statue')) {
+      this.wobble = Math.max(0, this.wobble - dt);
+      drawBigDuck(c, PERCH.x, PERCH.y, PERCH.z + 0.1, src.calm ? 0 : Math.sin(this.time * 13) * 0.12 * Math.min(1, this.wobble));
+    }
     if (src.scene !== 'arena') this.train();
     this.fx.drawGround(c);
     if (world.things) {
@@ -544,6 +550,10 @@ export class Stage implements StageLike {
       const spec = thingSpec(t.kind);
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
       if (!placed || !t.fixed) {
+        if (t.kind === 'statue') {
+          items.push({ key: t.x + t.y + (t.y < 0 ? -9 : 0), draw: () => drawBigDuck(c, t.x, t.y, t.z, t.a * 1.6) });
+          continue;
+        }
         if (t.kind === 'van') {
           const alpha = Math.max(0, Math.min(1, (t.x + 2.2) / 1.6, (BLOCKS[this.map.id].roadEnd - 0.6 - t.x) / 1.4));
           const full = world.van?.[0] === VAN_PHASE.stopped ? world.van[3] : null;
@@ -604,6 +614,8 @@ export class Stage implements StageLike {
     c.restore();
   }
   private thrown = -9;
+  /** Seconds of swaying left in the duck. */
+  private wobble = 0;
   private fixture(t: ThingView, placed: Placed): Sprite | null {
     const key = `${t.id}${t.broken ? 'x' : ''}`;
     let sp = this.fixed.get(key);
@@ -818,6 +830,13 @@ export class Stage implements StageLike {
             }
           }
           if (THING_KINDS[e.t] === 'can' && Math.random() < 0.4) fx.decal('soda', e.x / 100, e.y / 100, 0.22, '#ff9ebd');
+          break;
+        case 'duck':
+          this.wobble = e.s < 3 ? 2 : 0;
+          if (e.s === 4) {
+            fx.boom(e.x / 100, e.y / 100, 1.6, calm);
+            fx.kick(1);
+          }
           break;
         case 'break':
           fx.smash(THING_KINDS[e.t]!, e.x / 100, e.y / 100, e.z / 100, e.a / 100);

@@ -19,7 +19,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
-  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
@@ -46,6 +46,7 @@ export const LINES: Record<Tag, readonly Line[]> = {
   act: ['An act of God. Not covered.', 'The street chose {v}.', 'Nobody ordered that.'],
   fridge: ['{v} discovered that refrigerators have gravity.', 'Kitchen appliances: 1. {v}: 0.', '{v} has been put on ice.', ['dark', '{v} went down under something heavy and cold. No judgement.']],
   van: ['{v} was run over by money.', 'The van had right of way, {v}.', '{v} tried to stop it by standing there.', ['unfiltered', '{v} just got their ass repossessed.']],
+  statue: ['Get lucky, {v}.', '{v} always said that duck was watching.', 'Four metres of duck. One {v}.', 'The house always wins, {v}.', ['unfiltered', '{v} got absolutely ducked.']],
   taxi: ['{v} successfully hailed a taxi.', '{v} did not look both ways.', 'The meter is still running, {v}.', ['unfiltered', '{v} got their ass handed to them by public transport.'], ['dark', '{v} took all of it. The whole taxi.']],
   sign: ['{v} should have seen the sign.', 'Signs point to no, {v}.', 'It was a sign. It is now on {v}.'],
   can: ['{v} was killed by refreshments.', 'Exact change only, {v}.', 'Shaken, not surviving.'],
@@ -77,6 +78,8 @@ export const HEADLINES = {
   vanHere: ['The cash van has broken down', 'Unattended money in the road', 'The bank is closed. The van is not'],
   vanCracked: ['That was somebody\'s pension', 'Withdrawal complete', 'Security has left the building'],
   vanGone: ['The van got away with it', 'Everybody froze. The van did not'],
+  duckLean: ['That duck just moved', 'Has the duck always leaned like that'],
+  duckFell: ['The duck has left the building', 'Lucky Duck is under new management', 'Nobody bolt anything down ever again'],
   streak: ['Somebody stop this owl', 'This is getting personal'],
 } as const;
 

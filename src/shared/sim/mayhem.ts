@@ -236,6 +236,11 @@ export class Mayhem implements Round {
       this.world.emit({ k: 'say', line: this.announcer.headline(({ here: 'vanHere', cracked: 'vanCracked', gone: 'vanGone' } as const)[van.news]) });
       van.news = null;
     }
+    const { mascot } = this.world;
+    if (mascot.news) {
+      this.world.emit({ k: 'say', line: this.announcer.headline(mascot.news === 'fell' ? 'duckFell' : 'duckLean') });
+      mascot.news = null;
+    }
     const p = this.prize;
     if (!p) {
       // One at a time. Two good reasons to be somewhere is one too many.
@@ -354,7 +359,7 @@ export class Mayhem implements Round {
     if (world.tick - f.bornAt < secs(4.5) && t.lastDeath > 0) story.push('quick');
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
-      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     const thing: Tag = by[d.what] ?? 'thing';

@@ -7,6 +7,7 @@
  *   --map=corner|strip      which street
  *   --van=0                 send the cash van at this second
  *   --music=0.6             how loud the band is; 0 for none
+ *   --duck=2                drop the duck off the casino at this second (The Strip)
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
  *   --zoom=9.4              tiles from the top of the screen to the bottom
@@ -40,6 +41,7 @@ const shot: Shot = {
   ...(opt.you ? { you: Number(opt.you) } : {}),
   ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
   ...(opt.music ? { music: Number(opt.music) } : {}),
+  ...(opt.duck ? { duck: Number(opt.duck) } : {}),
   ...(opt.van ? { van: Number(opt.van) } : {}),
   ...(opt.win ? { win: Number(opt.win) } : {}),
   ...(look ? { look: { x: look[0]!, y: look[1]!, zoom: look[2]! } } : {}),

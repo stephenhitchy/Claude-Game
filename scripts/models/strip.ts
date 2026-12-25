@@ -178,14 +178,16 @@ export function strip(): Part[] {
     for (const [x, y] of [[0.42, 2.6], [6.88, 2.6]] as const) for (let i = 0; i < 4; i++) c.turned(x, y + i * 0.3, 0.05, [[0, 0], [0.12, 0.05], [0.02, 0.1], [0.12, 0.15], [0, 0.2]], { col: ['#ff5d8f', '#ffc857', '#6ff2cf', '#5fb8ff'][i]!, surf: lit(0.55), seg: 6 });
   });
   // The duck. Four metres tall, solid gold paint, and it knows the odds.
+  // On its own, because it does not always stay up there.
+  const d = kit('duck');
   const duck = blend(0.12, egg([21.8, 5.0, -1.9], [1.25, 0.86, 1.05]), ball([21.8, 6.12, -1.42], 0.68));
   const tail = blend(0.1, limb([21.8, 5.2, -2.8], [21.8, 5.85, -3.15], 0.3, 0.06));
-  c.clay(blend(0.12, duck, tail), [[20.3, 4.05, -3.4], [23.3, 6.95, -0.5]], 0.085, { col: (_x, y) => tint('#d98a1c', '#ffd84a', smooth(4.2, 6.3, y)), surf: [0.2, 0.55, 0.1, 0] });
-  for (const s of [-1, 1]) c.clay(egg([21.8 + s * 1.12, 5.12, -1.95], [0.24, 0.5, 0.72]), [[21.8 + s * 1.12 - 0.32, 4.5, -2.8], [21.8 + s * 1.12 + 0.32, 5.75, -1.1]], 0.085, { col: '#f2b32e', surf: [0.24, 0.5, 0.05, 0] });
-  c.clay(blend(0.04, egg([21.8, 6.02, -0.72], [0.34, 0.1, 0.34]), egg([21.8, 5.92, -0.74], [0.26, 0.07, 0.24])), [[21.4, 5.8, -1.15], [22.2, 6.18, -0.3]], 0.05, { col: '#ff6a2e', surf: [0.3, 0, 0.12, 0] });
+  d.clay(blend(0.12, duck, tail), [[20.3, 4.05, -3.4], [23.3, 6.95, -0.5]], 0.085, { col: (_x, y) => tint('#f0ac2a', '#ffda4e', smooth(4.2, 6.0, y)), surf: [0.2, 0.55, 0.1, 0] });
+  for (const s of [-1, 1]) d.clay(egg([21.8 + s * 1.12, 5.12, -1.95], [0.24, 0.5, 0.72]), [[21.8 + s * 1.12 - 0.32, 4.5, -2.8], [21.8 + s * 1.12 + 0.32, 5.75, -1.1]], 0.085, { col: '#f2b32e', surf: [0.24, 0.5, 0.05, 0] });
+  d.clay(blend(0.04, egg([21.8, 6.02, -0.72], [0.34, 0.1, 0.34]), egg([21.8, 5.92, -0.74], [0.26, 0.07, 0.24])), [[21.4, 5.8, -1.15], [22.2, 6.18, -0.3]], 0.05, { col: '#ff6a2e', surf: [0.3, 0, 0.12, 0] });
   // Shades. It is the only way to be taken seriously at that size.
-  for (const s of [-1, 1]) c.clay(egg([21.8 + s * 0.27, 6.3, -0.86], [0.25, 0.17, 0.1]), [[21.8 + s * 0.27 - 0.3, 6.08, -1.02], [21.8 + s * 0.27 + 0.3, 6.52, -0.7]], 0.035, { col: '#0a0c1c', surf: [0.08, 0.2, 0, 0] });
-  c.box(21.8, 6.3, -0.8, 0.2, 0.05, 0.06, { col: '#0a0c1c', r: 0.02, surf: GLOSS });
+  for (const s of [-1, 1]) d.clay(egg([21.8 + s * 0.27, 6.3, -0.86], [0.25, 0.17, 0.1]), [[21.8 + s * 0.27 - 0.3, 6.08, -1.02], [21.8 + s * 0.27 + 0.3, 6.52, -0.7]], 0.035, { col: '#0a0c1c', surf: [0.08, 0.2, 0, 0] });
+  d.box(21.8, 6.3, -0.8, 0.2, 0.05, 0.06, { col: '#0a0c1c', r: 0.02, surf: GLOSS });
   c.turned(21.8, 4.1, -1.9, [[1.5, 0], [1.55, 0.08], [1.4, 0.16], [0, 0.16]], { col: '#e8b84a', seg: 26, surf: GOLD });
   for (let i = 0; i < 18; i++) c.turned(21.8 + 1.46 * sin((i / 18) * 2 * PI), 4.22, -1.9 + 1.46 * cos((i / 18) * 2 * PI), [[0, 0], [0.06, 0.03], [0.05, 0.09], [0, 0.11]], { col: '#ffe2a0', surf: lit(0.85), seg: 6 });
   vent(c, 24.2, 3.9, -2.4);
@@ -263,7 +265,9 @@ export function strip(): Part[] {
   };
   for (const [x, z, w, d, h] of [[24.6, -7, 3.6, 3.4, 5.6], [28.6, -6.6, 3.4, 3.4, 4.6], [32.6, -7.4, 3.4, 3.6, 6.4], [32.8, -2, 3.2, 4.4, 3.8], [-6.8, 21.4, 3.4, 4, 4.8], [-7, 26, 4, 4, 6], [-2.4, 23.4, 3.6, 3.6, 2.6]] as const) tower(x, z, w, d, h);
 
-  const near = Object.entries(parts).filter(([k]) => k !== 'far');
+  // The duck gets its own shading: people will see it from underneath.
+  occlude([parts.duck!.geo], new Caster([parts.duck!.geo]), 0.8, 0.55);
+  const near = Object.entries(parts).filter(([k]) => k !== 'far' && k !== 'duck');
   occlude(near.map(([, k]) => k.geo), new Caster(near.map(([, k]) => k.geo)), 1.3, 1);
   return Object.entries(parts).map(([name, k]) => ({ name: `strip_${name}`, geo: k.geo }));
 }

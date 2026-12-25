@@ -5,6 +5,7 @@ import {
 import { ARENA } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { BigDuck } from './bigDuck.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
@@ -24,7 +25,7 @@ const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
 const LAMP_LIGHT = '#ffc070';
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
-const STRIP_BLOCKS = [[18.15, -3.9, 7.3, 3.9, 3.9], [20.5, -3.2, 2.6, 2.6, 6.8], [25.6, -3.6, 4.4, 3.6, 2.6], [-3.9, 13.2, 3.9, 7.1, 3.5]] as const;
+const STRIP_BLOCKS = [[18.15, -3.9, 7.3, 3.9, 3.9], [25.6, -3.6, 4.4, 3.6, 2.6], [-3.9, 13.2, 3.9, 7.1, 3.5]] as const;
 const TAU = Math.PI * 2;
 const GLOWS = ['#ffc84a', '#b56bff', '#5fd6ff', '#ffb52e'].map((c) => new Color(c));
 const SPARKLE = ['#fff0b0', '#e2b8ff', '#c9f4ff', '#ffe9a0'];
@@ -226,6 +227,7 @@ export class Street {
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
     const far = toyMaterial({ rim: 0 });
+    let duck: Mesh | null = null;
     g.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       o.material = o.name.endsWith('ground') ? flat : o.name === 'skyline' || o.name === 'strip_far' ? far : plain;
@@ -236,11 +238,18 @@ export class Street {
       }
       o.castShadow = o.name === 'pizza' || o.name === 'edge' || o.name === 'strip_edge';
       o.receiveShadow = true;
+      if (o.name === 'strip_duck') {
+        duck = o;
+        return;
+      }
       o.matrixAutoUpdate = false;
       o.updateMatrix();
     });
+    if (duck) this.mascot = new BigDuck(duck, g);
     this.scene.add(g);
   }
+  /** The duck on the casino, wherever it has got to. */
+  mascot: BigDuck | null = null;
 
   /** Point lights cost every pixel something, so slower machines keep only the painted pools. */
   setQuality(q: Quality): void {
@@ -250,6 +259,7 @@ export class Street {
 
   update(dt: number, world: WorldView, calm: boolean): void {
     this.van = world.van ?? null;
+    this.mascot?.update(dt, world.things?.find((t) => t.kind === 'statue') ?? null, calm, this.fx);
     if (!this.van) this.vault.phase = -1;
     this.time += dt;
     const { time } = this;
@@ -330,6 +340,7 @@ export class Street {
     return t.kind;
   }
   private prop(t: ThingView, dt: number, calm: boolean): void {
+    if (t.kind === 'statue') return;
     const geo = this.geometry(t);
     let q = this.props.get(t.id);
     if (!geo) {
@@ -712,6 +723,7 @@ export class Street {
     }
   }
   reset(): void {
+    this.mascot?.reset();
     for (const [id, q] of this.props) this.drop(id, q);
     this.flights.length = 0;
   }

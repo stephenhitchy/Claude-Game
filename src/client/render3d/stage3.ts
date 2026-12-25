@@ -17,6 +17,7 @@ import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { doorOpen } from '../music/cue.ts';
 import { playing } from '../music/index.ts';
+import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
@@ -902,8 +903,32 @@ export class Stage3 implements StageLike {
           } else if (e.s === VAN_PHASE.leaving) fx.dust(x, y, 14, '#c9c4e6');
           break;
         }
+        case 'duck': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          this.street.mascot?.stir(e.s);
+          if (e.s !== DUCK_PHASE.land) {
+            fx.sparks(x, 0.1, 4.2, e.s === DUCK_PHASE.creak ? 8 : 26, '#ffdf8a', 5);
+            if (e.s === DUCK_PHASE.fall) fx.kick(0.3);
+            break;
+          }
+          // Four metres of duck, from the third floor.
+          fx.slam(x, y, 1.7, calm);
+          fx.ring(x, y, 5.4, '#ffe2b0', 0.5);
+          fx.pow(x, y, 0.8, 1.7, '#ffd23f');
+          if (!calm) for (let i = 0; i < 26; i++) fx.debris(x + Math.cos(i) * 0.9, y + Math.sin(i) * 0.9, 0.2, ['#8f88b8', '#6a6496', '#ffcb45'], 8, 0.9);
+          this.neighbours.hear(x, y, true);
+          fx.kick(1.1);
+          break;
+        }
         case 'clank': {
           const kind = THING_KINDS[e.t];
+          if (kind === 'statue' && e.f > 300) {
+            const o = at(mine);
+            fx.dust(e.x / 100, e.y / 100, 7);
+            fx.ring(e.x / 100, e.y / 100, 1.2 + e.f / 700, '#ffe9b8', 0.3);
+            fx.kick(Math.max(0, Math.min(0.6, e.f / 1500) - (o ? Math.hypot(o.x - e.x / 100, o.y - e.y / 100) * 0.03 : 0.1)));
+            break;
+          }
           if (calm || e.f <= 600) break;
           for (let i = 0; i < Math.min(4, Math.round(e.f / 500)); i++) {
             if (kind === 'pan') fx.sparks(e.x / 100, e.y / 100, e.z / 100 + 0.3, 2, '#fff6cf', 3);

@@ -147,6 +147,8 @@ export function Minimap({ room }: { room: RoomView }) {
         c.stroke();
         c.fill();
       }
+      const duck = world.things?.find((t) => t.kind === 'statue');
+      if (duck) dot(duck.x, duck.y, 5, '#ffd23f');
       const paintOf = (slot: number) => colorHex(r.players.find((q) => q.slot === slot)?.look.color ?? 'slate');
       for (const o of world.owls) {
         if (o.dead > 0 || o.slot === game.slot) continue;

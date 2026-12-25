@@ -122,6 +122,8 @@ export class CashVan {
       const cause = world.causes.add('crash', 'van', NOBODY, f.thrown, world.tick);
       world.hurt(f, { amount: 12 + 38 * hard, kind: 'vehicle', cause, dx: this.dir * 0.5, dy: b.y >= t.y ? 1 : -1, knock: 6 + 7 * hard, lift: 3 + 3 * hard, stun: 0.5, key: `t${t.id}` });
     }
+    const duck = world.mascot.thing;
+    if (duck?.fixed && over(duck.x, duck.y) < duck.spec.radius) world.mascot.launch(this.dir * 7, (duck.y >= t.y ? 1 : -1) * 5, NOBODY);
     for (const o of [...world.things.values()]) {
       if (o === t || o.fixed || o.drive || o.z > 1.4 || over(o.x, o.y) >= Math.min(o.spec.radius, 0.6)) continue;
       const v = (5 + 8 * hard) / Math.max(1, Math.sqrt(o.spec.mass) * 0.7);
