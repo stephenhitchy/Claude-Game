@@ -45,7 +45,7 @@ describe('terrain, in 3D', () => {
     const rings = scene.children[0] as InstancedMesh;
     l.update(world(owl({}), owl({ slot: 1, z: 1.2, vz: 2, hopping: true })), 0, 1 / 60, false);
     assert.equal(rings.count, 0, 'a jump is their business');
-    l.update(world(owl({ x: 10.2, y: 1.2, z: 4, vz: 0 }), owl({ slot: 1, x: 4, y: 10, z: 3, vz: -2, flopping: true })), 0, 1 / 60, false);
+    l.update(world(owl({ x: 10.9, y: 1.8, z: 4, vz: 0 }), owl({ slot: 1, x: 4, y: 10, z: 3, vz: -2, flopping: true })), 0, 1 / 60, false);
     assert.equal(rings.count, 2);
     const m = new Matrix4();
     rings.getMatrixAt(0, m);

@@ -1,20 +1,9 @@
 [
-  {"name": "yard-ramp", "args": "staged:ramp --you=0 --seconds=3.4"},
-  {"name": "yard-climb", "args": "staged:climb --you=0 --seconds=4.4"},
-  {"name": "yard-under", "args": "staged:under --you=0 --seconds=4.4"},
-  {"name": "yard-glide", "args": "staged:glide --you=0 --seconds=4"},
-  {"name": "yard-flop", "args": "staged:flop --you=0 --seconds=3.4"},
-  {"name": "yard-toss", "args": "staged:toss --you=3 --seconds=4.6"},
-  {"name": "yard-collapse", "args": "staged:collapse --you=0 --seconds=4.4"},
-  {"name": "yard-lift", "args": "staged:lift --you=0 --seconds=6"},
-  {"name": "yard-homer", "args": "staged:homer --you=1 --seconds=3.4"},
-  {"name": "yard-uppercut", "args": "staged:uppercut --you=1 --seconds=3.4"},
-  {"name": "yard-boom", "args": "staged:boom --you=0 --seconds=4.2"},
-  {"name": "yard-round", "args": "round --you=0 --map=yard --players=8 --seed=5 --from=8 --seconds=6"},
-  {"name": "numbers-two", "run": "npm run baseline -- pr6 two --numbers | tee films/two.txt"},
-  {"name": "numbers-eight", "run": "npm run baseline -- pr6 eight --numbers | tee films/eight.txt"},
-  {"name": "numbers-strip", "run": "npm run baseline -- pr6 strip --numbers | tee films/strip.txt"},
-  {"name": "numbers-yard", "run": "npm run film -- round --you=0 --players=8 --map=yard --seed=5 --from=8 --seconds=4 --measure=0.5 --size=1920x1080 --out=yard.txt | tee films/yard.txt"},
-  {"name": "numbers-time", "run": "for m in 'corner --seed=11 --from=7.4' 'strip --seed=5 --from=14.4' 'yard --seed=5 --from=8'; do npm run film -- round --you=0 --players=8 --map=$m --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=time.txt | tee -a films/time.txt; done"},
-  {"name": "portable", "run": "npm run portable -- --out=films/after-hours-yard.html && node scripts/portable/check.mjs films/after-hours-yard.html films | tee films/check.txt"}
+  {"name": "before-two", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run baseline -- pr5 two --numbers) | tee films/before-two.txt"},
+  {"name": "before-eight", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run baseline -- pr5 eight --numbers) | tee films/before-eight.txt"},
+  {"name": "before-strip", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run baseline -- pr5 strip --numbers) | tee films/before-strip.txt"},
+  {"name": "after-strip", "run": "npm run baseline -- pr6 strip --numbers | tee films/after-strip.txt"},
+  {"name": "yard-seen", "run": "for s in 5 9; do npm run film -- round --you=0 --players=8 --map=yard --seed=$s --from=8 --seconds=10 --measure=0.5 --size=1366x768 --out=y$s.txt | tee -a films/yard-seen.txt; done"},
+  {"name": "time-corner", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && for i in 1 2; do (cd ../old && npm run film -- round --you=0 --players=8 --map=corner --seed=11 --from=7.4 --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=before.txt) | tee -a films/time-corner.txt; npm run film -- round --you=0 --players=8 --map=corner --seed=11 --from=7.4 --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=after.txt | tee -a films/time-corner.txt; done"},
+  {"name": "time-strip", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && for i in 1 2; do (cd ../old && npm run film -- round --you=0 --players=8 --map=strip --seed=5 --from=14.4 --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=before.txt) | tee -a films/time-strip.txt; npm run film -- round --you=0 --players=8 --map=strip --seed=5 --from=14.4 --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=after.txt | tee -a films/time-strip.txt; done"}
 ]
