@@ -15,6 +15,8 @@ import { type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { doorOpen } from '../music/cue.ts';
+import { playing } from '../music/index.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
@@ -543,13 +545,14 @@ export class Stage3 implements StageLike {
         say(ending('fine'), 1.7);
         break;
       case 'open':
-        sfx.doorOpen();
+        sfx.doorOpen(playing());
+        doorOpen(true);
         break;
       case 'in':
         fx.kick(0.15);
         break;
       case 'beat':
-        sfx.bass();
+        if (!playing()) sfx.bass();
         if (!src.calm) fx.kick(0.07);
         break;
       case 'enough':
@@ -557,6 +560,7 @@ export class Stage3 implements StageLike {
         sfx.door(false, true);
         break;
       case 'out':
+        doorOpen(false);
         doorman.door(1, ending('out'));
         sfx.door(true, true);
         fx.slam(DOOR_AT.x, DOOR_AT.y + 0.5, 0.6, src.calm);

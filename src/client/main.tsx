@@ -9,6 +9,7 @@ import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
 import { boot, game } from './net/connection.ts';
 import { clampZoom } from './render3d/view.ts';
 import type { Scene, StageLike, StageSource } from './stageTypes.ts';
+import { callTime, listen } from './music/cue.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
 import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
@@ -39,7 +40,10 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
   useEffect(() => {
     const canvas = ref.current!;
     const homing = new Homing();
-    const tick = (dt: number) => game.update(dt);
+    const tick = (dt: number) => {
+      game.update(dt);
+      listen(dt);
+    };
     let stage: StageLike | null = null;
     let gone = false;
     let raf = 0;
@@ -129,6 +133,7 @@ function react(e: RoundEvent): void {
       hudCapture(e.p, e.v);
       break;
     case 'lastcall':
+      callTime();
       hudBanner('Last call!');
       break;
     case 'kill':

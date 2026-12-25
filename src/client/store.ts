@@ -32,6 +32,7 @@ export interface Settings {
   /** Separate levels under the master volume. */
   effects: number;
   crowd: number;
+  music: number;
   /** Camera shake, 0 off to 1 full. */
   shake: number;
   quality: 'low' | 'medium' | 'high';
@@ -118,7 +119,7 @@ export const app = createStore<AppState>({
   portraits: 'wait',
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

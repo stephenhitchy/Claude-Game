@@ -141,6 +141,22 @@ alone, and reduced motion gets a still picture of the line-up.
 through glass is a fixed slant that a small shader can draw exactly. Real rooms
 would have cost triangles, lights and holes in the walls.
 
+**35. A street is data.** `maps.ts` says what stands where. The server, prediction, both
+renderers and the tests read the same entry. The Strip keeps everything on The Corner at
+the same coordinates, so the lobby, the bouncer and everybody's waiting place work on both.
+
+**36. The Strip's scenery is a second file, fetched when needed.** The Corner downloads
+nothing extra. If it has not arrived when a round starts, the buildings turn up a moment
+later; what you bump into is right from the first frame.
+
+**37. The limit on objects counts extras, not everything.** It used to be 72 in total. The
+Strip starts with 75, so for a day it had no taxis and no weapons, and a test that only
+listened for the horn did not notice. Tests now look for the thing itself.
+
+**38. The van is driven, not pushed.** It ignores physics while it moves and becomes part of
+the street when it stops, so browsers predict walking into it like any wall. Its strength
+ignores the toughness setting, or the wildest preset would open it in two seconds.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

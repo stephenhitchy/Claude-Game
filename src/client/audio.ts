@@ -7,9 +7,10 @@ import { app } from './store.ts';
  * Every sound is synthesised here, so there are no audio files to license or
  * download. Browsers keep audio locked until a click; `unlock` handles that.
  *
- * Two channels: `fx` for things you can see, `crowd` for reactions and stings.
+ * Three channels: `fx` for things you can see, `crowd` for reactions and stings,
+ * and `music`, which lives in music/.
  */
-type Channel = 'fx' | 'crowd';
+type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -24,7 +25,7 @@ export function unlock(): void {
     limiter.threshold.value = -14;
     limiter.ratio.value = 8;
     master.connect(limiter).connect(ctx.destination);
-    for (const ch of ['fx', 'crowd'] as const) {
+    for (const ch of ['fx', 'crowd', 'music'] as const) {
       bus[ch] = ctx.createGain();
       bus[ch]!.connect(master);
     }
@@ -36,11 +37,14 @@ export function unlock(): void {
 }
 function applyVolume(): void {
   if (!ctx || !master) return;
-  const { volume, muted, effects, crowd } = app.get().settings;
+  const { volume, muted, effects, crowd, music } = app.get().settings;
   master.gain.setTargetAtTime(muted ? 0 : volume * 0.6, ctx.currentTime, 0.02);
   bus.fx!.gain.setTargetAtTime(effects, ctx.currentTime, 0.02);
   bus.crowd!.gain.setTargetAtTime(crowd, ctx.currentTime, 0.02);
+  bus.music!.gain.setTargetAtTime(music, ctx.currentTime, 0.02);
 }
+/** Somewhere to plug a band in, once a click has unlocked the sound. */
+export const deck = (): { ctx: AudioContext; out: AudioNode } | null => (ctx ? { ctx, out: bus.music! } : null);
 const ready = () => ctx !== null && ctx.state === 'running';
 /** A few percent either way, so nothing sounds copied and pasted. */
 const vary = (n: number, by = 0.07) => n * (1 + (Math.random() * 2 - 1) * by);
@@ -206,9 +210,11 @@ export const sfx = {
     for (let i = 0; i < 26; i++) tone({ f: vary(2900, 0.3), type: 'triangle', at: 0.1 + (i / 26) ** 1.6 * 1.2, len: 0.06, gain: 0.11 });
   },
   /** The door of The Roost, which wants oil, and what is behind it. */
-  doorOpen: () => {
+  doorOpen: (band = false) => {
     tone({ f: 190, to: 320, type: 'sawtooth', len: 0.5, gain: 0.07, vib: [19, 16], attack: 0.05 });
     hiss({ from: 300, to: 2400, len: 1.6, gain: 0.22, attack: 0.3 });
+    // The real thing is louder than an impression of it.
+    if (band) return;
     [0.15, 0.61, 1.07, 1.53].forEach((at) => tone({ f: 118, to: 44, type: 'sine', at, len: 0.24, gain: 0.7, attack: 0.002 }));
     [262, 330, 392, 494].forEach((f, i) => tone({ f, at: 0.15 + i * 0.23, type: 'square', len: 0.16, gain: 0.05 }));
   },

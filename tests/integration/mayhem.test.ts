@@ -177,11 +177,10 @@ describe('Mayhem over the network', () => {
     h.send({ t: 'start' });
     await Promise.all([h, g].map((c) => c.phase('playing')));
     assert.equal(h.room!.map, 'strip');
-    // Out past where the small street ends.
-    const stop = h.autopilot();
-    await g.until(() => g.snaps.at(-1)!.p.some((r) => r[1]! > 1850 || r[2]! > 1350), 'somebody off the old map', 9000).catch(() => {});
-    stop();
-    assert.ok(h.snaps.some((s) => s.p.some((r) => r[1]! > 1850 || r[2]! > 1350)), 'the big street is really bigger');
+    // The second owl starts by the old railing. On The Corner this would be a walk into a wall.
+    const walk = setInterval(() => g.input(1, 0), 33);
+    await h.until(() => h.snaps.at(-1)!.p.some((r) => r[0] === g.me!.slot && r[1]! > 1900), 'an owl past the end of the old street', 4500);
+    clearInterval(walk);
     await g.until(() => g.room!.phase === 'results', 'results', 9000);
     [h, g].forEach((c) => c.close());
   });

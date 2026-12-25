@@ -10,7 +10,7 @@ Each phase ends playable, tested and merged.
 | 1.6 | 3D rendering, a camera each, playable visual prototype | Built. Owner: "a big jump in the right direction" |
 | 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | Done, bar a minimap |
-| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Started**: lobby, bouncer, ending |
+| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Built, unplayed**: lobby, bouncer, ending, The Strip, cash van, small map |
 | 2 | Sabotage Speedway: one full course | Not before 1.9 |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
@@ -38,14 +38,13 @@ placement and loot top left, faces in the knock-out feed), wreckage that loses i
 colour, loot piles, rings to capture (GAME_DESIGN.md), and people inside the shop
 windows. Left over:
 
-- A minimap, if the arrows turn out not to be enough
 
 ## 1.9: the place
 
 Done: a lobby you can walk around in, something there for each owl to do, a dressing
-room, the bouncer, and an ending outside The Roost. Still to do:
+room, the bouncer, an ending outside The Roost, a second and bigger street with a small
+map, and a cash van that takes turns with the ring. Still to do:
 
-- A bigger map with districts and rotating objectives (GAME_DESIGN.md), a minimap
 - Real measurements on real PCs (PERFORMANCE.md), then a real game night
 
 ## What every mode inherits

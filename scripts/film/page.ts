@@ -1,4 +1,5 @@
 import { playEvent, unlock } from '../../src/client/audio.ts';
+import { conduct, rehearse } from '../../src/client/music/index.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
 import { LocalRound, type Think } from '../../src/client/net/local.ts';
 import { Stage } from '../../src/client/render/stage.ts';
@@ -13,6 +14,7 @@ import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
 import { homeOf } from '../../src/shared/sim/homes.ts';
 import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
@@ -48,6 +50,8 @@ export interface Shot {
   /** Send the cash van at this second, whoever's turn it is. */
   van?: number;
   map?: MapId;
+  /** 0 to 1. 0 leaves only what happens on the street. */
+  music?: number;
   /** Results only: who won. */
   win?: number;
 }
@@ -55,6 +59,7 @@ const NAMES = ['Stephen', 'Jake', 'Priya', 'Mabel', 'Turbo', 'Pickles', 'Gus', '
 const RATE = 48_000;
 
 let now = 0;
+let lastCall = false;
 /** Both renderers can be waiting for a frame at once. */
 let pending: FrameRequestCallback[] = [];
 performance.now = () => now;
@@ -73,8 +78,9 @@ async function open(shot: Shot): Promise<unknown> {
     return sound;
   } as unknown as typeof AudioContext;
   const { settings } = app.get();
-  app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8 } });
+  app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8, music: shot.music ?? 0.6 } });
   unlock();
+  if (shot.music !== 0) rehearse(true);
 
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
@@ -166,6 +172,7 @@ async function open(shot: Shot): Promise<unknown> {
 
   const hear = (e: RoundEvent) => {
     playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
+    if (e.k === 'lastcall') lastCall = true;
     if (e.k === 'say') headline = { at: now, text: e.line };
     if (e.k !== 'kill' || !e.line) return;
     const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
@@ -190,6 +197,11 @@ async function open(shot: Shot): Promise<unknown> {
       for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);
     }
+    const mine = view.world.owls.find((o) => o.slot === shot.you);
+    conduct({
+      scene: shot.room ?? 'playing', since: now / 1000, lastCall, inside: false, dead: (mine?.dead ?? 0) > 0,
+      door: mine ? Math.hypot(mine.x - DOOR.x, mine.y - DOOR.y) : 6, heat: (view.world.prize?.[6] ?? 0) >= 2 || view.world.van?.[0] === 1,
+    });
     const run = pending;
     pending = [];
     for (const f of run) f(now);

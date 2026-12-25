@@ -7,6 +7,7 @@ made them.
 | --- | --- |
 | `mochi` `greg` `twoguys` `tony` `vex` `kevin` `win98` `pablo` `.glb` | One skinned mesh and its skeleton each |
 | `city.glb` | One mesh per building, plus `ground`, `edge`, `landmark`, `skyline` |
+| `strip.glb` | The same for what The Strip adds. Only fetched to play there |
 | `props.glb` | One mesh per object, named after it. Broken ones end in `_x` |
 
 ## Today: sculpted in code

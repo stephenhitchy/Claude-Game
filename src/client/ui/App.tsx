@@ -159,8 +159,9 @@ function SoundSettings() {
     <>
       <Toggle label="Sound" on={!s.muted} onChange={(on) => setSettings({ muted: !on })} />
       <Slider label="Volume" value={s.volume} disabled={s.muted} onChange={(volume) => set({ volume }, sfx.tap)} />
+      <Slider label="Music" hint="The band at The Roost" value={s.music} disabled={s.muted} onChange={(music) => setSettings({ music })} />
       <Slider label="Impacts" hint="Pans, explosions, taxis" value={s.effects} disabled={s.muted} onChange={(effects) => set({ effects }, sfx.tap)} />
-      <Slider label="Crowd and stings" hint="Gasps, laughter, dramatic music" value={s.crowd} disabled={s.muted} onChange={(crowd) => set({ crowd }, sfx.gasp)} />
+      <Slider label="Crowd and stings" hint="Gasps, laughter, dramatic chords" value={s.crowd} disabled={s.muted} onChange={(crowd) => set({ crowd }, sfx.gasp)} />
     </>
   );
 }
