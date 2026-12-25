@@ -98,6 +98,10 @@ export interface Subject {
   vy: number;
   /** Seconds until respawn; 0 when alive. */
   dead: number;
+  /** The height of what is underneath, and whether leaving it was their own idea. */
+  ground?: number;
+  hopping?: boolean;
+  gliding?: boolean;
 }
 const DEAD_ZONE = 0.32;
 /** How far the picture runs ahead of you, and how far it leans toward the cursor, as a share of its height. Closer in, there is less to spare, so it has to look where you are going. */
@@ -122,6 +126,9 @@ export class Follow {
   private readonly rest = { x: 9, y: 6.5 };
   private lead = { x: new Glide(0), y: new Glide(0) };
   private away = 0;
+  private gone = false;
+  /** The floor the picture is standing on. It takes the stairs a moment after you do. */
+  private base = 0;
   private started = false;
   /** How far there is to follow somebody. */
   size: { w: number; d: number } = BOUNDS;
@@ -134,16 +141,37 @@ export class Follow {
     this.tall.x = tall;
     this.tall.v = 0;
     this.lead.x.x = this.lead.y.x = 0;
+    this.gz.x = this.base = 0;
+    this.gz.v = 0;
     this.started = true;
   }
 
   update(dt: number, me: Subject | null, tall: number, aspect: number, cursor: { x: number; y: number } | null, calm: boolean): Shot {
-    const high = me && me.dead <= 0 && me.z > 0.4 && !calm ? Math.min(0.2, 0.07 + me.z * 0.05) : 0;
+    const up = me ? Math.max(0, me.z - (me.ground ?? 0)) : 0;
+    // A jump is not news. Being sent somewhere is.
+    const sent = up > (me?.hopping || me?.gliding ? 1.9 : 0.4);
+    const high = me && me.dead <= 0 && sent && !calm ? Math.min(0.36, 0.07 + up * 0.05) : 0;
     const t = this.tall.to(tall * (1 + high), calm ? 0.05 : 0.35, dt);
     if (me) {
       if (!this.started) this.cut(me.x, me.y, tall);
-      if (me.dead > 0) this.away = 0.9;
-      else {
+      if (me.dead > 0) {
+        this.away = 0.9;
+        this.gone = true;
+      } else {
+        // Back, and possibly at the other end of the street. The first thing you see is yourself.
+        if (this.gone) {
+          this.gone = false;
+          if (Math.hypot(me.x - this.gx.x, me.y - this.gy.x) > tall * 0.45) {
+            [this.gx.v, this.gy.v] = [0, 0];
+            [this.rest.x, this.rest.y] = [me.x, me.y];
+            this.gz.x = this.base = me.ground ?? 0;
+            // Arrive from the side you were on, but already looking at yourself.
+            const [dx, dy] = [this.gx.x - me.x, this.gy.x - me.y];
+            const k = Math.min(1, (tall * 0.25) / Math.hypot(dx, dy));
+            [this.gx.x, this.gy.x] = [me.x + dx * k, me.y + dy * k];
+            this.away = 0.45;
+          }
+        }
         this.away = Math.max(0, this.away - dt);
         // Only the part of a move that leaves the dead zone counts.
         const dx = me.x - this.rest.x;
@@ -154,7 +182,7 @@ export class Follow {
           this.rest.y += (dy * (d - DEAD_ZONE)) / d;
         }
       }
-      const flying = me.z > 0.4;
+      const flying = sent;
       const speed = Math.hypot(me.vx, me.vy);
       const ahead = me.dead > 0 || flying ? 0 : Math.min(1, speed / 5.4) * tall * LEAD;
       const lean = me.dead > 0 ? 0 : tall * LEAN;
@@ -169,8 +197,10 @@ export class Follow {
       const time = calm ? 0.12 : this.away > 0 ? 0.5 : flying ? 0.34 : 0.2;
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
-      this.gz.to(flying ? Math.min(2.4, me.z * 0.55) : 0, 0.3, dt);
-      if (me.dead <= 0 && this.away <= 0) this.leash(me, t, aspect);
+      // Off a roof, the floor is suddenly a long way down. You are not there yet.
+      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, me.z - (sent ? 3 : 1.5));
+      this.gz.to(this.base + (flying ? Math.min(3.4, (me.z - this.base) * 0.55) : 0), calm ? 0.12 : 0.34, dt);
+      if (me.dead <= 0) this.leash(me, t, aspect);
     }
     return { x: this.gx.x, y: this.gy.x, z: this.gz.x, tall: t };
   }

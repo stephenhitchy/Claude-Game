@@ -3,6 +3,7 @@ import type { Look } from '../shared/looks.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
 import type { RoomView } from '../shared/protocol.ts';
 import type { EffectsLevel } from './render3d/clarity.ts';
+import { type Bindings, KEYMAP, rekey } from './keymap.ts';
 import { LENS, resettle, ZOOMS } from './render3d/view.ts';
 
 /** A minimal observable store. Same idea as Zustand, without the dependency. */
@@ -49,8 +50,9 @@ export interface Settings {
   shadows: 'off' | 'low' | 'high';
   /** Neon that glows past its edges. */
   bloom: boolean;
-  /** Only what differs from the defaults in input.ts. */
-  keys: Partial<Record<string, string[]>>;
+  /** Only what differs from the defaults in keymap.ts, and which defaults those were. */
+  keys: Bindings;
+  keymap: typeof KEYMAP;
   /** null follows the phone's own setting. */
   calm: boolean | null;
   leftHanded: boolean;
@@ -106,7 +108,7 @@ export const storage = {
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 const savedProfile = storage.read<Profile>('ah:profile');
-const savedSettings = resettle(storage.read<Partial<Settings>>('ah:settings'));
+const savedSettings = rekey(resettle(storage.read<Partial<Settings>>('ah:settings')));
 
 function cleanProfile(p: Profile | null): Profile {
   const color = COLOR_IDS.find((c) => c === p?.look?.color) ?? pick(COLOR_IDS);
@@ -130,7 +132,7 @@ export const app = createStore<AppState>({
   pad: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, speed: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

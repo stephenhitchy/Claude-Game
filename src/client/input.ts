@@ -1,47 +1,14 @@
 import { BUTTON, type Input } from '../shared/sim/movement.ts';
+import { type Action, actionOf, type Bindings, keysOf } from './keymap.ts';
 import { app } from './store.ts';
 
-/**
- * Everything a player can bind. Codes are KeyboardEvent.code values, plus
- * Mouse0 (left), Mouse1 (middle) and Mouse2 (right).
- */
-export const ACTIONS = {
-  up: { name: 'Move up', keys: ['KeyW', 'ArrowUp'] },
-  down: { name: 'Move down', keys: ['KeyS', 'ArrowDown'] },
-  left: { name: 'Move left', keys: ['KeyA', 'ArrowLeft'] },
-  right: { name: 'Move right', keys: ['KeyD', 'ArrowRight'] },
-  attack: { name: 'Attack', keys: ['Mouse0'] },
-  alt: { name: 'Throw', keys: ['Mouse2'] },
-  dash: { name: 'Dash', keys: ['Space'] },
-  interact: { name: 'Grab, swap or put down', keys: ['KeyE'] },
-  item: { name: 'Use item', keys: ['KeyQ'] },
-  taunt: { name: 'Taunt', keys: ['KeyT'] },
-  scores: { name: 'Scoreboard', keys: ['Tab'] },
-  menu: { name: 'Settings', keys: ['Escape'] },
-} as const satisfies Record<string, { name: string; keys: readonly string[] }>;
-export type Action = keyof typeof ACTIONS;
-export const ACTION_IDS = Object.keys(ACTIONS) as Action[];
-export type Bindings = Partial<Record<Action, string[]>>;
+export { ACTION_IDS, ACTIONS, bind, type Action, type Bindings } from './keymap.ts';
 
-export function keysFor(a: Action, custom: Bindings = app.get().settings.keys): readonly string[] {
-  return custom[a] ?? ACTIONS[a].keys;
-}
-export function actionFor(code: string, custom: Bindings = app.get().settings.keys): Action | null {
-  return ACTION_IDS.find((a) => keysFor(a, custom).includes(code)) ?? null;
-}
-/** Give a key to an action, taking it from whichever one had it. */
-export function bind(custom: Bindings, a: Action, code: string): Bindings {
-  const next: Bindings = { ...custom };
-  for (const other of ACTION_IDS) {
-    const keys = keysFor(other, custom);
-    if (other !== a && keys.includes(code)) next[other] = keys.filter((k) => k !== code);
-  }
-  next[a] = [code];
-  return next;
-}
+export const keysFor = (a: Action, custom: Bindings = app.get().settings.keys): readonly string[] => keysOf(a, custom);
+export const actionFor = (code: string, custom: Bindings = app.get().settings.keys): Action | null => actionOf(code, custom);
 const NAMES: Record<string, string> = {
   Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Space: 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
-  ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Left Alt', AltRight: 'Right Alt',
+  ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Left Alt', AltRight: 'Right Alt',
 };
 export function keyName(code: string | undefined): string {
   if (!code) return 'Not set';
@@ -50,7 +17,7 @@ export function keyName(code: string | undefined): string {
 
 /** What the same thing is called on a controller. */
 const PAD: Record<Action, string> = {
-  up: 'Left stick', down: 'Left stick', left: 'Left stick', right: 'Left stick', attack: 'RT', alt: 'LT', dash: 'A', interact: 'B', item: 'RB', taunt: 'LB', scores: 'View', menu: 'Menu',
+  up: 'Left stick', down: 'Left stick', left: 'Left stick', right: 'Left stick', attack: 'RT', alt: 'LT', jump: 'A', dash: 'X', interact: 'B', item: 'RB', taunt: 'LB', scores: 'View', menu: 'Menu',
 };
 /** What to tell somebody to press, on whatever they are holding. */
 export const prompt = (a: Action, inPad = app.get().pad): string => (inPad ? PAD[a] : keyName(keysFor(a)[0]));
@@ -67,6 +34,7 @@ const held = new Set<Action>();
 /** Pressed since the last read, so a quick tap between ticks still counts. */
 const tapped = new Set<Action>();
 let touchAttack = false;
+let touchJump = false;
 
 export function queueDash(): void {
   tapped.add('dash');
@@ -79,10 +47,15 @@ export function setTouchAttack(on: boolean): void {
   touchAttack = on;
   if (on) tapped.add('attack');
 }
+/** Held, because holding it is how you glide. */
+export function setTouchJump(on: boolean): void {
+  touchJump = on;
+  if (on) tapped.add('jump');
+}
 export function clearInput(): void {
   stick.x = stick.y = 0;
   stick.active = false;
-  touchAttack = false;
+  touchAttack = touchJump = false;
   tapped.clear();
   held.clear();
 }
@@ -126,11 +99,11 @@ export function readInput(aim: () => number | null): Input {
   const [x, y] = screenToWorld(stick.x + pad.x + on('right') - on('left'), stick.y + pad.y + on('down') - on('up'));
   const buttons =
     (on('attack') || touchAttack ? BUTTON.attack : 0) | (on('alt') ? BUTTON.alt : 0) | (on('interact') ? BUTTON.interact : 0) |
-    (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0);
-  // Classic has no weapons, so there a click is a dash.
+    (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0) | (on('jump') || touchJump ? BUTTON.jump : 0);
+  // Classic has no weapons and no upstairs, so there a click is a dash, and so is a jump.
   const { room } = app.get();
   const classic = room?.settings.mode === 'classic' && room.phase !== 'lobby';
-  const dash = tapped.has('dash') || (classic && tapped.has('attack'));
+  const dash = tapped.has('dash') || (classic && (tapped.has('attack') || tapped.has('jump')));
   tapped.clear();
   return { x, y, dash, aim: (app.get().pad ? padAim() : aim()) ?? undefined, buttons };
 }

@@ -38,7 +38,11 @@ export interface Cutaway {
   uHoleDepth: IUniform<number>;
   /** How much is left in the middle of the hole. */
   uHoleKeep: IUniform<number>;
+  /** The height of your feet. Nothing lower than this can be in the way, least of all what you are standing on. */
+  uHoleFloor?: IUniform<number>;
 }
+/** One floor for all of them. */
+export const footholds: IUniform<number> = { value: 0 };
 /** Shared by every cutaway material: where the local player is on screen. */
 export const cutaway: Cutaway = { uHole: { value: new Vector2(-9999, -9999) }, uHoleRadius: { value: 0 }, uHoleDepth: { value: 0 }, uHoleKeep: { value: 0.18 } };
 /** The same place, for loose smoke and rubble. */
@@ -62,20 +66,26 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const cut = !!o.cutaway;
   m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
-    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM } }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
+    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;`)
+      .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;\nvarying float vHigh;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurface = _surface;`)
-      .replace('#include <fog_vertex>', `#include <fog_vertex>\nvWorldY = normalize((vec4(transformedNormal, 0.0) * viewMatrix).xyz).y;`);
+      .replace('#include <fog_vertex>', `#include <fog_vertex>\nvWorldY = normalize((vec4(transformedNormal, 0.0) * viewMatrix).xyz).y;
+vec4 high = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+high = instanceMatrix * high;
+#endif
+vHigh = (modelMatrix * high).y;`);
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 varying vec4 vSurface;
 varying float vWorldY;
+varying float vHigh;
 uniform vec3 uAccent, uFlash, uRimColor;
 uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain;
-${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep;' : ''}
+${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep, uHoleFloor;' : ''}
 float bayer(vec2 p) {
   ivec2 q = ivec2(p) & 3;
   int i = q.x + q.y * 4;
@@ -88,7 +98,7 @@ float bayer(vec2 p) {
         `#include <clipping_planes_fragment>
 {
   float keep = uFade;
-  ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));' : ''}
+  ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth && vHigh > uHoleFloor) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));' : ''}
   if (keep < 0.995 && bayer(gl_FragCoord.xy) > keep) discard;
 }`,
       )

@@ -48,7 +48,7 @@ test('two friends play a whole round and go back to the lobby', async ({ browser
   w.close();
 });
 
-test('dash works from the thumb button and the space bar', async ({ browser, isMobile }) => {
+test('dash works from the thumb button and the shift key', async ({ browser, isMobile }) => {
   const page = await player(browser);
   const code = await createRoom(page, 'Solo');
   const w = await witness(code);
@@ -57,7 +57,7 @@ test('dash works from the thumb button and the space bar', async ({ browser, isM
   if (isMobile) {
     const box = (await page.getByTestId('dash').boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-  } else await page.keyboard.press('Space');
+  } else await page.keyboard.press('ShiftLeft');
   await w.until(() => w.snaps.some((s) => s.p[0]![7] > 0), 'a dash cooldown on the server');
   w.close();
 });

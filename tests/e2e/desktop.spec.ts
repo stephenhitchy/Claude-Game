@@ -44,8 +44,10 @@ test('mouse aims and attacks; the keyboard dashes, taunts and shows scores', asy
 
   await page.mouse.click(size.width / 2, size.height / 2);
   await w.until(() => heard('swing'), 'a swing');
-  await page.keyboard.press('Space');
+  await page.keyboard.press('ShiftLeft');
   await w.until(() => w.snaps.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
+  await page.keyboard.press('Space');
+  await w.until(() => w.snaps.some((s) => s.q!.find((r) => r[0] === slot)![1] > 40), 'a jump');
   await page.keyboard.press('KeyT');
   await w.until(() => heard('taunt'), 'a taunt');
 
@@ -104,7 +106,7 @@ test('waiting is practice: walk about, swing, and still press the buttons', asyn
   await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
   expect(swings()).toBe(0);
   // The button let go of the keyboard, so this is a dash and not a change of mind.
-  await guest.keyboard.press('Space');
+  await guest.keyboard.press('ShiftLeft');
   await w.until(() => w.idling.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
   await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
   // Nobody swings in mid-air, and the bouncer has his moods. Ask again, like a person would.

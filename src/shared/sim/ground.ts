@@ -65,6 +65,9 @@ export function ceiling(solids: readonly Solid[], x: number, y: number, z: numbe
 /** Is this in the way of somebody standing at z, or can they step onto it, or walk under it? */
 export const blocksAt = (s: Solid, x: number, y: number, z: number): boolean => topOf(s, x, y) > z + STEP && bottomOf(s) < z + OWL_HEIGHT - 0.02;
 
+/** Would somebody at x, y with their feet at z be up against something? */
+export const wallAt = (solids: readonly Solid[], x: number, y: number, z: number, r = 0.4): boolean => solids.some((s) => outside(s, x, y) < r && blocksAt(s, x, y, z));
+
 /** Room to stand at x, y, z: nothing against the sides, a floor under all of it, and somewhere for the head. */
 export function standable(solids: readonly Solid[], x: number, y: number, z: number, r: number, size: { w: number; d: number }): boolean {
   if (x < r || y < r || x > size.w - r || y > size.d - r) return false;

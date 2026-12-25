@@ -9,6 +9,8 @@ export interface Beacon {
   color: string;
   x: number;
   y: number;
+  /** The floor it will land on. */
+  z: number;
   /** Seconds until it lands, and how many there were. */
   left: number;
   of: number;
@@ -47,7 +49,7 @@ export class Signals {
       if (!id) return;
       const { rarity } = weapon(id);
       const left = e.ms / 1000 + FALLS;
-      this.beacons.push({ id, rarity, color: RARITY[rarity].color, x: e.x / 100, y: e.y / 100, left, of: left });
+      this.beacons.push({ id, rarity, color: RARITY[rarity].color, x: e.x / 100, y: e.y / 100, z: (e.z ?? 0) / 100, left, of: left });
       if (this.beacons.length > 12) this.beacons.shift();
     } else if (e.k === 'rope') {
       this.ropes = this.ropes.filter((r) => r.from !== e.p);

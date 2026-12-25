@@ -63,6 +63,8 @@ export interface Body {
 export const aloft = (b: Body): boolean => b.z > b.floor + 0.015 || b.vz !== 0;
 /** How far the feet are from the floor. Not the same as z on a roof. */
 export const height = (b: Body): number => Math.max(0, b.z - b.floor);
+/** Off the ground by enough that a bare-winged attack is a belly flop. */
+export const HIGH = 0.85;
 /** Get it off the floor by at least this much, for whatever happens next. */
 export function boost(b: Body, by = 0.02): void {
   b.z = Math.max(b.z, b.floor + by);
@@ -81,6 +83,7 @@ export function unpackAir(b: Body, n: number): void {
   b.wings = (n & 16384) !== 0;
 }
 export const WINGS = 16384;
+export const HOPS = 4096;
 
 /** What a player is holding down this tick. Never contains a position. */
 export interface Input {

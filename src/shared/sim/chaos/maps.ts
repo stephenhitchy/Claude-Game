@@ -120,7 +120,7 @@ const YARD: readonly Placed[] = [
   at('dumpster', 15.7, 11.9),
   at('vending', 0.5, 8.3),
   at('lamp', 3.4, 4.5),
-  at('lamp', 13.2, 5.2),
+  at('lamp', 13.9, 4.5),
   at('hydrant', 1.5, 6.4),
   at('bench', 4.1, 7),
   at('vending', 9.6, 0.65, { z: 2.4 }),

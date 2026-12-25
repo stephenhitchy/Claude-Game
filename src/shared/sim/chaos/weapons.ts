@@ -59,6 +59,8 @@ export interface WeaponSpec {
   range: number;
   /** Swing width, radians. */
   arc: number;
+  /** An uppercut: it is swung from the knees to the sky, and so is whoever it meets. Drawing only. The numbers above do the work. */
+  upward?: boolean;
   /** Seconds between the click and the hit. The wind-up is the warning. */
   windup: number;
   cooldown: number;
@@ -87,7 +89,7 @@ export const WEAPONS = {
     counterplay: 'Short reach. Bat it back, or stand behind something.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'throw',
     damage: 24, thrown: 28, kind: 'clang', knockback: 2.6, lift: 14, stun: 0.55, shove: 13,
-    range: 1.45, arc: 1.7, windup: 0.1, cooldown: 0.55, charges: 8, throwSpeed: 15, weight: 10, modes: ['mayhem'],
+    range: 1.45, arc: 1.7, upward: true, windup: 0.1, cooldown: 0.55, charges: 8, throwSpeed: 15, weight: 10, modes: ['mayhem'],
   },
   bat: {
     id: 'bat', name: 'Baseball Bat', a: 'a baseball bat',

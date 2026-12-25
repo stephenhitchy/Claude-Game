@@ -65,10 +65,17 @@ export function Minimap({ room }: { room: RoomView }) {
     b.closePath();
     b.stroke();
     rect(b, 0, 0, map.w, map.d, '#6d6a96');
-    rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, '#39375c');
+    rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, map.shut ? '#5a5782' : '#39375c');
     if (map.id === 'strip') {
       rect(b, 0, 13, 15.2, map.d, '#357a5e');
       rect(b, 15.2, 10.4, map.w, map.d, '#4c4a70');
+    }
+    // Floors over the ground, paler the higher they are.
+    for (const p of map.layout.filter((q) => q.size && !q.path).toSorted((a, z) => (a.z ?? 0) + a.size!.h - (z.z ?? 0) - z.size!.h)) {
+      const { w, d, h } = p.size!;
+      const top = (p.z ?? 0) + h + (p.slope ? 1.2 : 0);
+      const tone = Math.round(116 + Math.min(1, top / 5) * 120);
+      rect(b, p.x - w / 2, p.y - d / 2, p.x + w / 2, p.y + d / 2, `rgb(${tone}, ${tone - 6}, ${Math.min(255, tone + 26)})`);
     }
     // Shop fronts along the two walls, in the colour of their signs.
     const fronts: ReadonlyArray<readonly [number, number, 'x' | 'y', string]> = [[0.35, 5.25, 'y', '#ff5d98'], [5.6, 9.2, 'y', '#ff9a45'], [14, 18, 'y', '#6fc6ff'], [18.2, 25.4, 'y', '#ffd23f'], [25.6, 30, 'y', '#ff7aa8'], [0.4, 4.8, 'x', '#ffc857'], [9.4, 13, 'x', '#6ff2cf'], [13.2, 20.3, 'x', '#ff5d98']];

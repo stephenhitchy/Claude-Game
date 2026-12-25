@@ -52,6 +52,8 @@ export interface Fuse {
   id: number;
   x: number;
   y: number;
+  /** The floor it is on. */
+  z: number;
   r: number;
   left: number;
 }
@@ -59,10 +61,10 @@ export interface Fuse {
 export function fuses(things: readonly ThingView[] | null, near: { x: number; y: number } | null, blast: number, most = 6): Fuse[] {
   const out: Array<Fuse & { d: number }> = [];
   for (const t of things ?? []) {
-    if (t.fuse <= 0 || t.z > 3) continue;
+    if (t.fuse <= 0 || t.z - (t.ground ?? 0) > 3) continue;
     const r = blastOf(t.kind, t.giant) * blast;
     const d = near ? Math.hypot(t.x - near.x, t.y - near.y) : 0;
-    if (r > 0 && d < r + 4) out.push({ id: t.id, x: t.x, y: t.y, r, left: t.fuse, d });
+    if (r > 0 && d < r + 4) out.push({ id: t.id, x: t.x, y: t.y, z: t.ground ?? (t.fixed ? t.z : 0), r, left: t.fuse, d });
   }
   return out.sort((a, b) => a.d - b.d).slice(0, most);
 }
@@ -74,14 +76,15 @@ export function peril(world: WorldView, me: { slot: number; x: number; y: number
   const say = (eta: number, what: Peril['what']) => {
     if (!worst || eta < worst.eta) worst = { eta, what };
   };
-  for (const f of fuses(world.things, me, blast)) if (Math.hypot(f.x - me.x, f.y - me.y) < f.r + 0.2) say(f.left, 'blast');
+  for (const f of fuses(world.things, me, blast)) if (Math.hypot(f.x - me.x, f.y - me.y, (f.z - me.z) * 0.6) < f.r + 0.2) say(f.left, 'blast');
   for (const t of world.things ?? []) {
     const spec = thingSpec(t.kind);
     const [dx, dy] = [me.x - t.x, me.y - t.y];
     const v = Math.hypot(t.vx, t.vy);
+    const up = t.z - me.z;
     // Heavy, overhead, and not attached to anything.
-    if (t.z > 1.4 && !t.fixed && spec.mass > 2 && Math.hypot(dx, dy) < spec.radius + 0.9) say(Math.sqrt(t.z / 11), 'drop');
-    if (v < 5 || t.z > 1.6) continue;
+    if (up > 1.4 && !t.fixed && spec.mass > 2 && Math.hypot(dx, dy) < spec.radius + 0.9) say(Math.sqrt(up / 11), 'drop');
+    if (v < 5 || Math.abs(up) > 1.6) continue;
     const along = (dx * t.vx + dy * t.vy) / v;
     if (along <= 0) continue;
     const off = Math.abs(dx * t.vy - dy * t.vx) / v;
@@ -171,6 +174,8 @@ export interface Heap {
   id: number;
   x: number;
   y: number;
+  /** The floor it is lying on. */
+  z: number;
   v: number;
   ids: readonly number[];
 }
@@ -187,25 +192,25 @@ export class Heaps {
     const rows = loot.toSorted((a, b) => a[0] - b[0]);
     const alive = new Set(rows.map((r) => r[0]));
     for (const id of this.at.keys()) if (!alive.has(id)) this.at.delete(id);
-    const heaps: Array<{ rows: LootRow[]; x: number; y: number }> = [];
+    const heaps: Array<{ rows: LootRow[]; x: number; y: number; z: number }> = [];
     for (const r of rows) {
-      const [x, y] = [r[1] / 100, r[2] / 100];
-      const h = on ? heaps.find((q) => Math.hypot(q.x - x, q.y - y) < HEAP) : undefined;
+      const [x, y, z] = [r[1] / 100, r[2] / 100, (r[4] ?? 0) / 100];
+      const h = on ? heaps.find((q) => Math.abs(q.z - z) < 0.3 && Math.hypot(q.x - x, q.y - y) < HEAP) : undefined;
       if (h) h.rows.push(r);
-      else heaps.push({ rows: [r], x, y });
+      else heaps.push({ rows: [r], x, y, z });
     }
     const out: Heap[] = [];
     for (const h of heaps) {
       if (h.rows.length < 2) {
-        for (const [id, x, y, v] of h.rows) out.push({ id, ...this.slide(id, x / 100, y / 100, dt), v, ids: [id] });
+        for (const [id, x, y, v] of h.rows) out.push({ id, ...this.slide(id, x / 100, y / 100, dt), z: h.z, v, ids: [id] });
         continue;
       }
       const all = h.rows.reduce((n, r) => n + r[3], 0);
-      const [cx, cy] = [1, 2].map((i) => h.rows.reduce((n, r) => n + r[i]! * r[3], 0) / all / 100) as [number, number];
+      const [cx, cy] = [1, 2].map((i) => h.rows.reduce((n, r) => n + r[i as 1 | 2] * r[3], 0) / all / 100) as [number, number];
       const spots = h.rows.map((r) => ({ r, ...this.slide(r[0], cx, cy, dt, r[1] / 100, r[2] / 100) }));
       const home = spots.filter((s) => Math.hypot(s.x - cx, s.y - cy) < 0.14);
-      if (home.length) out.push({ id: home[0]!.r[0], x: cx, y: cy, v: home.reduce((n, s) => n + s.r[3], 0), ids: home.map((s) => s.r[0]) });
-      for (const s of spots) if (!home.includes(s)) out.push({ id: s.r[0], x: s.x, y: s.y, v: s.r[3], ids: [s.r[0]] });
+      if (home.length) out.push({ id: home[0]!.r[0], x: cx, y: cy, z: h.z, v: home.reduce((n, s) => n + s.r[3], 0), ids: home.map((s) => s.r[0]) });
+      for (const s of spots) if (!home.includes(s)) out.push({ id: s.r[0], x: s.x, y: s.y, z: h.z, v: s.r[3], ids: [s.r[0]] });
     }
     return out;
   }

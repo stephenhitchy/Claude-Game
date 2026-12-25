@@ -49,7 +49,7 @@ export class Danger {
       const beat = calm ? 0.5 : 0.5 + 0.5 * Math.sin(this.time * (9 + urge * 22));
       this.c.copy(WARM).lerp(HOT, urge).multiplyScalar(0.8 + beat * (0.3 + urge * 0.5));
       for (const [mesh, r, y] of [[this.floor, f.r, 0.03], [this.edge, f.r, 0.034], [this.clock, Math.max(0.05, f.r * (f.left / full)), 0.036]] as const) {
-        mesh.setMatrixAt(i, this.m.makeScale(r, 1, r).setPosition(f.x, y, f.y));
+        mesh.setMatrixAt(i, this.m.makeScale(r, 1, r).setPosition(f.x, f.z + y, f.y));
         mesh.setColorAt(i, mesh === this.floor ? this.tint.copy(this.c).multiplyScalar(inside ? 0.26 : 0.07) : this.c);
       }
     });

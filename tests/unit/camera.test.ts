@@ -70,17 +70,20 @@ describe('3D camera', () => {
       assert.ok(l.sees(x, y, 0.7, -h * 0.05), `${w}x${h} zoom ${tall} corner ${x},${y}`);
     }
   });
-  test('dying holds the shot, and coming back glides there instead of cutting', () => {
+  test('dying holds the shot, and coming back starts with you in the picture', () => {
     const f = new Follow();
     f.cut(4, 4, 8.8);
     const dead = { ...still(4, 4), dead: 2 };
     let s = f.update(1 / 60, dead, 8.8, 16 / 9, null, false);
     for (let i = 0; i < 60; i++) s = f.update(1 / 60, dead, 8.8, 16 / 9, null, false);
     const held = { ...s };
+    s = f.update(1 / 60, still(6, 5), 8.8, 16 / 9, null, false);
+    assert.ok(Math.hypot(s.x - held.x, s.y - held.y) < 0.6, 'no cut for two steps to the left');
+    f.update(1 / 60, { ...still(6, 5), dead: 2 }, 8.8, 16 / 9, null, false);
     s = f.update(1 / 60, still(14, 9), 8.8, 16 / 9, null, false);
-    assert.ok(Math.hypot(s.x - held.x, s.y - held.y) < 0.6, 'no cut');
+    assert.ok(Math.hypot(s.x - 14, s.y - 9) < 2.4, 'you never have to look for yourself');
     for (let i = 0; i < 90; i++) s = f.update(1 / 60, still(14, 9), 8.8, 16 / 9, null, false);
-    assert.ok(Math.hypot(s.x - 14, s.y - 9) < 1, 'arrived');
+    assert.ok(Math.hypot(s.x - 14, s.y - 9) < 1, 'and it settles on you');
   });
   test('however hard you are launched, you do not leave the picture', () => {
     for (const [w, h] of SCREENS) for (const tall of [ZOOM_RANGE.min, ZOOMS.close, ZOOMS.medium]) for (const [vx, vy] of [[19, 0], [-19, 0], [0, 19], [0, -19], [13, 13], [-13, -13]] as const) {

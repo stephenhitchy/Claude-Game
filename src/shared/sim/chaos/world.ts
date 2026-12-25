@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, outside, OWL_HEIGHT, standable, topOf } from '../ground.ts';
-import { aloft, BODY_RADIUS, BUTTON, GRAVITY, height, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -28,8 +28,6 @@ const SPENT = { knock: 0.75, lift: 0.4 };
 /** Wings on the floor this close above a thing's top count as standing on it. */
 const RESTS = 0.12;
 const c100 = (n: number) => Math.round(n * 100);
-/** Off the ground by enough that a bare-winged attack is a belly flop. */
-export const HIGH = 0.85;
 const secs = (s: number) => Math.round(s * TICK_HZ);
 
 export interface Held {
@@ -572,7 +570,7 @@ export class ChaosWorld {
       if (did) landed = true;
     }
     for (const t of [...this.things.values()]) {
-      if (t.held >= 0 || t.z - f.body.z > 2.6 || t.z + tallOf(t) < f.body.z - 0.1 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
+      if (t.held >= 0 || (t.spec.slab ? t.z - f.body.z > 1.3 : t.z - f.body.z > 2.6 || !this.reaches(f, t)) || t.z + tallOf(t) < f.body.z - 0.1 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
       if (this.causes.spent(t.cause)) continue;
       const cause = this.causes.add('hit', w.id, NOBODY, act, this.tick, t.kind);
       if (t.live) this.block.zap(f, t);

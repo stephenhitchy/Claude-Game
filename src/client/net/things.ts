@@ -1,6 +1,7 @@
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
-import { blocks, footprint, layoutSolids, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { along, blocks, footprint, layoutSolids, movers, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import type { Solid } from '../../shared/sim/arena.ts';
+import { footing } from '../../shared/sim/ground.ts';
 import { THING_STATE, type ThingRow } from '../../shared/sim/round.ts';
 
 export interface ThingView {
@@ -22,6 +23,8 @@ export interface ThingView {
   /** Has eyes, and is using them. */
   alive?: boolean;
   alarm?: boolean;
+  /** The height of whatever is under it, for things that can move. Left out means the road. */
+  ground?: number;
   /** Seconds left on the fuse, 0 when unlit. */
   fuse: number;
   /** Tiles per second as drawn, for skid marks and spin. */
@@ -100,8 +103,8 @@ export class ThingStore {
       }, this.map.layout);
       for (const t of this.tracks.values()) {
         if ((t.id < this.map.layout.length && !this.strayed(t)) || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) continue;
-        const { x, y } = t.samples.at(-1)!;
-        if (blocks({ kind: t.kind }, (t.state & THING_STATE.broken) !== 0)) this.solids.push(footprint({ kind: t.kind, x, y }));
+        const { x, y, z } = t.samples.at(-1)!;
+        if (blocks({ kind: t.kind }, (t.state & THING_STATE.broken) !== 0)) this.solids.push(footprint({ kind: t.kind, x, y, z }));
       }
     }
   }
@@ -113,18 +116,26 @@ export class ThingStore {
   private strayed(t: Track): boolean {
     const p = this.map.layout[t.id];
     const s = t.samples.at(-1);
-    return !!p && !!s && Math.hypot(s.x - p.x, s.y - p.y) > 0.03;
+    return !!p && !!s && Math.hypot(s.x - p.x, s.y - p.y, s.z - (p.z ?? 0)) > 0.03;
   }
 
-  /** Everything as it stood at server time t. */
-  view(t: number): ThingView[] {
+  /** Everything as it stood at server time t, with the moving floors where they are at a round tick. */
+  view(t: number, tick = 0): ThingView[] {
     const out: ThingView[] = [];
+    const floors = this.map.tall ? [...this.solids, ...movers(this.map.layout, tick)] : this.solids;
     for (const [id, k] of this.tracks) {
       if (t >= k.goneAt) {
         this.tracks.delete(id);
         continue;
       }
       const { samples } = k;
+      const path = this.map.layout[id]?.path;
+      if (path) {
+        const p = this.map.layout[id]!;
+        const m = along(path, tick);
+        out.push({ id, kind: k.kind, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z, a: 0, fixed: true, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: m.vx, vy: m.vy });
+        continue;
+      }
       if (samples[0]!.n > t && samples.length && samples[0]!.n - t > SNAP_MS) continue; // not here yet
       let a = samples[0]!;
       let b = a;
@@ -136,8 +147,10 @@ export class ThingStore {
       const span = b.n - a.n;
       const f = span > 0 ? Math.max(0, Math.min(1, (t - a.n) / span)) : 1;
       const turn = k.kind === 'taxi' ? Math.atan2(Math.sin(b.a - a.a), Math.cos(b.a - a.a)) : b.a - a.a;
+      const [x, y, z] = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f];
+      const loose = (k.state & THING_STATE.fixed) === 0;
       out.push({
-        id, kind: k.kind, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f, a: a.a + turn * f,
+        id, kind: k.kind, x, y, z, a: a.a + turn * f, ...(loose && z > 0.02 ? { ground: footing(floors, x, y, z + 0.06, 0.04, 0.12).z } : {}),
         fixed: (k.state & THING_STATE.fixed) !== 0, broken: (k.state & THING_STATE.broken) !== 0, dented: (k.state & THING_STATE.dented) !== 0,
         thrown: (k.state & THING_STATE.thrown) !== 0, giant: (k.state & THING_STATE.giant) !== 0,
         burning: (k.state & THING_STATE.burning) !== 0, live: (k.state & THING_STATE.live) !== 0, floating: (k.state & THING_STATE.floating) !== 0,

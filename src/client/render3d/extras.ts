@@ -144,20 +144,21 @@ export class Extras {
 
   private light(world: WorldView, dt: number, calm: boolean): void {
     let n = 0;
-    const put = (x: number, y: number, tier: Rarity, wide: number, high: number, k: number) => {
+    const put = (x: number, y: number, z: number, tier: Rarity, wide: number, high: number, k: number) => {
       if (n >= BEAMS) return;
-      this.m.makeScale(wide, high, wide).setPosition(x, 0.03, y);
+      this.m.makeScale(wide, high, wide).setPosition(x, z + 0.03, y);
       this.beams.setMatrixAt(n, this.m);
       this.beams.setColorAt(n++, this.tint.set(RARITY[tier].color).multiplyScalar(k));
     };
     for (const t of world.things ?? []) {
       const id = thingSpec(t.kind).weapon;
-      if (!id || t.fuse > 0 || t.thrown || t.z > 1) continue;
+      const floor = t.ground ?? 0;
+      if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1) continue;
       const tier = weapon(id).rarity;
       const [high, bright] = SHINE[tier];
       if (!high) continue;
-      put(t.x, t.y, tier, 0.75 + high * 0.2, high, bright * (calm ? 1 : 0.9 + 0.1 * sin(this.time * 4 + t.id)));
-      if (!calm && random() < dt * high * 5) this.fx.emit('spark', t.x + (random() - 0.5) * 0.7, t.y + (random() - 0.5) * 0.7, 0.2 + random() * high, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: RARITY[tier].color });
+      put(t.x, t.y, floor, tier, 0.75 + high * 0.2, high, bright * (calm ? 1 : 0.9 + 0.1 * sin(this.time * 4 + t.id)));
+      if (!calm && random() < dt * high * 5) this.fx.emit('spark', t.x + (random() - 0.5) * 0.7, t.y + (random() - 0.5) * 0.7, floor + 0.2 + random() * high, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: RARITY[tier].color });
     }
     this.landings.forEach((l, i) => {
       const b = this.signals.beacons[i];
@@ -165,7 +166,7 @@ export class Extras {
       if (!b) return;
       const k = max(0, min(1, b.left / b.of));
       const fine = b.rarity === 'epic' || b.rarity === 'legendary';
-      l.root.position.set(b.x, 0, b.y);
+      l.root.position.set(b.x, b.z, b.y);
       for (const q of [l.aim, l.edge]) (q.material as MeshBasicMaterial).color.set(b.color);
       l.aim.scale.setScalar(fine ? 1.3 : 1);
       // Closing in. When it gets there, so does the delivery.
@@ -173,7 +174,7 @@ export class Extras {
       (l.edge.material as MeshBasicMaterial).opacity = 0.35 + 0.55 * (1 - k);
       const on = min(1, (b.of - b.left) * 5);
       const pulse = calm ? 1 : 0.8 + 0.2 * sin(this.time * (fine ? 13 : 9));
-      put(b.x, b.y, b.rarity, (fine ? 1.9 : 1.1) * on, fine ? 3.6 : 2.2, (fine ? 1.5 : 0.95) * pulse);
+      put(b.x, b.y, b.z, b.rarity, (fine ? 1.9 : 1.1) * on, fine ? 3.6 : 2.2, (fine ? 1.5 : 0.95) * pulse);
       // What it is, for the ones worth running towards.
       l.prize.visible = fine;
       if (fine) {
@@ -182,7 +183,7 @@ export class Extras {
         l.prize.position.set(0, 1.7 + (calm ? 0 : sin(this.time * 3) * 0.12), 0);
         l.prize.rotation.y = calm ? AUDIENCE : this.time * 2.2;
         l.prize.scale.setScalar(1.5 * on);
-        if (!calm && random() < dt * 26) this.fx.emit('spark', b.x + (random() - 0.5) * 1.4, b.y + (random() - 0.5) * 1.4, random() * 2.6, { vz: -1.2, g: 0, life: 0.5, size: 0.08, color: b.color });
+        if (!calm && random() < dt * 26) this.fx.emit('spark', b.x + (random() - 0.5) * 1.4, b.y + (random() - 0.5) * 1.4, b.z + random() * 2.6, { vz: -1.2, g: 0, life: 0.5, size: 0.08, color: b.color });
       }
     });
     this.beams.count = n;
@@ -220,7 +221,7 @@ export class Extras {
       const z = on[i];
       f.shown = max(0, min(1, f.shown + (z ? dt * 6 : -dt * 4)));
       f.root.visible = f.shown > 0.01;
-      if (z) f.root.position.set(z[2] / 100, 0, z[3] / 100);
+      if (z) f.root.position.set(z[2] / 100, (z[6] ?? 0) / 100, z[3] / 100);
       if (!f.root.visible) return;
       const r = z ? z[4] / 100 : 3;
       f.tiles.forEach((t, n) => {
@@ -235,7 +236,7 @@ export class Extras {
       if (!z || calm || random() > dt * 24) return;
       const a = random() * TAU;
       const q = random() * r;
-      this.fx.emit('spark', z[2] / 100 + cos(a) * q, z[3] / 100 + sin(a) * q, 0.1, { vz: 1.8, g: 0, life: 0.5, size: 0.08, color: `#${TILES[floor(random() * TILES.length)]!.getHexString()}` });
+      this.fx.emit('spark', z[2] / 100 + cos(a) * q, z[3] / 100 + sin(a) * q, (z[6] ?? 0) / 100 + 0.1, { vz: 1.8, g: 0, life: 0.5, size: 0.08, color: `#${TILES[floor(random() * TILES.length)]!.getHexString()}` });
     });
   }
 

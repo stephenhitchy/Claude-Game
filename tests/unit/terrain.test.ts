@@ -253,6 +253,16 @@ describe('fighting on more than one floor', () => {
     assert.deepEqual([...new Set(s.of('hit').map((h) => h.p))], [1], 'only whoever was down there with it');
   });
 
+  test('nor does it knock over the furniture upstairs', () => {
+    const s = yard();
+    s.put(0, 10.2, 5.8);
+    s.w.spawn('trash', 10.2, 6.2, 2.4, -1);
+    s.give(0, 'bat');
+    s.run(1.2, (i) => ({ 0: { aim: -UP, buttons: i < 4 ? attack : 0 } }));
+    assert.equal(s.of('swing').length, 1);
+    assert.equal(s.of('clank').length, 0);
+  });
+
   test('two owls can stand in the same place on different floors', () => {
     const s = yard();
     s.put(0, bridge.x, bridge.y, 100, bridge.z);

@@ -88,8 +88,8 @@ export class Vip {
       this.shown = 0;
       return;
     }
-    const [id, xx, yy, v, holder, progress, state, ms] = row;
-    const [x, y] = [xx / 100, yy / 100];
+    const [id, xx, yy, v, holder, progress, state, ms, zz = 0] = row;
+    const [x, y, z] = [xx / 100, yy / 100, zz / 100];
     const key = id * 100 + v;
     if (key !== this.id) {
       this.id = key;
@@ -98,7 +98,7 @@ export class Vip {
     }
     const { time } = this;
     const S = PRIZE_STATE;
-    this.root.position.set(x, 0, y);
+    this.root.position.set(x, z, y);
     this.shown = Math.min(1, this.shown + dt * 3.4);
     const pop = 1 + 0.5 * Math.exp(-this.shown * 6) * Math.sin(this.shown * 14) - (1 - this.shown) ** 3;
     this.floor.scale.setScalar(Math.max(0.01, pop));
@@ -108,9 +108,11 @@ export class Vip {
     const landing = state === S.landing;
     if (!landing && !this.down) {
       this.down = true;
+      this.fx.low = z;
       this.fx.slam(x, y, v >= FEATHER ? 1.35 : 1.05, calm);
       this.fx.ring(x, y, RING * 1.9, v >= FEATHER ? '#ffd45c' : '#8fe8ff', 0.5);
-      this.fx.sparks(x, y, 0.5, calm ? 6 : 24, v >= FEATHER ? '#ffe9a0' : '#c9f4ff', 6);
+      this.fx.low = 0;
+      this.fx.sparks(x, y, z + 0.5, calm ? 6 : 24, v >= FEATHER ? '#ffe9a0' : '#c9f4ff', 6);
       kick(0.4);
     }
     this.aim.visible = landing;
@@ -148,12 +150,12 @@ export class Vip {
     beam.opacity = (landing ? 0.3 + 0.3 * Math.max(0, Math.sin(time * 14)) : 0.62) * this.shown;
     if (!calm && !landing && Math.random() < dt * 16) {
       const a = Math.random() * Math.PI * 2;
-      this.fx.emit('spark', x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, 0.5 + Math.random() * 1.6, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: v >= FEATHER ? '#ffe9a0' : '#c9f4ff' });
+      this.fx.emit('spark', x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, z + 0.5 + Math.random() * 1.6, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: v >= FEATHER ? '#ffe9a0' : '#c9f4ff' });
     }
     // Being filled should look like it is being pulled out of the ground.
     if (state === S.held && !calm && Math.random() < dt * 30) {
       const a = this.fill * Math.PI * 2;
-      this.fx.emit('spark', x + Math.sin(a) * (RING + 0.17), y - Math.cos(a) * (RING + 0.17), 0.1, { vz: 2.2, g: 5, life: 0.45, size: 0.09, color: `#${colour.getHexString()}` });
+      this.fx.emit('spark', x + Math.sin(a) * (RING + 0.17), y - Math.cos(a) * (RING + 0.17), z + 0.1, { vz: 2.2, g: 5, life: 0.45, size: 0.09, color: `#${colour.getHexString()}` });
     }
   }
 }
