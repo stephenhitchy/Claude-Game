@@ -11,7 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
-import { type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { CROWD, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
@@ -302,7 +302,8 @@ export class Stage3 implements StageLike {
       this.neighbours.setMap(map);
     }
     // In a room, the rest of the city could be needed at any moment.
-    if (src.room && this.time > 3) this.street.fetch();
+    // Ahead of time, but only for a room that could end up there.
+    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (src.room.settings.map === 'strip' || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
   }
   private map: StreetMap = MAPS.corner;
   /** For films: resolves once that street can be drawn. */

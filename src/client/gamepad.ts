@@ -54,8 +54,14 @@ function drift(x: number, y: number, now: number): void {
 
 /** Called every frame. Cheap when there is no controller. */
 export function pollPad(now = performance.now()): void {
-  if (!navigator.getGamepads) return;
-  const gp = [...navigator.getGamepads()].find((g) => g?.connected && g.buttons.length >= 12 && g.axes.length >= 4) ?? null;
+  let all: ReadonlyArray<Gamepad | null>;
+  try {
+    all = navigator.getGamepads?.() ?? [];
+  } catch {
+    // Some embedded pages are not allowed to ask.
+    return;
+  }
+  const gp = [...all].find((g) => g?.connected && g.buttons.length >= 12 && g.axes.length >= 4) ?? null;
   if (!gp) {
     if (live) letGo();
     live = null;
@@ -153,5 +159,5 @@ export function rumble(k: number, ms: number): void {
   const { pad: on, settings } = app.get();
   const force = Math.min(1, k) * settings.shake;
   if (!on || !live || force < 0.04) return;
-  live.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: force, weakMagnitude: Math.min(1, force * 0.7 + 0.1) }).catch(() => {});
+  live.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: force, weakMagnitude: Math.min(1, force * 0.7 + 0.1) }).catch(() => {});
 }

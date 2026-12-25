@@ -109,6 +109,8 @@ test('the mouse points where it looks like it points, at every desktop size', as
 
 test('the wheel zooms your own camera, and the choice is kept', async ({ browser }) => {
   const page = await player(browser, SMALL);
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(r.url()));
   await createRoom(page, 'Priya');
   await ready(page);
   // The wheel works from the countdown on, and a slow machine can spend a whole short round getting there.
@@ -121,6 +123,9 @@ test('the wheel zooms your own camera, and the choice is kept', async ({ browser
     await expect.poll(zoom, { timeout: 1200 }).toBeLessThan(8);
   }).toPass({ timeout: 30_000, intervals: [50] });
   await expect.poll(tall, { timeout: 25_000 }).toBeLessThan(8.6);
+  // Somebody alone is never going to The Strip, so nobody sends it to them.
+  expect(sent.some((u) => u.includes('city.glb'))).toBe(true);
+  expect(sent.filter((u) => u.includes('strip.glb'))).toEqual([]);
 });
 
 test('picture settings change the picture without a restart', async ({ browser }) => {
