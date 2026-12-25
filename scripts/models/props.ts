@@ -426,6 +426,20 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 6; i++) k.clay(egg([0.085 * sin(i * 1.047), 0.32, 0.02 + 0.085 * cos(i * 1.047)], [0.05, 0.02, 0.05]), [[0.085 * sin(i * 1.047) - 0.06, 0.29, 0.085 * cos(i * 1.047) - 0.05], [0.085 * sin(i * 1.047) + 0.06, 0.35, 0.085 * cos(i * 1.047) + 0.09]], 0.03, { col: '#ffffff' });
     k.clay(ball([0, 0.335, 0.02], 0.045), [[-0.06, 0.28, -0.04], [0.06, 0.39, 0.08]], 0.026, { col: '#ffc857' });
   },
+  /**
+   * Everything you own, over your shoulder. Hangs from its knot, which is the
+   * origin, with the picture facing backwards so the person chasing you can see it.
+   */
+  swag(k) {
+    const sack: Sdf = relief(blend(0.16, egg([0, -0.46, 0], [0.37, 0.36, 0.34]), limb([0, -0.2, 0], [0, 0.0, 0], 0.17, 0.07), egg([0, 0.1, 0], [0.13, 0.05, 0.13])), (x, y, z) => 0.02 * sin(atan2(x, z) * 9 + y * 3) * smooth(-0.6, -0.02, y) + 0.008 * speck(x, y, z, 14));
+    k.clay(sack, [[-0.46, -0.9, -0.44], [0.46, 0.2, 0.44]], 0.036, { col: (x, y, z) => tint(tint('#cf9f62', '#ffeec2', smooth(-0.85, -0.3, y)), '#a3713f', 0.2 * speck(x, y, z, 9)), surf: [0.88, 0, 0, 0] });
+    k.tube(Array.from({ length: 19 }, (_, i) => [0.092 * sin((i / 9) * PI), -0.005 + (i > 9 ? 0.026 : 0), 0.092 * cos((i / 9) * PI)] as V3), 0.026, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 7 });
+    for (const s of [-1, 1]) k.tube([[0, 0, -0.09], [s * 0.07, -0.06, -0.13], [s * 0.1, -0.17, -0.19]], 0.018, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 6 });
+    // An owl on it, so nobody can say they did not know whose money it was.
+    k.at([0, -0.46, -0.335], () => k.clay(both(owlFace(0.27), (_x, _y, z) => abs(z) - 0.026), [[-0.3, -0.3, -0.06], [0.3, 0.3, 0.06]], 0.017, { col: '#5a3018', surf: [0.85, 0, 0, 0] }), { ry: PI });
+    // A patch. It has been a long career.
+    k.at([0.27, -0.6, -0.17], () => k.box(0, 0, 0, 0.17, 0.15, 0.03, { col: '#7f9ad0', r: 0.012 }), { ry: 2.1, rz: 0.2 });
+  },
   crown(k) {
     k.turned(0, 0, 0, [[0.17, 0], [0.175, 0.01], [0.18, 0.07], [0.165, 0.07], [0.16, 0]], { col: '#ffcf4a', surf: GOLD, seg: 24 });
     for (let i = 0; i < 5; i++) k.at([0.172 * sin(i * 1.2566), 0.06, 0.172 * cos(i * 1.2566)], () => {

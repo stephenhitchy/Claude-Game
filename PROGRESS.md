@@ -50,6 +50,8 @@ New in PR 3:
   through everybody. Bats, blasts and taxis start it again
 - **Music**: one original tune, heard through The Roost's wall, out in the street, and
   faster at last call
+- **Swag bags**: your loot is on your back, bigger the richer you are, and it swings
+- **Awards** no longer repeat night after night, and three are new
 - **Controllers**: sticks, triggers, menus and rumble (Settings, Controls)
 - Owls look up and panic when something very large is coming
 

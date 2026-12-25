@@ -56,6 +56,26 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
       },
     };
   },
+  /** The same money for nobody: from broke to unbearable, on the move. */
+  rich() {
+    const worth = [0, 3, 6, 10, 16, 24, 36, 60];
+    let t = 0;
+    return {
+      owls: cast(),
+      step(dt) {
+        t += dt;
+        return {
+          world: world(CAST.map((_b, i) => {
+            const c = across(i, CAST.length);
+            const go = Math.sin(t * 2.2 + i);
+            // Halfway through, somebody robs all of them.
+            return owl(i, c.x + go * 0.5, c.y - go * 0.5, { vx: Math.cos(t * 2.2 + i) * 1.1, vy: -Math.cos(t * 2.2 + i) * 1.1, a: -Math.PI * 0.75, aim: -Math.PI * 0.75, combat: false, score: worth[t > 2 ? (i + 4) % 8 : i]! });
+          })),
+          events: [],
+        };
+      },
+    };
+  },
   /** One swing each, over and over, with whatever they were given. */
   attack(arg) {
     const gear = (arg || 'pan') as WeaponId;
