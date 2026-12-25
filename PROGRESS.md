@@ -4,7 +4,8 @@ Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game
 [IDENTITY.md](IDENTITY.md) is the direction and lists eight checkpoints, A to H; AUDIT.md says what was
 wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of D are built (PR 5).
 **On 25 December he put terrain first** (TERRAIN.md). Its first checkpoint, jumping and a test yard, is built on
-`feat/phase-1.95-terrain` (PR 6, on top of PR 5) and waits for him. The Guest List is approved and postponed until then.
+`feat/phase-1.95-terrain` (PR 6, on top of PR 5). He has seen the yard file: "amazing", and **the bat is perfect, leave it alone**.
+He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6). The Guest List is approved and postponed until then.
 No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
@@ -85,12 +86,19 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 7 (highlights):
+
+- **Three awards played back after a round**, in slow motion where it matters: Most Killed, Most Damage Done, Top Killer. Two points each,
+  before the winner is announced. Skippable, and off in Settings, Picture if somebody wants it off
+- The yard file (`npm run portable`) has a **Highlights** button: a whole round between computer players in a second, then the best of it
+
 New in PR 6 (the ground has levels):
 
 - **Space jumps, hold it to glide, Shift dashes.** Old key settings are carried over
 - **Floors at any height**: ramps, stairs, roofs, a bridge you can walk under, a car and containers to climb, a lift, a girder on
   a crane, and scaffolding that comes down if you take its legs away
 - **The Yard (test)**, under House rules, Street, to try all that. The lobby moves there too. Computer players know the stairs
+- **Floatier**: up as fast as ever, down more slowly, and landing in the same place
 - **Everything hits far harder**, and harder still when you are hurt. The bat is a home run, the pan goes straight up
 - Eight ways to jump and eight to glide. Belly flops are worth what they fell
 - A ring where you will land, and a red one where somebody will land on you
@@ -132,8 +140,8 @@ More worth fixing or watching: HANDOFF.md.
 
 1. **Look at both in 3D.** `npm run portable` and open the file, or `npm run film -- staged:climb --you=0`. Look hardest at: the cut-away under
    roofs (you are half hidden more often than you should be, on The Strip too), the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
-2. **Owner: play the yard.** Is a jump right? Is the bat too much, or not enough? Are the ways up obvious?
+2. **Owner: watch some highlights.** Too long? Is two points right? He has no PC yet, so do not ask him for frame rates.
 3. Then the rest of D2, the material table first, or straight to D3's greybox if he would rather see the map (TERRAIN.md).
 4. Owner, whenever there is a PC: the speed the yard file shows at the top, and the name of the PC.
-5. Owner: merge PR 1 to 6 in that order, once each looks right.
+5. Owner: merge PR 1 to 7 in that order, once each looks right.
 6. The Guest List, after he has reviewed the terrain.

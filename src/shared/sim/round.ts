@@ -23,6 +23,8 @@ export interface Round {
   awards(): SlotAward[];
   /** The night's most notable deaths. Only modes with dying have these. */
   certificates?(): Certificate[];
+  /** Who did the most of what, and when to look. Only once it is over. They are worth points, so ask before `scores`, or after: it is the same. */
+  highlights?(): Highlight[];
 }
 
 /** [slot, x, y, vx, vy, angle, dashMs, coolMs, stunMs, score, flags]; distances and angle are x100. */
@@ -173,6 +175,25 @@ export interface SlotScore {
   deaths?: number;
   damage?: number;
   property?: number;
+  /** How much of the score came from highlights. */
+  bonus?: number;
+}
+export type HighlightId = 'deaths' | 'damage' | 'kills';
+/** One award with a film of it. Ticks, not pictures: every browser has already seen the round. */
+export interface Highlight {
+  id: HighlightId;
+  slot: number;
+  value: number;
+  /** Points, already in the score. */
+  bonus: number;
+  /** The tick it happens, and the ticks to show. */
+  at: number;
+  from: number;
+  to: number;
+  /** Who else is in it, or -1. */
+  other: number;
+  /** One line about it, with {0}-{7} for names. */
+  line: string;
 }
 export interface SlotAward {
   slot: number;

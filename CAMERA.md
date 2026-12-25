@@ -64,6 +64,9 @@ no flashes, short thin smoke, few loose bits. It is separate from Reduced motion
 
 ## Other shots
 
+- **Highlights** have a director instead of a follower: both people if they fit, otherwise the one it happened to, in the part of the
+  screen the card leaves free. It cuts between clips and holds still when somebody is knocked out.
+
 The title frames the street beside the panel. The lobby shows the pavement outside
 The Roost and stays put while you are with everybody else; wander off and it comes
 along (`strolled` in `free.ts`). Dressing your owl brings it close. Results close in on

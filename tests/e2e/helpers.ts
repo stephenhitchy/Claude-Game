@@ -33,10 +33,11 @@ export function watchForErrors(): void {
  * every test about rules and menus a test of patience. `deep.spec.ts` covers
  * the 3D view itself.
  */
-export async function player(browser: Browser, opts: BrowserContextOptions & { deep?: 'low' | 'high' } = {}): Promise<Page> {
-  const { deep, ...rest } = opts;
+export async function player(browser: Browser, opts: BrowserContextOptions & { deep?: 'low' | 'high'; settings?: object } = {}): Promise<Page> {
+  const { deep, settings: more, ...rest } = opts;
   const ctx = await browser.newContext(rest);
-  const settings = !deep ? { renderer: '2d' } : deep === 'low' ? { quality: 'low', shadows: 'off', bloom: false } : {};
+  // The highlights have a test of their own. Every other test is waiting for what comes after them.
+  const settings = { highlights: false, ...(!deep ? { renderer: '2d' } : deep === 'low' ? { quality: 'low', shadows: 'off', bloom: false } : {}), ...more };
   await ctx.addInitScript((mine) => {
     const s = JSON.parse(localStorage.getItem('ah:settings') ?? '{}') as object;
     localStorage.setItem('ah:settings', JSON.stringify({ ...mine, ...s }));

@@ -4,7 +4,7 @@ import { ROUND_SECONDS, type RoundSeconds, MAX_PLAYERS } from './constants.ts';
 import { CHAOS_IDS, CHAOS_RANGES, type ChaosId, type ChaosSettings } from './sim/chaos/settings.ts';
 import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
 import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
-import type { Certificate, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
+import type { Certificate, Highlight, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
 /** What a room can play. Rules for each live in `src/server/modes.ts`. */
 export const MODE_IDS = ['mayhem', 'classic'] as const;
@@ -92,6 +92,8 @@ export interface RoundResults {
   mode: ModeId;
   /** The night's most notable deaths, by slot. Empty in Classic. */
   certificates: Certificate[];
+  /** Three awards with a film each, in the order they are shown. Empty in Classic. */
+  highlights: Highlight[];
 }
 export interface RoomSettings {
   roundSeconds: RoundSeconds;

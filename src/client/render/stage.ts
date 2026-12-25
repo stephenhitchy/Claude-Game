@@ -14,6 +14,7 @@ import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import { lifted, type OwlView, type WorldView } from '../net/game.ts';
+import { Director, FLAT } from '../render3d/view.ts';
 import { landing } from '../landing.ts';
 import { outside, topOf } from '../../shared/sim/ground.ts';
 import { makeDemo } from '../net/demo.ts';
@@ -130,7 +131,10 @@ export class Stage implements StageLike {
     this.free = freeArea(this.w, this.h);
   }
 
-  private target(src: StageSource, world: WorldView): { x: number; y: number; zoom: number } {
+  private readonly director = new Director(FLAT);
+  private take = 0;
+  private jump = false;
+  private target(src: StageSource, world: WorldView, dt: number): { x: number; y: number; zoom: number } {
     const f = this.free;
     const aim = (x: number, y: number, zoom: number, ax = 0.5, ay = 0.5) => ({
       // Put world point (x, y) at fraction (ax, ay) of the free area.
@@ -152,6 +156,11 @@ export class Stage implements StageLike {
       const k = mine ? strolled(mine) : 0;
       const [x, y] = mine ? [3.35 + (mine.x - 3.35) * k, 3.2 + (mine.y - 3.2) * k] : [3.35, 3.2];
       return aim(isoX(x, y), isoY(x, y) - 0.9, zoom);
+    }
+    if (src.film) {
+      const at = (slot: number) => world.owls.find((o) => o.slot === slot) ?? null;
+      const shot = this.director.update(dt, at(src.film.who[0]), at(src.film.who[1]), this.w / this.h);
+      if (shot) return { x: isoX(shot.x, shot.y), y: isoY(shot.x, shot.y, shot.z), zoom: this.h / shot.tall };
     }
     const { w, d } = this.map;
     // The Corner is 31 across and 15.5 down. Anything bigger asks for proportionally more.
@@ -228,12 +237,19 @@ export class Stage implements StageLike {
     this.raf = requestAnimationFrame(this.frame);
     const dtMs = this.last ? Math.min(100, now - this.last) : 16;
     this.last = now;
-    const dt = dtMs / 1000;
-    this.time += dt;
     this.onFrame(dtMs);
     this.watchSpeed(dtMs);
 
     const src = this.source();
+    const real = dtMs / 1000;
+    const dt = real * (src.pace ?? 1);
+    this.time += dt;
+    if ((src.take ?? 0) !== this.take) {
+      this.take = src.take ?? 0;
+      this.reset();
+      this.director.cut();
+      this.jump = true;
+    }
     if (src.scene !== this.scene) {
       this.measuredAt = -1;
       this.reset();
@@ -259,9 +275,11 @@ export class Stage implements StageLike {
       this.map = map;
       this.city = null;
     }
-    const t = this.target(src, world);
-    if (!this.cam.zoom) this.cam = { ...t };
-    const rate = src.calm ? 1 : 1 - Math.exp(-dt * (src.scene === 'arena' ? 5 : 3.2));
+    const t = this.target(src, world, real);
+    if (!this.cam.zoom || this.jump) this.cam = { ...t };
+    this.jump = false;
+    // The director has already smoothed it.
+    const rate = src.calm || src.film ? 1 : 1 - Math.exp(-real * (src.scene === 'arena' ? 5 : 3.2));
     this.cam.x += (t.x - this.cam.x) * rate;
     this.cam.y += (t.y - this.cam.y) * rate;
     this.cam.zoom += (t.zoom - this.cam.zoom) * rate;

@@ -132,6 +132,9 @@ once, in front of everybody.
 
 ## How a round ends
 
+First **three awards, played back**: Most Killed, Most Damage Done and Top Killer, worth **two points each**, before anybody knows who won
+(COMBAT.md, Highlights).
+
 The picture closes on the winner and opens outside The Roost, everybody lined up by
 place. The bouncer checks the list, lets the winner in, and throws them out about five
 seconds later. Second place cries. Last place stands alone under its own

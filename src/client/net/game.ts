@@ -132,6 +132,11 @@ export class GameClient {
   sendInput: (s: number, i: Input) => void = () => {};
   onEvents: (e: RoundEvent[]) => void = () => {};
 
+  /** `taped` plays snapshots back at exactly the time they are asked for, instead of guessing how late they are. */
+  constructor(private readonly taped = false) {
+    if (taped) this.renderLag = 0;
+  }
+
   private buf: Snapshot[] = [];
   private seq = 0;
   private pending: Array<{ s: number; i: Input }> = [];
@@ -275,13 +280,13 @@ export class GameClient {
   }
 
   /** Advance prediction. Call every animation frame. */
-  update(dtMs: number): void {
-    this.renderLag += (clamp(this.late + this.lateDev * 2.5 + 72, 90, 450) - this.renderLag) * Math.min(1, dtMs / 400);
+  update(dtMs: number, now = Date.now()): void {
+    if (!this.taped) this.renderLag += (clamp(this.late + this.lateDev * 2.5 + 72, 90, 450) - this.renderLag) * Math.min(1, dtMs / 400);
     const k = Math.exp(-dtMs / 90);
     this.errX *= k;
     this.errY *= k;
     this.errZ *= k;
-    const shown = this.clock.now() - this.renderLag;
+    const shown = this.clock.now(now) - this.renderLag;
     while (this.queue.length && this.queue[0]!.n <= shown) this.onEvents(this.queue.shift()!.e);
     if (!this.playing || !this.body) {
       this.acc = 0;

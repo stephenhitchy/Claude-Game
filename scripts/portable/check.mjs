@@ -31,6 +31,15 @@ for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600
     if (now.calls < 20) problems.push(`${name}, ${scene}: only ${now.calls} draw calls`);
     if (pictures && (name === 'desktop' || scene === 'play')) await page.screenshot({ path: `${pictures}/${name}-${scene}.jpg`, type: 'jpeg', quality: 80 });
   }
+  // A round worked out in one go, and then its three awards. The first is watched to the points, the rest are skipped.
+  await page.evaluate(() => window.yard.best());
+  await page.locator('.reel-card h2').waitFor({ timeout: 60_000 });
+  await page.locator('.reel-bonus').waitFor({ timeout: 240_000 });
+  if (pictures) await page.screenshot({ path: `${pictures}/${name}-highlights.jpg`, type: 'jpeg', quality: 80 });
+  const calls = (await page.evaluate(() => window.yard.at())).calls;
+  if (calls < 20) problems.push(`${name}, highlights: only ${calls} draw calls`);
+  await page.getByRole('button', { name: 'Skip all' }).click();
+  await page.waitForFunction(() => !window.yard.at().reel, null, { timeout: 60_000 });
   console.log(`${name}: ${scenes.length} scenes and a round, problems so far: ${problems.length}`);
 }
 await browser.close();

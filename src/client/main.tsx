@@ -7,7 +7,9 @@ import type { RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
 import { bindPad, pollPad, rumble } from './gamepad.ts';
 import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
-import { boot, game } from './net/connection.ts';
+import { boot, game, tape } from './net/connection.ts';
+import { MAPS } from '../shared/sim/chaos/maps.ts';
+import { Reel, showing } from './reel.ts';
 import { clampZoom } from './render3d/view.ts';
 import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { callTime, listen } from './music/cue.ts';
@@ -19,7 +21,34 @@ import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
+  const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
+  return showing.reel ? showing.reel.source(live) : live;
+}
+
+/** Replayed events are drawn and heard, but they are not news: no banners, no feed, no rumble. */
+let replayed: (e: RoundEvent[]) => void = () => {};
+/** The three awards, if there are any and somebody wants to see them. */
+function showReel(): boolean {
+  const { room, settings } = app.get();
+  const list = room?.results?.highlights ?? [];
+  if (!room || !list.length || !settings.highlights) return false;
+  showing.reel = new Reel(tape, MAPS[room.map], room, list, isCalm(), {
+    events: (e) => replayed(e),
+    card: (card) => {
+      const was = app.get().reel;
+      app.set({ reel: card });
+      if (!card) {
+        showing.reel = null;
+        if (app.get().room?.phase === 'results') verdict();
+      } else if (card.i !== was?.i) sfx.thud(0.8, true);
+      else if (card.paid && !was.paid) sfx.jackpot(false, true);
+    },
+  });
+  return true;
+}
+function verdict(): void {
+  const { room, you } = app.get();
+  (room?.results?.winners.includes(you ?? '') ? sfx.win : sfx.end)();
 }
 
 /** `?renderer=2d` picks the flat view for one visit, whatever the settings say. */
@@ -45,6 +74,7 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
     const tick = (dt: number) => {
       pollPad();
       game.update(dt);
+      showing.reel?.step(dt / 1000);
       listen(dt);
     };
     let stage: StageLike | null = null;
@@ -92,8 +122,15 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
       return homing.steer(real, game.view().owls.find((v) => v.slot === game.slot) ?? null, homeOf(game.slot, room.players));
     };
     game.onEvents = (events) => {
+      // The last few of the round, arriving after it. The picture is somewhere else by now.
+      if (showing.reel) return;
       stage?.onEvents(events, source());
       events.forEach(react);
+    };
+    replayed = (events) => {
+      stage?.onEvents(events, source());
+      const star = app.get().reel?.h.slot ?? -1;
+      for (const e of events) playEvent(e, star, true, () => 0);
     };
     const wheel = (e: WheelEvent) => {
       const { room, settings, tv } = app.get();
@@ -182,13 +219,16 @@ function watchPhases(): void {
   let heads = 0;
   let lock: WakeLockSentinel | null = null;
   app.subscribe(() => {
-    const { room, you } = app.get();
+    const { room } = app.get();
     const phase = room?.phase ?? null;
     if (phase !== was) {
+      const over = phase === 'results' && was === 'playing';
+      // First, because the rest of this sets things, and lands back here.
+      was = phase;
       if (phase === 'playing' || phase === 'lobby') clearInput();
       if (phase === 'playing') sfx.go();
-      if (phase === 'results' && was === 'playing') (room?.results?.winners.includes(you ?? '') ? sfx.win : sfx.end)();
-      was = phase;
+      if (!over) showing.reel?.stop();
+      else if (!showReel()) verdict();
     }
     const n = room?.players.length ?? 0;
     if (n > heads && heads > 0) sfx.join();

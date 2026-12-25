@@ -122,17 +122,27 @@ same seed and inputs give the same round, on Node 22 and 24 alike. A second
 random stream feeds jokes and death choices, so adding a joke cannot move a
 taxi.
 
-## Replays and highlights: planned, not built
+## Highlights
 
-The pieces are in place. What is left:
+Asked for by the owner on 25 December 2026: a showcase like a final killcam, with points for the people in it. After a Mayhem round, before
+anybody is told who won, three awards are played back:
 
-1. **Record.** Keep the seed, settings and every input per tick. That is about
-   10 bytes per player per tick before compression, so under 1 MB a round.
-2. **Pick.** `notability` already ranks deaths and each certificate stores its
-   `tick`. A highlight is six seconds before the best one.
-3. **Play.** `LocalRound` (`client/net/local.ts`) already runs a round in the
-   browser from a function that supplies inputs. Hand it recorded ones.
-4. **Direct.** `npm run film` shows the camera and slow motion can be driven
-   from outside. Follow the causal chain: cut to each link's position.
-5. **Version it.** A replay is only valid for the build that made it. Store the
-   protocol version and keep replays for the evening, not forever.
+| | Goes to | Film of |
+| --- | --- | --- |
+| **Most Killed** | Most deaths. Between equals, whoever has less loot | Their silliest one, by the same sum that picks certificates |
+| **Most Damage Done** | Most damage to other owls | Their best two seconds of it |
+| **Top Killer** | Most knock-outs. Between equals, more damage | Several at once if there were any, otherwise the silliest |
+
+- **Two points each** (`HIGHLIGHT_BONUS`), added before the winner is decided, so it can change who wins. Between bots it did in about one
+  round in twenty: a nudge, not a lottery. One owl can take all three.
+- **The rules keep ticks, not pictures** (`chaos/highlights.ts`): the best two moments of each kind for each owl, so a long round costs no more
+  than a short one. Two, so the same moment is not shown twice.
+- **Each browser plays its own recording** (`client/replay.ts`). It already heard everything once, so a replay costs the server nothing. Somebody
+  who came too late to have seen it gets the card without the film. Nobody is ever shown something wrong.
+- `client/reel.ts` runs the show: a title over a frozen picture, the film, slower for half a second round the moment, then the points. About five
+  seconds each. Next, Skip all, Space or Enter, and nobody's skipping affects anybody else. Off for good under Settings, Picture.
+- **The camera** is `Director` in `render3d/view.ts`: whoever it happened to, whoever did it if there is room for both, and clear of the card.
+- With reduced motion nothing slows down. Not in Classic, and not alone.
+
+Left for the Incident Report (IDENTITY.md, H): following a chain from link to link, and jokes about what is on the screen. `Replay` can
+play any stretch of the round, so that is a matter of choosing and cutting.

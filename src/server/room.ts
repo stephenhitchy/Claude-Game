@@ -411,7 +411,7 @@ export class Room {
       const p = bySlot.get(a.slot);
       return p ? [{ ...a, id: p.id, name: p.name }] : [];
     });
-    this.results = { rows, awards, winners: winners.map((w) => w.id), mode: this.settings.mode, certificates: round.certificates?.() ?? [] };
+    this.results = { rows, awards, winners: winners.map((w) => w.id), mode: this.settings.mode, certificates: round.certificates?.() ?? [], highlights: (round.highlights?.() ?? []).filter((h) => bySlot.has(h.slot)) };
     this.phase = 'results';
     this.resultsAt = now;
   }

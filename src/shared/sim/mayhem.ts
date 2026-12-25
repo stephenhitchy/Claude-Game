@@ -4,6 +4,7 @@ import { chooseAwards, type Sheet } from './chaos/awards.ts';
 import { certify, mostNotable } from './chaos/certificates.ts';
 import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
+import { Highlights } from './chaos/highlights.ts';
 import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
 import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
@@ -13,7 +14,7 @@ import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
 import { height, type Input } from './movement.ts';
 import { DIAMOND, FEATHER, LANDING, Prize, RING } from './prize.ts';
 import { makeRng, type Rng } from './rng.ts';
-import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore } from './round.ts';
+import type { Certificate, Highlight, LootRow, Round, RoundSnapshot, SlotAward, SlotScore } from './round.ts';
 
 /** Seconds before the first ring, and between one being won and the next. */
 const FIRST_PRIZE = 11;
@@ -85,6 +86,8 @@ export class Mayhem implements Round {
   private readonly area: { x: number; y: number; w: number; d: number };
   private readonly tally = new Map<number, Tally>();
   private readonly deaths: Certificate[] = [];
+  private readonly films = new Highlights();
+  private reel: Highlight[] | null = null;
   private loot: Loot[] = [];
   private nextLoot = 1;
   private lootDirty = true;
@@ -140,6 +143,7 @@ export class Mayhem implements Round {
     this.scatter(f.body.x, f.body.y, t.score, slot, NOBODY, f.body.z);
     this.world.removeFighter(slot);
     this.tally.delete(slot);
+    this.films.forget(slot);
   }
   setAway(slot: number, away: boolean): void {
     this.world.setAway(slot, away);
@@ -158,6 +162,8 @@ export class Mayhem implements Round {
   private onHurt(f: Fighter, amount: number, by: number, blow: Blow): void {
     const t = this.tally.get(f.slot);
     if (!t) return;
+    // Only what there was left to take, the same as the total.
+    this.films.hurt(this.tickCount, by, f.slot, Math.min(amount, amount + f.hp));
     const what = this.world.causes.get(blow.cause)?.what;
     if (what && !['wing', 'shoulder', 'wall', 'pavement', 'fire', 'sparks', 'live puddle'].includes(what) && blow.key.startsWith('t')) t.struck++;
     if (what === 'statue') {
@@ -417,6 +423,7 @@ export class Mayhem implements Round {
     }
     t.lastDeath = world.tick;
     t.dignity = Math.min(t.dignity, cert.dignity);
+    this.films.died(this.tickCount, d.by, cert, d.what);
     if (this.deaths.length < LIMITS.deathRecords) this.deaths.push(cert);
     this.headline(d, chain, starter === f.slot);
   }
@@ -450,19 +457,37 @@ export class Mayhem implements Round {
     return snap;
   }
 
+  /** Three awards and their points, handed out once, the first time anybody asks after the clock has stopped. */
+  highlights(): Highlight[] {
+    if (!this.over) return [];
+    if (!this.reel) {
+      const sums = [...this.tally].map(([slot, t]) => {
+        const { dealt, kills, deaths } = this.world.fighters.get(slot)!.stats;
+        return { slot, score: t.score, dealt, kills, deaths };
+      });
+      this.reel = this.films.pick(sums, this.tickCount);
+      for (const h of this.reel) this.tally.get(h.slot)!.score += h.bonus;
+    }
+    return this.reel;
+  }
+
   scores(): SlotScore[] {
+    const extra = new Map<number, number>();
+    for (const h of this.highlights()) extra.set(h.slot, (extra.get(h.slot) ?? 0) + h.bonus);
     return [...this.tally]
       .map(([slot, t]) => {
         const s = this.world.fighters.get(slot)!.stats;
         return {
           slot, score: t.score, bumps: s.bumps, bumped: s.bumped, taxis: s.taxis,
           kills: s.kills, deaths: s.deaths, damage: Math.round(s.dealt), property: s.property,
+          ...(extra.has(slot) ? { bonus: extra.get(slot)! } : {}),
         };
       })
       .sort((a, b) => b.score - a.score || a.slot - b.slot);
   }
 
   sheets(): Sheet[] {
+    this.highlights();
     const top = Math.max(0, ...[...this.tally.values()].map((t) => t.score));
     return [...this.tally].map(([slot, t]) => ({
       ...this.world.fighters.get(slot)!.stats, slot, score: t.score, won: top > 0 && t.score === top, slicesLost: t.lost, slicesStolen: t.stolen, captures: t.captures,

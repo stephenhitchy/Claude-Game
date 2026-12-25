@@ -3,21 +3,27 @@
  * view and no server. Watch the demo scenes, or play it against bots. Built by
  * `npm run portable`. For looking at things; the game itself is the server's.
  */
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { bindControls, bindUi, pointer, queueDash, readInput, setTouchAttack, setTouchJump, stick, view as controls } from '../../src/client/input.ts';
 import { LocalRound } from '../../src/client/net/local.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
 import type { StageSource } from '../../src/client/render/stage.ts';
 import { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { ZOOMS } from '../../src/client/render3d/view.ts';
+import { Reel, type ReelCard, showing } from '../../src/client/reel.ts';
+import { Tape } from '../../src/client/replay.ts';
 import { app } from '../../src/client/store.ts';
+import { Highlights } from '../../src/client/ui/Highlights.tsx';
 import { BIRD_IDS, HAT_IDS, OWL_COLORS, type Look } from '../../src/shared/looks.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import type { Input } from '../../src/shared/sim/movement.ts';
-import type { RoomView } from '../../src/shared/protocol.ts';
-import type { RoundEvent } from '../../src/shared/sim/round.ts';
+import type { RoomView, Snapshot } from '../../src/shared/protocol.ts';
+import type { RoundEvent, RoundSnapshot } from '../../src/shared/sim/round.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { YARD_SCENES } from '../film/yard.ts';
 
@@ -72,7 +78,56 @@ function setRoom(slots: number[]): void {
   } as unknown as RoomView;
   app.set({ room });
 }
+/** What a server would have sent, kept the way a browser keeps it. */
+let takes = 0;
+function record(tape: Tape, m: Mayhem): (s: RoundSnapshot) => void {
+  const r = ++takes;
+  return (s) => tape.add(JSON.parse(JSON.stringify({ t: 'snap', r, k: m.tickCount, n: (m.tickCount * 1000) / 30, ...s })) as Snapshot);
+}
+const reelRoot = createRoot($('reel'));
+/** The three awards of a round that has just finished, on the same screen the game uses. */
+function showReel(m: Mayhem, tape: Tape, then: () => void): void {
+  const rows = m.scores();
+  const top = rows[0]!.score;
+  const results = {
+    rows: rows.map((s, i) => ({ ...s, id: `p${s.slot}`, name: NAMES[s.slot]!, look: lookOf(s.slot), place: i + 1 })),
+    awards: [], winners: rows.filter((s) => s.score === top).map((s) => `p${s.slot}`), mode: 'mayhem', certificates: [], highlights: m.highlights(),
+  };
+  const full = { ...room, phase: 'results', results } as unknown as RoomView;
+  $('touch').hidden = $('top').hidden = $('bar').hidden = true;
+  showing.reel = new Reel(tape, MAPS.yard, full, results.highlights as never, false, {
+    events: (e) => stage?.onEvents(e, source()),
+    card: (card: ReelCard | null) => {
+      reelRoot.render(card ? createElement(Highlights, { room: full, card, tv: false }) : null);
+      if (card) return;
+      showing.reel = null;
+      $('top').hidden = $('bar').hidden = false;
+      then();
+      caption(`${results.winners.map((id) => results.rows.find((x) => x.id === id)!.name).join(' and ')} won that, with ${top}`);
+    },
+  });
+}
+/** A whole round between computer players, played in the time it takes to work it out, and then the best of it. */
+function best(): void {
+  showing.reel?.stop();
+  on = -2;
+  const slots = NAMES.map((_n, i) => i);
+  setRoom(slots);
+  const seed = Math.floor(Math.random() * 1e6);
+  const bots = slots.map((i) => new Bot(i, makeRng(seed + i)));
+  const m = new Mayhem({ seconds: 60, slots, seed, map: 'yard', chaos: CHAOS.party.settings, humor: 'clean' });
+  const tape = new Tape();
+  const keep = record(tape, m);
+  keep(m.snapshot(true));
+  const r = new LocalRound(m, (v, loot, gear, _t, ways) => new Map(bots.map((b, i) => [i, b.think(v, loot, TICK_DT, gear, ways)])));
+  r.onTick = keep;
+  while (!r.over) world = r.step(TICK_DT).world;
+  round = r;
+  left = 1e9;
+  showReel(m, tape, () => ((looping = true), watch(0)));
+}
 function watch(i: number): void {
+  showing.reel?.stop();
   on = i;
   const [name, text, seconds, who] = SCENES[i]!;
   const { street, inputs } = YARD_SCENES[name]!();
@@ -84,13 +139,18 @@ function watch(i: number): void {
   $('touch').hidden = true;
 }
 function play(): void {
+  showing.reel?.stop();
   on = -1;
   const slots = NAMES.map((_n, i) => i);
   setRoom(slots);
   const seed = Math.floor(Math.random() * 1e6);
   const bots = slots.map((i) => new Bot(i, makeRng(seed + i)));
   let mine: Input = { x: 0, y: 0, dash: false };
-  round = new LocalRound(new Mayhem({ seconds: 120, slots, seed, map: 'yard', chaos: CHAOS.party.settings, humor: 'clean' }), (v, loot, gear, _t, ways) => {
+  const m = new Mayhem({ seconds: 60, slots, seed, map: 'yard', chaos: CHAOS.party.settings, humor: 'clean' });
+  const tape = new Tape();
+  const keep = record(tape, m);
+  keep(m.snapshot(true));
+  round = new LocalRound(m, (v, loot, gear, _t, ways) => {
     mine = readInput(() => {
       const o = world?.owls.find((q) => q.slot === 0);
       return pointer.at && o && stage ? stage.aimAt(pointer.at.x, pointer.at.y, o) : null;
@@ -99,17 +159,23 @@ function play(): void {
     if (!pointer.at && (mine.x || mine.y)) mine = { ...mine, aim: Math.atan2(mine.y, mine.x) };
     return new Map(bots.map((b, i) => [i, i === 0 ? mine : b.think(v, loot, TICK_DT, gear, ways)]));
   });
+  round.onTick = keep;
+  // Into the awards, and then straight into another.
+  ended = () => showReel(m, tape, play);
   you = 0;
-  left = 121;
+  left = 1e9;
   const thumbs = matchMedia('(pointer: coarse)').matches;
   $('touch').hidden = !thumbs;
   caption(thumbs ? 'Steer on the left. Hold Jump to glide.' : 'Space jumps, hold it to glide. Shift dashes. Click to swing. E picks up.');
   setTimeout(() => on < 0 && caption(''), 7000);
 }
 
-const source = (): StageSource => ({
+/** What to do once a round is over. */
+let ended: () => void = () => {};
+const live = (): StageSource => ({
   scene: 'arena', calm: false, shake: 0.6, quality: 'high', zoom: innerHeight > innerWidth ? ZOOMS.wide : ZOOMS.medium, show: 'clear', shadows: 'high', bloom: true, room, you: `p${you}`, world: () => world!,
 });
+const source = (): StageSource => (showing.reel ? showing.reel.source(live()) : live());
 let stage: Stage3 | null = null;
 const frames: number[] = [];
 
@@ -127,17 +193,19 @@ async function main(): Promise<void> {
     bar.append(b);
   });
   $('play').onclick = play;
+  $('best').onclick = best;
   $('all').onclick = () => ((looping = true), watch(0));
   stage = await Stage3.open($<HTMLCanvasElement>('view'), source, (dt) => {
     frames.push(dt);
     if (frames.length > 120) frames.shift();
+    if (showing.reel) return showing.reel.step(Math.min(dt, 100) / 1000);
+    if (on === -1 && round.over) return ended();
     const out = round.step(Math.min(dt, 100) / 1000);
     world = out.world;
     if (out.events.length) stage?.onEvents(out.events as RoundEvent[], source());
     left -= Math.min(dt, 100) / 1000;
     if (left <= 0) {
-      if (on < 0) play();
-      else watch(looping ? (on + 1) % SCENES.length : on);
+      if (on >= 0) watch(looping ? (on + 1) % SCENES.length : on);
     }
   });
   controls.slope = stage.slope;
@@ -147,7 +215,7 @@ async function main(): Promise<void> {
     const mean = frames.reduce((a, b) => a + b, 0) / (frames.length || 1);
     $('rate').textContent = frames.length < 30 ? '' : `${Math.round(1000 / mean)} fps, slowest 1 in 20: ${sorted[Math.floor(sorted.length * 0.95)]!.toFixed(0)} ms`;
   }, 1000);
-  Object.assign(window, { yard: { stage, watch, play, scenes: SCENES.map((s) => s[0]), at: () => ({ on, left, owls: world!.owls.length, calls: stage!.stats.calls }) } });
+  Object.assign(window, { yard: { stage, watch, play, best, scenes: SCENES.map((s) => s[0]), at: () => ({ on, left, owls: world!.owls.length, calls: stage!.stats.calls, reel: showing.reel?.take ?? 0 }) } });
 }
 
 /** One thumb steers, the other presses. */

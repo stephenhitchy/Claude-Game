@@ -84,9 +84,9 @@ test('a match with other people plays in 3D, from the title to the results', asy
   w.close();
 });
 
-test('the yard plays in 3D: floors, ramps, a lift, and people on all of them', async ({ browser }) => {
+test('the yard plays in 3D: floors, ramps, a lift, people on all of them, and the best of it afterwards', async ({ browser }) => {
   test.slow();
-  const page = await player(browser, SMALL);
+  const page = await player(browser, { ...SMALL, settings: { highlights: true } });
   await page.goto('/');
   await ready(page);
   const code = await createRoom(page, 'Priya');
@@ -109,6 +109,11 @@ test('the yard plays in 3D: floors, ramps, a lift, and people on all of them', a
   const s = await stats(page);
   expect(s.calls, 'draw calls').toBeLessThan(400);
   expect(s.triangles, 'triangles').toBeLessThan(3_500_000);
+  // One award in full would take minutes at a frame a second. That it starts, and draws, and lets go, is the point.
+  await expect(page.locator('.reel-card')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.reel.rolling')).toBeVisible({ timeout: 60_000 });
+  expect(await colours(page), 'the replay is drawn').toBeGreaterThan(60);
+  await page.getByRole('button', { name: 'Skip all' }).click();
   await expect(page.locator('.receipt')).toBeVisible({ timeout: 45_000 });
   stops.forEach((f) => f());
   pals.forEach((c) => c.close());
