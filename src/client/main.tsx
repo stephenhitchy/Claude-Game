@@ -5,6 +5,7 @@ import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
 import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
+import { bindPad, pollPad, rumble } from './gamepad.ts';
 import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
 import { boot, game } from './net/connection.ts';
 import { clampZoom } from './render3d/view.ts';
@@ -41,6 +42,7 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
     const canvas = ref.current!;
     const homing = new Homing();
     const tick = (dt: number) => {
+      pollPad();
       game.update(dt);
       listen(dt);
     };
@@ -123,6 +125,13 @@ function react(e: RoundEvent): void {
     case 'hit':
       if (e.p === me) buzz(Math.min(120, e.d * 2));
       break;
+    case 'boom': {
+      // Through the floor, before you hear it.
+      const o = game.latest.find((r) => r[0] === me);
+      const d = o ? Math.hypot(o[1] - e.x, o[2] - e.y) / 100 : 9;
+      rumble(1.05 - d * 0.12, 260);
+      break;
+    }
     case 'pie':
       hudBanner('Purple chip! Worth 3');
       break;
@@ -180,6 +189,7 @@ function watchPhases(): void {
 }
 
 bindControls();
+bindPad();
 watchPhases();
 for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(ev, unlock, { passive: true });
 boot();

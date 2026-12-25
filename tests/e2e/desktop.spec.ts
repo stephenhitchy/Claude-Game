@@ -221,3 +221,68 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     others.close();
   });
 }
+
+/** A controller made of nothing, for a browser with no hands. */
+async function plugIn(page: Page): Promise<{ press: (b: number, ms?: number) => Promise<void>; stick: (x: number, y: number, ax?: number, ay?: number) => Promise<void> }> {
+  await page.addInitScript(() => {
+    const fake = { connected: true, id: 'Pretend Pad', index: 0, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator: { playEffect: () => { (window as unknown as { rumbles: number }).rumbles++; return Promise.resolve('complete'); } } };
+    Object.assign(window, { fake, rumbles: 0 });
+    navigator.getGamepads = () => [fake as unknown as Gamepad, null, null, null];
+  });
+  type Fake = { fake: { axes: number[]; buttons: Array<{ pressed: boolean; value: number }> } };
+  const set = (b: number, on: boolean) => page.evaluate(([i, v]) => Object.assign((window as unknown as Fake).fake.buttons[i as number]!, { pressed: v, value: v ? 1 : 0 }), [b, on] as const);
+  return {
+    press: async (b, ms = 90) => {
+      await set(b, true);
+      await page.waitForTimeout(ms);
+      await set(b, false);
+      await page.waitForTimeout(90);
+    },
+    stick: (x, y, ax = 0, ay = 0) => page.evaluate((a) => void ((window as unknown as Fake).fake.axes = a), [x, y, ax, ay]),
+  };
+}
+
+test('a controller can do all of it: menus, walking, aiming, swinging, and back to the mouse', async ({ browser }) => {
+  const page = await player(browser);
+  const pad = await plugIn(page);
+  await page.goto('/');
+  await expect(page.locator('canvas.city[data-renderer]')).toBeVisible({ timeout: 30_000 });
+  await page.getByPlaceholder('Your name').fill('Priya');
+  // Typing put the controller down. Picking it up again finds the big button.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await pad.press(13);
+  await expect(page.locator(':focus')).toHaveClass(/btn-main/);
+  await pad.press(0);
+  await expect(page.locator('.stub-code strong')).toBeVisible();
+  await expect(page.locator('.you-keys'), 'it talks about the thing in your hands').toContainText('RT swing');
+  const w = await witness((await page.locator('.stub-code strong').textContent())!);
+  const slot = slotOf(w, 'Priya');
+  await w.until(() => w.idling.length > 0, 'the street outside');
+  const row = () => w.idling.at(-1)!.p.find((r) => r[0] === slot)!;
+  const from = row();
+  await pad.stick(0, 1);
+  await w.until(() => Math.hypot(row()[1] - from[1], row()[2] - from[2]) > 80, 'a walk');
+  // Aim up and to the left while standing still, and swing that way.
+  await pad.stick(0, 0, -0.9, -0.3);
+  await expect(async () => {
+    await pad.press(7, 160);
+    await expect.poll(() => w.idling.flatMap((s) => s.e ?? []).filter((e) => e.k === 'swing' && e.p === slot).length, { timeout: 1500 }).toBeGreaterThan(0);
+  }).toPass({ timeout: 12_000 });
+  const swing = w.idling.flatMap((s) => s.e ?? []).findLast((e) => e.k === 'swing' && e.p === slot)!;
+  assertUpLeft((swing as { a: number }).a / 100);
+  await pad.stick(0, 0);
+  // Settings open and shut without touching anything else.
+  await pad.press(9);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await pad.press(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // And the mouse is still a mouse.
+  await page.mouse.move(300, 300);
+  await page.mouse.move(420, 380);
+  await expect(page.locator('.you-keys')).toContainText('Left click swing');
+  w.close();
+});
+/** World angle for "up and to the left on the screen": towards smaller x, more or less level in y. */
+function assertUpLeft(a: number): void {
+  expect(Math.cos(a), `aimed at ${a.toFixed(2)}`).toBeLessThan(-0.3);
+}

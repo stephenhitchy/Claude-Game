@@ -8,7 +8,7 @@ import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { encodeQr } from '../qr.ts';
-import { type Action, keyName, keysFor } from '../input.ts';
+import { type Action, prompt } from '../input.ts';
 import { toast, useApp } from '../store.ts';
 import { Touch } from './Hud.tsx';
 import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl } from './parts.tsx';
@@ -176,8 +176,9 @@ export function Lobby({ room }: { room: RoomView }) {
 
 /** Your owl, in the corner it will have during the round, with what the keys do. */
 function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
-  const keys = useApp((s) => s.settings.keys);
-  const key = (a: Action) => <kbd>{keyName(keysFor(a, keys)[0])}</kbd>;
+  useApp((s) => s.settings.keys);
+  const pad = useApp((s) => s.pad);
+  const key = (a: Action) => <kbd>{prompt(a, pad)}</kbd>;
   return (
     <section className="you" data-ui="">
       <button type="button" className="you-owl" aria-label="Change your owl" onClick={onChange}>
@@ -191,7 +192,7 @@ function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
         </span>
       </button>
       <p className="you-keys">
-        <span>{key('up')}{key('left')}{key('down')}{key('right')} walk</span>
+        <span>{key('up')}{pad ? null : <>{key('left')}{key('down')}{key('right')}</>} walk</span>
         <span>{key('attack')} swing</span>
         <span>{key('dash')} dash</span>
         <span>{key('taunt')} taunt</span>

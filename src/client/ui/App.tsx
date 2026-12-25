@@ -247,6 +247,18 @@ function ControlSettings() {
         ))}
       </div>
       <Button onClick={() => setSettings({ keys: {} })}>Use the default keys</Button>
+      <div className="binds-pad">
+        <h3>With a controller</h3>
+        <p>Plug it in and press something. Left stick walks, right stick aims.</p>
+        <dl>
+          {([['RT or X', 'Attack'], ['LT or Y', 'Throw'], ['A', 'Dash'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
+            <div key={k}>
+              <dt><kbd>{k}</kbd></dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       <Toggle label="Left-handed touch controls" hint="Steer with the right thumb" on={s.leftHanded} onChange={(leftHanded) => setSettings({ leftHanded })} />
     </>
   );

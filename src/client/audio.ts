@@ -1,6 +1,7 @@
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
+import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
 
 /**
@@ -541,5 +542,6 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
 
 /** Android only; iPhone Safari has no vibration support. */
 export function buzz(ms: number): void {
+  rumble(ms / 100, 60 + ms * 1.6);
   if (!app.get().settings.muted) navigator.vibrate?.(ms);
 }

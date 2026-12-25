@@ -48,6 +48,16 @@ export function keyName(code: string | undefined): string {
   return NAMES[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ').replace('Backquote', '`');
 }
 
+/** What the same thing is called on a controller. */
+const PAD: Record<Action, string> = {
+  up: 'Left stick', down: 'Left stick', left: 'Left stick', right: 'Left stick', attack: 'RT', alt: 'LT', dash: 'A', interact: 'B', item: 'RB', taunt: 'LB', scores: 'View', menu: 'Menu',
+};
+/** What to tell somebody to press, on whatever they are holding. */
+export const prompt = (a: Action, inPad = app.get().pad): string => (inPad ? PAD[a] : keyName(keysFor(a)[0]));
+
+/** Written by gamepad.ts. `aim` stays where it was last pointed. */
+export const pad: { x: number; y: number; aim: { x: number; y: number } | null } = { x: 0, y: 0, aim: null };
+
 /** Shared by the touch controls (which write) and the game loop (which reads). */
 export const stick = { x: 0, y: 0, active: false };
 /** Where the mouse is, or null when the last input was a finger. */
@@ -76,6 +86,16 @@ export function clearInput(): void {
   tapped.clear();
   held.clear();
 }
+/** A button that is not on the keyboard or the mouse. */
+export function hold(a: Action, on: boolean): void {
+  if (a === 'menu' || a === 'scores') {
+    if (a === 'menu') clearInput();
+    return onUi(a, on);
+  }
+  if (on) tapped.add(a);
+  if (on) held.add(a);
+  else held.delete(a);
+}
 export const isHeld = (a: Action): boolean => held.has(a);
 
 /** The renderer sets this: how far down the screen a tile goes, against how far across. */
@@ -94,10 +114,16 @@ export function screenToWorld(sx: number, sy: number, slope = view.slope): [numb
   return [(wx / n) * mag, (wy / n) * mag];
 }
 
+function padAim(): number | null {
+  if (!pad.aim) return null;
+  const [x, y] = screenToWorld(pad.aim.x, pad.aim.y);
+  return x || y ? Math.atan2(y, x) : null;
+}
+
 /** `aim` turns the pointer into a world angle, or null when there is no mouse. */
 export function readInput(aim: () => number | null): Input {
   const on = (a: Action) => (held.has(a) || tapped.has(a) ? 1 : 0);
-  const [x, y] = screenToWorld(stick.x + on('right') - on('left'), stick.y + on('down') - on('up'));
+  const [x, y] = screenToWorld(stick.x + pad.x + on('right') - on('left'), stick.y + pad.y + on('down') - on('up'));
   const buttons =
     (on('attack') || touchAttack ? BUTTON.attack : 0) | (on('alt') ? BUTTON.alt : 0) | (on('interact') ? BUTTON.interact : 0) |
     (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0);
@@ -106,7 +132,7 @@ export function readInput(aim: () => number | null): Input {
   const classic = room?.settings.mode === 'classic' && room.phase !== 'lobby';
   const dash = tapped.has('dash') || (classic && tapped.has('attack'));
   tapped.clear();
-  return { x, y, dash, aim: aim() ?? undefined, buttons };
+  return { x, y, dash, aim: (app.get().pad ? padAim() : aim()) ?? undefined, buttons };
 }
 
 /** Called for actions that belong to the screen rather than the owl. */

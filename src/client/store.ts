@@ -69,6 +69,8 @@ export interface AppState {
   dressing: number | null;
   /** Whether 3D character portraits can be drawn yet, or at all. */
   portraits: 'wait' | 'ready' | 'none';
+  /** A controller was the last thing touched. */
+  pad: boolean;
   toast: { id: number; text: string } | null;
   profile: Profile;
   settings: Settings;
@@ -117,6 +119,7 @@ export const app = createStore<AppState>({
   flat: false,
   dressing: null,
   portraits: 'wait',
+  pad: false,
   toast: null,
   profile: cleanProfile(savedProfile),
   settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, ...savedSettings },
