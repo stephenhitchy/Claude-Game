@@ -82,7 +82,8 @@ None known.
 
 ## Next
 
-1. Owner: play a round on a real PC. Check the frame rate, whether holding a ring feels
+1. Owner: play a round on a real PC with Settings, Picture, **Show speed** on, and pass on
+   the two numbers it shows afterwards. While there: whether holding a ring feels
    too long or too short (`HOLD` in `sim/prize.ts`), and whether the bouncer is funny
    or in the way (`PATIENCE` and `GRASP` in `sim/chaos/doorman.ts`).
 2. Owner: merge PR 1, then PR 2, then PR 3, once each looks right.

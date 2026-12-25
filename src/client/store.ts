@@ -48,6 +48,8 @@ export interface Settings {
   /** null follows the phone's own setting. */
   calm: boolean | null;
   leftHanded: boolean;
+  /** Frames a second, in the corner. */
+  speed: boolean;
 }
 export type Link = 'idle' | 'connecting' | 'online' | 'lost' | 'replaced';
 
@@ -122,7 +124,7 @@ export const app = createStore<AppState>({
   pad: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, speed: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

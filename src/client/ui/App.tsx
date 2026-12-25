@@ -8,6 +8,7 @@ import { isCalm, setSettings, useApp } from '../store.ts';
 import { Hud } from './Hud.tsx';
 import { inviteLink, Lobby, Qr } from './Lobby.tsx';
 import { Button, Choice, Dialog, Icon, joinNames } from './parts.tsx';
+import { Speed } from './Speed.tsx';
 import { Results } from './Results.tsx';
 import { Title } from './Title.tsx';
 
@@ -16,6 +17,7 @@ export function App() {
   const tv = useApp((s) => s.tv);
   const link = useApp((s) => s.link);
   const toast = useApp((s) => s.toast);
+  const speed = useApp((s) => s.settings.speed);
   const [settings, openSettings] = useState(false);
   const [board, showBoard] = useState(false);
   const calm = useApp(() => isCalm());
@@ -42,6 +44,7 @@ export function App() {
           </button>
         </div>
       )}
+      {speed ? <Speed /> : null}
       {settings ? <Settings onClose={() => openSettings(false)} /> : null}
       {link === 'lost' && room ? (
         <p className="link-lost" role="status">
@@ -207,6 +210,7 @@ function PictureSettings() {
       {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
       <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
       <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />
+      <Toggle label="Show speed" hint="Frames a second, now and over the last round" on={s.speed} onChange={(speed) => setSettings({ speed })} />
     </>
   );
 }

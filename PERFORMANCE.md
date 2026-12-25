@@ -26,6 +26,8 @@ there is the work we hand over, not how fast a real card does it.
 
 ## Check on a real PC
 
+0. Turn on **Show speed** in Settings, Picture. It shows frames a second now, and for the
+   whole of the last round. Those two numbers and the name of the PC are most of the answer.
 1. Play Mayhem with 7 bots: `npm run bots -- CODE 7`.
 2. In the browser console: `afterHours.stage.stats`. `relief` should stay 0; 1 to
    3 means the game lowered its own quality to keep up.

@@ -280,6 +280,12 @@ test('a controller can do all of it: menus, walking, aiming, swinging, and back 
   await page.mouse.move(300, 300);
   await page.mouse.move(420, 380);
   await expect(page.locator('.you-keys')).toContainText('Left click swing');
+  // While we are here: the number the owner is going to be asked for.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Picture' }).click();
+  await page.getByLabel(/Show speed/).check();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.speed')).toContainText(/\d+ fps/);
   w.close();
 });
 /** World angle for "up and to the left on the screen": towards smaller x, more or less level in y. */

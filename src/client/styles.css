@@ -241,6 +241,9 @@ kbd {
 
 .minimap { position: absolute; left: calc(var(--left) - 4px); top: calc(var(--top) + 114px); width: 196px; height: 134px; opacity: .94; }
 @media (pointer: coarse), (max-height: 480px) { .minimap { display: none; } }
+.speed { position: fixed; z-index: 30; left: 50%; bottom: 6px; translate: -50% 0; margin: 0; padding: 4px 12px; display: flex; gap: 10px; align-items: baseline; border-radius: 999px; background: rgb(19 28 56 / .86); color: #dfe6ff; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.speed strong { color: var(--ticket); font-size: .95rem; }
+.speed em { font-style: normal; color: var(--rose); }
 .countdown { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 60px 24px 30px; }
 .countdown strong { font: 400 min(36vh, 170px)/1 var(--display); color: var(--lamp); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: slam var(--settle); }
 @keyframes slam { from { transform: scale(2.4); opacity: 0; } }
