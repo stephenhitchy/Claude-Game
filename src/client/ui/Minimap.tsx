@@ -1,0 +1,161 @@
+import { useEffect, useRef } from 'react';
+import { ARENA } from '../../shared/sim/arena.ts';
+import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
+import { colorHex } from '../../shared/looks.ts';
+import type { RoomView } from '../../shared/protocol.ts';
+import { game } from '../net/connection.ts';
+import { isCalm } from '../store.ts';
+
+const WIDE = 196;
+const TALL = 134;
+const SLANT = Math.sin((40 * Math.PI) / 180);
+/** You can see a brawl from here. Anyone further off is on their own. */
+const EARSHOT = 8.5;
+
+/** Street to map, at the same slant as the street itself, so left is left. */
+function plan(map: StreetMap) {
+  const reach = map.w + map.d;
+  const k = Math.min((WIDE - 14) / reach, (TALL - 14) / (reach * SLANT));
+  const ox = WIDE / 2 - ((map.w - map.d) / 2) * k;
+  const oy = TALL / 2 - (reach / 2) * SLANT * k;
+  return (x: number, y: number): [number, number] => [ox + (x - y) * k, oy + (x + y) * SLANT * k];
+}
+
+/**
+ * Where you are, where the ring is, and whoever is winning. The rest of the
+ * room only shows when it is close enough to hear, because finding people is
+ * half the fun and being found is the other half.
+ */
+export function Minimap({ room }: { room: RoomView }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const look = useRef(room);
+  look.current = room;
+  useEffect(() => {
+    const cv = ref.current!;
+    const dpr = Math.min(devicePixelRatio || 1, 2) * 1.5;
+    cv.width = WIDE * dpr;
+    cv.height = TALL * dpr;
+    const c = cv.getContext('2d')!;
+    const { map } = game;
+    const at = plan(map);
+    const poly = (g: CanvasRenderingContext2D, pts: ReadonlyArray<readonly [number, number]>, fill: string) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      for (const [x, y] of pts) g.lineTo(...at(x, y));
+      g.closePath();
+      g.fill();
+    };
+    const rect = (g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, fill: string) => poly(g, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], fill);
+
+    // The part that never changes, drawn once.
+    const base = document.createElement('canvas');
+    base.width = cv.width;
+    base.height = cv.height;
+    const b = base.getContext('2d')!;
+    b.scale(dpr, dpr);
+    b.lineJoin = 'round';
+    b.strokeStyle = '#131c38';
+    b.lineWidth = 7;
+    b.beginPath();
+    for (const [x, y] of [[0, 0], [map.w, 0], [map.w, map.d], [0, map.d]] as const) b.lineTo(...at(x, y));
+    b.closePath();
+    b.stroke();
+    rect(b, 0, 0, map.w, map.d, '#6d6a96');
+    rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, '#39375c');
+    if (map.id === 'strip') {
+      rect(b, 0, 13, 15.2, map.d, '#357a5e');
+      rect(b, 15.2, 10.4, map.w, map.d, '#4c4a70');
+    }
+    // Shop fronts along the two walls, in the colour of their signs.
+    const fronts: ReadonlyArray<readonly [number, number, 'x' | 'y', string]> = [[0.35, 5.25, 'y', '#ff5d98'], [5.6, 9.2, 'y', '#ff9a45'], [14, 18, 'y', '#6fc6ff'], [18.2, 25.4, 'y', '#ffd23f'], [25.6, 30, 'y', '#ff7aa8'], [0.4, 4.8, 'x', '#ffc857'], [9.4, 13, 'x', '#6ff2cf'], [13.2, 20.3, 'x', '#ff5d98']];
+    b.lineWidth = 3.4;
+    b.lineCap = 'round';
+    for (const [from, to, wall, col] of fronts) {
+      if (to > (wall === 'y' ? map.w : map.d) + 0.5) continue;
+      b.strokeStyle = col;
+      b.beginPath();
+      b.moveTo(...(wall === 'y' ? at(from, -0.3) : at(-0.3, from)));
+      b.lineTo(...(wall === 'y' ? at(to, -0.3) : at(-0.3, to)));
+      b.stroke();
+    }
+    if (map.id === 'strip') {
+      const [fx, fy] = at(7.2, 16.7);
+      b.fillStyle = '#7fb4ff';
+      b.beginPath();
+      b.ellipse(fx, fy, 5.4, 5.4 * SLANT, 0, 0, Math.PI * 2);
+      b.fill();
+    }
+
+    let raf = 0;
+    const paint = (now: number) => {
+      raf = requestAnimationFrame(paint);
+      const world = game.view();
+      const { room: r } = { room: look.current };
+      const calm = isCalm();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.drawImage(base, 0, 0);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.lineJoin = 'round';
+      const dot = (x: number, y: number, size: number, fill: string, edge = '#131c38') => {
+        const [px, py] = at(x, y);
+        c.fillStyle = fill;
+        c.strokeStyle = edge;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(px, py, size, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      };
+      const horn = world.taxi?.[0] === 1 ? ARENA.lanes[world.taxi[1]]! : null;
+      if (horn !== null && (calm || Math.floor(now / 160) % 2 === 0)) rect(c, 0, horn - 0.9, map.w, horn + 0.9, 'rgba(255, 178, 46, .8)');
+      const me = world.owls.find((o) => o.slot === game.slot) ?? null;
+      const top = Math.max(0, ...world.owls.map((o) => o.score));
+      const p = world.prize;
+      if (p) {
+        const [px, py] = at(p[1] / 100, p[2] / 100);
+        const beat = calm ? 0.5 : (now / (p[6] === PRIZE_STATE.contested ? 380 : 900)) % 1;
+        c.strokeStyle = c.fillStyle = p[3] >= FEATHER ? '#ffd45c' : '#8fe8ff';
+        c.lineWidth = 2.5;
+        c.globalAlpha = 1 - beat;
+        c.beginPath();
+        c.ellipse(px, py, 6 + beat * 13, (6 + beat * 13) * SLANT, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.globalAlpha = 1;
+        c.strokeStyle = '#131c38';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(px, py - 7);
+        c.lineTo(px + 6, py);
+        c.lineTo(px, py + 7);
+        c.lineTo(px - 6, py);
+        c.closePath();
+        c.stroke();
+        c.fill();
+      }
+      const paintOf = (slot: number) => colorHex(r.players.find((q) => q.slot === slot)?.look.color ?? 'slate');
+      for (const o of world.owls) {
+        if (o.dead > 0 || o.slot === game.slot) continue;
+        const first = top > 0 && o.score === top;
+        const close = me && me.dead <= 0 && Math.hypot(o.x - me.x, o.y - me.y) < EARSHOT;
+        if (!first && !close) continue;
+        dot(o.x, o.y, first ? 4.4 : 3.4, paintOf(o.slot));
+        if (!first) continue;
+        const [px, py] = at(o.x, o.y);
+        c.fillStyle = '#ffd45c';
+        c.strokeStyle = '#131c38';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        for (const [x, y] of [[-5, -5], [-5.5, -11], [-2.4, -8.4], [0, -12], [2.4, -8.4], [5.5, -11], [5, -5]] as const) c.lineTo(px + x, py + y);
+        c.closePath();
+        c.stroke();
+        c.fill();
+      }
+      if (me && me.dead <= 0) dot(me.x, me.y, 5.4, paintOf(me.slot), '#ffffff');
+    };
+    raf = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(raf);
+  }, [room.map, room.round]);
+  return <canvas ref={ref} className="minimap" aria-hidden="true" />;
+}

@@ -11,6 +11,7 @@ import { clearInput, keyName, keysFor, queueDash, setTouchAttack, stick } from '
 import type { OwlView } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { useApp } from '../store.ts';
+import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
 
 const STICK_RADIUS = 52;
@@ -42,6 +43,8 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       </div>
       {tv ? null : <Purse room={room} />}
       <Scores room={room} tv={tv} />
+      {/* The Corner fits on one screen, more or less. The Strip does not. */}
+      {!tv && room.map === 'strip' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
       {mayhem && !tv ? <Kit room={room} feed={feed} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
