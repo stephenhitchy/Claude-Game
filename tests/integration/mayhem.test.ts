@@ -161,6 +161,50 @@ describe('Mayhem over the network', () => {
     [h, g].forEach((c) => c.close());
   });
 
+  test('the host picks the street, and everyone is standing on the same one', async () => {
+    const [h, g] = (await party(srv.port, 2, { mode: 'mayhem', chaos: 'party' })) as [SimClient, SimClient];
+    assert.equal(h.room!.map, 'corner', 'two people wait on the small one');
+    g.send({ t: 'settings', map: 'strip' });
+    (h.send as (m: unknown) => void).call(h, { t: 'settings', map: 'atlantis' });
+    await sleep(150);
+    assert.equal(h.room!.settings.map, 'auto', 'not a guest, and not a street we have');
+    await h.until(() => h.idling.length > 0, 'the lobby street');
+    const waiting = h.idling.at(-1)!.r;
+    h.send({ t: 'settings', map: 'strip' });
+    // The street changes under the lobby, so nobody is surprised by it at the start.
+    await Promise.all([h, g].map((c) => c.until(() => c.room!.map === 'strip', 'the big street')));
+    await h.until(() => h.idling.at(-1)!.r > waiting, 'a new scene, or old furniture would be left standing');
+    h.send({ t: 'start' });
+    await Promise.all([h, g].map((c) => c.phase('playing')));
+    assert.equal(h.room!.map, 'strip');
+    // Out past where the small street ends.
+    const stop = h.autopilot();
+    await g.until(() => g.snaps.at(-1)!.p.some((r) => r[1]! > 1850 || r[2]! > 1350), 'somebody off the old map', 9000).catch(() => {});
+    stop();
+    assert.ok(h.snaps.some((s) => s.p.some((r) => r[1]! > 1850 || r[2]! > 1350)), 'the big street is really bigger');
+    await g.until(() => g.room!.phase === 'results', 'results', 9000);
+    [h, g].forEach((c) => c.close());
+  });
+
+  test('left alone, a crowd gets the bigger street and Classic keeps the small one', async () => {
+    const cs = await party(srv.port, 5, { mode: 'mayhem', chaos: 'party' });
+    const h = cs[0]!;
+    h.send({ t: 'start' });
+    await h.phase('playing');
+    assert.equal(h.room!.map, 'strip');
+    await h.until(() => h.room!.phase === 'results', 'results', 9000);
+    h.send({ t: 'lobby' });
+    await h.phase('lobby');
+    h.send({ t: 'settings', mode: 'classic' });
+    await h.until(() => h.room!.settings.mode === 'classic', 'classic');
+    cs.slice(1).forEach((c) => c.ready());
+    await h.until(() => h.room!.players.filter((p) => p.ready).length >= 4, 'everybody ready');
+    h.send({ t: 'start' });
+    await h.phase('playing');
+    assert.equal(h.room!.map, 'corner');
+    cs.forEach((c) => c.close());
+  });
+
   test('a fight works over a slow, jittery connection', async () => {
     const cs = await party(srv.port, 2, { mode: 'mayhem', chaos: 'party' });
     for (const c of cs) Object.assign(c, { lag: 90, jitter: 60 });

@@ -2,7 +2,8 @@ import { DOOR } from '../../shared/sim/chaos/doorman.ts';
 import { freeArea, strolled } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
-import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
+import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { footprint, type Placed, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
@@ -11,7 +12,7 @@ import { makeDemo } from '../net/demo.ts';
 import type { ThingView } from '../net/things.ts';
 import type { Quality, Scene, StageLike, StageSource } from '../stageTypes.ts';
 import { Animator, type Surroundings } from './animator.ts';
-import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCK, BOUNDS, SIGN, type Sprite } from './city.ts';
+import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCKS, BOUNDS, SIGN, type Sprite } from './city.ts';
 import { FILMS, onLens, type Film } from './deaths.ts';
 import { Effects } from './effects.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
@@ -56,6 +57,7 @@ export class Stage implements StageLike {
   private dpr = 1;
   private sky: HTMLCanvasElement | null = null;
   private city: Sprite | null = null;
+  private map: StreetMap = MAPS.corner;
   private props: Array<{ sprite: Sprite; solid: (typeof ARENA.solids)[number] }> = [];
   private fixed = new Map<string, Sprite | null>();
   private taxis: Record<string, Sprite> = {};
@@ -142,9 +144,12 @@ export class Stage implements StageLike {
       const [x, y] = mine ? [3.35 + (mine.x - 3.35) * k, 3.2 + (mine.y - 3.2) * k] : [3.35, 3.2];
       return aim(isoX(x, y), isoY(x, y) - 0.9, zoom);
     }
-    const fit = Math.min(this.w / 32, this.h / 18.6);
-    const mid = { x: isoX(ARENA.w / 2, ARENA.d / 2), y: isoY(ARENA.w / 2, ARENA.d / 2) - 0.7 };
-    if (src.scene === 'tv' && src.room?.phase !== 'results') return { ...mid, zoom: Math.min(this.w / 33, this.h / 21) };
+    const { w, d } = this.map;
+    // The Corner is 31 across and 15.5 down. Anything bigger asks for proportionally more.
+    const more = (w + d) / (ARENA.w + ARENA.d);
+    const fit = Math.min(this.w / (32 * more), this.h / (18.6 * more));
+    const mid = { x: isoX(w / 2, d / 2), y: isoY(w / 2, d / 2) - 0.7 };
+    if (src.scene === 'tv' && src.room?.phase !== 'results') return { ...mid, zoom: Math.min(this.w / (33 * more), this.h / (21 * more)) };
     const winner = src.room?.phase === 'results' ? src.room.results?.rows.find((r) => src.room!.results!.winners.includes(r.id)) : null;
     const champ = winner && world.owls.find((o) => o.slot === winner.slot);
     if (champ) return aim(isoX(champ.x, champ.y), isoY(champ.x, champ.y) - 0.8, Math.min(74, f.w / 7, f.h / 4.2));
@@ -158,8 +163,8 @@ export class Stage implements StageLike {
     return {
       // Look past the left and right corners so the scoreboard and the dash
       // button never sit on top of your own owl.
-      x: clampTo(isoX(me.x + me.vx * 0.12, me.y + me.vy * 0.12), mid.x - 16.2 - 160 / zoom, mid.x + 16.2 + 70 / zoom, halfW),
-      y: clampTo(isoY(me.x, me.y) - 0.5, mid.y - 9.8, mid.y + 9.6, halfH),
+      x: clampTo(isoX(me.x + me.vx * 0.12, me.y + me.vy * 0.12), mid.x - 16.2 * more - 160 / zoom, mid.x + 16.2 * more + 70 / zoom, halfW),
+      y: clampTo(isoY(me.x, me.y) - 0.5, mid.y - 9.8 * more, mid.y + 9.6 * more, halfH),
       zoom,
     };
   }
@@ -167,11 +172,12 @@ export class Stage implements StageLike {
   /* ---------- drawing ---------- */
 
   private bake(zoom: number): void {
-    const area = (BOUNDS.right - BOUNDS.left) * (BOUNDS.bottom - BOUNDS.top);
+    const size = BOUNDS[this.map.id];
+    const area = (size.right - size.left) * (size.bottom - size.top);
     const want = Math.min(zoom * this.dpr, Math.sqrt(MAX_BAKE_PIXELS[this.quality] / area));
     if (this.city && want < this.city.s * 1.12 && want > this.city.s * 0.45) return;
     const s = Math.ceil(want);
-    this.city = bakeCity(s);
+    this.city = bakeCity(s, this.map);
     this.fixed.clear();
     this.props = ARENA.solids.map((solid) => ({ solid, sprite: bakeProp(solid, s) }));
     this.taxis = { '1': bakeTaxi(s, 1), '-1': bakeTaxi(s, -1) };
@@ -239,6 +245,11 @@ export class Stage implements StageLike {
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
       if (d.fresh) this.reset();
     } else world = src.world();
+    const map = world.map ?? MAPS.corner;
+    if (map !== this.map) {
+      this.map = map;
+      this.city = null;
+    }
     const t = this.target(src, world);
     if (!this.cam.zoom) this.cam = { ...t };
     const rate = src.calm ? 1 : 1 - Math.exp(-dt * (src.scene === 'arena' ? 5 : 3.2));
@@ -296,8 +307,8 @@ export class Stage implements StageLike {
 
     // Lamp heads bloom over whatever stands behind them.
     c.globalCompositeOperation = 'lighter';
-    for (const s of ARENA.solids) {
-      if (s.prop !== 'lamp' || this.dark.has(`${s.x},${s.y}`)) continue;
+    for (const s of this.map.layout) {
+      if (s.kind !== 'lamp' || this.dark.has(`${s.x},${s.y}`)) continue;
       const r = 1.7;
       c.globalAlpha = 0.75;
       c.drawImage(this.glow!, isoX(s.x, s.y) - r, isoY(s.x, s.y, 2.86) - r, r * 2, r * 2);
@@ -335,7 +346,7 @@ export class Stage implements StageLike {
     const cycle = 11;
     const p = (this.time % cycle) / 3.4;
     if (p > 1) return;
-    new Pen(this.c).onLeft(BLOCK.x0, BLOCK.y1, 0, (c) => {
+    new Pen(this.c).onLeft(BLOCKS[this.map.id].x0, BLOCKS[this.map.id].y1, 0, (c) => {
       c.save();
       c.beginPath();
       c.rect(1.6, 1.05, 19.8, 0.95);
@@ -528,13 +539,13 @@ export class Stage implements StageLike {
     const seen = new Set<number>();
     for (const t of world.things!) {
       seen.add(t.id);
-      const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
+      const placed = this.map.layout[t.id] ?? null;
       const spec = thingSpec(t.kind);
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
       if (!placed || !t.fixed) {
-        if (t.kind === 'taxi' && Math.abs(t.x) > 0 && (t.x < 0.1 || t.x > ARENA.w)) {
+        if (t.kind === 'taxi' && Math.abs(t.x) > 0 && (t.x < 0.1 || t.x > this.map.w)) {
           // Fade in from the tunnel and out over the edge.
-          const alpha = Math.max(0, Math.min(1, (t.x + 1.4) / 1.4, (BLOCK.roadEnd - 0.4 - t.x) / 1.2));
+          const alpha = Math.max(0, Math.min(1, (t.x + 1.4) / 1.4, (BLOCKS[this.map.id].roadEnd - 0.4 - t.x) / 1.2));
           if (alpha <= 0) continue;
           items.push({ key: t.x + t.y, draw: () => { c.save(); c.globalAlpha = alpha; drawLoose(c, t.kind, t, this.time); c.restore(); } });
           continue;
@@ -555,7 +566,7 @@ export class Stage implements StageLike {
         continue;
       }
       if (t.kind === 'car') {
-        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, '#a83a5e', false, this.time) });
+        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, ['#a83a5e', '#3f74dc', '#1f9d94', '#8a5bc9'][t.id % 4]!, false, this.time) });
         continue;
       }
       if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);
@@ -585,7 +596,7 @@ export class Stage implements StageLike {
     c.restore();
   }
   private thrown = -9;
-  private fixture(t: ThingView, placed: (typeof LAYOUT)[number]): Sprite | null {
+  private fixture(t: ThingView, placed: Placed): Sprite | null {
     const key = `${t.id}${t.broken ? 'x' : ''}`;
     let sp = this.fixed.get(key);
     if (sp === undefined) this.fixed.set(key, (sp = bakeFixed(placed, t.broken, this.city!.s)));
@@ -657,22 +668,22 @@ export class Stage implements StageLike {
     const pen = new Pen(c);
     if (phase === 1) {
       const pulse = 0.2 + 0.16 * Math.sin(this.time * 14);
-      pen.ground(withAlpha('#ffb22e', pulse), 0, y - TAXI.halfWidth - 0.1, ARENA.w, TAXI.halfWidth * 2 + 0.2);
-      for (let i = 0; i < 9; i++) {
-        const x = (((i * 2 + this.time * 5 * dir) % ARENA.w) + ARENA.w) % ARENA.w;
+      pen.ground(withAlpha('#ffb22e', pulse), 0, y - TAXI.halfWidth - 0.1, this.map.w, TAXI.halfWidth * 2 + 0.2);
+      for (let i = 0; i < this.map.w / 2; i++) {
+        const x = (((i * 2 + this.time * 5 * dir) % this.map.w) + this.map.w) % this.map.w;
         pen.poly(withAlpha('#fff3c9', 0.5), [x, y - 0.4], [x + 0.25 * dir, y - 0.4], [x + 0.65 * dir, y], [x + 0.25 * dir, y + 0.4], [x, y + 0.4], [x + 0.4 * dir, y]);
       }
       return;
     }
     const x = x100 / 100;
-    const alpha = Math.max(0, Math.min(1, (x + 1.4) / 1.4, (BLOCK.roadEnd - 0.6 - x) / 1.2));
+    const alpha = Math.max(0, Math.min(1, (x + 1.4) / 1.4, (BLOCKS[this.map.id].roadEnd - 0.6 - x) / 1.2));
     if (alpha <= 0) return;
     items.push({
       key: x + y,
       draw: () => {
         c.save();
         c.globalAlpha = alpha * 0.5;
-        const far = dir === 1 ? Math.min(BLOCK.roadEnd, x + 6) : Math.max(0, x - 6);
+        const far = dir === 1 ? Math.min(BLOCKS[this.map.id].roadEnd, x + 6) : Math.max(0, x - 6);
         pen.poly(withAlpha('#fff0b8', 0.5), [x + 1.2 * dir, y - 0.4], [far, y - 1.2], [far, y + 1.2], [x + 1.2 * dir, y + 0.4]);
         c.globalAlpha = alpha;
         this.blit(this.taxis[String(dir)]!, isoX(x, y), isoY(x, y));
@@ -838,7 +849,7 @@ export class Stage implements StageLike {
     const a = screenAngle(e.a / 100);
     const film = FILMS[e.anim] ?? FILMS.timber!;
     const show: Show = {
-      film, id: e.anim, t: 0, x: Math.min(ARENA.w + 0.8, e.x / 100), y: Math.min(ARENA.d + 0.8, e.y / 100), z: Math.max(0, e.z / 100), look, seed: e.seed,
+      film, id: e.anim, t: 0, x: Math.min(this.map.w + 0.8, e.x / 100), y: Math.min(this.map.d + 0.8, e.y / 100), z: Math.max(0, e.z / 100), look, seed: e.seed,
       dx: Math.cos(a), dy: Math.sin(a),
     };
     this.animators.delete(e.p);

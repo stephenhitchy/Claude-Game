@@ -1,12 +1,22 @@
 import { ARENA, type Solid } from '../../shared/sim/arena.ts';
+import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
+import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
 import { BROKEN, paintVending } from './things.ts';
 
 /** Tile-space extent of the whole model, buildings and base included. */
-export const BLOCK = { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 };
-export const BOUNDS = { left: -19, right: 25.2, top: -13.2, bottom: 19.2 };
+export interface Block { x0: number; y0: number; x1: number; y1: number; base: number; roadEnd: number }
+export const BLOCKS: Record<MapId, Block> = {
+  corner: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
+  strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
+};
+/** What the drawing of each one covers, in screen units. */
+export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
+  corner: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
+  strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
+};
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
 
@@ -34,7 +44,7 @@ function sheet(s: number, left: number, top: number, right: number, bottom: numb
 
 /* ---------- facades ---------- */
 
-function windows(c: Ctx, rnd: Rng, w: number, h: number, cols: number, rows: number, top = 0.35, bottom = 0.35): void {
+export function windows(c: Ctx, rnd: Rng, w: number, h: number, cols: number, rows: number, top = 0.35, bottom = 0.35): void {
   const cw = w / cols;
   const ch = (h - top - bottom) / rows;
   for (let i = 0; i < cols; i++) {
@@ -62,7 +72,7 @@ function windows(c: Ctx, rnd: Rng, w: number, h: number, cols: number, rows: num
   }
 }
 
-function signText(c: Ctx, text: string, x: number, y: number, size: number, color: string, width?: number): void {
+export function signText(c: Ctx, text: string, x: number, y: number, size: number, color: string, width?: number): void {
   c.save();
   c.translate(x, y);
   c.scale(1, 1 / Z);
@@ -85,14 +95,14 @@ function signText(c: Ctx, text: string, x: number, y: number, size: number, colo
   c.restore();
 }
 
-function board(c: Ctx, x: number, y: number, w: number, h: number, color = '#1a2450'): void {
+export function board(c: Ctx, x: number, y: number, w: number, h: number, color = '#1a2450'): void {
   c.fillStyle = INK;
   c.fillRect(x - 0.05, y - 0.05, w + 0.1, h + 0.1);
   c.fillStyle = color;
   c.fillRect(x, y, w, h);
 }
 
-function awning(p: Pen, x: number, y: number, z: number, w: number, out: number, a: string, b: string): void {
+export function awning(p: Pen, x: number, y: number, z: number, w: number, out: number, a: string, b: string): void {
   const n = Math.round(w / 0.35);
   for (let i = 0; i < n; i++) {
     const x0 = x + (w * i) / n;
@@ -102,7 +112,7 @@ function awning(p: Pen, x: number, y: number, z: number, w: number, out: number,
   }
 }
 
-function parapet(p: Pen, color: string, x: number, y: number, z: number, w: number, d: number): void {
+export function parapet(p: Pen, color: string, x: number, y: number, z: number, w: number, d: number): void {
   const t = 0.16;
   p.ground(shade(color, -0.3), x + t, y + t, w - t * 2, d - t * 2, z - 0.12);
   p.box(shade(color, 0.12), x, y, z - 0.05, w, t, 0.12);
@@ -113,35 +123,41 @@ function parapet(p: Pen, color: string, x: number, y: number, z: number, w: numb
 
 /* ---------- the block ---------- */
 
-export function bakeCity(s: number): Sprite {
-  return sheet(s, BOUNDS.left, BOUNDS.top, BOUNDS.right, BOUNDS.bottom, (p, c) => {
+export function bakeCity(s: number, map: StreetMap): Sprite {
+  const b = BOUNDS[map.id];
+  const strip = map.id === 'strip';
+  return sheet(s, b.left, b.top, b.right, b.bottom, (p, c) => {
     const rnd = makeRng(20);
-    base(p, c);
-    ground(p, c, rnd);
+    base(p, c, BLOCKS[map.id]);
+    ground(p, c, rnd, map);
     tower(p, rnd);
     leftRow(p, rnd);
+    if (strip) stripLeft(p, rnd);
     rightRow(p, c, rnd);
-    lights(p);
+    if (strip) stripRight(p, c, rnd);
+    lights(p, map);
+    if (strip) stripLights(p);
   });
 }
 
-function base(p: Pen, c: Ctx): void {
-  const { x0, y0, x1, y1, base: b } = BLOCK;
+function base(p: Pen, c: Ctx, block: Block): void {
+  const { x0, y0, x1, y1, base: b, roadEnd } = block;
   // A soft shadow so the model sits on something instead of floating.
   c.save();
   c.fillStyle = 'rgba(14,20,46,.35)';
   c.translate(isoX((x0 + x1) / 2, (y0 + y1) / 2), isoY((x0 + x1) / 2, (y0 + y1) / 2, -b) + 0.3);
   c.scale(1, 0.5);
   c.rotate(Math.PI / 4);
-  c.fillRect(-16.6, -13, 33.2, 26);
+  const [w, d] = [(x1 - x0) * 1.444, (y1 - y0) * 1.444];
+  c.fillRect(-w / 2, -d / 2, w, d);
   c.restore();
 
   p.left(PAL.slabL, x0, y1, -b, x1 - x0, b);
   p.right(PAL.slabR, x1, y0, -b, y1 - y0, b);
   // Road stub off the front edge, where the taxi leaves.
   const { y0: r0, y1: r1 } = ARENA.road;
-  p.left(shade(PAL.slabL, 0.05), x1, r1, -0.5, BLOCK.roadEnd - x1, 0.5);
-  p.right(shade(PAL.slabR, 0.06), BLOCK.roadEnd, r0, -0.5, r1 - r0, 0.5);
+  p.left(shade(PAL.slabL, 0.05), x1, r1, -0.5, roadEnd - x1, 0.5);
+  p.right(shade(PAL.slabR, 0.06), roadEnd, r0, -0.5, r1 - r0, 0.5);
 
   p.onLeft(x0, y1, 0, (k) => {
     k.fillStyle = '#7486c2';
@@ -172,7 +188,8 @@ function base(p: Pen, c: Ctx): void {
       k.lineTo(17.4, y + 0.25);
       k.stroke();
     }
-    // A basement flat with the light left on.
+    // A basement flat with the light left on, at the shop end of the street.
+    k.translate(y1 - 13, 0);
     k.fillStyle = INK;
     k.fillRect(11.4, 0.75, 2.7, 1.25);
     k.fillStyle = '#e59a5a';
@@ -187,8 +204,8 @@ function base(p: Pen, c: Ctx): void {
   });
 }
 
-function ground(p: Pen, c: Ctx, rnd: Rng): void {
-  const { x0, y0, x1, y1, roadEnd } = BLOCK;
+function ground(p: Pen, c: Ctx, rnd: Rng, map: StreetMap): void {
+  const { x0, y0, x1, y1, roadEnd } = BLOCKS[map.id];
   const { y0: r0, y1: r1 } = ARENA.road;
   p.ground(PAL.walk, x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = PAL.walkLine;
@@ -205,11 +222,13 @@ function ground(p: Pen, c: Ctx, rnd: Rng): void {
   for (const y of [1.5, 3, 4.5, 10, 11.5]) line(0, y, x1, y);
   c.stroke();
   for (let i = 0; i < 16; i++) {
-    const gx = Math.floor(rnd() * 12) * 1.5;
+    const gx = Math.floor(rnd() * (map.w / 1.5)) * 1.5;
     const top = rnd() < 0.5;
     const gy = top ? Math.floor(rnd() * 3) * 1.5 : 10 + Math.floor(rnd() * 2) * 1.5;
     p.ground(withAlpha(rnd() < 0.5 ? '#6b7db8' : '#4a5a92', 0.55), gx, gy, 1.5, 1.5);
   }
+
+  if (map.id === 'strip') stripGround(p, c, rnd, map.w, map.d);
 
   // Road, sunk a touch below the kerbs.
   p.ground(PAL.road, x0, r0, roadEnd - x0, r1 - r0);
@@ -248,7 +267,7 @@ function ground(p: Pen, c: Ctx, rnd: Rng): void {
     k.stroke();
   });
   // Front railing posts mark the edge you cannot walk past.
-  for (const [ax, ay, dx, dy, n] of [[0, y1, 1.5, 0, 13], [x1, 0, 0, 1.5, 4], [x1, 9.2, 0, 1.25, 4]] as const) {
+  for (const [ax, ay, dx, dy, n] of [[0, y1, 1.5, 0, Math.floor(x1 / 1.5) + 1], [x1, 0, 0, 1.5, 4], [x1, 9.2, 0, 1.25, Math.floor((y1 - 9.2) / 1.25) + 1]] as const) {
     for (let i = 0; i < n; i++) p.box('#8c9bd0', ax + dx * i - 0.06, ay + dy * i - 0.06, 0, 0.12, 0.12, 0.42);
   }
   // Red carpet at the club door.
@@ -468,8 +487,8 @@ function rightRow(p: Pen, c: Ctx, rnd: Rng): void {
 }
 
 /** Coloured light spilling from signs and lamps onto the street. */
-function lights(p: Pen): void {
-  for (const s of ARENA.solids) if (s.prop === 'lamp') p.pool(PAL.lamp, s.x, s.y, 2.6, 0.42);
+function lights(p: Pen, map: StreetMap): void {
+  for (const s of map.layout) if (s.kind === 'lamp') p.pool(PAL.lamp, s.x, s.y, 2.6, 0.42);
   p.pool(PAL.rose, 2.9, 0.9, 2.3, 0.4);
   p.pool('#ffb84d', 7.4, 0.7, 1.9, 0.34);
   p.pool(PAL.sky2, 16, 0.8, 2.1, 0.3);
@@ -512,6 +531,13 @@ export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null 
   const w = spec.rect?.w ?? spec.radius * 2;
   const d = spec.rect?.d ?? spec.radius * 2;
   const b = { x: p.x - w / 2, y: p.y - d / 2, w, d };
+  if (p.kind === 'fountain' || p.kind === 'tree') {
+    const pad = 1;
+    return sheet(
+      s, isoX(b.x, b.y + b.d) - pad, isoY(b.x, b.y, 3) - pad, isoX(b.x + b.w, b.y) + pad, isoY(b.x + b.w, b.y + b.d) + pad,
+      (pen, c) => (p.kind === 'tree' ? paintTree : paintFountain)(pen, c, b, broken),
+    );
+  }
   const paint = broken ? BROKEN[p.kind] : p.kind === 'vending' ? paintVending : undefined;
   const classic = PROPS[p.kind as Solid['prop']];
   if (!paint && (broken || !classic)) return null;

@@ -66,7 +66,7 @@ export function strip(): Part[] {
   };
   for (const [r, n] of [[1.86, 15], [2.32, 19]] as const) for (let i = 0; i < n; i++) flag(7.2 + sin((i / n) * 2 * PI + r) * r, 16.7 + cos((i / n) * 2 * PI + r) * r, 0.3);
   for (let i = 0; i < 9; i++) for (const s of [-0.24, 0.24]) {
-    flag(7.2 + s, 13.45 + i * 0.16 + 0.06 * s, 0.19);
+    if (i < 4) flag(7.2 + s, 13.42 + i * 0.4 + 0.3 * s, 0.24);
     if (i < 8) flag(9.85 + i * 0.68, 16.7 + s, 0.3);
     if (i < 6) flag(0.5 + i * 0.68, 16.7 + s, 0.3);
   }
@@ -236,12 +236,10 @@ export function strip(): Part[] {
     for (let i = 0; i <= 22; i++) for (const y of [1.76, 2.3]) b.turned(1.1 + (i * 4.8) / 22, y - 0.02, 1.33, [[0, 0], [0.03, 0.012], [0.03, 0.04], [0, 0.052]], { col: i % 2 ? '#ffd58a' : '#fff1dc', surf: lit(0.8), seg: 6 });
     // The blade sign, tall enough to be a landmark for lost pigeons.
     b.box(3.5, 2.4, 0.5, 0.86, 3.3, 0.34, { col: '#241241', r: 0.1 });
-    for (const s of [-1, 1]) b.at([3.5 + s * 0.45, 0, 0.5], () => {
-      [...'BIJOU'].forEach((ch, i) => {
-        const cw = b.width(ch, 0.42);
-        b.neon(ch, -cw / 2, 5.08 - i * 0.6, 0.02, 0.42, '#ff5d98', 0.032);
-      });
-    }, { ry: (s * PI) / 2 });
+    // Its side is too thin for letters, so it gets a running line of lamps instead.
+    b.at([3.05, 0, 0.5], () => {
+      for (let i = 0; i < 8; i++) b.turned(0, 2.66 + i * 0.4, 0.03, [[0, 0], [0.075, 0.03], [0.075, 0.1], [0, 0.13]], { col: i % 2 ? '#ff5d98' : '#ffc857', surf: lit(0.8), seg: 8 });
+    }, { ry: -PI / 2 });
     [...'BIJOU'].forEach((ch, i) => {
       const cw = b.width(ch, 0.42);
       b.neon(ch, 3.5 - cw / 2, 5.08 - i * 0.6, 0.7, 0.42, '#ff5d98', 0.034);

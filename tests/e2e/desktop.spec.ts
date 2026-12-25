@@ -202,7 +202,11 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     }
     await start(page);
     others.go();
-    for (const s of ['.clock', '.scores', '.kit', '.hp']) await inside(s);
+    // Eight of them get the bigger street, and a small map of it.
+    for (const s of ['.clock', '.scores', '.minimap', '.kit', '.hp']) await inside(s);
+    const [map, over, under] = await Promise.all(['.minimap', '.scores', '.hp'].map((s) => page.locator(s).first().boundingBox()));
+    expect(map!.y, 'clear of the scores').toBeGreaterThanOrEqual(over!.y + over!.height - 1);
+    expect(map!.y + map!.height, 'clear of your health').toBeLessThanOrEqual(under!.y + 1);
     // Looked for and measured in one go: the round may end right after a death.
     await inside('.feed li', 14_000);
     await expect(page.locator('.receipt')).toBeVisible({ timeout: 25_000 });
