@@ -209,7 +209,9 @@ export class Overlay {
     if (mine) {
       const at = lens.project(mine.x, mine.y, mine.z);
       head = lens.project(mine.x, mine.y, mine.z + o.tall(mine.slot)).y;
-      shelf.keep({ x: at.x - k * 0.5, y: head - k * 0.42, w: k, h: at.y - head + k * 0.55 });
+      // You, your pin, and the word over it when there is one.
+      const above = k * (this.arrived < 2.8 ? 1.05 : 0.68);
+      shelf.keep({ x: at.x - k * 0.5, y: head - above, w: k, h: at.y - head + above + k * 0.12 });
     }
     if (o.names) this.names(dt, lens, world, o, shelf);
     if (mine && this.level.heaps) this.worth(dt, lens, mine, o.heaps, shelf);
@@ -247,9 +249,11 @@ export class Overlay {
     let shown = 0;
     for (const t of this.tally.totals.toSorted((p, q) => Number(q.mine) - Number(p.mine) || q.amount - p.amount)) {
       if (!t.mine && (shown >= 4 || (t.amount < 7 && most >= 20))) continue;
-      const at = lens.project(t.x, t.y, t.z + 0.95);
+      // What was done to you stays beside you, wherever you were sent.
+      const from = t.mine && mine ? mine : t;
+      const at = lens.project(from.x, from.y, from.z + 0.95);
       let y = at.y - (t.t / t.life) * k * 0.4;
-      const x = at.x + (t.mine ? -1 : 1) * k * 0.72;
+      const x = at.x + (t.mine ? -0.8 : 0.72) * k;
       const size = Math.max(19, Math.min(46, k * (0.2 + Math.min(0.2, t.amount / 260)))) * (1 + t.bump * 0.28);
       const box = () => ({ x: x - size * 0.6, y: y - size * 0.45, w: size * 1.2, h: size * 0.9 });
       for (let i = 0; i < 2 && !shelf.free(box()); i++) y -= size * 0.95;
@@ -330,7 +334,8 @@ export class Overlay {
   private names(dt: number, lens: Lens, world: WorldView, o: Drawn, shelf: Shelf): void {
     const { c } = this;
     const k = lens.scale;
-    const size = Math.max(11, Math.min(17, k * 0.15));
+    // Grows with the monitor: 15 pixels on a laptop, 27 on a big desk.
+    const size = Math.max(12, Math.min(lens.h * 0.019, k * 0.15));
     c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
     c.textBaseline = 'top';
     for (const l of labels(world.owls, o.you, this.grudges)) {

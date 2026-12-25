@@ -10,6 +10,7 @@
  *   --duck=2                drop the duck off the casino at this second (The Strip)
  *   --players=8             how many bots
  *   --measure=1             no film: every so many seconds, how well you can see yourself
+ *   --time                  no film: how long a frame takes, to compare two builds
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
  *   --zoom=7.8              tiles from the top of the screen to the bottom
@@ -75,7 +76,18 @@ const frame = () => page.evaluate(() => (window as unknown as Film).film.frame()
 const jpeg = (f: string) => Buffer.from(f.split(',')[1]!, 'base64');
 const frames = Math.max(1, Math.round((shot.seconds / shot.speed) * shot.fps));
 
-if (opt.measure) {
+if ('time' in opt) {
+  // How long a frame takes to draw here, in software. Only good for comparing two builds on one machine.
+  const took: number[] = [];
+  for (let i = 0; i < frames; i++) {
+    const t = performance.now();
+    await frame();
+    took.push(performance.now() - t);
+  }
+  took.sort((a, b) => a - b);
+  const at = (q: number) => Math.round(took[Math.floor(took.length * q)]!);
+  console.log(`${out}: a frame takes ${at(0.5)} ms, one in twenty ${at(0.95)} ms`);
+} else if (opt.measure) {
   const every = Math.max(1, Math.round(Number(opt.measure) * shot.fps));
   const seen: Array<Look & { t: number }> = [];
   for (let i = 1; i <= frames; i++) {

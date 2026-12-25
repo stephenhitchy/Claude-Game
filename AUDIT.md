@@ -28,6 +28,19 @@ pixels twice a second. **Hidden** is how often it was less than half.
 | Words written across you | 1% | 6% | 5% | 5% |
 | Screen under effects, worst moments | 10% | 19% | 21% | 17% |
 
+| After checkpoint 1 | two | four | eight | strip |
+| --- | --- | --- | --- | --- |
+| You clear, on average | 96% | 89% | 84% | 81% |
+| Hidden | 0% | 3% | 6% | 13% |
+| Worst tenth of the time, you clear | 92% | 70% (was 57%) | 52% (was 25%) | 48% (was 19%) |
+| Your height on screen | 16% | 16% | 16% | 16% |
+| Words written across you | 0% | 3% | 2% | 3% |
+| Screen under effects, worst moments | 13% | 19% | 19% | 17% |
+
+The last row is the honest one: explosions still fill about as much of the screen for an instant,
+on purpose, and being closer makes them bigger. What changed is what they do to *you*. The outline and
+the pin are drawn over everything and are not counted here at all.
+
 These numbers say what covers what. They say nothing about speed, and bots fight
 closer together than people do.
 

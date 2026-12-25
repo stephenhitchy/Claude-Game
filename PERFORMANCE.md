@@ -24,6 +24,23 @@ there is the work we hand over, not how fast a real card does it.
   used. The flat view downloads none of it.
 - The server is untouched by all this: 9% of a core for one full room (TESTING.md).
 
+## Phase 1.95, checkpoint 1, against 1.9
+
+The same seconds of the same fights, drawn in software on one quiet machine, two runs each
+(`npm run film -- round ... --time`). For comparing builds only.
+
+| | The Corner, 8 owls | The Strip, 8 owls |
+| --- | --- | --- |
+| A frame, typical | 1175 ms to 1213 ms, 3% dearer | 1545 ms to 1422 ms, 8% cheaper |
+| A frame, one in twenty | 1377 ms to 1324 ms | 1772 ms to 1553 ms |
+| Draw calls | 193 to 185 | 237 to 215 |
+| Triangles | 0.87 M to 0.86 M | 1.16 M to 1.11 M |
+
+(Draw calls and triangles are averages at 640 by 360, where owls use their lighter models.) A
+live match with seven bots at 1366 by 768 reached 209-255 draw calls and 1.4-1.6 M triangles.
+The outline costs one more skinned draw, for your own owl only. No new downloads. **The rules,
+the messages and the snapshots did not change at all.**
+
 ## Check on a real PC
 
 0. Turn on **Show speed** in Settings, Picture. It shows frames a second now, and for the
