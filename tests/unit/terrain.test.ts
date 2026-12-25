@@ -69,8 +69,25 @@ describe('jumping', () => {
       assert.equal(Math.max(...path.map((p) => p.z)) > 2.5, ok, `${late} ticks after the edge`);
     }
     // Pressed three ticks before landing, and let go again.
-    const { path } = run(world(), { x: 2, y: 5 }, 70, (i) => go(0, 0, i === 1 || i === 20 ? jump : 0));
-    assert.ok(path.slice(26).some((p) => p.z > 1), 'the early press waited for the ground');
+    const { path } = run(world(), { x: 2, y: 5 }, 70, (i) => go(0, 0, i === 1 || i === 21 ? jump : 0));
+    assert.ok(path.slice(27).some((p) => p.z > 1), 'the early press waited for the ground');
+  });
+
+  test('up like a shot and down more slowly, and slower still if you were sent', () => {
+    const flight = (b: Partial<ReturnType<typeof makeBody>>) => {
+      const o = Object.assign(makeBody(20, 20), { z: 0.01, ...b });
+      let [up, down] = [0, 0];
+      while (o.z > 0) {
+        stepBody(o, go(0, 0), TICK_DT, flat);
+        if (o.vz > 0) up++;
+        else down++;
+      }
+      return down / up;
+    };
+    const flat = world();
+    const [jumped, sent] = [flight({ vz: 12, hop: true }), flight({ vz: 12, stun: 5 })];
+    assert.ok(jumped >= 1 && jumped < 1.2, `a jump: ${jumped.toFixed(2)}`);
+    assert.ok(sent > jumped && sent < 1.45, `a hit: ${sent.toFixed(2)}`);
   });
 
   test('one press is one jump, and nobody jumps off nothing', () => {
@@ -141,7 +158,7 @@ describe('floors', () => {
     for (const vz of [-5, -12, -21, -30]) for (let z = 2.2; z < 4; z += 0.13) {
       const b = makeBody(5, 5);
       Object.assign(b, { z, vz, stun: 1 });
-      for (let i = 0; i < 40; i++) stepBody(b, go(0, 0), TICK_DT, env);
+      for (let i = 0; i < 80; i++) stepBody(b, go(0, 0), TICK_DT, env);
       assert.ok(Math.abs(b.z - 2.15) < 1e-9, `from ${z.toFixed(2)} at ${vz}: ${b.z}`);
     }
   });

@@ -27,6 +27,15 @@ const FLAP = 78;
 export const GLIDE = 26;
 /** Anybody going faster than this through the air is being thrown, and air pushes back. */
 const FLUNG = 8;
+/**
+ * Up like a shot, down like a feather, more or less: the share of gravity that applies once you are on your way back.
+ * People who were sent hang about the longest, because everybody is watching.
+ */
+export const FALL = { jumped: 0.82, sent: 0.65 } as const;
+/** Air resistance for people who were sent: how much a second, by how fast, on the way up and on the way down. Down is dearer, or a slower fall would be a longer flight. */
+const DRAG = { up: [0.35, 1.15], down: [0.95, 1.7] } as const;
+export const fallOf = (hop: boolean, vz: number): number => (vz > 0 ? 1 : hop ? FALL.jumped : FALL.sent);
+export const dragOf = (speed: number, vz: number): number => DRAG[vz > 0 ? 'up' : 'down'][speed > FLUNG ? 1 : 0];
 
 /** Everything needed to predict one owl. Kept flat so it is cheap to copy. */
 export interface Body {
@@ -195,14 +204,15 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       if (mag > 0.15) b.a = Math.atan2(iy, ix);
     } else {
       // Thrown: gravity steers, and the stick only nudges. The first moment is the violent one.
-      const k = Math.exp(-(speed > FLUNG ? 1.15 : 0.35) * dt);
+      const k = Math.exp(-dragOf(speed, b.vz) * dt);
       b.vx = b.vx * k + (b.stun > 0 ? 0 : ix * 9 * dt);
       b.vy = b.vy * k + (b.stun > 0 ? 0 : iy * 9 * dt);
     }
-    b.vz -= env.gravity * dt;
+    const g = env.gravity * (env.open ? fallOf(b.hop, b.vz) : 1);
+    b.vz -= g * dt;
     if (b.wings) {
       b.glide--;
-      if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (env.gravity + FLAP) * dt);
+      if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (g + FLAP) * dt);
     }
   } else if (b.stun > 0) {
     b.stun = Math.max(0, b.stun - dt);
@@ -274,7 +284,8 @@ function rise(b: Body, dt: number, env: MoveEnv): boolean {
   // On purpose, you land on your feet. Otherwise you land.
   if (b.hop && b.stun <= 0) b.vz = 0;
   else {
-    b.vz = b.vz < -8 ? -b.vz * 0.32 : 0;
+    // A slower fall must not make a duller landing.
+    b.vz = b.vz < -6.4 ? -b.vz * 0.4 : 0;
     b.vx *= 0.72;
     b.vy *= 0.72;
   }

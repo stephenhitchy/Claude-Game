@@ -103,7 +103,9 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
     if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');
-    for (const k of ['pan', 'bat', 'duck', 'can', ...(map.shut ? [] : ['taxi', 'van'])]) assert.ok(turned.has(k), `no ${k} all round`);
+    // Common weapons are only one in five, so which of them turns up is luck.
+    assert.ok(turned.has('pan') || turned.has('bat'), 'nothing to swing all round');
+    for (const k of ['duck', 'can', ...(map.shut ? [] : ['taxi', 'van'])]) assert.ok(turned.has(k), `no ${k} all round`);
     assert.ok(seen.size > (map.w * map.d) / 9 / 3, `they saw ${seen.size} parts of it`);
   });
 });

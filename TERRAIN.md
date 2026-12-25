@@ -58,8 +58,8 @@ To play it with friends: House rules, Street, **The Yard (test)**. The lobby mov
 | | Asked for | Built |
 | --- | --- | --- |
 | Height of a jump | 1.3 to 1.5 tiles | 1.32 |
-| Time in the air | about 0.7 s | 0.67 s |
-| Distance at a run | 3.5 to 4 tiles | 3.78, or 5.26 holding on to glide |
+| Time in the air | about 0.7 s | 0.70 s |
+| Distance at a run | 3.5 to 4 tiles | 3.96, or about 5 holding on to glide |
 | Speed upwards | about 8 a second | 8 |
 | Too late off an edge | about 100 ms | 4 ticks, 133 ms counting the one you leave on |
 | Too early before landing | about 120 ms | 4 ticks, 133 ms |
@@ -85,6 +85,10 @@ He asked for everything to be over the top. Tiles along flat, empty ground:
 | Frying pan | 2, hardly off the ground | 4 along, **6 up** | 6 along, **9 up** |
 | Karaoke mic | 5 | 7 | 13 |
 | Rubber duck, close by | 7 | 11 | 17 |
+
+**Up like a shot, down more slowly** (`FALL` in `movement.ts`). He asked for floatier, with a fast launch and a slower way back, and said
+**the bat is perfect: do not change how far it sends people.** Coming down takes 18% less gravity off a jump and 35% less after a hit, and
+the air holds you back more on the way down, so everybody still lands where they did.
 
 The last column is new: **the more hurt you are, the farther you go**. The pan is swung from below now, and thrown objects, taxis and
 bottles hit harder as well. The Corner is 18 tiles long, so people leave it: a third of knock-outs there are now over the edge (it was
