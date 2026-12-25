@@ -19,7 +19,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
-  'leader', 'broke', 'act', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
@@ -41,8 +41,8 @@ export const LINES: Record<Tag, readonly Line[]> = {
   streak: ['Somebody stop {k}.', '{k} is having a lovely evening.', '{k} has become a local issue.', ['unfiltered', '{k} is on one. Holy shit.']],
   longshot: ['{k} did that on purpose. Probably.', 'From over there? Really?', '{k} filed that one by post.'],
   overkill: ['An absolutely unnecessary amount of force.', '{v} got absolutely folded.', 'Completely unnecessary, {k}.', ['unfiltered', '{k} hit {v} like {v} owed money. Jesus.']],
-  leader: ['{v} was winning. Was.', 'The pizza is free again.', 'Heavy is the head, {v}.'],
-  broke: ['{k} robbed {v}, who had nothing.', '{v} died poor.', ['unfiltered', '{v} had no slices. {k} is just an asshole.']],
+  leader: ['{v} was winning. Was.', 'The loot is free again.', 'Heavy is the head, {v}.'],
+  broke: ['{k} robbed {v}, who had nothing.', '{v} died poor.', ['unfiltered', '{v} had no loot. {k} is just an asshole.']],
   act: ['An act of God. Not covered.', 'The street chose {v}.', 'Nobody ordered that.'],
   fridge: ['{v} discovered that refrigerators have gravity.', 'Kitchen appliances: 1. {v}: 0.', '{v} has been put on ice.', ['dark', '{v} went down under something heavy and cold. No judgement.']],
   taxi: ['{v} successfully hailed a taxi.', '{v} did not look both ways.', 'The meter is still running, {v}.', ['unfiltered', '{v} got their ass handed to them by public transport.'], ['dark', '{v} took all of it. The whole taxi.']],
@@ -61,9 +61,10 @@ export const LINES: Record<Tag, readonly Line[]> = {
   pan: ['{k} served {v}.', '{v} heard the bell.', 'Non-stick. Unlike {v}.', '{v} was cooked by {k}.', ['unfiltered', '{k} rang {v}\'s damn bell.']],
   bat: ['{k} sent {v} to a better place. The next block.', 'And {v} is going, going.', '{v} has cleared the fence.', ['dark', '{k} went deep on {v}.']],
   wing: ['{k} slapped {v} to death.', '{v} lost to a bare wing.', 'Unarmed and still rude, {k}.', ['unfiltered', '{k} bitch-slapped {v} into next week.']],
+  door: ['{v} was not on the list.', '{v} has been shown the door. And the road.', 'The bouncer has a name. {v} should have asked.', '{v} asked to speak to a manager.', 'Nobody gets in, {v}. Nobody has ever got in.', ['unfiltered', '{v} told the bouncer to go to hell. He went first.'], ['dark', 'The bouncer handled {v} personally.']],
   thing: ['{v} was hit by {w}.', '{w} had somewhere to be. {v} was in the way.', 'Cause of death: {w}.'],
   nobody: ['{v} died of natural causes, if you count {w}.', '{v} managed that alone.'],
-  any: ['{k} committed a felony over a slice of pizza.', '{v} has been asked to leave.', 'Outstanding work, {k}.', '{k} removed {v} from the conversation.', ['unfiltered', '{k} beat the hell out of {v}.'], ['dark', '{k} and {v} got very physical.']],
+  any: ['{k} committed a felony over loose change.', '{v} has been asked to leave.', 'Outstanding work, {k}.', '{k} removed {v} from the conversation.', ['unfiltered', '{k} beat the hell out of {v}.'], ['dark', '{k} and {v} got very physical.']],
 };
 
 /** Shouted across the screen for exceptional incidents. */

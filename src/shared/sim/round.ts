@@ -2,7 +2,7 @@ import type { Input } from './movement.ts';
 
 /**
  * The contract between a room and whatever is being played in it. Rooms know
- * nothing about pizza. Later modes and minigames implement this and register
+ * nothing about loot. Later modes and minigames implement this and register
  * in `src/server/modes.ts`.
  *
  * Players are identified by slot (0-7) so snapshots stay small.
@@ -45,6 +45,9 @@ export type ZoneRow = [number, number, number, number, number, number];
 export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire'] as const;
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 
+/** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands]; x and y are x100. States are in prize.ts. */
+export type PrizeRow = [number, number, number, number, number, number, number, number];
+
 export type RoundEvent =
   | { k: 'grab'; p: number; id: number; v: number }
   | { k: 'bump'; by: number; p: number; lost: number }
@@ -52,6 +55,9 @@ export type RoundEvent =
   | { k: 'horn'; lane: number; dir: number }
   | { k: 'pie' }
   | { k: 'lastcall' }
+  // Something worth holding a ring for is on its way, and somebody held it.
+  | { k: 'prize'; id: number; v: number; x: number; y: number }
+  | { k: 'capture'; id: number; p: number; v: number; x: number; y: number }
   // Mayhem. x, y and z are x100; a is an angle x100; w is a weapon code; t is a thing code.
   | { k: 'swing'; p: number; w: number; a: number }
   | { k: 'toss'; p: number; w: number; id: number }
@@ -65,6 +71,8 @@ export type RoundEvent =
   | { k: 'take'; p: number; w: number }
   | { k: 'squeak'; id: number; x: number; y: number }
   | { k: 'odd'; id: string; p: number }
+  // The bouncer: s is 0 for the wind-up and 1 for the throw; p is who it is mostly about, or -1.
+  | { k: 'door'; s: 0 | 1; p: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number }
@@ -130,6 +138,8 @@ export interface RoundSnapshot {
   /** Ids of things that are gone. */
   gone?: number[];
   z?: ZoneRow[];
+  /** The ring everybody wants, in every snapshot while there is one. */
+  w?: PrizeRow;
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */

@@ -9,7 +9,8 @@ JSON over one WebSocket at `/ws`. Every message is defined and validated in
 | --- | --- |
 | Server simulation | 30 per second, fixed step |
 | Snapshots to players | 15 per second |
-| Inputs from each player | 30 per second while playing |
+| Inputs from each player | 30 per second while playing or in the lobby |
+| An untouched lobby | after 2 minutes, nothing until somebody moves |
 | App ping (clock sync) | every 2 s |
 | Server heartbeat | every 10 s; a silent socket is dropped by the next one |
 
@@ -56,7 +57,7 @@ restores the same owl, score and wins.
 | Socket drops | Owl sleeps. The phone retries at once, then backs off to 4 s |
 | Host gone 12 s | Host duty passes to the longest-present player |
 | Host taps Leave | Passes immediately |
-| Player gone 2 min | Seat released, slices dropped |
+| Player gone 2 min | Seat released, loot dropped |
 | Everyone gone 5 min | Room deleted |
 | Room opened in a second tab | The new tab takes over, so nobody plays twice |
 

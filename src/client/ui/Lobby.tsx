@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
+import { colorHex } from '../../shared/looks.ts';
 import type { ModeId, PlayerView, RoomView } from '../../shared/protocol.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { encodeQr } from '../qr.ts';
-import { app, setProfile, toast, useApp } from '../store.ts';
-import { Button, Choice, Dialog, Icon, joinNames, Owl, OwlPicker } from './parts.tsx';
+import { type Action, keyName, keysFor } from '../input.ts';
+import { toast, useApp } from '../store.ts';
+import { Touch } from './Hud.tsx';
+import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl } from './parts.tsx';
+import { Wardrobe } from './Wardrobe.tsx';
 
 export const inviteLink = (code: string) => `${location.origin}/${code}`;
 
@@ -37,7 +41,7 @@ async function share(code: string): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast('Link copied');
+    toast('Link copied. Send it to somebody.');
   } catch {
     toast(url);
   }
@@ -45,8 +49,7 @@ async function share(code: string): Promise<void> {
 
 export function Lobby({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
-  const profile = useApp((s) => s.profile);
-  const [dialog, setDialog] = useState<'qr' | 'owl' | 'tune' | PlayerView | null>(null);
+  const [dialog, setDialog] = useState<'qr' | 'owl' | 'rules' | 'tune' | PlayerView | null>(null);
   const me = room.players.find((p) => p.id === you);
   const isHost = room.hostId === you;
   const host = room.players.find((p) => p.id === room.hostId);
@@ -55,20 +58,20 @@ export function Lobby({ room }: { room: RoomView }) {
 
   return (
     <main className="lobby">
-      <section className="lobby-panel" data-panel="">
+      <Touch mayhem />
+      <section className="door" data-panel="" data-ui="">
         <div className="stub">
           <div className="stub-code">
             <span>Room code</span>
             <strong>{room.code}</strong>
           </div>
           <Button kind="night" onClick={() => void share(room.code)}>
-            Share link
+            Invite
           </Button>
           <Button kind="night" onClick={() => setDialog('qr')}>
             QR
           </Button>
         </div>
-
         <div className="list">
           <h2>
             Guest list <span>{`${room.players.length} of ${MAX_PLAYERS}`}</span>
@@ -85,9 +88,16 @@ export function Lobby({ room }: { room: RoomView }) {
               </li>
             ))}
           </ul>
-          <Rules room={room} isHost={isHost} onTune={() => setDialog('tune')} />
         </div>
+      </section>
 
+      {me && dialog !== 'owl' ? <You me={me} onChange={() => setDialog('owl')} /> : null}
+
+      <section className="tonight" data-ui="">
+        <div className="flyer">
+          <Tonight room={room} />
+          <Button onClick={() => setDialog('rules')}>House rules</Button>
+        </div>
         <div className="go">
           {isHost ? (
             <>
@@ -98,7 +108,7 @@ export function Lobby({ room }: { room: RoomView }) {
                 {waiting.length
                   ? `Waiting for ${joinNames(waiting.map((p) => p.name))}`
                   : others === 0
-                    ? 'Share the link, or warm up alone.'
+                    ? 'Invite somebody, or warm up alone.'
                     : 'Everyone is ready.'}
               </p>
             </>
@@ -129,33 +139,14 @@ export function Lobby({ room }: { room: RoomView }) {
           </p>
         </Dialog>
       ) : null}
-      {dialog === 'tune' ? <Tune room={room} isHost={isHost} onClose={() => setDialog(null)} /> : null}
-      {dialog === 'owl' ? (
-        <Dialog
-          title="Your owl"
-          onClose={() => {
-            net.profile();
-            setDialog(null);
-          }}
-        >
-          <OwlPicker
-            name={profile.name}
-            look={profile.look}
-            onName={(name) => setProfile({ ...app.get().profile, name })}
-            onLook={(look) => setProfile({ ...app.get().profile, look })}
-          />
-          <p>If someone here already has that color, you get the next free one.</p>
-          <Button
-            kind="main"
-            onClick={() => {
-              net.profile();
-              setDialog(null);
-            }}
-          >
-            Save
-          </Button>
+      {dialog === 'rules' ? (
+        <Dialog title="House rules" side onClose={() => setDialog(null)}>
+          <Rules room={room} isHost={isHost} onTune={() => setDialog('tune')} />
+          {isHost ? null : <p>{host?.name ?? 'The host'} sets these.</p>}
         </Dialog>
       ) : null}
+      {dialog === 'tune' ? <Tune room={room} isHost={isHost} onClose={() => setDialog('rules')} /> : null}
+      {dialog === 'owl' && me ? <Wardrobe room={room} me={me} onClose={() => setDialog(null)} /> : null}
       {dialog && typeof dialog === 'object' ? (
         <Dialog title={dialog.name} onClose={() => setDialog(null)}>
           <Button
@@ -182,9 +173,48 @@ export function Lobby({ room }: { room: RoomView }) {
   );
 }
 
+/** Your owl, in the corner it will have during the round, with what the keys do. */
+function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
+  const keys = useApp((s) => s.settings.keys);
+  const key = (a: Action) => <kbd>{keyName(keysFor(a, keys)[0])}</kbd>;
+  return (
+    <section className="you" data-ui="">
+      <button type="button" className="you-owl" aria-label="Change your owl" onClick={onChange}>
+        <span className="mugshot">
+          <Cap color={colorHex(me.look.color)} />
+          <span className="mug fine"><Owl look={me.look} size={104} face /></span>
+        </span>
+        <span className="you-name">
+          <strong>{me.name}</strong>
+          <span>Change owl</span>
+        </span>
+      </button>
+      <p className="you-keys">
+        <span>{key('up')}{key('left')}{key('down')}{key('right')} walk</span>
+        <span>{key('attack')} swing</span>
+        <span>{key('dash')} dash</span>
+        <span>{key('taunt')} taunt</span>
+      </p>
+    </section>
+  );
+}
+
+/** What is on tonight, in one glance. The details are behind House rules. */
+function Tonight({ room }: { room: RoomView }) {
+  const s = room.settings;
+  const tuned = Object.keys(s.tweaks).length > 0;
+  return (
+    <p>
+      <strong>Fowl Play</strong>
+      <span>{s.mode === 'classic' ? 'Classic' : `Mayhem, ${CHAOS[s.chaos].name}${tuned ? ', adjusted' : ''}`}</span>
+      <span>{`${s.roundSeconds} second round`}</span>
+    </p>
+  );
+}
+
 const MODES: ReadonlyArray<{ id: ModeId; name: string; hint: string }> = [
   { id: 'mayhem', name: 'Mayhem', hint: 'Weapons, respawns and property damage' },
-  { id: 'classic', name: 'Classic', hint: 'Just pizza, dashing and the taxi' },
+  { id: 'classic', name: 'Classic', hint: 'Just loot, dashing and the taxi' },
 ];
 
 function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTune: () => void }) {
@@ -193,11 +223,11 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
   const tuned = Object.keys(s.tweaks).length;
   return (
     <div className="rules">
-      <Choice label="Last Slice" value={s.mode} options={MODES} disabled={!isHost} onPick={(mode) => net.settings({ mode })} />
+      <Choice label="Fowl Play" value={s.mode} options={MODES} disabled={!isHost} onPick={(mode) => net.settings({ mode })} />
       <p>
         {mayhem
-          ? `Hold the most pizza when time runs out. ${CHAOS[s.chaos].blurb} ${HUMOR[s.humor].blurb}`
-          : 'Hold the most pizza when time runs out. Dash into owls to knock a slice loose. Mind the taxi.'}
+          ? `Hold the most Hoot Loot when time runs out. ${CHAOS[s.chaos].blurb} ${HUMOR[s.humor].blurb}`
+          : 'Hold the most Hoot Loot when time runs out. Dash into owls to knock some loose. Mind the taxi.'}
       </p>
       {mayhem ? (
         <>
@@ -263,7 +293,7 @@ function Guest({ p, mine, host, onClick }: { p: PlayerView; mine: boolean; host:
   const status = !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
   const inner = (
     <>
-      <Owl look={p.look} size={44} asleep={!p.online} />
+      <Owl look={p.look} size={40} asleep={!p.online} />
       <span className="guest-name">
         <strong>{p.name}</strong>
         <span>

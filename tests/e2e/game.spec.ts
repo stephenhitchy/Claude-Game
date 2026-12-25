@@ -1,12 +1,12 @@
 import { expect, test } from 'playwright/test';
-import { at, contexts, createRoom, finish, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
+import { at, contexts, createRoom, finish, houseRule, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
 
 watchForErrors();
 
 test('two friends play a whole round and go back to the lobby', async ({ browser, isMobile }) => {
   const [host, guest] = [await player(browser), await player(browser)];
   const code = await createRoom(host, 'Priya');
-  await host.getByRole('radio', { name: 'Classic' }).click();
+  await houseRule(host, 'Classic');
   await joinByLink(guest, code, 'Sam');
   await expect(host.locator('.guest')).toHaveCount(2);
 
@@ -82,8 +82,8 @@ test('a dropped connection heals by itself', async ({ browser }) => {
   await page.routeWebSocket('**/ws', (ws) => {
     const server = ws.connectToServer();
     cut.push(() => {
-      void ws.close();
-      void server.close();
+      // The page's end first: it is still sending, and the stand-in socket complains if its other half goes early.
+      void ws.close().then(() => server.close());
     });
   });
   const code = await createRoom(page, 'Priya');
@@ -138,7 +138,7 @@ test('host tools: change an owl, hand over, and remove', async ({ browser }) => 
   await joinByLink(guest, code, 'Sam');
   await guest.locator('.guest.mine').click();
   await guest.getByRole('dialog').getByPlaceholder('Your name').fill('Sammy');
-  await guest.getByRole('button', { name: 'Save' }).click();
+  await guest.getByRole('button', { name: 'Done' }).click();
   await host.getByRole('button', { name: /^Sammy/ }).click();
   await host.getByRole('button', { name: 'Remove from room' }).click();
   await expect(guest.getByRole('alert')).toContainText('The host removed you');
@@ -179,7 +179,7 @@ test('nothing important is cut off at any common size', async ({ browser, isMobi
       expect(Math.min(box.width, box.height), `${label}: ${await b.getAttribute('aria-label')}`).toBeGreaterThanOrEqual(28);
     }
     await createRoom(page, 'A name with W');
-    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.btn-main', '.go p']) await inside(s);
+    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.flyer .btn', '.btn-main', '.go p']) await inside(s);
     await page.getByRole('button', { name: 'Practice solo' }).click();
     for (const s of ['.clock', '.scores', '.countdown strong']) await inside(s);
     await expect(page.locator('.countdown')).toBeHidden({ timeout: 8000 });

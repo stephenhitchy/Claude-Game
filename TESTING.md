@@ -4,6 +4,7 @@
 npm run check        # types, unit and network tests, production build
 npm run test:e2e     # desktop browser tests (first time: npx playwright install chromium)
 npm run load -- 5    # five full rooms of bots against the production build
+npm run film -- round --still=2 --you=0    # a picture of the real 3D view
 npm run chains       # after changing physics: repair the pinned chain reactions
 ```
 
@@ -26,6 +27,10 @@ block nothing.
 | Random nights: every preset, absurd speeds, limits checked each tick | Unit |
 | Same seed and inputs, same round | Unit |
 | Every death film, in every hat, start to finish | Unit |
+| Camera: aiming both ways, framing in every corner at four screen sizes, smoothing at 30, 60 and 144 fps, respawn glide | Unit |
+| 3D models: bones, budgets, silhouettes that differ, a model for every object | Unit |
+| 3D animation: no broken skeletons, ragdoll handover, every death for every character | Unit |
+| Damage totals merge; warnings never mention other players | Unit |
 | Humor levels, no repeats, no missing names | Unit |
 | Mayhem with 2, 4 and 8 players: identical street, events and results | Real sockets |
 | Joining late and returning to a wrecked street | Real sockets |
@@ -39,8 +44,20 @@ block nothing.
 | Mouse aim, attack, dash, taunt, scoreboard, Escape, rebinding | Browser |
 | Eight players at 1280x720, 1366x768, 1920x1080 and 2560x1440 | Browser |
 | Host settings reaching guests, reload mid-round, TV page | Browser |
+| 3D: a full match, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
+| 3D missing or lost mid-round: the flat view takes over and play continues | Browser |
+| Compressed models reach browsers that can read them | Real server |
 | Touch, and eight sizes from 320x568 up | Browser, optional |
 | QR codes | Every length from 5 to 106 characters was decoded by OpenCV; three are locked in as tests |
+
+## The 3D tests
+
+`tests/e2e/deep.spec.ts` runs the real 3D view on a **software** graphics card. It
+proves that it draws, plays, aims and recovers. It proves nothing about speed, or
+how it looks on a real card, and it is slow: a few frames a second, 5 to 8 minutes
+in total. All other browser tests ask for the flat view, because they are about
+rules and menus. Firefox and Edge therefore run the flat view only. **3D has not
+been seen in Firefox.**
 
 ## Measured
 

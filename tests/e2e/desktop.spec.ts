@@ -1,6 +1,6 @@
 import { expect, test, type Page } from 'playwright/test';
 import { SimClient } from '../helpers/client.ts';
-import { createRoom, joinByLink, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
+import { createRoom, houseRule, joinByLink, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
 
 /** A PC with a mouse and keyboard is the machine this game is made for. */
 test.skip(({ isMobile }) => isMobile, 'mouse and keyboard');
@@ -28,7 +28,7 @@ async function start(page: Page): Promise<void> {
 test('mouse aims and attacks; the keyboard dashes, taunts and shows scores', async ({ browser }) => {
   const page = await player(browser);
   const code = await createRoom(page, 'Priya');
-  await page.getByRole('radio', { name: 'Competitive' }).click();
+  await houseRule(page, 'Competitive');
   const w = await witness(code);
   await start(page);
   const slot = slotOf(w, 'Priya');
@@ -86,15 +86,91 @@ test('keys can be changed, and stay changed', async ({ browser }) => {
   w.close();
 });
 
+test('waiting is practice: walk about, swing, and still press the buttons', async ({ browser }) => {
+  const [host, guest] = [await player(browser), await player(browser)];
+  const code = await createRoom(host, 'Priya');
+  await joinByLink(guest, code, 'Sam');
+  const w = await witness(code);
+  const slot = slotOf(w, 'Sam');
+  await w.until(() => w.idling.length > 0, 'the street outside');
+  const row = () => w.idling.at(-1)!.p.find((r) => r[0] === slot)!;
+  const from = row();
+  await guest.keyboard.down('KeyS');
+  await w.until(() => Math.hypot(row()[1] - from[1], row()[2] - from[2]) > 80, 'a walk');
+  await guest.keyboard.up('KeyS');
+  // A click on the street swings; a click on a button is only a click.
+  const swings = () => w.idling.flatMap((s) => s.e ?? []).filter((e) => e.k === 'swing' && e.p === slot).length;
+  await guest.getByRole('button', { name: "I'm ready" }).click();
+  await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
+  expect(swings()).toBe(0);
+  // The button let go of the keyboard, so this is a dash and not a change of mind.
+  await guest.keyboard.press('Space');
+  await w.until(() => w.idling.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
+  await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
+  await guest.mouse.click(760, 330);
+  await w.until(() => swings() > 0, 'a swing');
+  // Typing a name is not walking.
+  const stood = row();
+  await guest.getByRole('button', { name: 'Change your owl' }).first().click();
+  await guest.getByRole('dialog').getByPlaceholder('Your name').fill('');
+  await guest.getByRole('dialog').getByPlaceholder('Your name').pressSequentially('Swaddawsd');
+  await guest.getByRole('button', { name: 'Done' }).click();
+  await expect(host.locator('.guest').nth(1)).toContainText('Swaddawsd');
+  expect(Math.hypot(row()[1] - stood[1], row()[2] - stood[2])).toBeLessThan(260);
+  w.close();
+});
+
+test('the dressing room: everybody sees you change, and nobody loses their colour', async ({ browser }) => {
+  const [host, guest] = [await player(browser), await player(browser)];
+  const code = await createRoom(host, 'Priya');
+  await joinByLink(guest, code, 'Sam');
+  const w = await witness(code);
+  const sam = () => w.room!.players.find((p) => p.id !== w.room!.hostId)!;
+  const theirs = w.room!.players.find((p) => p.id === w.room!.hostId)!.look.color;
+  await guest.locator('.guest.mine').click();
+  const room = guest.getByRole('dialog', { name: 'Your owl' });
+  await room.getByRole('radio', { name: 'Kevin' }).click();
+  await w.until(() => sam().look.bird === 'kevin', 'Kevin, at once');
+  await expect(room).toContainText('Reacts to things');
+  await room.getByRole('radio', { name: 'Traffic cone' }).click();
+  await w.until(() => sam().look.hat === 'cone', 'a hat');
+  // The host's colour is spoken for.
+  await expect(room.getByRole('radio', { name: /taken by Priya/ })).toBeDisabled();
+  await room.getByRole('radiogroup', { name: 'Your color' }).locator('button:enabled').last().click();
+  await w.until(() => sam().look.color !== theirs, 'a colour of their own');
+  await w.until(() => w.idling.length > 0, 'the street');
+  await room.getByRole('button', { name: 'Show off' }).click();
+  await w.until(() => w.idling.some((s) => s.e?.some((e) => e.k === 'taunt' && e.p === sam().slot)), 'showing off');
+  // Half a name typed while trying on hats is not a name yet.
+  await room.getByPlaceholder('Your name').fill('Samw');
+  await room.getByRole('radio', { name: 'Beanie' }).click();
+  await w.until(() => sam().look.hat === 'beanie', 'another hat');
+  expect(sam().name).toBe('Sam');
+  await room.getByPlaceholder('Your name').fill('Samwise');
+  // Dragging the street turns the owl; clicking it says you are finished.
+  await guest.mouse.move(300, 400);
+  await guest.mouse.down();
+  await guest.mouse.move(420, 400, { steps: 4 });
+  await guest.mouse.up();
+  await expect(room).toBeVisible();
+  await guest.mouse.click(300, 400);
+  await expect(room).toBeHidden();
+  await w.until(() => sam().name === 'Samwise', 'the whole name');
+  w.close();
+});
+
 test('the host picks the chaos and guests see it', async ({ browser }) => {
   const [host, guest] = [await player(browser), await player(browser)];
   const code = await createRoom(host, 'Priya');
   await joinByLink(guest, code, 'Sam');
-  await host.getByRole('radio', { name: 'What The Hell' }).click();
-  await host.getByRole('radio', { name: 'Clean' }).click();
+  await expect(guest.locator('.flyer')).toContainText('Mayhem, Party');
+  await houseRule(host, 'What The Hell', 'Clean');
+  await expect(guest.locator('.flyer')).toContainText('Mayhem, What The Hell');
+  await guest.getByRole('button', { name: 'House rules' }).click();
   await expect(guest.getByRole('radio', { name: 'What The Hell' })).toHaveAttribute('aria-checked', 'true');
   await expect(guest.getByRole('radio', { name: 'Clean' })).toHaveAttribute('aria-checked', 'true');
   await expect(guest.getByRole('radio', { name: 'Party' })).toBeDisabled();
+  await host.getByRole('button', { name: 'House rules' }).click();
   await host.getByRole('button', { name: /fine-tune/i }).click();
   await host.getByLabel(/^Gravity/).fill('0.5');
   await expect(guest.getByRole('button', { name: /1 changed/ })).toBeVisible();
@@ -118,8 +194,8 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     const code = await createRoom(page, 'Priya');
     const others = await rivals(code, 7);
     await expect(page.locator('.guest')).toHaveCount(8);
-    await page.getByRole('radio', { name: 'What The Hell' }).click();
-    for (const s of ['.stub .btn', '.lobby-panel', '.go p']) await inside(s);
+    await houseRule(page, 'What The Hell');
+    for (const s of ['.stub .btn', '.door', '.you', '.flyer', '.go p']) await inside(s);
     if (height >= 768) {
       const spare = await page.locator('.list').evaluate((el) => el.scrollHeight - el.clientHeight);
       expect(spare, 'the lobby needs no scrolling').toBeLessThanOrEqual(1);

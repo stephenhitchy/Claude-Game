@@ -6,6 +6,7 @@
 | `public/fonts/fira-*.woff` | Fira Sans, Mozilla Foundation and Telefonica, subset to Latin | SIL OFL 1.1, `public/fonts/FiraSans-OFL.txt` |
 | City, owls, props, neon lettering, icons | Drawn in code for this project | Original |
 | App icons `public/icon-*.png` | Rendered from this project's owl | Original |
+| 3D models `public/models/*.glb` | Sculpted in code (`scripts/models`) | Original |
 | All sounds | Synthesised in code (`src/client/audio.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |
 
@@ -16,7 +17,8 @@ QR Code is a registered trademark of Denso Wave.
 | Library | License |
 | --- | --- |
 | react, react-dom, scheduler, express, ws, zod | MIT |
-| esbuild, tsx (build only) | MIT |
+| three 0.188.0, including its GLTFLoader and post-processing add-ons | MIT |
+| esbuild, tsx, @types/three (build only) | MIT |
 | typescript, playwright (build and test only) | Apache 2.0 |
 
 Add a row here in the same change that adds an asset. No asset without a known

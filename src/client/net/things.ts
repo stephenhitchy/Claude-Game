@@ -71,6 +71,7 @@ export class ThingStore {
       if (t.samples.length > 9) t.samples.shift();
       if (id < LAYOUT.length && t.state !== state) street = true;
       t.state = state;
+      t.goneAt = Infinity;
       t.fuse = fuse / 1000;
       t.fuseAt = n;
     }

@@ -8,7 +8,7 @@ free hosting. *Revisit* for saved friend-group stats (Phase 10).
 **2. Server-authoritative with client prediction.** Required by the brief, and
 the only way a phone on mobile data feels responsive without trusting it.
 
-**3. Our own Canvas 2D renderer instead of Phaser.** The scene is one baked
+**3. Our own Canvas 2D renderer instead of Phaser.** (Replaced by 18.) The scene is one baked
 background plus a few dozen moving sprites, with collision already in shared
 code, so most of Phaser would sit unused. It was also not installable in the
 session that built this. The whole client was 93 KB gzipped then, and is 148 KB
@@ -70,6 +70,77 @@ just fire. The setting becomes friendly fire when a team mode exists.
 
 **17. Presets reset the sliders.** Choosing "Party" should mean Party.
 
+**18. Three.js r188, plain, for a 3D game** (replaces 3; owner's decision, 24
+December 2026). `WebGLRenderer` on WebGL 2, our own loop, React for panels only.
+Not adopted: React Three Fiber, Drei, react-three-rapier, pmndrs postprocessing,
+Blender MCP, Lemo-Opuscar. *Revisit* the WebGPU renderer when Three.js calls it
+the default.
+
+**19. Two renderers behind one interface.** Reverses "never run both" from 3. The
+flat view costs nothing to keep, works without a graphics card, and lets us change
+the picture without touching rules or networking. It is frozen: fixes only.
+*Revisit* when 3D has survived a few real game nights.
+
+**20. Models sculpted in code until Blender is available.** Blender could not run
+here, and waiting would have meant judging the direction from spheres with eyes.
+Output is ordinary glTF with a naming contract, so artists can replace files one
+at a time.
+
+**21. Vertex paint, no textures.** One material, one draw call per owl, tiny
+downloads, and it suits the toy look. *Revisit* for Windows 98, who needs pixels.
+
+**22. Owl size beats arena share.** CAMERA.md explains the clash in the brief.
+
+**23. Limp limbs now, ragdolls later.** Springs and loose joints cover tumbling.
+The skeletons carry masses and limits, and the rig can hand them over. *Revisit*
+Rapier for this in 1.7, client side only.
+
+**24. Three.js and its types were taken from their official Git repositories.** The
+npm registry was unreachable when this was built. The lockfile has the registry's
+own checksums, so `npm ci` elsewhere fetches and verifies the published packages.
+
+**25. Performances, not physics, for the big moments.** Slips, flights, landings
+and reels are short scripted stunts per character, with weighted limbs on top.
+A ragdoll falls the same way whoever it is; the owner asked for unique and
+exaggerated. The ragdoll handover (23) stays, unused. *Revisit* if stunts repeat
+visibly in a long session.
+
+**26. Hit pauses hold the victim, not the game.** For at most 0.13 seconds your
+screen draws the struck owl where it was struck, then catches up. The server,
+the other seven screens and your own controls carry on.
+
+**27. Our own fire.** One small shader, one draw call, no textures. Postprocessing
+packages were ruled out for r188, and pictures of fire would not match the toys.
+
+**28. A capture ring keeps most of its progress when it changes hands.** The first
+version undid the last owl's work. Simulated with eight bots, almost nothing was
+ever won. Now each takeover costs a tenth, so a ring always gets nearer to ending,
+and stealing one at the last moment is possible, which is the point. *Revisit*
+the hold times after a real game night.
+
+**29. Lean models are made in the browser.** No tool for simplifying models could be
+installed, and a second set of files would cost every player a download.
+
+**30. The lobby is a round.** `Hangout` is `Mayhem` without loot, clock or
+consequences, run by the same `Room` loop. Prediction, both renderers, sound and
+the tests came with it, and waiting teaches the controls. It costs a running
+simulation per waiting room, so one that nobody touches for two minutes stops until
+somebody does. Snapshots now carry a scene number that goes up for every round and
+every wait, not the round number.
+
+**31. Idle owls are walked home by their own browser.** It sends the same inputs a
+player would, so the server has no idea and needs no rules for it.
+
+**32. The bouncer is furniture with opinions.** He is a `THING` in `LAYOUT`, so walls,
+blasts and thrown owls meet him without special cases. Only his temper is new code.
+
+**33. The ending is theatre.** Scores are final before it starts, each screen plays it
+alone, and reduced motion gets a still picture of the line-up.
+
+**34. Shop interiors are one flat pane each.** The camera never turns, so a room seen
+through glass is a fixed slant that a small shader can draw exactly. Real rooms
+would have cost triangles, lights and holes in the walls.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
@@ -79,15 +150,14 @@ anyway; that is noted where it mattered.
 | Tool | Verdict |
 | --- | --- |
 | Phaser | No. See 3 |
-| PixiJS | **Best next step** if drawing becomes the limit. WebGL batching behind `Stage`, same art. Not needed at 3 ms a frame |
-| Three.js | Not for this view. Worth a look for Phase 4 racing |
-| Matter.js, Rapier | No. See 13 |
+| PixiJS | No longer needed. See 18 |
+| Three.js | **In use.** See 18 |
+| Matter.js, Rapier | No. See 13, and 23 for ragdolls |
 | GSAP, Motion | No. Owls use springs driven by game state, and menus use CSS |
 | Howler | No. It plays sound files, and we have none. Reconsider with music |
-| Blender | Useful later for pre-rendered cinematics (Phase 11). Needs a computer |
+| Blender, glTF Transform | The long-term asset pipeline. See 20 and ASSET_PIPELINE.md |
 | Lemo-Opuscar | A Claude skill that renders videos in many styles from code. Nothing for live play; possibly good for a trailer. It has its own license, so read that first |
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |
 | Playwright | In use, for tests, screenshots and `npm run film` |
 
-**To install when a session has npm access**: the real `@types` packages (see
-7), then `pixi.js` only if a real PC cannot hold 60 frames a second.
+**To install when a session has npm access**: the real `@types` packages (see 7).

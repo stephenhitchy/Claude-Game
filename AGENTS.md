@@ -13,6 +13,11 @@ Instructions for any developer or AI assistant. Start with
 - **Deaths are quick, frequent and ridiculous.** Two or three seconds, a new
   hat angle, back in.
 - **The street should look different at the end.** Prefer real destruction.
+- **The game is 3D.** An isometric Three.js city, a camera per player, and a cast
+  of owls nobody could mistake for each other. The flat 2D view stays as a
+  fallback and gets fixes, not features.
+- **You must be able to tell what is happening.** You first, danger second,
+  other players third, scenery last. Effects that hide owls are bugs.
 - **Combat, weapons and the interaction system are shared.** Racing, heists
   and minigames reuse `sim/chaos`; they do not write their own.
 - **Original look, exaggerated animation.** Both are top priorities, right
@@ -31,7 +36,9 @@ Instructions for any developer or AI assistant. Start with
 | `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
-| `npm run film -- flowchart` | Film the real renderer to an mp4 (needs ffmpeg) |
+| `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
+| `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
+| `npm run models` | Rebuild the 3D models from `scripts/models` |
 
 Run `npm run check` and `npm run test:e2e` before calling anything done.
 
@@ -46,9 +53,12 @@ src/server/          rooms, sockets, limits. Owns the truth.
   modes.ts           the list of things a room can play
 src/client/
   net/               socket, clock, prediction, interpolation, local rounds
-  render/            canvas city, owls, animation, death films, effects
+  stageTypes.ts      what a renderer has to provide
+  render3d/          the 3D view. The only code that imports Three.js
+  render/            the flat view, and the owl brain both views share
   ui/                React screens
-scripts/             build, dev server, bots, load test, chain search, filming
+scripts/             build, dev server, bots, load test, models, sheets, filming
+public/models/       built 3D models (ASSET_PIPELINE.md)
 tests/               unit, integration (real sockets), e2e (real browser)
 types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
 ```
@@ -68,14 +78,16 @@ types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
    fuzz test must keep passing.
 6. **Never pause the simulation for effect.** Hit pauses, slow motion and
    zooms are drawn on one screen; the server does not wait.
-7. **Lists that travel are append-only.** `WEAPONS` and `THINGS` are sent by
+7. **Cosmetic physics stays cosmetic.** Springs, loose limbs and ragdolls read
+   the simulation and never write to it.
+8. **Lists that travel are append-only.** `WEAPONS` and `THINGS` are sent by
    position. Add at the end.
-8. **Everyone keeps playing.** No mode may leave a player watching for more
+9. **Everyone keeps playing.** No mode may leave a player watching for more
    than a few seconds.
-9. **Drinking is never part of the rules.** Prompts are optional, private to
+10. **Drinking is never part of the rules.** Prompts are optional, private to
    skip, and never affect results.
-10. **Original work only.** Log every asset in ASSET_LICENSES.md.
-11. **No secrets.** The repository is public and the game needs none.
+11. **Original work only.** Log every asset in ASSET_LICENSES.md.
+12. **No secrets.** The repository is public and the game needs none.
 
 ## Conventions
 

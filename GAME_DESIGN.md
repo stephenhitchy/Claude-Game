@@ -12,15 +12,40 @@
 The world: a miniature city block at night. Players are night owls trying to
 get into a club called The Roost.
 
-## Last Slice: Mayhem (the default)
+## Fowl Play: Mayhem (the default)
 
-Pizza is all over the street. Hold the most slices when time runs out. Other
-owls would like them, and there are weapons.
+**Hoot Loot** is all over the street. Hold the most when time runs out. Other
+owls would like it, and there are weapons.
+
+A **gold token** is worth 1 and a **purple casino chip** 3. Walk over them. A
+dropped fortune lands as up to eight piles that show what they are worth. Code
+and file names still say `lastSlice`.
+
+### The ring
+
+The best loot has to be **captured**: a **diamond** worth 5, and at last call a
+**golden feather** worth 10. Each lands in a VIP ring after a 2.6 second warning.
+
+| Rule | Value |
+| --- | --- |
+| Alone in the ring | The band fills: 2.4 s for a diamond, 3.2 s for the feather |
+| Anybody else in it | Contested. It stops for everyone and takes nothing away |
+| Empty | Drains slowly. A quick trip outside is forgiven |
+| Taking over | Knocks a tenth off, keeps the rest. The last second is the worst one to be knocked out in |
+| Does not count | Knocked out, stunned, in the air, or still protected after arriving |
+| When | First at 11 s, then 13 s after the last was won. The feather lands exactly at last call, and replaces a diamond nobody has won yet |
+| Time runs out | The feather goes to whoever has the ring |
+
+Rules in `sim/prize.ts`, timing in `mayhem.ts`. Tuned with simulated rounds of 2,
+4 and 8 bots: 2 to 3 rings are won a round, 4 to 10 seconds of fighting each,
+worth a quarter to a third of all points with four or more owls. *People have not tried it.* Diamonds
+and feathers never appear anywhere else, so seeing one always means a fight.
+Classic does not have rings.
 
 | Rule | Value | Where |
 | --- | --- | --- |
-| Health | 100. Each slice you pick up heals 6 | `settings.ts`, `mayhem.ts` |
-| Dying | Drop half your slices, back in 2.5 s | `MAYHEM_RULES` |
+| Health | 100. Each token you pick up heals 6 | `settings.ts`, `mayhem.ts` |
+| Dying | Drop half your loot, back in 2.5 s | `MAYHEM_RULES` |
 | Arriving | 1.6 s of protection, ended early by attacking | `MAYHEM_RULES` |
 | Arrival point | Of 12, the one farthest from owls, live ducks and hazards | `world.ts` |
 | Stuns | For a second after one ends, new ones last a quarter as long | `world.ts` |
@@ -40,11 +65,42 @@ single value; the server refuses anything outside its range.
 | Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
 | What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
 
-**Awards** come from 23 candidates measured during the round, five at most and
+**Awards** come from 24 candidates measured during the round, five at most and
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
-## Last Slice: Classic
+### The bouncer
+
+A very large owl stands in the doorway of The Roost (`sim/chaos/doorman.ts`). He has
+no health and cannot be moved. He throws everybody within reach into the road when
+
+- somebody hangs about in the doorway for about 2.8 seconds,
+- he has been hit twice in a short while, or
+- somebody hits him hard, for instance by being thrown at him.
+
+There is a 0.45 second wind-up to get out of the way. The throw does 15 damage and a
+lot of distance. **Whoever sent you there gets the credit**, because the cause
+chain runs through him like through everything else. He is in Mayhem and the lobby,
+not in Classic.
+
+## The lobby
+
+Waiting happens on the same street with the same physics (`sim/hangout.ts`): walk,
+dash, slap, throw, tease the bouncer. No loot, clock or score, health never runs
+down for good, two weapons at most, and whatever breaks is quietly put back. Left alone for
+five seconds, your owl walks to its own place and does the one thing it does there
+(CHARACTER_BIBLE.md). `Change owl` brings the camera over: every change is worn at
+once, in front of everybody.
+
+## How a round ends
+
+The picture closes on the winner and opens outside The Roost, everybody lined up by
+place. The bouncer checks the list, lets the winner in, and throws them out about five
+seconds later. Second place cries. Last place stands alone under its own
+raincloud. It is all drawn by your own screen after the scores are final
+(`render3d/finale.ts`), so *Play again* can cut it short at any moment.
+
+## Fowl Play: Classic
 
 The Phase 1 rules, untouched: no health, no weapons, no deaths.
 
@@ -54,19 +110,19 @@ The Phase 1 rules, untouched: no health, no weapons, no deaths.
 | Round | 45, 60, 90 or 120 s | `constants.ts` |
 | Run speed | 5.4 tiles/s on an 18 x 13 street | `movement.ts` |
 | Dash | 13.5 tiles/s for 0.17 s, every 1.8 s | `movement.ts` |
-| Bump | Dash into an owl: it drops 1 slice, stunned 0.35 s | `lastSlice.ts` |
-| Taxi | Horn 1.5 s before, then drops 3 slices, stunned 0.65 s | `lastSlice.ts` |
+| Bump | Dash into an owl: it drops 1, stunned 0.35 s | `lastSlice.ts` |
+| Taxi | Horn 1.5 s before, then drops 3, stunned 0.65 s | `lastSlice.ts` |
 | After a hit | 1.3 s when you cannot be hit again | `lastSlice.ts` |
-| Whole pie | Worth 3. At 14 s, every 18 s, and at last call | `lastSlice.ts` |
-| Last call | Final 10 s: slices appear twice as fast | `lastSlice.ts` |
+| Purple chip | Worth 3. At 14 s, every 18 s, and at last call | `lastSlice.ts` |
+| Last call | Final 10 s: loot appears twice as fast | `lastSlice.ts` |
 | Tie | Everyone tied for first wins | `room.ts` |
 
-Dropped slices stay on the street, so bumping moves pizza around and never
-destroys it. The leader wears a crown, which is the comeback mechanic: the
+Dropped loot stays on the street, so bumping moves it around and never destroys
+it. The leader wears a crown, which is the comeback mechanic: the
 person ahead is the person worth chasing. That is true in both versions.
 
 Latecomers drop straight into a running round. A disconnected owl falls asleep
-where it stands, keeps its slices, and cannot be robbed.
+where it stands, keeps its loot, and cannot be robbed.
 
 **Classic awards** (up to three per round, one each): Generational Choke, Certified
 Menace, Hood Ornament, Professional Victim, Participation Trophy.
@@ -95,3 +151,25 @@ The whole game works without alcohol. Prompts, when they arrive in Phase 10,
 are off by default, skippable, and can be hidden privately by any player. They
 never affect results, never reward speed, never stack up, and never ask for
 proof.
+
+## Bigger maps (Phase 1.9 and later)
+
+The street is 18 by 13 tiles, built for a camera that showed all of it. With a
+camera each, it can grow. Targets, against today's area:
+
+| Players | 2 | 3-4 | 5-6 | 7-8 | 9-12 |
+| --- | --- | --- | --- | --- | --- |
+| Area | 1x | 1.5-2x | 2-3x | 3-4x | 4-6x |
+
+Never big and empty. A **rotating objective** pulls everyone to one place for
+twenty seconds, then lets them scatter: a cash truck drives in, the casino hits a
+jackpot, a legendary weapon lands, a nightclub opens, one district loses power,
+somebody gets a bounty, a vault unlocks. Exploring, chasing, fighting, chaos, and
+round again.
+
+Ideas for places: the casino strip, the docks, the rooftops, the subway below the
+tunnel, a diner that should have closed.
+
+What it needs: `ARENA` and `LAYOUT` become data per map, `BOUNDS` in
+`render3d/view.ts` reads from it, city models split into districts, a minimap, and
+snapshots that send only nearby things.

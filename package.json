@@ -1,10 +1,12 @@
 {
   "name": "after-hours",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "After Hours: an online multiplayer party game set over one chaotic night.",
   "type": "module",
-  "engines": { "node": ">=22 <27" },
+  "engines": {
+    "node": ">=22 <27"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
@@ -18,17 +20,21 @@
     "bots": "tsx scripts/bots.ts",
     "load": "tsx scripts/load.ts",
     "chains": "tsx scripts/chains.ts",
+    "models": "tsx scripts/models/build.ts",
+    "sheet": "tsx scripts/sheet.ts",
     "film": "tsx scripts/film.ts"
   },
   "dependencies": {
     "express": "5.3.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "three": "0.188.0",
     "ws": "8.21.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.3",
+    "@types/three": "0.188.0",
     "esbuild": "0.28.2",
     "playwright": "1.63.0",
     "tsx": "4.23.15",

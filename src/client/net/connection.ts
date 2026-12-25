@@ -1,3 +1,4 @@
+import type { Look } from '../../shared/looks.ts';
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
 import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
 import { app, storage, toast } from '../store.ts';
@@ -134,7 +135,8 @@ function onError(code: string, msg: string): void {
 function syncGame(): void {
   const { room, you } = app.get();
   game.slot = room?.players.find((p) => p.id === you)?.slot ?? null;
-  game.playing = room?.phase === 'playing' && game.slot !== null;
+  // The lobby is the same street, so waiting is practice.
+  game.playing = (room?.phase === 'playing' || room?.phase === 'lobby') && game.slot !== null;
 }
 
 function leaveLocally(notice: string | null): void {
@@ -177,6 +179,8 @@ export const net = {
     start({ t: 'join', v: PROTOCOL_VERSION, code, ...profile, ...(old?.code === code ? { token: old.token } : {}) });
   },
   profile: () => act({ t: 'profile', ...app.get().profile }),
+  /** Trying something on, without touching the name that may be half typed. */
+  wear: (name: string, look: Look) => act({ t: 'profile', name, look }),
   ready: (ready: boolean) => act({ t: 'ready', ready }),
   settings: (patch: Partial<RoomSettings>) => act({ t: 'settings', ...patch }),
   startRound: () => act({ t: 'start' }),

@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
@@ -27,6 +28,8 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+const MIME: Record<string, string> = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.glb': 'model/gltf-binary' };
+
 export async function startServer(opts: {
   port: number;
   clientDir?: string;
@@ -49,6 +52,20 @@ export async function startServer(opts: {
   });
   if (opts.clientDir) {
     const dir = opts.clientDir;
+    // The build leaves a compressed copy beside anything big. Send that when the browser can read it.
+    const packed = new Set(readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.br')).map((f) => `/${f.split(path.sep).join('/')}`));
+    app.use((req, res, next) => {
+      const type = MIME[path.extname(req.path)];
+      if (type && packed.has(`${req.path}.br`)) {
+        res.setHeader('Vary', 'Accept-Encoding');
+        if (/\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+          req.url = `${req.path}.br`;
+          res.setHeader('Content-Encoding', 'br');
+          res.setHeader('Content-Type', type);
+        }
+      }
+      next();
+    });
     app.use(
       express.static(dir, {
         index: false,

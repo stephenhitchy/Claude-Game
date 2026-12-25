@@ -152,7 +152,41 @@ export const sfx = {
     const f = 440 * 2 ** (Math.min(score, 19) / 12);
     tone({ f, to: f * 1.5, type: 'square', len: 0.09, gain: 0.12 });
   },
+  /** Coming down, about as long as it takes to land. */
+  drop: (big: boolean) => {
+    tone({ f: big ? 1500 : 1900, to: big ? 260 : 420, type: 'sine', len: 2.5, gain: 0.12, vib: [8, 26], attack: 0.3 });
+    tone({ f: 90, to: 30, type: 'sine', at: 2.58, len: 0.4, gain: 0.8, attack: 0.002 });
+    hiss({ from: 1600, to: 200, len: 0.2, gain: 0.5, at: 2.58, type: 'lowpass' });
+  },
+  /** Somebody held the ring. Coins, and a lot of them. */
+  jackpot: (big: boolean, mine: boolean) => {
+    const k = mine ? 1 : 0.55;
+    [523, 659, 784, 1047, 1319, ...(big ? [1568, 2093] : [])].forEach((f, i) => tone({ f, at: i * 0.07, type: 'square', len: 0.22, gain: 0.11 * k }));
+    for (let i = 0; i < (big ? 16 : 8); i++) tone({ f: vary(2700, 0.25), type: 'triangle', at: 0.3 + Math.random() * 0.8, len: 0.06, gain: 0.1 * k });
+  },
   pie: () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, at: i * 0.05, type: 'square', len: 0.12, gain: 0.1 })),
+  /** The bouncer: a chest full of gravel, then a door in the shape of a wing. */
+  door: (go: boolean, mine: boolean) => {
+    const k = mine ? 1 : 0.6;
+    if (!go) {
+      tone({ f: 58, to: 104, type: 'sawtooth', len: 0.46, gain: 0.3 * k, attack: 0.05, vib: [31, 9] });
+      return hiss({ from: 180, to: 620, len: 0.44, gain: 0.26 * k, attack: 0.2, type: 'lowpass' });
+    }
+    hiss({ from: 500, to: 3600, len: 0.16, gain: 0.55 * k });
+    tone({ f: 130, to: 34, type: 'sine', at: 0.05, len: 0.34, gain: 0.95 * k, attack: 0.002 });
+    hiss({ from: 2400, to: 260, len: 0.13, gain: 0.55 * k, at: 0.05, type: 'lowpass' });
+    // And the hands, afterwards.
+    [1.18, 1.38, 1.58].forEach((at) => hiss({ from: 2600, to: 1500, len: 0.07, gain: 0.14 * k, at }));
+  },
+  /** The door of The Roost, which wants oil, and what is behind it. */
+  doorOpen: () => {
+    tone({ f: 190, to: 320, type: 'sawtooth', len: 0.5, gain: 0.07, vib: [19, 16], attack: 0.05 });
+    hiss({ from: 300, to: 2400, len: 1.6, gain: 0.22, attack: 0.3 });
+    [0.15, 0.61, 1.07, 1.53].forEach((at) => tone({ f: 118, to: 44, type: 'sine', at, len: 0.24, gain: 0.7, attack: 0.002 }));
+    [262, 330, 392, 494].forEach((f, i) => tone({ f, at: 0.15 + i * 0.23, type: 'square', len: 0.16, gain: 0.05 }));
+  },
+  /** The same, through the wall. */
+  bass: () => tone({ f: 92, to: 40, type: 'sine', len: 0.26, gain: 0.55, attack: 0.004 }),
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
   bump: () => {
     tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });
@@ -179,6 +213,11 @@ export const sfx = {
   hit: (kind: DamageKind, amount: number, near: boolean) => {
     if (!every(`hit-${kind}`, 45)) return;
     const k = Math.min(1.25, 0.5 + amount / 55) * (near ? 1 : 0.55);
+    // Anything that really hurts is felt under the note as well as heard in it.
+    if (amount >= 20 && kind !== 'blast' && kind !== 'burn') {
+      tone({ f: 84, to: 27, type: 'sine', len: 0.3, gain: 0.85 * k, attack: 0.002 });
+      hiss({ from: 420, to: 70, len: 0.13, gain: 0.8 * k, type: 'lowpass', q: 0.5, attack: 0.002 });
+    }
     switch (kind) {
       case 'clang':
         clang(vary(410, 0.12), k);
@@ -233,6 +272,15 @@ export const sfx = {
     // Something small and rubber survives, briefly.
     if (Math.random() < 0.4) tone({ f: 1500, to: 380, type: 'square', at: 0.75, len: 0.3, gain: 0.06 });
   },
+  /** A whole owl arriving on a pavement. `n` is how hard. */
+  thud: (n: number, near: boolean) => {
+    if (n < 0.4 || !every('thud', 70)) return;
+    const k = Math.min(1.2, n) * (near ? 1 : 0.45);
+    tone({ f: vary(118, 0.12), to: 34, type: 'sine', len: 0.12 + n * 0.12, gain: 0.8 * k, attack: 0.002 });
+    hiss({ from: 1100, to: 140, len: 0.1 + n * 0.06, gain: 0.6 * k, type: 'lowpass', q: 0.5, attack: 0.002 });
+    // Followed by whatever was in its pockets.
+    if (n > 1) [0.13, 0.21, 0.26].forEach((at) => hiss({ from: vary(1500, 0.4), to: 500, len: 0.03, gain: 0.16 * k, at }));
+  },
   squeak: () => every('squeak', 90) && squeak(),
   clank: (what: string, force: number) => {
     if (!every(`clank-${what}`, 70)) return;
@@ -259,8 +307,10 @@ export const sfx = {
   },
   spray: () => every('spray', 300) && hiss({ from: 800, to: 3400, len: 0.5, gain: 0.35, attack: 0.05 }),
   slip: () => {
-    tone({ f: 420, to: 1500, type: 'sine', len: 0.28, gain: 0.24 });
-    tone({ f: 1300, to: 200, type: 'sine', at: 0.3, len: 0.34, gain: 0.2 });
+    // Up the slide whistle, a moment to reflect, and down it.
+    const f = vary(420, 0.1);
+    tone({ f, to: f * 3.8, type: 'sine', len: 0.32, gain: 0.24, vib: [14, 30] });
+    tone({ f: f * 3.5, to: f * 0.45, type: 'sine', at: 0.38, len: 0.32, gain: 0.2, vib: [11, 24] });
   },
 
   /** Each death film gets its own closing note. */
@@ -344,6 +394,13 @@ export const sfx = {
 };
 
 /** What one event in the round sounds like. `me` is your slot, or -1. */
+/** Called while a ring is filling or being argued over. `k` is how full it is. */
+export function playRing(k: number, state: 'fill' | 'fight'): void {
+  if (state === 'fight') {
+    if (every('ring', 300)) [196, 208].forEach((f) => tone({ f, type: 'square', len: 0.11, gain: 0.05 }));
+  } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
+}
+
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
   switch (e.k) {
     case 'grab':
@@ -357,6 +414,12 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'taxi':
       sfx.bump();
       if (e.p === me) sfx.lose();
+      break;
+    case 'prize':
+      sfx.drop(e.v >= 10);
+      break;
+    case 'capture':
+      sfx.jackpot(e.v >= 10, e.p === me || all);
       break;
     case 'horn':
       sfx.horn();
@@ -375,6 +438,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'hit':
       sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
+      break;
+    case 'door':
+      sfx.door(e.s === 1, e.p === me || all);
       break;
     case 'boom':
       sfx.boom(true);

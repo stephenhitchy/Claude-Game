@@ -27,7 +27,7 @@ export function certify(d: Death, w: ChaosWorld, announcer: Announcer): Certific
     : links >= 5 ? announcer.pick(['The investigator asked for a larger form.', 'Diagram attached. It did not help.'])
     : quick ? 'The hat was still warm from last time.'
     : (incident?.property ?? 0) > 8000 ? 'The street has retained a lawyer.'
-    : announcer.pick(['Next of kin have been told. They laughed.', 'Case closed for lunch.', 'The pizza is survived by everyone else.', 'Filed under: obviously.']);
+    : announcer.pick(['Next of kin have been told. They laughed.', 'Case closed for lunch.', 'The loot is survived by everyone else.', 'Filed under: obviously.']);
   return {
     slot: f.slot,
     cause: phrase(d.what),

@@ -1,17 +1,24 @@
 import { playEvent, unlock } from '../../src/client/audio.ts';
+import type { WorldView } from '../../src/client/net/game.ts';
 import { LocalRound, type Think } from '../../src/client/net/local.ts';
 import { Stage } from '../../src/client/render/stage.ts';
+import { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { app } from '../../src/client/store.ts';
+import type { StageLike, StageSource } from '../../src/client/stageTypes.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
-import { HAT_IDS, OWL_COLORS } from '../../src/shared/looks.ts';
+import { BIRD_IDS, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
 import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
+import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { homeOf } from '../../src/shared/sim/homes.ts';
+import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
+import { hire, STUDIO } from './studio.ts';
 
 /** Runs in a headless browser. scripts/film.ts drives it one frame at a time. */
 export interface Shot {
@@ -25,22 +32,35 @@ export interface Shot {
   fps: number;
   width: number;
   height: number;
-  /** Camera, in tiles. Left out, it shows the whole street as in a round. */
+  /** `both` puts the old view on the left and the new one on the right. */
+  renderer: '3d' | '2d' | 'both';
+  /** Follow this player, the way their own screen would. Left out, it is a TV. */
+  you?: number;
+  zoom: number;
+  /** Hold the 3D camera here: x, y, height, and tiles from top to bottom. */
+  at?: { x: number; y: number; z: number; tall: number };
+  /** 2D camera, in tiles. */
   look?: { x: number; y: number; zoom: number };
+  /** No words over the picture. */
+  bare?: boolean;
+  room?: 'title' | 'lobby' | 'results';
+  /** Results only: who won. */
+  win?: number;
 }
 const NAMES = ['Stephen', 'Jake', 'Priya', 'Mabel', 'Turbo', 'Pickles', 'Gus', 'Waffles'];
 const RATE = 48_000;
 
 let now = 0;
-let pending: FrameRequestCallback | null = null;
+/** Both renderers can be waiting for a frame at once. */
+let pending: FrameRequestCallback[] = [];
 performance.now = () => now;
-window.requestAnimationFrame = (fn) => ((pending = fn), 1);
+window.requestAnimationFrame = (fn) => pending.push(fn);
 window.cancelAnimationFrame = () => {};
 
 let step: () => string;
 let sound: OfflineAudioContext;
 
-async function open(shot: Shot): Promise<void> {
+async function open(shot: Shot): Promise<unknown> {
   // Give the game's own synthesiser an offline context that lives on our clock.
   sound = new OfflineAudioContext(2, Math.ceil((shot.seconds / shot.speed + 2) * RATE), RATE);
   Object.defineProperty(sound, 'currentTime', { get: () => now / 1000 });
@@ -52,49 +72,94 @@ async function open(shot: Shot): Promise<void> {
   app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8 } });
   unlock();
 
-  let round: Mayhem;
-  let think: Think;
+  const [head = '', arg = ''] = shot.scene.split(':');
+  const [name, birds] = head.split('@');
+  hire(birds);
   const recipe = CHAINS[shot.scene]?.stage?.(shot.params!);
-  if (recipe) {
-    round = recipe.street.m;
-    think = (_v, _l, _g, tick) => new Map(Object.entries(recipe.inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }]));
+  const studio = STUDIO[name!]?.(arg);
+  const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
+  let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };
+  let slots = NAMES.map((_n, i) => i);
+  if (studio) {
+    play = studio;
+    slots = studio.owls.map((_o, i) => i);
   } else {
-    const seed = shot.seed ?? 1;
-    round = new Mayhem({ seconds: 60, slots: NAMES.map((_n, i) => i), seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
-    const bots = NAMES.map((_n, i) => new Bot(i, makeRng(seed * 31 + i)));
-    think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+    let round: Mayhem;
+    let think: Think;
+    if (recipe) {
+      round = recipe.street.m;
+      think = (_v, _l, _g, tick) => new Map(Object.entries(recipe.inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }]));
+      slots = round.scores().map((s) => s.slot);
+    } else {
+      const seed = shot.seed ?? 1;
+      if (shot.room === 'lobby') {
+        const idlers = slots.map((i) => new Loiterer(i, homeOf(i, slots.map((slot) => ({ slot, look: lookOf(slot) }))), makeRng(seed * 31 + i)));
+        round = new Hangout({ slots, seed });
+        think = (view) => new Map(idlers.map((b, i) => [i, b.think(view, TICK_DT)]));
+      } else {
+        round = new Mayhem({ seconds: 60, slots, seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
+        const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
+        think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+      }
+    }
+    play = new LocalRound(round, think);
   }
-  const slots = round.scores().map((s) => s.slot);
   const room = {
-    code: 'FILM42', phase: 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null, results: null,
+    code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
+    // The winner is whoever `--win` says, and the rest follow in order.
+    results: shot.room === 'results' ? { winners: [`p${shot.win ?? 1}`], rows: [shot.win ?? 1, ...slots.filter((x) => x !== (shot.win ?? 1))].map((x) => ({ id: `p${x}` })), awards: [], certificates: [] } : null,
     settings: { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'clean' },
-    players: slots.map((slot) => ({ id: `p${slot}`, slot, name: NAMES[slot]!, look: { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]! }, ready: true, online: true, wins: 0 })),
-  } as RoomView;
+    players: slots.map((slot) => ({ id: `p${slot}`, slot, name: studio ? '' : NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
+  } as unknown as RoomView;
 
-  const local = new LocalRound(round, think);
-  let view = local.step(0);
-  for (let t = 0; t < (shot.from ?? 0); t += TICK_DT) view = local.step(TICK_DT);
-  document.body.style.cssText = 'margin:0;background:#22336a';
-  const canvas = document.createElement('canvas');
-  canvas.style.cssText = `display:block;width:${shot.width}px;height:${shot.height}px`;
-  document.body.append(canvas);
-  const source = () => ({ scene: 'arena' as const, calm: false, shake: 0.6, quality: 'high' as const, room, you: null, world: () => view.world });
-  const stage = new Stage(canvas, source, () => {});
-  if (shot.look) (stage as unknown as { target: () => unknown }).target = () => shot.look;
+  let view = play.step(0);
+  for (let t = 0; t < (shot.from ?? 0); t += TICK_DT) view = play.step(TICK_DT);
+  document.body.style.cssText = 'margin:0;background:#191a44;overflow:hidden';
+  const both = shot.renderer === 'both';
+  const wide = both ? shot.width / 2 : shot.width;
+  const source = (): StageSource => ({
+    scene: shot.room === 'title' ? 'title' : shot.room === 'lobby' ? 'lobby' : shot.you === undefined ? 'tv' : 'arena',
+    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
+  });
+  const make = () => {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${shot.height}px`;
+    document.body.append(canvas);
+    return canvas;
+  };
+  const stages: StageLike[] = [];
+  const sheets: HTMLCanvasElement[][] = [];
+  if (shot.renderer !== '3d') {
+    const canvas = make();
+    const flat = new Stage(canvas, source, () => {});
+    if (shot.look) (flat as unknown as { target: () => unknown }).target = () => shot.look;
+    stages.push(flat);
+    sheets.push([canvas]);
+  }
+  if (shot.renderer !== '2d') {
+    const canvas = make();
+    const deep = await Stage3.open(canvas, source, () => {});
+    deep.steady = true;
+    if (shot.at) deep.hold = shot.at;
+    stages.push(deep);
+    const words = canvas.nextElementSibling as HTMLCanvasElement;
+    words.style.cssText = canvas.style.cssText;
+    sheets.push([canvas, words]);
+  }
   const out = document.createElement('canvas');
   out.width = shot.width;
   out.height = shot.height;
   const c = out.getContext('2d')!;
-  const feed: Array<{ at: number; who: string; joke: string }> = [];
+  const feed: Array<{ at: number; joke: string }> = [];
   let headline: { at: number; text: string } | null = null;
-  const name = (slot: number) => NAMES[slot] ?? 'Somebody';
+  const called = (slot: number) => NAMES[slot] ?? 'Somebody';
 
   const hear = (e: RoundEvent) => {
-    playEvent(e, -1, true, () => 4);
+    playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
     if (e.k === 'say') headline = { at: now, text: e.line };
-    if (e.k !== 'kill') return;
-    const joke = (e.line ?? '').replaceAll('{v}', name(e.p)).replaceAll('{k}', name(e.by)).replaceAll('{w}', phrase(e.what));
-    feed.push({ at: now, who: name(e.p), joke: joke.charAt(0).toUpperCase() + joke.slice(1) });
+    if (e.k !== 'kill' || !e.line) return;
+    const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
+    feed.push({ at: now, joke: joke.charAt(0).toUpperCase() + joke.slice(1) });
   };
   const words = (text: string, x: number, y: number, size: number, fill: string, align: CanvasTextAlign) => {
     c.font = `${size}px Anton`;
@@ -109,21 +174,33 @@ async function open(shot: Shot): Promise<void> {
 
   step = () => {
     now += 1000 / shot.fps;
-    view = local.step(shot.speed / shot.fps);
+    // By the results the round has stopped, and only the ending moves.
+    view = shot.room === 'results' ? { ...view, events: [] } : play.step(shot.speed / shot.fps);
     if (view.events.length) {
-      stage.onEvents(view.events, source());
+      for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);
     }
     const run = pending;
-    pending = null;
-    run?.(now);
-    c.drawImage(canvas, 0, 0, shot.width, shot.height);
-    feed.filter((f) => now - f.at < 3600).slice(-4).forEach((f, i) => words(f.joke, shot.width - 22, 44 + i * 36, 23, '#fff', 'right'));
-    if (headline && now - headline.at < 2300) words(headline.text, shot.width / 2, shot.height - 46, 36, '#ffd45c', 'center');
+    pending = [];
+    for (const f of run) f(now);
+    c.fillStyle = '#191a44';
+    c.fillRect(0, 0, shot.width, shot.height);
+    sheets.forEach((s, i) => s.forEach((k) => c.drawImage(k, i * wide, 0, wide, shot.height)));
+    if (both) {
+      c.fillStyle = '#fff';
+      c.fillRect(wide - 1, 0, 2, shot.height);
+      words('Before', 20, 40, 26, '#fff', 'left');
+      words('Now', wide + 20, 40, 26, '#fff', 'left');
+    }
+    if (!shot.bare) {
+      feed.filter((f) => now - f.at < 3600).slice(-3).forEach((f, i) => words(f.joke, shot.width - 22, 44 + i * 34, 21, '#fff', 'right'));
+      if (headline && now - headline.at < 2300) words(headline.text, shot.width / 2, shot.height - 46, 34, '#ffd45c', 'center');
+    }
     return out.toDataURL('image/jpeg', 0.92);
   };
   await document.fonts.load('20px Anton');
   await new Promise((r) => setTimeout(r, 50));
+  return null;
 }
 
 /** The whole soundtrack, as 16-bit stereo samples in base64. */

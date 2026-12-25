@@ -1,37 +1,25 @@
-import { TICK_DT } from '../../shared/constants.ts';
-import { colorHex, HATS, type Look, OWL_COLORS } from '../../shared/looks.ts';
+import { DOOR } from '../../shared/sim/chaos/doorman.ts';
+import { freeArea, strolled } from '../free.ts';
+import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
-import { Bot } from '../../shared/sim/bot.ts';
 import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
-import { Mayhem } from '../../shared/sim/mayhem.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
-import type { RoomView } from '../../shared/protocol.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
-import { LocalRound } from '../net/local.ts';
+import { makeDemo } from '../net/demo.ts';
 import type { ThingView } from '../net/things.ts';
-import { Animator, type Surroundings, type Threat } from './animator.ts';
+import type { Quality, Scene, StageLike, StageSource } from '../stageTypes.ts';
+import { Animator, type Surroundings } from './animator.ts';
 import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCK, BOUNDS, SIGN, type Sprite } from './city.ts';
 import { FILMS, onLens, type Film } from './deaths.ts';
-import { Effects, type Quality } from './effects.ts';
+import { Effects } from './effects.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
 import { neonWord, NEON_HEIGHT } from './neon.ts';
-import { drawOwl, drawPizza, screenAngle } from './owl.ts';
+import { drawOwl, drawLoot, screenAngle } from './owl.ts';
+import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
+import { drawRing } from './ring.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawPuddle, drawWindow, arcs } from './things.ts';
-
-export type Scene = 'title' | 'lobby' | 'arena' | 'tv';
-export interface StageSource {
-  scene: Scene;
-  calm: boolean;
-  /** Camera shake strength chosen in settings, 0-1. */
-  shake: number;
-  quality: Quality;
-  room: RoomView | null;
-  you: string | null;
-  /** The live round. Unused on the title screen, which plays its own demo. */
-  world: () => WorldView;
-}
 
 const OWL_SCALE = 1.15;
 const MAX_BAKE_PIXELS: Record<Quality, number> = { low: 6e6, medium: 14e6, high: 26e6 };
@@ -60,7 +48,8 @@ interface Drawable {
  * Draws the whole city on one canvas that sits behind every screen, so moving
  * from title to lobby to round is a camera move and not a page change.
  */
-export class Stage {
+export class Stage implements StageLike {
+  readonly slope = 2;
   private readonly c: Ctx;
   private w = 0;
   private h = 0;
@@ -83,8 +72,6 @@ export class Stage {
   private animators = new Map<number, Animator>();
   private shows: Show[] = [];
   private lens: Show | null = null;
-  private hops = new Map<string, number>();
-  private wasReady = new Map<string, boolean>();
   private demo = makeDemo();
   private slow = 0;
   private maxDpr = 2;
@@ -129,12 +116,7 @@ export class Stage {
   private measure(): void {
     if (this.time - this.measuredAt < 0.25 && this.measuredAt >= 0) return;
     this.measuredAt = this.time;
-    const full = { x: 0, y: 0, w: this.w, h: this.h };
-    const r = document.querySelector('[data-panel]')?.getBoundingClientRect();
-    if (!r || !r.width) this.free = full;
-    else if (r.width > this.w * 0.62) this.free = { ...full, h: Math.max(140, r.top) };
-    else if (r.left > this.w / 2 - r.width / 2) this.free = { ...full, w: r.left };
-    else this.free = { ...full, x: r.right, w: this.w - r.right };
+    this.free = freeArea(this.w, this.h);
   }
 
   private target(src: StageSource, world: WorldView): { x: number; y: number; zoom: number } {
@@ -153,8 +135,12 @@ export class Stage {
       return aim(0, top + f.h / zoom / 2, zoom);
     }
     if (src.scene === 'lobby') {
-      const zoom = Math.min(f.w / 9.4, f.h / 6.2, 92);
-      return aim(0, 1.15, zoom, 0.5, 0.56);
+      const mine = world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot);
+      if (mine && src.dressing != null) return aim(isoX(mine.x, mine.y), isoY(mine.x, mine.y) - 0.8, Math.min(f.w / 4, f.h / 3.6, 190));
+      const zoom = Math.min(f.w / 10.8, f.h / 7.1, 110);
+      const k = mine ? strolled(mine) : 0;
+      const [x, y] = mine ? [3.35 + (mine.x - 3.35) * k, 3.2 + (mine.y - 3.2) * k] : [3.35, 3.2];
+      return aim(isoX(x, y), isoY(x, y) - 0.9, zoom);
     }
     const fit = Math.min(this.w / 32, this.h / 18.6);
     const mid = { x: isoX(ARENA.w / 2, ARENA.d / 2), y: isoY(ARENA.w / 2, ARENA.d / 2) - 0.7 };
@@ -253,7 +239,6 @@ export class Stage {
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
       if (d.fresh) this.reset();
     } else world = src.world();
-    this.world = world;
     const t = this.target(src, world);
     if (!this.cam.zoom) this.cam = { ...t };
     const rate = src.calm ? 1 : 1 - Math.exp(-dt * (src.scene === 'arena' ? 5 : 3.2));
@@ -295,22 +280,24 @@ export class Stage {
     this.sign(src.calm);
     if (src.scene !== 'arena') this.train();
     this.fx.drawGround(c);
-    if (world.things && src.scene !== 'lobby') this.groundZones(world);
+    if (world.things) {
+      this.groundZones(world);
+      const w = world.prize;
+      if (w) drawRing(this.c, w, colorHex(src.room?.players.find((p) => p.slot === w[4])?.look.color ?? 'bone'), this.time);
+    }
 
     const items: Drawable[] = [];
-    if (world.things && src.scene !== 'lobby') this.addThings(items, world);
-    else this.addProps(items, src.scene === 'lobby');
+    if (world.things) this.addThings(items, world);
+    else this.addProps(items);
     this.addShows(items, src.calm, dt);
-    if (src.scene === 'lobby' && src.room) this.addLineup(items, src.room, dt);
-    else if (src.scene !== 'lobby') this.addWorld(items, src, world, dt);
+    this.addWorld(items, src, world, dt);
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
 
     // Lamp heads bloom over whatever stands behind them.
     c.globalCompositeOperation = 'lighter';
     for (const s of ARENA.solids) {
-      if (s.prop !== 'lamp' || (src.scene === 'lobby' && blocksLineup(s))) continue;
-      if (this.dark.has(`${s.x},${s.y}`) && src.scene !== 'lobby') continue;
+      if (s.prop !== 'lamp' || this.dark.has(`${s.x},${s.y}`)) continue;
       const r = 1.7;
       c.globalAlpha = 0.75;
       c.drawImage(this.glow!, isoX(s.x, s.y) - r, isoY(s.x, s.y, 2.86) - r, r * 2, r * 2);
@@ -318,7 +305,7 @@ export class Stage {
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
     this.fx.drawAir(c);
-    if (src.scene === 'arena' || src.scene === 'tv') this.labels(src, world);
+    if (src.scene !== 'title') this.labels(src, world);
     this.drawLens(dt);
   }
 
@@ -370,9 +357,8 @@ export class Stage {
    * Long props are cut into vertical strips, each with its own depth, so an
    * owl can stand in front of one end of a truck and behind the other.
    */
-  private addProps(items: Drawable[], lineup: boolean): void {
+  private addProps(items: Drawable[]): void {
     for (const { sprite: sp, solid } of this.props) {
-      if (lineup && blocksLineup(solid)) continue;
       if (solid.kind === 'circle') {
         items.push({ key: solid.x + solid.y, draw: () => this.blit(sp) });
         continue;
@@ -402,7 +388,7 @@ export class Stage {
     const lookOf = (slot: number): Look =>
       src.scene === 'title'
         ? this.demo.looks[slot % this.demo.looks.length]!
-        : (src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none' });
+        : (src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' });
     const mine = src.room?.players.find((p) => p.id === src.you)?.slot ?? -1;
 
     const champs = src.room?.phase === 'results' ? (src.room.results?.winners ?? []) : [];
@@ -433,7 +419,7 @@ export class Stage {
           c.globalCompositeOperation = 'source-over';
           c.translate(0, -hover * Z);
           c.scale(1.12, 1.12);
-          drawPizza(c, big, this.time + id);
+          drawLoot(c, big, this.time + id);
           c.restore();
         },
       });
@@ -441,7 +427,7 @@ export class Stage {
 
     const top = Math.max(0, ...world.owls.map((o) => o.score));
     const leaders = world.owls.filter((o) => o.score === top);
-    const threats = this.threats(world);
+    const threats = threatsIn(world);
     for (const o of world.owls) {
       if (o.dead > 0) continue;
       const look = lookOf(o.slot);
@@ -449,8 +435,8 @@ export class Stage {
       if (party && !src.calm && Math.random() < dt * 14) this.fx.confetti(o.x, o.y);
       const me = o.slot === mine;
       const around: Surroundings = {
-        threat: this.nearestThreat(o, threats),
-        other: nearest(o, world.owls),
+        threat: nearestThreat(o, threats, world),
+        other: nearestOwl(o, world.owls),
         leading: leaders.length === 1 && top > 0 && leaders[0] === o,
         won: party,
         calm: src.calm,
@@ -469,7 +455,7 @@ export class Stage {
           c.beginPath();
           c.ellipse(0, 0, 0.5 * k, 0.25 * k, 0, 0, TAU);
           c.fill();
-          if (me && src.scene === 'arena' && src.room?.phase !== 'results') this.ownMarker(o);
+          if (me && (src.scene === 'arena' || src.scene === 'lobby') && src.room?.phase !== 'results') this.ownMarker(o);
           c.translate(0, -o.z * Z);
           if (o.away) c.globalAlpha = 0.5;
           else if (o.safe && !o.stun && Math.sin(this.time * 28) > 0.2) c.globalAlpha = 0.55;
@@ -535,7 +521,6 @@ export class Stage {
 
   /** Lamp posts that are out, by position, so their glow goes with them. */
   private dark = new Set<string>();
-  private world: WorldView | null = null;
 
   private addThings(items: Drawable[], world: WorldView): void {
     const { c } = this;
@@ -555,6 +540,10 @@ export class Stage {
           continue;
         }
         items.push({ key: t.x + t.y + t.z * 0.3 + (t.kind === 'peel' ? -0.6 : 0), draw: () => drawLoose(c, t.kind, t, this.time) });
+        continue;
+      }
+      if (t.kind === 'bouncer') {
+        items.push({ key: t.x + t.y, draw: () => this.bouncer(t.x, t.y, world) });
         continue;
       }
       if (t.kind === 'window') {
@@ -578,6 +567,24 @@ export class Stage {
       else items.push({ key: t.x + t.y, draw: () => this.blit(sp) });
     }
   }
+  /** The bouncer, flat. Bigger than you, and looking at you. */
+  private bouncer(x: number, y: number, world: WorldView): void {
+    const { c } = this;
+    const near = world.owls.filter((o) => o.dead <= 0).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const since = this.time - this.thrown;
+    c.save();
+    c.translate(isoX(x, y), isoY(x, y));
+    c.fillStyle = 'rgba(17,25,54,.42)';
+    c.beginPath();
+    c.ellipse(0, 0, 0.9, 0.45, 0, 0, TAU);
+    c.fill();
+    const lunge = since < 0.4 ? Math.sin((since / 0.4) * Math.PI) : 0;
+    c.translate(0, lunge * 0.3);
+    c.scale(2.1 + lunge * 0.3, 1.95 + lunge * 0.3);
+    drawOwl(c, { color: '#2b3566', hat: 'shades', turn: near ? Math.max(-1, Math.min(1, (near.x - near.y - (x - y)) / 3)) : 0, run: 0, t: this.time * 0.6, hop: 0, happy: false });
+    c.restore();
+  }
+  private thrown = -9;
   private fixture(t: ThingView, placed: (typeof LAYOUT)[number]): Sprite | null {
     const key = `${t.id}${t.broken ? 'x' : ''}`;
     let sp = this.fixed.get(key);
@@ -604,33 +611,6 @@ export class Stage {
         if (Math.random() < 0.2) this.fx.spark(x + 0.9, y, 1.1, '#8fd3ff');
       }
     }
-  }
-
-  /** Things an owl with any sense would be looking at. */
-  private threats(world: WorldView): Array<Threat & { r: number }> {
-    const out: Array<Threat & { r: number }> = [];
-    if (!world.things) return out;
-    for (const t of world.things) {
-      if (t.fuse > 0) out.push({ x: t.x, y: t.y, eta: t.fuse, r: 3.1 });
-      else if (t.z > 2 && thingSpec(t.kind).mass > 2) out.push({ x: t.x, y: t.y, eta: Math.sqrt((2 * t.z) / (22 * Math.max(0.3, world.gravity))), r: 1.2 });
-    }
-    return out;
-  }
-  private nearestThreat(o: OwlView, all: Array<Threat & { r: number }>): Threat | null {
-    let best: Threat | null = null;
-    for (const t of all) if (Math.hypot(t.x - o.x, t.y - o.y) < t.r && (!best || t.eta < best.eta)) best = t;
-    for (const t of this.world?.things ?? []) {
-      const v = Math.hypot(t.vx, t.vy);
-      if (v < 7) continue;
-      // Heading this way?
-      const dx = o.x - t.x;
-      const dy = o.y - t.y;
-      const along = (dx * t.vx + dy * t.vy) / v;
-      if (along < 0 || along > 9 || Math.abs(dx * t.vy - dy * t.vx) / v > 0.9) continue;
-      const eta = along / v;
-      if (!best || eta < best.eta) best = { x: t.x, y: t.y, eta };
-    }
-    return best;
   }
 
   private addShows(items: Drawable[], calm: boolean, dt: number): void {
@@ -665,7 +645,7 @@ export class Stage {
     const { c } = this;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.save();
-    // Off to one side, so the joke does not cost anybody a slice.
+    // Off to one side, so the joke does not cost anybody anything.
     c.translate(this.w * (l.seed % 2 ? 0.27 : 0.73), this.h * 0.42);
     onLens(c, l.t, colorHex(l.look.color), l.look.hat, Math.min(this.w, this.h) * 0.16);
     c.restore();
@@ -701,49 +681,6 @@ export class Stage {
     });
   }
 
-  /** In the lobby everyone queues on the pavement outside the club. */
-  private addLineup(items: Drawable[], room: RoomView, dt: number): void {
-    const { c } = this;
-    const n = room.players.length;
-    const gap = Math.min(1.9, 8.2 / Math.max(n, 1));
-    room.players.forEach((p, i) => {
-      const d = (i - (n - 1) / 2) * gap;
-      const x = (5.3 + d) / 2;
-      const y = (5.3 - d) / 2;
-      const ready = p.ready || p.id === room.hostId;
-      if (p.ready && this.wasReady.get(p.id) === false) this.hops.set(p.id, 0.5);
-      this.wasReady.set(p.id, p.ready);
-      const hop = Math.max(0, (this.hops.get(p.id) ?? 0) - dt);
-      this.hops.set(p.id, hop);
-      items.push({
-        key: x + y,
-        draw: () => {
-          c.save();
-          c.translate(isoX(x, y), isoY(x, y));
-          c.fillStyle = 'rgba(17,25,54,.42)';
-          c.beginPath();
-          c.ellipse(0, 0, 0.5, 0.25, 0, 0, TAU);
-          c.fill();
-          if (!p.online) c.globalAlpha = 0.5;
-          const s = Math.min(1.35, gap * 1.02);
-          c.scale(s, s);
-          drawOwl(c, {
-            color: colorHex(p.look.color),
-            hat: p.look.hat,
-            turn: Math.sin(this.time * 0.5 + i * 2) * 0.35,
-            run: 0,
-            t: this.time + i * 1.7,
-            hop: Math.sin((hop / 0.5) * Math.PI) * 0.5,
-            happy: hop > 0,
-            asleep: !p.online,
-            sleepy: !ready,
-          });
-          c.restore();
-        },
-      });
-    });
-  }
-
   private labels(src: StageSource, world: WorldView): void {
     const { c } = this;
     const k = this.cam.zoom * this.dpr;
@@ -776,7 +713,8 @@ export class Stage {
       c.lineWidth = size * 0.28;
       c.strokeStyle = INK;
       c.globalAlpha = p.online ? 1 : 0.6;
-      const text = p.online ? p.name : `${p.name} (away)`;
+      const set = src.room?.phase === 'lobby' && (p.ready || p.id === src.room.hostId);
+      const text = p.online ? `${p.name}${set ? ' \u2713' : ''}` : `${p.name} (away)`;
       c.strokeText(text, px, py);
       c.fillStyle = '#fff';
       c.fillText(text, px, py);
@@ -797,7 +735,7 @@ export class Stage {
 
   /** React to what just happened in the round. Sounds are handled elsewhere. */
   onEvents(events: RoundEvent[], src: StageSource): void {
-    const look = (slot: number): Look => src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none' };
+    const look = (slot: number): Look => src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
     this.play(events, src.world(), look, src.room?.players.find((p) => p.id === src.you)?.slot ?? -1, src.calm);
   }
 
@@ -806,6 +744,12 @@ export class Stage {
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
     for (const e of events) {
       switch (e.k) {
+        case 'door':
+          if (e.s) {
+            this.thrown = this.time;
+            fx.number(DOOR.x, DOOR.y, 2, 'OUT!', PAL.rose, 1.1);
+          }
+          break;
         case 'grab': {
           const o = at(e.p);
           if (!o) break;
@@ -912,7 +856,6 @@ export class Stage {
 }
 
 /** One lamp post would stand right in front of the queue outside the club. */
-const blocksLineup = (s: { prop: string; x: number; y: number }) => s.prop === 'lamp' && s.x < 5 && s.y < 5;
 
 /** Depth of the middle of a box along one vertical line on screen. */
 function stripDepth(b: RectSolid, col: number): number {
@@ -943,40 +886,4 @@ function crown(c: Ctx, t: number): void {
   c.fill();
   c.stroke();
   c.restore();
-}
-
-function nearest(o: OwlView, all: readonly OwlView[]): { x: number; y: number } | null {
-  let best: OwlView | null = null;
-  let d = 4.5;
-  for (const p of all) {
-    const q = Math.hypot(p.x - o.x, p.y - o.y);
-    if (p !== o && p.dead <= 0 && q < d) [best, d] = [p, q];
-  }
-  return best;
-}
-
-/** The title screen runs a real round of Mayhem, played by bots who live there. */
-function makeDemo() {
-  const slots = [0, 1, 2, 3, 4];
-  const area = { x: 0.8, y: 0.8, w: 5.4, d: 5.2 };
-  const near = (x: number, y: number) => x + y < 11;
-  const bots = slots.map((s) => ({ s, bot: new Bot(s, Math.random, near) }));
-  const first = Math.floor(Math.random() * OWL_COLORS.length);
-  const looks: Look[] = slots.map((s) => ({
-    color: OWL_COLORS[(first + s * 3) % OWL_COLORS.length]!.id,
-    hat: HATS[(first + s * 2 + 1) % HATS.length]!.id,
-  }));
-  const open = () =>
-    new LocalRound(new Mayhem({ seconds: 50, slots, seed: (Math.random() * 1e9) | 0, area, humor: 'clean' }), (view, loot, gear) =>
-      new Map(bots.map((b) => [b.s, b.bot.think(view, loot, TICK_DT, gear)])),
-    );
-  let round = open();
-  return {
-    looks,
-    step(dt: number): { world: WorldView; events: RoundEvent[]; fresh: boolean } {
-      const fresh = round.over;
-      if (fresh) round = open();
-      return { ...round.step(dt), fresh };
-    },
-  };
 }

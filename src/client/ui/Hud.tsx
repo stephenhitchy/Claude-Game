@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { colorHex } from '../../shared/looks.ts';
+import { colorHex, type Look } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { KillEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
 import { weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
-import { sfx, unlock } from '../audio.ts';
+import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
+import { playRing, sfx, unlock } from '../audio.ts';
 import { clearInput, keyName, keysFor, queueDash, setTouchAttack, stick } from '../input.ts';
 import type { OwlView } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { useApp } from '../store.ts';
-import { Gear } from './parts.tsx';
+import { Cap, Coin, Gear, Owl } from './parts.tsx';
 
 const STICK_RADIUS = 52;
 
@@ -35,8 +36,12 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
   return (
     <main className={`hud${tv ? ' hud-tv' : ''}`}>
       {tv ? null : <Touch mayhem={mayhem} />}
-      <Clock room={room} />
-      <Scores room={room} />
+      <div className="middle">
+        <Clock room={room} />
+        {tv || room.phase !== 'playing' ? null : <Aim room={room} />}
+      </div>
+      {tv ? null : <Purse room={room} />}
+      <Scores room={room} tv={tv} />
       {mayhem ? <Feed room={room} feed={feed} /> : null}
       {mayhem && !tv ? <Kit room={room} feed={feed} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
@@ -58,11 +63,13 @@ interface FeedItem {
   /** Whether the joke is shown, or just who did what. */
   told: boolean;
 }
-type Tone = 'plain' | 'odd' | 'news';
+type Tone = 'plain' | 'odd' | 'news' | 'gem';
 let announce: (text: string, tone?: Tone) => void = () => {};
 let report: (e: KillEvent) => void = () => {};
 export const hudBanner = (text: string, tone: Tone = 'plain') => announce(text, tone);
 export const hudKill = (e: KillEvent) => report(e);
+let took: (p: number, v: number) => void = () => {};
+export const hudCapture = (p: number, v: number) => took(p, v);
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -81,12 +88,14 @@ function useNews(room: RoomView) {
       clearTimeout(timer);
       timer = setTimeout(() => setBanner(null), 2100);
     };
+    took = (p, v) => announce(p === game.slot ? `Yours. Plus ${v}` : `${nameOf(room, p)} took the ${v >= FEATHER ? 'feather' : 'diamond'}`, 'gem');
     report = (e) => {
       const now = performance.now();
-      const told = now - lastJoke > 900;
+      // Jokes are for you, for long chains, and now and then for no reason.
+      const told = now - lastJoke > 2500 && (e.p === game.slot || e.by === game.slot || e.n >= 3 || Math.random() < 0.3);
       if (told) lastJoke = now;
       const id = ++n;
-      setFeed((f) => [...f.slice(-3), { id, e, told }]);
+      setFeed((f) => [...f.slice(-2), { id, e, told }]);
       const t = setTimeout(() => {
         timers.delete(t);
         setFeed((f) => f.filter((x) => x.id !== id));
@@ -97,6 +106,7 @@ function useNews(room: RoomView) {
       clearTimeout(timer);
       timers.forEach(clearTimeout);
       announce = () => {};
+      took = () => {};
       report = () => {};
     };
   }, [room.round]);
@@ -110,16 +120,25 @@ export function fill(line: string, room: RoomView, e: { p: number; by: number; w
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const lookOf = (room: RoomView, slot: number): Look => room.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
+function Who({ room, slot }: { room: RoomView; slot: number }) {
+  return (
+    <span className="who-tag" style={{ '--c': colorOf(room, slot) }}>
+      <Owl look={lookOf(room, slot)} size={34} face />
+      <strong>{nameOf(room, slot)}</strong>
+    </span>
+  );
+}
 function Feed({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
   return (
     <ol className="feed" aria-live="polite">
       {feed.map(({ id, e, told }) => (
-        <li key={id}>
+        <li key={id} className={e.p === game.slot ? 'lost' : e.by === game.slot ? 'won' : ''}>
           <p className="feed-who">
-            {e.by >= 0 && e.by !== e.p ? <strong style={{ '--c': colorOf(room, e.by) }}>{nameOf(room, e.by)}</strong> : null}
-            <span>{e.what in WEAPONS ? weapon(e.what as WeaponId).name : phrase(e.what).replace(/^(a|an|the) /, '')}</span>
-            <strong style={{ '--c': colorOf(room, e.p) }}>{nameOf(room, e.p)}</strong>
-            {e.n >= 4 ? <em>{e.n} links</em> : null}
+            {e.by >= 0 && e.by !== e.p ? <Who room={room} slot={e.by} /> : null}
+            {e.what in WEAPONS && e.what !== 'wing' ? <Gear id={e.what as WeaponId} size={34} /> : <span className="feed-how">{e.what === 'wing' ? 'slapped' : phrase(e.what).replace(/^(a|an|the) /, '')}</span>}
+            <Who room={room} slot={e.p} />
+            {e.n >= 4 ? <em>x{e.n}</em> : null}
           </p>
           {told && e.line ? <p className="feed-joke">{fill(e.line, room, e)}</p> : null}
         </li>
@@ -132,8 +151,35 @@ function Feed({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
 
 const me = (): OwlView | undefined => (game.latest.length ? game.view().owls.find((o) => o.slot === game.slot) : undefined);
 
+/** One notch round the rim for every use left. */
+function Pips({ n, of }: { n: number; of: number }) {
+  if (n <= 0 || of < 2 || of > 12) return null;
+  const at = (i: number, r: number) => `${(50 + Math.sin(i) * r).toFixed(1)} ${(50 - Math.cos(i) * r).toFixed(1)}`;
+  const span = Math.min(0.42, 4.6 / of);
+  return (
+    <svg className="pips" viewBox="0 0 100 100" aria-hidden="true">
+      {Array.from({ length: of }, (_, i) => {
+        const a = (i - (of - 1) / 2) * span;
+        return <path key={i} d={`M${at(a - span * 0.36, 45)}A45 45 0 0 1 ${at(a + span * 0.36, 45)}`} fill="none" stroke={i < n ? '#ffc857' : '#33427c'} strokeWidth="6" strokeLinecap="round" />;
+      })}
+    </svg>
+  );
+}
+/** Two feathers and a sense of purpose. */
+const Fist = () => (
+  <svg viewBox="0 0 60 60" width="62" height="62" aria-hidden="true">
+    <path d="M12 44C10 26 20 12 40 9c4 0 6 3 4 6l-6 5c6-1 11 0 12 3 1 4-3 6-8 7 5 0 7 3 6 6-2 5-9 5-14 5-6 0-10 3-13 7z" fill="#dbe1f7" stroke="#131c38" strokeWidth="4" strokeLinejoin="round" />
+  </svg>
+);
+const Dash = () => (
+  <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+    <path d="M8 9l11 11L8 31M20 9l11 11-11 11" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
-  const bar = useRef<HTMLDivElement | null>(null);
+  const vitals = useRef<HTMLDivElement | null>(null);
+  const lastHp = useRef(100);
   const hp = useRef<HTMLSpanElement | null>(null);
   const dash = useRef<HTMLDivElement | null>(null);
   const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; item: WeaponId | null; itemCharges: number; dead: number }>({ weapon: null, charges: 0, item: null, itemCharges: 0, dead: 0 });
@@ -146,10 +192,23 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
   useFrame(() => {
     const o = me();
     if (!o || o.hp === null) return;
-    bar.current?.style.setProperty('--hp', `${o.hp}%`);
-    bar.current?.classList.toggle('low', o.hp <= 30);
+    const v = vitals.current;
+    if (v && o.hp !== lastHp.current) {
+      v.style.setProperty('--hpn', (o.hp / 100).toFixed(3));
+      v.classList.toggle('low', o.hp > 0 && o.hp <= 30);
+      if (o.hp < lastHp.current) {
+        // Restart the flinch, even in the middle of the last one.
+        v.classList.remove('hit');
+        void v.offsetWidth;
+        v.classList.add('hit');
+      }
+      lastHp.current = o.hp;
+    }
+    v?.classList.toggle('out', o.dead > 0);
     if (hp.current && hp.current.textContent !== String(o.hp)) hp.current.textContent = String(o.hp);
-    dash.current?.style.setProperty('--cool', Math.max(0, Math.min(1, o.cool)).toFixed(2));
+    const cool = Math.max(0, Math.min(1, o.cool));
+    dash.current?.style.setProperty('--cool', cool.toFixed(2));
+    dash.current?.classList.toggle('ready', cool === 0);
     const dead = Math.ceil(o.dead);
     if (o.weapon !== kit.weapon || o.charges !== kit.charges || o.item !== kit.item || o.itemCharges !== kit.itemCharges || dead !== kit.dead) {
       setKit({ weapon: o.weapon, charges: o.charges, item: o.item, itemCharges: o.itemCharges, dead });
@@ -157,6 +216,8 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
   });
   const hand: WeaponId = kit.weapon ?? 'wing';
   const w = weapon(hand);
+  const you = useApp((s) => s.you);
+  const look = room.players.find((p) => p.id === you)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
   if (room.phase !== 'playing') return null;
   return (
     <>
@@ -167,41 +228,47 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
         </div>
       ) : null}
       <div className="kit">
-        <div ref={bar} className="hp" role="img" aria-label="Health">
-          <span ref={hp}>100</span>
+        <div ref={vitals} className="vitals" style={{ '--c': colorHex(look.color) }}>
+          <div className="mugshot">
+            <Cap color={colorHex(look.color)} />
+            {/* Three pictures, one of them showing. Cheaper than a fourth wall. */}
+            <span className="mug fine"><Owl look={look} size={104} face /></span>
+            <span className="mug hurt"><Owl look={look} size={104} face mood="ouch" /></span>
+            <span className="mug worried"><Owl look={look} size={104} face mood="scared" /></span>
+          </div>
+          <div className="hp" role="img" aria-label="Health">
+            <i className="hp-lost" />
+            <i className="hp-left" />
+            <span ref={hp}>100</span>
+          </div>
         </div>
-        <div className="slots">
-          <div className="slot">
-            {hand === 'wing' ? <span className="bare">Bare wing</span> : <Gear id={hand} size={52} charges={kit.charges} />}
-            <span className="slot-name">
-              <strong>{hand === 'wing' ? 'Nothing' : w.name}</strong>
-              <span>
-                <kbd>{keyName(keysFor('attack', keys)[0])}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
-                {w.secondary ? (
-                  <>
-                    {' '}
-                    <kbd>{keyName(keysFor('alt', keys)[0])}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
-                  </>
-                ) : null}
-              </span>
+        <div className="arms">
+          <div className="arms-name">
+            <strong>{hand === 'wing' ? 'Bare wing' : w.name}</strong>
+            <span>
+              <kbd>{keyName(keysFor('attack', keys)[0])}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
+              {w.secondary ? (
+                <>
+                  {' '}
+                  <kbd>{keyName(keysFor('alt', keys)[0])}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
+                </>
+              ) : null}
             </span>
-            {hand !== 'wing' ? <em>{kit.charges}</em> : null}
           </div>
           {kit.item ? (
-            <div className="slot slot-odd">
-              <Gear id={kit.item} size={52} />
-              <span className="slot-name">
-                <strong>{weapon(kit.item).name}</strong>
-                <span>
-                  <kbd>{keyName(keysFor('item', keys)[0])}</kbd> press it
-                </span>
-              </span>
-              <em>{kit.itemCharges}</em>
+            <div className="disc disc-odd">
+              <Gear id={kit.item} size={54} />
+              <kbd>{keyName(keysFor('item', keys)[0])}</kbd>
+              {kit.itemCharges > 1 ? <em>{kit.itemCharges}</em> : null}
             </div>
           ) : null}
-          <div ref={dash} className="slot slot-dash">
+          <div ref={dash} className="disc disc-dash">
+            <Dash />
             <kbd>{keyName(keysFor('dash', keys)[0])}</kbd>
-            <span>Dash</span>
+          </div>
+          <div className="disc disc-hand">
+            <Pips n={hand === 'wing' ? 0 : kit.charges} of={w.charges ?? kit.charges} />
+            {hand === 'wing' ? <Fist /> : <Gear id={hand} size={94} charges={kit.charges} />}
           </div>
         </div>
       </div>
@@ -244,21 +311,87 @@ function useLive<T>(read: () => T, ms = 120): T {
   return v;
 }
 
-function Scores({ room }: { room: RoomView }) {
-  const you = useApp((s) => s.you);
+type Row = { p: RoomView['players'][number]; score: number };
+const useRows = (room: RoomView): Row[] => {
   const scores = useLive(() => Object.fromEntries(game.latest.map((r) => [r[0], r[9]])) as Record<number, number>);
-  const rows = room.players.map((p) => ({ p, score: scores[p.slot] ?? 0 })).sort((a, b) => b.score - a.score || a.p.slot - b.p.slot);
+  return room.players.map((p) => ({ p, score: scores[p.slot] ?? 0 })).sort((a, b) => b.score - a.score || a.p.slot - b.p.slot);
+};
+const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
+/** Ties share a place, and nobody is first with nothing. */
+const placeOf = (rows: Row[], mine: number) => rows.filter((r) => r.score > mine).length;
+
+/** What you are holding and where that leaves you. */
+function Purse({ room }: { room: RoomView }) {
+  const you = useApp((s) => s.you);
+  const rows = useRows(room);
+  const score = rows.find((r) => r.p.id === you)?.score ?? 0;
+  const place = placeOf(rows, score);
+  const last = useRef(score);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (el && score !== last.current) {
+      el.classList.remove('up', 'down');
+      void el.offsetWidth;
+      el.classList.add(score > last.current ? 'up' : 'down');
+    }
+    last.current = score;
+  }, [score]);
   return (
-    <ol className="scores" aria-label="Slices held">
-      {rows.map(({ p, score }) => (
-        <li key={p.id} className={p.id === you ? 'mine' : ''}>
-          <span className="dot" style={{ '--c': colorHex(p.look.color) }} />
+    <div ref={box} className={`purse${place === 0 && score > 0 ? ' leading' : ''}`}>
+      <Coin size={40} />
+      <strong className="purse-n">{score}</strong>
+      <span className="purse-place">{score > 0 || rows.some((r) => r.score > 0) ? PLACE[place] : 'Go'}</span>
+    </div>
+  );
+}
+
+/** Everybody, best first. On a shared screen with names; on your own, a row of faces that overtake each other. */
+function Scores({ room, tv }: { room: RoomView; tv: boolean }) {
+  const you = useApp((s) => s.you);
+  const rows = useRows(room);
+  const order = new Map(rows.map((r, i) => [r.p.id, i]));
+  return (
+    <ol className="scores" aria-label="Hoot Loot held" style={{ '--n': rows.length }}>
+      {[...rows].sort((a, b) => a.p.slot - b.p.slot).map(({ p, score }) => (
+        <li key={p.id} className={`${p.id === you ? 'mine' : ''}${order.get(p.id) === 0 && score > 0 ? ' top' : ''}`} style={{ '--c': colorHex(p.look.color), '--i': order.get(p.id) ?? 0 }}>
+          <Owl look={p.look} size={tv ? 44 : 34} face />
           <span className="who">{p.name}</span>
           <strong>{score}</strong>
         </li>
       ))}
     </ol>
   );
+}
+
+/** One line under the clock: the ring if there is one, otherwise the gap. */
+function Aim({ room }: { room: RoomView }) {
+  const you = useApp((s) => s.you);
+  const rows = useRows(room);
+  const ring = useLive(() => (game.prize ? [game.prize[3], game.prize[6], game.prize[4]] as const : null), 90);
+  useFrame(() => {
+    const r = game.prize;
+    const o = me();
+    if (!r || !o || o.dead > 0 || Math.hypot(o.x - r[1] / 100, o.y - r[2] / 100) > 1.7) return;
+    if (r[6] === PRIZE_STATE.contested) playRing(r[5] / 100, 'fight');
+    else if (r[6] === PRIZE_STATE.held && r[4] === game.slot) playRing(r[5] / 100, 'fill');
+  });
+  const mine = rows.find((r) => r.p.id === you)?.score ?? 0;
+  const [first, second] = rows;
+  let text = 'Hold the most Hoot Loot';
+  let tone = '';
+  if (ring) {
+    const what = ring[0] >= FEATHER ? 'feather' : 'diamond';
+    tone = ring[0] >= FEATHER ? ' aim-gold' : ' aim-gem';
+    if (ring[1] === PRIZE_STATE.landing) text = `A ${what} is landing`;
+    else if (ring[1] === PRIZE_STATE.contested) [text, tone] = ['Contested. Clear the ring', ' aim-fight'];
+    else if (ring[1] === PRIZE_STATE.held) text = ring[2] === game.slot ? 'Hold it' : `${nameOf(room, ring[2])} is taking the ${what}`;
+    else text = `Stand in the ring for the ${what}`;
+  } else if (first && first.score > 0 && rows.length > 1) {
+    if (first.p.id === you) text = first.score === second!.score ? `Tied with ${second!.p.name}` : `You lead by ${first.score - second!.score}`;
+    else text = first.score === mine ? `Tied with ${first.p.name}` : `${first.score - mine} behind ${first.p.name}`;
+  }
+  return <p className={`aim${tone}`}>{text}</p>;
 }
 
 /** Held open with Tab. */
@@ -275,7 +408,7 @@ function Board({ room }: { room: RoomView }) {
         <thead>
           <tr>
             <th>Owl</th>
-            <th>Slices</th>
+            <th>Loot</th>
             {mayhem ? <th>Knockouts</th> : null}
             {mayhem ? <th>Deaths</th> : null}
             <th>Nights won</th>
@@ -319,7 +452,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       <strong key={n} aria-live="assertive">
         {n}
       </strong>
-      <p>Hold the most slices when time runs out.</p>
+      <p>Hold the most Hoot Loot when time runs out.{mayhem ? ' The rings pay best.' : ''}</p>
       {tv ? null : (
         <>
           <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack or dash' : 'dash'}.</p>
@@ -339,7 +472,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
 }
 
 /** Left half steers from wherever the thumb lands; the right half acts. */
-function Touch({ mayhem }: { mayhem: boolean }) {
+export function Touch({ mayhem }: { mayhem: boolean }) {
   const lefty = useApp((s) => s.settings.leftHanded);
   const zone = useRef<HTMLDivElement | null>(null);
   const base = useRef<HTMLDivElement | null>(null);

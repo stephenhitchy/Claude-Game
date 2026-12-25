@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { NAME_MAX } from '../../shared/constants.ts';
-import { colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
+import { BIRDS, colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
 import { sfx, unlock } from '../audio.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { drawWeapon } from '../render/gear.ts';
-import { drawOwl } from '../render/owl.ts';
-import { isCalm } from '../store.ts';
+import { drawOwl, type Mood } from '../render/owl.ts';
+import type { Portraits } from '../render3d/portrait.ts';
+import { app, isCalm, useApp } from '../store.ts';
 
 export function Button(props: {
   children: ReactNode;
@@ -54,11 +55,33 @@ export function Icon({ name, size = 24 }: { name: keyof typeof ICONS; size?: num
   );
 }
 
+/** The 3D portrait booth, opened the first time somebody needs a picture. */
+let booth: Portraits | null = null;
+let opening: Promise<void> | null = null;
+function openBooth(): void {
+  if (opening || app.get().flat) return;
+  opening = import('../render3d/portrait.ts')
+    .then((m) => m.openPortraits())
+    .then(
+      (b) => {
+        booth = b;
+        app.set({ portraits: 'ready' });
+      },
+      // No 3D here. The drawn owl stands in for everyone.
+      () => app.set({ portraits: 'none' }),
+    );
+}
+
 /** One owl on its own small canvas. Animated only when asked. */
-export function Owl({ look, size, live, asleep, happy }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean }) {
+export function Owl({ look, size, live, asleep, happy, face, mood }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean; face?: boolean; mood?: Mood }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const deep = useApp((s) => (s.flat ? 'none' : s.portraits));
+  useEffect(openBooth, []);
   useEffect(() => {
     const cv = ref.current!;
+    // Better an empty chair for a moment than a different bird.
+    if (deep === 'wait') return;
+    if (deep === 'ready' && booth) return booth.show(cv, look, { size, live: !!live && !isCalm(), asleep, happy, mood, face: face ?? size < 80 });
     const dpr = Math.min(devicePixelRatio || 1, 3);
     cv.width = cv.height = Math.round(size * dpr);
     const c = cv.getContext('2d')!;
@@ -85,7 +108,7 @@ export function Owl({ look, size, live, asleep, happy }: { look: Look; size: num
     };
     paint(born + (live ? 0 : 1000));
     return () => cancelAnimationFrame(raf);
-  }, [look.color, look.hat, size, live, asleep, happy]);
+  }, [look.color, look.hat, look.bird, size, live, asleep, happy, face, mood, deep]);
   return <canvas ref={ref} className="owl" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
 }
 
@@ -98,10 +121,22 @@ export function OwlPicker(props: {
   const { name, look, onName, onLook: onChange } = props;
   const hat = HATS.findIndex((h) => h.id === look.hat);
   const turn = (d: number) => onChange({ ...look, hat: HATS[(hat + d + HATS.length) % HATS.length]!.id });
+  const bird = BIRDS.find((b) => b.id === look.bird)!;
   return (
     <div className="picker">
+      <div className="birds" role="radiogroup" aria-label="Character">
+        {BIRDS.map((b) => (
+          <button key={b.id} type="button" role="radio" aria-checked={b.id === look.bird} className="bird" onClick={() => (unlock(), sfx.tap(), onChange({ ...look, bird: b.id }))}>
+            <Owl look={{ ...look, bird: b.id, hat: 'none' }} size={52} face />
+            <strong>{b.name}</strong>
+          </button>
+        ))}
+      </div>
+      <p className="bird-bio">
+        <strong>{bird.tag}.</strong> {bird.bio}
+      </p>
       <div className="picker-owl">
-        <Owl look={look} size={104} live />
+        <Owl look={look} size={112} live />
         <div className="picker-hat">
           <button type="button" className="step" aria-label="Previous hat" onClick={() => (unlock(), sfx.tap(), turn(-1))}>
             <Icon name="prev" size={20} />
@@ -128,7 +163,7 @@ export function OwlPicker(props: {
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
       </label>
-      <div className="swatches" role="radiogroup" aria-label="Owl color">
+      <div className="swatches" role="radiogroup" aria-label="Your color">
         {OWL_COLORS.map((c) => (
           <button
             key={c.id}
@@ -148,7 +183,11 @@ export function OwlPicker(props: {
   );
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * `side` slides it in from the right instead, so the street stays in view, and
+ * `clear` leaves that view undimmed. Dragging outside it calls `onDrag`.
+ */
+export function Dialog({ title, onClose, children, side, clear, onDrag }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; clear?: boolean; onDrag?: (dx: number) => void }) {
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -157,19 +196,34 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       e.preventDefault();
       onClose();
     };
-    const outside = (e: Event) => {
-      if (e.target === d) onClose();
+    let from: { x: number; far: boolean } | null = null;
+    const down = (e: PointerEvent) => {
+      from = e.target === d ? { x: e.clientX, far: false } : null;
     };
+    const move = (e: PointerEvent) => {
+      if (!from || !onDrag || !e.buttons) return;
+      from.far ||= Math.abs(e.clientX - from.x) > 5;
+      if (!from.far) return;
+      onDrag(e.clientX - from.x);
+      from.x = e.clientX;
+    };
+    const outside = (e: Event) => {
+      if (e.target === d && !from?.far) onClose();
+    };
+    d.addEventListener('pointerdown', down);
+    d.addEventListener('pointermove', move);
     d.addEventListener('cancel', cancel);
     d.addEventListener('click', outside);
     return () => {
       d.removeEventListener('cancel', cancel);
+      d.removeEventListener('pointerdown', down);
+      d.removeEventListener('pointermove', move);
       d.removeEventListener('click', outside);
       d.close();
     };
   }, []);
   return (
-    <dialog ref={ref} className="dialog" aria-label={title}>
+    <dialog ref={ref} className={`dialog${side ? ' dialog-side' : ''}${clear ? ' dialog-clear' : ''}`} aria-label={title} data-panel={side ? '' : undefined}>
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>
@@ -180,6 +234,35 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** The coin everything is about, for menus and counters. */
+export function Coin({ size = 34 }: { size?: number }) {
+  return (
+    <svg className="coin" viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#e8a02c" stroke="#131c38" strokeWidth="3" />
+      <circle cx="20" cy="20" r="13" fill="#ffd45c" />
+      <g fill="none" stroke="#a4601a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="15" cy="18.5" r="3.7" />
+        <circle cx="25" cy="18.5" r="3.7" />
+        <path d="M10 13l5 1.6M30 13l-5 1.6M20 21.500v3.500M13.500 27c4 3 9 3 13 0" />
+      </g>
+    </svg>
+  );
+}
+/** A bottle cap in somebody's colour. Whoever it belongs to sticks out of the top. */
+const CRIMPS = (() => {
+  const n = 18;
+  const at = (i: number, r: number) => `${(50 + Math.sin((i / n) * Math.PI) * r).toFixed(1)} ${(50 - Math.cos((i / n) * Math.PI) * r).toFixed(1)}`;
+  return `M${at(0, 43)}${Array.from({ length: n }, (_, i) => `Q${at(i * 2 + 1, 52)} ${at(i * 2 + 2, 43)}`).join('')}Z`;
+})();
+export function Cap({ color }: { color: string }) {
+  return (
+    <svg className="cap" viewBox="0 0 100 100" aria-hidden="true">
+      <path d={CRIMPS} fill={color} stroke="#131c38" strokeWidth="4" strokeLinejoin="round" />
+      <circle cx="50" cy="50" r="34" fill="#22336a" stroke="#131c38" strokeWidth="3" />
+    </svg>
   );
 }
 

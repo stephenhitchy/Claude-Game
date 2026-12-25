@@ -1,36 +1,106 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Phase } from '../shared/protocol.ts';
 import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
+import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
-import { bindControls, clearInput, pointer, readInput } from './input.ts';
+import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
 import { boot, game } from './net/connection.ts';
-import { type Scene, Stage, type StageSource } from './render/stage.ts';
-import { app, isCalm } from './store.ts';
+import { clampZoom } from './render3d/view.ts';
+import type { Scene, StageLike, StageSource } from './stageTypes.ts';
+import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
-import { hudBanner, hudKill } from './ui/Hud.tsx';
+import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
 
 function source(): StageSource {
-  const { room, tv, you, settings } = app.get();
+  const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, room, you, world: () => game.view() };
+  return { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
 }
 
+/** `?renderer=2d` picks the flat view for one visit, whatever the settings say. */
+const asked = new URLSearchParams(location.search).get('renderer');
+
+/**
+ * The picture behind everything. Only the renderer in use is downloaded. If
+ * 3D cannot start here, or the graphics card gives up, the flat view takes
+ * over and the round carries on.
+ */
 function City() {
+  const wanted = useApp((s) => s.settings.renderer);
+  const [broken, setBroken] = useState(false);
+  const flat = broken || (asked ?? wanted) === '2d';
+  useEffect(() => app.set({ flat }), [flat]);
+  return <Picture key={flat ? 'flat' : 'deep'} flat={flat} onFail={() => setBroken(true)} />;
+}
+function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    const stage = new Stage(ref.current!, source, (dt) => game.update(dt));
-    game.readInput = () =>
-      readInput(() => {
+    const canvas = ref.current!;
+    const homing = new Homing();
+    const tick = (dt: number) => game.update(dt);
+    let stage: StageLike | null = null;
+    let gone = false;
+    let raf = 0;
+    let last = performance.now();
+    // The round does not wait for the scenery.
+    const idle = (now: number) => {
+      raf = requestAnimationFrame(idle);
+      tick(Math.min(100, now - last));
+      last = now;
+    };
+    raf = requestAnimationFrame(idle);
+    const fail = (e?: unknown) => {
+      if (gone) return;
+      if (e) console.warn('3D could not start here, so this is the flat view.', e);
+      toast('This browser could not run the 3D view, so here is the flat one.');
+      onFail();
+    };
+    const open = async (): Promise<StageLike> => {
+      if (flat) return new (await import('./render/stage.ts')).Stage(canvas, source, tick);
+      return (await import('./render3d/stage3.ts')).Stage3.open(canvas, source, tick, () => fail());
+    };
+    open().then(
+      (s) => {
+        if (gone) return s.destroy();
+        cancelAnimationFrame(raf);
+        stage = s;
+        view.slope = s.slope;
+        canvas.dataset.renderer = flat ? '2d' : '3d';
+        Object.assign(window, { afterHours: { stage: s } });
+      },
+      (e: unknown) => {
+        cancelAnimationFrame(raf);
+        fail(e);
+      },
+    );
+    game.readInput = () => {
+      const real = readInput(() => {
         const o = pointer.at && game.view().owls.find((v) => v.slot === game.slot);
-        return o ? stage.aimAt(pointer.at!.x, pointer.at!.y, o) : null;
+        return o && stage ? stage.aimAt(pointer.at!.x, pointer.at!.y, o) : null;
       });
+      const { room } = app.get();
+      if (room?.phase !== 'lobby' || game.slot === null || app.get().dressing !== null) return real;
+      return homing.steer(real, game.view().owls.find((v) => v.slot === game.slot) ?? null, homeOf(game.slot, room.players));
+    };
     game.onEvents = (events) => {
-      stage.onEvents(events, source());
+      stage?.onEvents(events, source());
       events.forEach(react);
     };
-    return () => stage.destroy();
+    const wheel = (e: WheelEvent) => {
+      const { room, settings, tv } = app.get();
+      if (flat || tv || (room?.phase !== 'playing' && room?.phase !== 'countdown')) return;
+      if (e.target instanceof HTMLElement && e.target.closest('dialog, .board')) return;
+      setSettings({ zoom: clampZoom(settings.zoom * Math.exp(Math.sign(e.deltaY) * Math.min(0.12, Math.abs(e.deltaY) * 0.0012))) });
+    };
+    window.addEventListener('wheel', wheel, { passive: true });
+    return () => {
+      gone = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('wheel', wheel);
+      stage?.destroy();
+    };
   }, []);
   return <canvas ref={ref} className="city" aria-hidden="true" />;
 }
@@ -50,7 +120,13 @@ function react(e: RoundEvent): void {
       if (e.p === me) buzz(Math.min(120, e.d * 2));
       break;
     case 'pie':
-      hudBanner('Whole pie! Worth 3');
+      hudBanner('Purple chip! Worth 3');
+      break;
+    case 'prize':
+      hudBanner(e.v >= 10 ? 'The golden feather. Worth 10' : 'Diamond! Hold the ring for 5', 'gem');
+      break;
+    case 'capture':
+      hudCapture(e.p, e.v);
       break;
     case 'lastcall':
       hudBanner('Last call!');
@@ -77,10 +153,8 @@ function watchPhases(): void {
     const { room, you } = app.get();
     const phase = room?.phase ?? null;
     if (phase !== was) {
-      if (phase === 'playing') {
-        clearInput();
-        sfx.go();
-      }
+      if (phase === 'playing' || phase === 'lobby') clearInput();
+      if (phase === 'playing') sfx.go();
       if (phase === 'results' && was === 'playing') (room?.results?.winners.includes(you ?? '') ? sfx.win : sfx.end)();
       was = phase;
     }

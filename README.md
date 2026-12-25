@@ -6,9 +6,10 @@ An online party game for 2 to 8 friends, played in a desktop browser with a
 mouse and keyboard. No install, no accounts, no cost. It all happens over one
 night in a miniature city full of owls.
 
-**Playable now:** *Last Slice*. A pizza truck has lost its load outside The
-Roost. Hold the most slices when time runs out. There are frying pans, bats,
-explosive ducks and a button nobody should press. Everything breaks, everything
+**Playable now:** *Fowl Play*. Somebody has spilled a fortune in Hoot Loot outside
+The Roost. Hold the most when time runs out. There are frying pans, bats,
+explosive ducks and a button nobody should press. Pick from eight owls, from
+Mochi (fragile) to Pablo (definitely an owl). Everything breaks, everything
 rolls, and the physics keeps receipts. Mind the taxi.
 
 | | |
@@ -17,9 +18,11 @@ rolls, and the physics keeps receipts. Mind the taxi.
 | Attack, throw | Left click, right click |
 | Dash | Space |
 | Pick up, use item | E, Q |
+| Zoom | Mouse wheel |
 | Taunt, scoreboard, settings | T, Tab, Esc |
 
-All of it can be changed in Settings. Phones work too, with simpler controls.
+The city is in 3D and wants a browser with WebGL 2, which is every current one. If
+it is not there, a flat view takes over. All of it can be changed in Settings. Phones work too, with simpler controls.
 
 ## Run it
 
@@ -50,6 +53,11 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [ANIMATION.md](ANIMATION.md) | How owls move, react and die |
 | [HUMOR.md](HUMOR.md) | Voice, levels, how jokes are chosen |
 | [NETWORKING.md](NETWORKING.md) | Protocol, prediction, reconnection, limits |
+| [RENDERING_3D.md](RENDERING_3D.md) | The 3D view: files, light, fallbacks |
+| [CAMERA.md](CAMERA.md) | Framing, following, zoom, warnings |
+| [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) | Who the owls are, and who is next |
+| [ASSET_PIPELINE.md](ASSET_PIPELINE.md) | Making and replacing models, Blender rules |
+| [PERFORMANCE.md](PERFORMANCE.md) | What was measured, budgets, how to check a PC |
 | [ART_DIRECTION.md](ART_DIRECTION.md) | Look, sound, motion and wording |
 | [ROADMAP.md](ROADMAP.md) | The twelve phases |
 | [TESTING.md](TESTING.md) | What is tested, and what is not |
