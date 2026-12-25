@@ -202,6 +202,22 @@ ever hurt. A network test found it. After a clash the next swings land.
 
 **50. Crates are objects.** A delivery that floats down untouchable would have been simpler and would have been scenery.
 
+**51. Floors are things in the layout, not a separate collision map.** A height grid would have been smaller and could not have had
+a bridge with somebody under it. A second list for terrain would have drifted from the first. So a deck is an entry like a lamp, and
+one function turns either into what everybody collides with.
+
+**52. Lifts are arithmetic.** Where a moving floor is follows from the clock, so it costs nothing to send, nobody can disagree about it, and
+prediction can stand on where it will be. The price is that nothing can stop one. If a lift ever has to jam, that is an event with a tick on it.
+
+**53. A slope is one plane.** Stairs are drawn as steps and walked on as a ramp. Steps underfoot would have been a hundred
+little landings.
+
+**54. You launch farther the more hurt you are.** The owner asked for the feeling of a high-percent hit in a platform fighter.
+Our health counts down, so distance reads it the other way. It also ends rounds of trading small hits.
+
+**55. A jump cannot leave the street, a hit can.** Otherwise the quickest way out of trouble is the railing, and the edge is only funny
+when it was somebody else's idea.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

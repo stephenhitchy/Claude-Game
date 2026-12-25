@@ -6,14 +6,16 @@ import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { PERCH } from '../../shared/sim/chaos/mascot.ts';
 import { carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
-import { footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
+import { blocks, footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { Signals } from '../signals.ts';
 import { adorn, drawAura, drawBeacon, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
-import type { OwlView, WorldView } from '../net/game.ts';
+import { lifted, type OwlView, type WorldView } from '../net/game.ts';
+import { landing } from '../landing.ts';
+import { outside, topOf } from '../../shared/sim/ground.ts';
 import { makeDemo } from '../net/demo.ts';
 import type { ThingView } from '../net/things.ts';
 import type { Quality, Scene, StageLike, StageSource } from '../stageTypes.ts';
@@ -305,13 +307,13 @@ export class Stage implements StageLike {
     if (world.things) {
       this.groundZones(world);
       const w = world.prize;
-      if (w) drawRing(this.c, w, colorHex(src.room?.players.find((p) => p.slot === w[4])?.look.color ?? 'bone'), this.time);
+      if (w) this.raise((w[8] ?? 0) / 100, () => drawRing(this.c, w, colorHex(src.room?.players.find((p) => p.slot === w[4])?.look.color ?? 'bone'), this.time));
     }
 
     const items: Drawable[] = [];
     const { signals } = this;
     signals.update(dt);
-    for (const b of signals.beacons) items.push({ key: b.x + b.y - 0.2, draw: () => drawBeacon(c, b, this.time) });
+    for (const b of signals.beacons) items.push({ key: this.depth(b.x, b.y, b.z, -0.2), draw: () => this.raise(b.z, () => drawBeacon(c, b, this.time)) });
     if (world.things) this.addThings(items, world);
     else this.addProps(items);
     this.addShows(items, src.calm, dt);
@@ -396,19 +398,57 @@ export class Stage implements StageLike {
       this.strips(items, sp, solid);
     }
   }
-  private strips(items: Drawable[], sp: Sprite, solid: RectSolid): void {
+  /** When to draw one strip of a floor or a block. */
+  private slabDepth(s: RectSolid, col: number): number {
+    const z = s.z ?? 0;
+    if (z < 0.2) return stripDepth(s, col);
+    let key = z > 1 ? frontDepth(s, col) : stripDepth(s, col);
+    // On top of another one.
+    for (const o of this.stands) if (o !== s && topOf(o, s.x, s.y) <= z + 0.05 && o.x < s.x + s.w && s.x < o.x + o.w && o.y < s.y + s.d && s.y < o.y + o.d) key = Math.max(key, this.onTop(o, col, stripDepth(s, col)));
+    return key;
+  }
+  /** Things on top of `s` go after all of it, in their own order, and before whatever is in front of it. */
+  private onTop(s: RectSolid, col: number, key: number): number {
+    // Strips are most of a tile wide, so neighbours differ. The higher it is, the less there is in front to get wrong.
+    return Math.max(frontDepth(s, col), this.slabDepth(s, col)) + 0.3 + Math.min(0.6, topOf(s, s.x, s.y) * 0.25) + (key / (this.map.w + this.map.d)) * 0.4;
+  }
+  /** Is there a floor between this and the camera? */
+  private under(x: number, y: number, z: number): boolean {
+    for (let t = 0.2; t < 7; t += 0.3) for (const s of this.slabs) if (outside(s, x + t, y + t) === 0 && (s.z ?? 0) < z + t / Z && topOf(s, x + t, y + t) > z + t / Z) return true;
+    return false;
+  }
+  /** Run `fn` as if the floor at this height were the road. */
+  private raise(floor: number, fn: () => void): void {
+    if (floor <= 0.01) return fn();
+    this.c.save();
+    this.c.translate(0, -floor * Z);
+    fn();
+    this.c.restore();
+  }
+  /** The floors on this street, where they are drawn this frame. */
+  private slabs: RectSolid[] = [];
+  /** Those, and everything else with a top you can stand on. */
+  private stands: RectSolid[] = [];
+  /** When to draw something, so that what it stands on comes first and what it is under comes after. */
+  private depth(x: number, y: number, floor: number, more = 0): number {
+    let key = x + y;
+    if (floor > 0.2) for (const s of this.stands) if (topOf(s, x, y) <= floor + 0.1 && outside(s, x, y) < 0.7) key = Math.max(key, this.onTop(s, isoX(x, y), x + y));
+    return key + more;
+  }
+  private strips(items: Drawable[], sp: Sprite, solid: RectSolid, dx = 0, dy = 0): void {
     const { c } = this;
     const w = sp.canvas.width / sp.s;
     const n = Math.max(2, Math.round(w / 0.8));
     const cut = Math.ceil(sp.canvas.width / n);
     for (let i = 0; i < n; i++) {
       const px = i * cut;
-      const pw = Math.min(cut, sp.canvas.width - px);
+      // A pixel over, or the join shows.
+      const pw = Math.min(cut + 2, sp.canvas.width - px);
       if (pw <= 0) continue;
       const col = sp.ox + (px + pw / 2) / sp.s;
       items.push({
-        key: stripDepth(solid, col),
-        draw: () => c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, sp.ox + px / sp.s, sp.oy, pw / sp.s, sp.canvas.height / sp.s),
+        key: this.slabs.includes(solid) ? this.slabDepth(solid, col + dx) : stripDepth(solid, col),
+        draw: () => c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, dx + sp.ox + px / sp.s, dy + sp.oy, pw / sp.s, sp.canvas.height / sp.s),
       });
     }
   }
@@ -427,16 +467,16 @@ export class Stage implements StageLike {
     if (world.taxi) this.addTaxi(items, world.taxi);
     if (world.things) this.addZones(items, world);
 
-    for (const [id, lx, ly, v] of world.loot) {
+    for (const [id, lx, ly, v, lz = 0] of world.loot) {
       const x = lx / 100;
       const y = ly / 100;
       items.push({
-        key: x + y,
+        key: this.depth(x, y, lz / 100),
         draw: () => {
           const big = v > 1;
           const hover = 0.42 + Math.sin(this.time * 3 + id) * 0.07;
           c.save();
-          c.translate(isoX(x, y), isoY(x, y));
+          c.translate(isoX(x, y), isoY(x, y, lz / 100));
           c.fillStyle = 'rgba(17,25,54,.4)';
           c.beginPath();
           c.ellipse(0, 0, big ? 0.55 : 0.28, big ? 0.27 : 0.14, 0, 0, TAU);
@@ -455,9 +495,15 @@ export class Stage implements StageLike {
       });
     }
 
+    for (const o of world.owls) {
+      if (o.dead > 0 || (o.slot !== mine && !o.flopping)) continue;
+      const to = landing(o, world);
+      if (to) items.push({ key: this.depth(to.x, to.y, to.z, -0.05), draw: () => this.landingRing(to.x, to.y, to.z, o.flopping ? 1.4 : 0.5, o.slot === mine) });
+    }
     const top = Math.max(0, ...world.owls.map((o) => o.score));
     const leaders = world.owls.filter((o) => o.score === top);
     const threats = threatsIn(world);
+    let faint = 1;
     for (const o of world.owls) {
       if (o.dead > 0) continue;
       const look = lookOf(o.slot);
@@ -473,22 +519,21 @@ export class Stage implements StageLike {
       };
       const pose = this.animator(o.slot).update(dt, o, around);
       if (o.dash && !src.calm && Math.random() < dt * 60) this.fx.dust(o.x, o.y);
-      if (o.z > 0.4 && !src.calm && Math.random() < dt * 26) this.fx.smoke(o.x, o.y, o.z + 0.3, '#c9d5ff');
+      const floor = o.ground ?? 0;
+      const up = lifted(o);
+      if (up > 0.4 && !o.hopping && !src.calm && Math.random() < dt * 26) this.fx.smoke(o.x, o.y, o.z + 0.3, '#c9d5ff');
       if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2.5) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
-      items.push({
-        key: o.x + o.y + o.z * 0.3,
-        draw: () => {
+      const draw = (): void => {
           c.save();
-          c.translate(isoX(o.x, o.y), isoY(o.x, o.y));
-          const k = 1 / (1 + o.z * 0.2);
+          c.translate(isoX(o.x, o.y), isoY(o.x, o.y, floor));
+          const k = 1 / (1 + up * 0.2);
           c.fillStyle = `rgba(17,25,54,${0.42 * k})`;
           c.beginPath();
           c.ellipse(0, 0, 0.5 * k, 0.25 * k, 0, 0, TAU);
           c.fill();
           if (me && (src.scene === 'arena' || src.scene === 'lobby') && src.room?.phase !== 'results') this.ownMarker(o);
-          c.translate(0, -o.z * Z);
-          if (o.away) c.globalAlpha = 0.5;
-          else if (o.safe && !o.stun && Math.sin(this.time * 28) > 0.2) c.globalAlpha = 0.55;
+          c.translate(0, -up * Z);
+          c.globalAlpha = faint * (o.away ? 0.5 : o.safe && !o.stun && Math.sin(this.time * 28) > 0.2 ? 0.55 : 1);
           if (o.floating) {
             c.save();
             c.translate(0, -1.25);
@@ -499,9 +544,32 @@ export class Stage implements StageLike {
           drawOwl(c, { ...pose, color: colorHex(look.color), hat: look.hat });
           if (around.leading && src.scene !== 'title' && !pose.spin) crown(c, this.time);
           c.restore();
-        },
-      });
+        };
+      items.push({ key: this.depth(o.x, o.y, Math.max(floor, o.z), up * 0.3), draw });
+      // Under a roof you are still somewhere.
+      if (this.slabs.length && this.under(o.x, o.y, o.z + 0.5)) {
+        items.push({
+          key: 1e6,
+          draw: () => {
+            faint = me ? 0.55 : 0.34;
+            draw();
+            faint = 1;
+          },
+        });
+      }
     }
+  }
+
+  /** Where somebody is about to come down. */
+  private landingRing(x: number, y: number, z: number, r: number, mine: boolean): void {
+    const { c } = this;
+    c.strokeStyle = mine ? '#ffffff' : '#ff5a3d';
+    c.lineWidth = 0.09;
+    c.setLineDash([0.22, 0.14]);
+    c.beginPath();
+    c.ellipse(isoX(x, y), isoY(x, y, z), r * 1.41, r * 0.7, 0, 0, TAU);
+    c.stroke();
+    c.setLineDash([]);
   }
 
   private animator(slot: number): Animator {
@@ -563,26 +631,48 @@ export class Stage implements StageLike {
   private addThings(items: Drawable[], world: WorldView): void {
     const { c } = this;
     this.dark.clear();
+    const land = new Map<number, RectSolid>();
+    this.stands = [];
+    for (const t of world.things!) {
+      const p = this.map.layout[t.id];
+      if (!p?.fixed || (p.size ? t.broken : !blocks(p, t.broken))) continue;
+      const s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
+      if (s.kind !== 'rect') continue;
+      this.stands.push(s);
+      if (p.size) land.set(t.id, s);
+    }
+    this.slabs = [...land.values()];
     const seen = new Set<number>();
     for (const t of world.things!) {
       seen.add(t.id);
       const placed = this.map.layout[t.id] ?? null;
       const spec = thingSpec(t.kind);
+      const solid = land.get(t.id);
+      if (placed?.size) {
+        const sp = solid && this.fixture(t, placed);
+        if (sp) this.strips(items, sp, solid, isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y, t.z) - isoY(placed.x, placed.y, placed.z ?? 0));
+        continue;
+      }
+      if (t.kind === 'post') {
+        if (!t.broken) items.push({ key: t.x + t.y, draw: () => new Pen(c).box('#ff9a3d', t.x - 0.08, t.y - 0.08, 0, 0.16, 0.16, spec.height) });
+        continue;
+      }
+      const floor = t.ground ?? (t.fixed ? t.z : 0);
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
-      if (t.floating || t.alive || t.burning || t.live || t.alarm) items.push({ key: t.x + t.y + t.z * 0.3 + 0.9, draw: () => adorn(c, t, spec.height, this.time) });
-      if (spec.weapon && t.z < 0.3 && !t.thrown && t.fuse <= 0) {
+      if (t.floating || t.alive || t.burning || t.live || t.alarm) items.push({ key: this.depth(t.x, t.y, floor, 0.9), draw: () => adorn(c, t, spec.height, this.time) });
+      if (spec.weapon && t.z - floor < 0.3 && !t.thrown && t.fuse <= 0) {
         const { rarity } = weapon(spec.weapon);
-        if (rarity !== 'common') items.push({ key: t.x + t.y - 0.1, draw: () => drawAura(c, t.x, t.y, RARITY[rarity].color, { common: 0, uncommon: 1, rare: 1.7, epic: 2.8, legendary: 4.4 }[rarity], this.time) });
+        if (rarity !== 'common') items.push({ key: this.depth(t.x, t.y, floor, -0.1), draw: () => this.raise(floor, () => drawAura(c, t.x, t.y, RARITY[rarity].color, { common: 0, uncommon: 1, rare: 1.7, epic: 2.8, legendary: 4.4 }[rarity], this.time)) });
       }
       if (placed && t.kind === 'lamp' && Math.hypot(t.x - placed.x, t.y - placed.y) + t.z > 0.05) this.dark.add(`${placed.x},${placed.y}`);
       // Out for a walk, or a flight, or home from one.
       if (placed && ROOTED.has(t.kind) && (!t.fixed || Math.hypot(t.x - placed.x, t.y - placed.y) > 0.03)) {
         const sp = this.fixture(t, placed);
-        const [dx, dy] = [isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y) - isoY(placed.x, placed.y) - t.z * Z];
+        const [dx, dy] = [isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y, t.z) - isoY(placed.x, placed.y, placed.z ?? 0)];
         items.push({
-          key: t.x + t.y + t.z * 0.3,
+          key: this.depth(t.x, t.y, floor, (t.z - floor) * 0.3),
           draw: () => {
-            shadowAt(c, t.x, t.y, t.z, spec.radius);
+            this.raise(floor, () => shadowAt(c, t.x, t.y, t.z - floor, spec.radius));
             if (sp) this.blit(sp, dx, dy);
             else drawCar(c, { ...t, a: 0.06 }, carPaint(t.id), false, this.time);
           },
@@ -608,7 +698,7 @@ export class Stage implements StageLike {
           items.push({ key: t.x + t.y, draw: () => { c.save(); c.globalAlpha = alpha; drawLoose(c, t.kind, t, this.time); c.restore(); } });
           continue;
         }
-        items.push({ key: t.x + t.y + t.z * 0.3 + (t.kind === 'peel' ? -0.6 : 0), draw: () => drawLoose(c, t.kind, t, this.time) });
+        items.push({ key: this.depth(t.x, t.y, floor, (t.z - floor) * 0.3 + (t.kind === 'peel' ? -0.6 : 0)), draw: () => this.raise(floor, () => drawLoose(c, t.kind, { ...t, z: t.z - floor }, this.time)) });
         continue;
       }
       if (t.kind === 'bouncer') {
@@ -630,9 +720,14 @@ export class Stage implements StageLike {
       if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);
       const sp = this.fixture(t, placed);
       if (!sp) continue;
-      const solid = footprint(placed);
+      const base = placed.z ?? 0;
+      if (base > 0.2) {
+        items.push({ key: this.depth(t.x, t.y, base), draw: () => this.blit(sp, 0, -base * Z) });
+        continue;
+      }
+      const block = footprint(placed);
       if (t.broken && !spec.stands) items.push({ key: t.x + t.y - 1.4, draw: () => this.blit(sp) });
-      else if (solid.kind === 'rect') this.strips(items, sp, solid);
+      else if (block.kind === 'rect') this.strips(items, sp, block);
       else items.push({ key: t.x + t.y, draw: () => this.blit(sp) });
     }
   }
@@ -665,7 +760,8 @@ export class Stage implements StageLike {
 
   private groundZones(world: WorldView): void {
     for (const [x, y] of this.map.holes) drawLid(this.c, x, y);
-    for (const [, kind, x, y, r, live] of world.zones) {
+    for (const [, kind, x, y, r, live, z = 0] of world.zones) {
+      if (z > 20) continue;
       const k = ZONE_KINDS[kind];
       if (k === 'puddle') drawPuddle(this.c, x / 100, y / 100, r / 100, live === 1, this.time);
       else if (k === 'hole') drawHole(this.c, x / 100, y / 100, r / 100);
@@ -674,17 +770,18 @@ export class Stage implements StageLike {
   }
   private addZones(items: Drawable[], world: WorldView): void {
     const { c } = this;
-    for (const [, kind, xx, yy, rr] of world.zones) {
-      const [x, y, r] = [xx / 100, yy / 100, rr / 100];
+    for (const [, kind, xx, yy, rr, live, zz = 0] of world.zones) {
+      const [x, y, r, z] = [xx / 100, yy / 100, rr / 100, zz / 100];
       const k = ZONE_KINDS[kind];
+      if (z > 0.2 && (k === 'puddle' || k === 'party')) items.push({ key: this.depth(x, y, z, -0.4), draw: () => this.raise(z, () => (k === 'party' ? drawParty(c, x, y, r, this.time, false) : drawPuddle(c, x, y, r, live === 1, this.time))) });
       if (k === 'geyser') {
-        items.push({ key: x + y + 0.2, draw: () => drawGeyser(c, x, y, this.time) });
+        items.push({ key: x + y + 0.2, draw: () => this.raise(z, () => drawGeyser(c, x, y, this.time)) });
         if (Math.random() < 0.35) this.fx.splash(x, y, 1);
       } else if (k === 'fire') {
-        items.push({ key: x + y + 0.1, draw: () => drawFire(c, x, y, r, this.time) });
+        items.push({ key: this.depth(x, y, z, 0.1), draw: () => this.raise(z, () => drawFire(c, x, y, r, this.time)) });
         if (Math.random() < 0.12) this.fx.smoke(x, y, 1.2, '#4a5276');
       } else if (k === 'sparks') {
-        items.push({ key: x + y + 1.2, draw: () => arcs(c, x + 0.6, y, r * 0.8, this.time, 3) });
+        items.push({ key: this.depth(x, y, z, 1.2), draw: () => this.raise(z, () => arcs(c, x + 0.6, y, r * 0.8, this.time, 3)) });
         if (Math.random() < 0.2) this.fx.spark(x + 0.9, y, 1.1, '#8fd3ff');
       }
     }
@@ -786,7 +883,7 @@ export class Stage implements StageLike {
       // At the results only the winner is worth naming.
       if (src.room?.phase === 'results' && !src.room.results?.winners.includes(p.id)) continue;
       const px = isoX(o.x, o.y) * k + m.e;
-      const py = (isoY(o.x, o.y) + 0.3) * k + m.f;
+      const py = (isoY(o.x, o.y, o.ground ?? 0) + 0.3) * k + m.f;
       c.lineWidth = size * 0.28;
       c.strokeStyle = INK;
       c.globalAlpha = p.online ? 1 : 0.6;
@@ -951,6 +1048,11 @@ export class Stage implements StageLike {
 /** One lamp post would stand right in front of the queue outside the club. */
 
 /** Depth of the middle of a box along one vertical line on screen. */
+function frontDepth(b: RectSolid, col: number): number {
+  const [x1, y1] = [b.x + b.w, b.y + b.d];
+  const cc = Math.max(b.x - y1, Math.min(x1 - b.y, col));
+  return cc <= x1 - y1 ? cc + 2 * y1 : 2 * x1 - cc;
+}
 function stripDepth(b: RectSolid, col: number): number {
   const x1 = b.x + b.w;
   const y1 = b.y + b.d;

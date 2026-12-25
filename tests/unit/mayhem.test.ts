@@ -156,14 +156,16 @@ describe('fighting', () => {
 describe('objects', () => {
   test('a thrown pan ricochets and can come back for its owner', () => {
     const s = new Street({ chaos: { ricochets: 5 } });
-    s.put(0, 3, 1.8);
+    // At the hotel wall, and nowhere near the bouncer, who would like a word about it.
+    s.put(0, 2.2, 7.5);
     s.put(1, 16, 11);
     s.give(0, 'pan');
-    s.click(0, UP, 'alt', 2);
-    const own = s.of('hit').find((h) => h.p === 0);
-    assert.ok(own, 'it hit the thrower');
-    assert.equal(own.by, 0);
-    assert.equal(s.owl(0).stats.selfHarm, own.d);
+    s.click(0, Math.PI, 'alt', 2);
+    // And then the pavement, on the way back down. That is also his own doing.
+    const own = s.of('hit').filter((h) => h.p === 0);
+    assert.ok(own.some((h) => h.m === 'clang'), 'it hit the thrower');
+    assert.ok(own.every((h) => h.by === 0));
+    assert.equal(s.owl(0).stats.selfHarm, own.reduce((n, h) => n + h.d, 0));
   });
 
   test('no ricochets means no return', () => {
@@ -198,7 +200,11 @@ describe('objects', () => {
     s.put(1, duck.x + 1, duck.y);
     duck.z = 0.2;
     s.w.things.get(duck.id)!.vz = 0;
-    s.run(3, (i) => ({ 1: { aim: Math.PI, buttons: i < 12 ? 1 : 0 } }));
+    s.run(0.6, (i) => ({ 1: { aim: Math.PI, buttons: i < 12 ? 1 : 0 } }));
+    // It goes a long way these days. Be there, and do not touch it.
+    Object.assign(duck, { vx: 0, vy: 0, legs: 0 });
+    s.put(0, duck.x + 1.3, duck.y);
+    s.run(3);
     const hurt = s.of('hit').filter((h) => h.m === 'blast');
     assert.ok(hurt.length > 0);
     assert.ok(hurt.every((h) => h.by === 1));
@@ -317,7 +323,9 @@ describe('who did it', () => {
     s.put(2, 12, 11);
     s.give(0, 'pan');
     s.click(0, RIGHT, 'attack', 0.5);
-    s.put(2, s.owl(1).body.x + 1.1, s.owl(1).body.y);
+    // Straight up. Somebody is waiting when she comes down.
+    s.put(1, 7, 7, s.owl(1).hp);
+    s.put(2, 8.1, 7);
     s.give(2, 'pan');
     s.click(2, Math.PI, 'attack', 0.5);
     assert.equal(s.kill(1)?.by, 2);

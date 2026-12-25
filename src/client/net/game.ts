@@ -2,7 +2,10 @@ import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../shared/constants.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
-import { BUTTON, CLASSIC_ENV, GRAVITY, makeBody, stepBody, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
+import type { Solid } from '../../shared/sim/arena.ts';
+import { movers } from '../../shared/sim/chaos/things.ts';
+import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
+import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type VanRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
@@ -42,11 +45,27 @@ export interface OwlView {
   dancing?: boolean;
   /** Enormous, for now. */
   big?: boolean;
+  /** The height of whatever is underneath. Off the ground means higher than this, not higher than the road. */
+  ground?: number;
+  /** Wings out, on the way down. */
+  gliding?: boolean;
+  /** Seconds of that left in them. */
+  wind?: number;
+  /** On the way down on purpose, belly first. */
+  flopping?: boolean;
+  /** Left the ground on its own two feet. */
+  hopping?: boolean;
+  /** Upward speed, tiles a second. */
+  vz?: number;
 }
+/** How far off whatever is underneath it an owl is drawn. */
+export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'wind' | 'flopping' | 'hopping' | 'vz'> => ({
   carry: r[10] ?? -1, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
+  gliding: ((r[11] ?? 0) & WINGS) !== 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
+  hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100,
 });
 /**
  * Things overhead go where the owl under them is drawn, not where the server
@@ -74,6 +93,10 @@ export interface WorldView {
   prize?: PrizeRow | null;
   /** The cash van, while it is about. */
   van?: VanRow | null;
+  /** The height of whatever somebody at this height would come down on here. */
+  floorAt?: (x: number, y: number, z: number) => number;
+  /** Is there something in the way of a body with its feet at z? */
+  wallAt?: (x: number, y: number, z: number) => boolean;
 }
 
 const TICK_MS = TICK_DT * 1000;
@@ -116,6 +139,9 @@ export class GameClient {
   private prev: Body | null = null;
   private errX = 0;
   private errY = 0;
+  private errZ = 0;
+  /** The round tick `body` has been predicted to. Moving floors are wherever they will be by then. */
+  private tick = 0;
   private acc = 0;
   private late = 60;
   private lateDev = 20;
@@ -147,8 +173,9 @@ export class GameClient {
     this.things.reset(this.map);
     this.round = -1;
     this.seq = 0;
-    this.errX = this.errY = 0;
+    this.errX = this.errY = this.errZ = 0;
     this.acc = 0;
+    this.tick = 0;
   }
 
   onSnapshot(s: Snapshot, now = Date.now()): void {
@@ -207,29 +234,40 @@ export class GameClient {
       return;
     }
     const truth = toBody(row, s.q?.find((r) => r[0] === this.slot));
+    this.tick = s.k;
+    truth.floor = this.mayhem ? footing(this.at(s.k).solids, truth.x, truth.y, truth.z).z : 0;
     if (this.isDead) {
       this.pending = [];
       this.body = truth;
       this.prev = { ...truth };
-      this.errX = this.errY = 0;
+      this.errX = this.errY = this.errZ = 0;
       return;
     }
     const ack = s.a?.find((a) => a[0] === this.slot)?.[1] ?? -1;
     this.pending = this.pending.filter((p) => p.s > ack);
-    for (const p of this.pending) stepBody(truth, p.i, TICK_DT, this.env);
+    for (const p of this.pending) stepBody(truth, p.i, TICK_DT, this.at(++this.tick));
     if (this.body) {
       // Glide to the corrected spot instead of jumping, unless it is far away.
       const dx = this.body.x - truth.x;
       const dy = this.body.y - truth.y;
-      const jump = Math.hypot(dx + this.errX, dy + this.errY) > SNAP_BEYOND;
+      const dz = this.body.z - truth.z;
+      const jump = Math.hypot(dx + this.errX, dy + this.errY, dz + this.errZ) > SNAP_BEYOND;
       this.errX = jump ? 0 : this.errX + dx;
       this.errY = jump ? 0 : this.errY + dy;
+      this.errZ = jump ? 0 : this.errZ + dz;
       if (this.prev && !jump) {
         this.prev.x -= dx;
         this.prev.y -= dy;
+        this.prev.z -= dz;
       } else this.prev = { ...truth };
     } else this.prev = { ...truth };
     this.body = truth;
+  }
+
+  /** The street at a tick: what stands still, and wherever the rest of it will be. */
+  private at(tick: number): MoveEnv {
+    if (!this.mayhem || !this.map.tall) return this.env;
+    return { ...this.env, solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
   }
 
   private get isDead(): boolean {
@@ -242,6 +280,7 @@ export class GameClient {
     const k = Math.exp(-dtMs / 90);
     this.errX *= k;
     this.errY *= k;
+    this.errZ *= k;
     const shown = this.clock.now() - this.renderLag;
     while (this.queue.length && this.queue[0]!.n <= shown) this.onEvents(this.queue.shift()!.e);
     if (!this.playing || !this.body) {
@@ -258,7 +297,8 @@ export class GameClient {
       if (this.pending.length > 90) this.pending.shift();
       this.prev = { ...this.body };
       if (this.mayhem) this.predictSwing(i);
-      if (!this.isDead) stepBody(this.body, i, TICK_DT, this.env);
+      this.tick++;
+      if (!this.isDead) stepBody(this.body, i, TICK_DT, this.at(this.tick));
       this.sendInput(s, i);
     }
   }
@@ -268,8 +308,8 @@ export class GameClient {
     this.swingCool = Math.max(0, this.swingCool - TICK_DT);
     this.aim = i.aim ?? this.aim;
     const q = this.combat.find((r) => r[0] === this.slot);
-    // Wings full, or in the air: that click is a throw or a flop, and the server's to call.
-    if (!q || q[9] > 0 || q[10] >= 0 || this.body!.z > 0.9 || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
+    // Wings full, or in the air with nothing in them: that click is a throw or a flop, and the server's to call.
+    if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
     this.swingCool = w.windup + w.cooldown;
     this.swungAt = performance.now();
@@ -289,16 +329,33 @@ export class GameClient {
       }
       b = s;
     }
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van };
+    const mine = this.playing && this.body ? this.tick - 1 + this.acc / TICK_MS : null;
+    const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
+    // Your own feet are in the present, so the floor under them has to be as well.
+    const present = mine ?? then;
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>
       this.owlView(a!.p.find((q) => q[0] === r[0]) ?? r, r, f, a!.q?.find((q) => q[0] === r[0]), b!.q?.find((q) => q[0] === r[0])),
     );
+    if (this.mayhem) this.ground(owls, then, present);
     carryAlong(owls, world.things);
     let taxi: TaxiRow | null = b.c ?? a.c ?? null;
     if (a.c && b.c && a.c[1] === b.c[1]) taxi = [b.c[0], b.c[1], b.c[2], a.c[3] + (b.c[3] - a.c[3]) * f];
     return { ...world, owls, taxi };
+  }
+
+  /** Everything there is to stand on, as last drawn. */
+  private floors: readonly Solid[] = [];
+  /** Tell every owl what it is standing on, and keep the ones on moving floors on them. */
+  private ground(owls: OwlView[], then: number, now: number): void {
+    const [was, is] = this.map.tall ? [movers(this.map.layout, then), movers(this.map.layout, now)] : [[], []];
+    this.floors = this.map.tall ? [...this.things.solids, ...is] : this.things.solids;
+    stand(owls, was.length ? [...this.things.solids, ...was] : this.things.solids, this.slot);
+    if (was.length && then !== now) for (const o of owls) if (o.slot !== this.slot) ride(o, was, is);
+    const me = owls.find((o) => o.slot === this.slot);
+    if (me) me.ground = this.body ? this.body.floor : footing(this.floors, me.x, me.y, me.z).z;
   }
 
   private owlView(p: PlayerRow, q: PlayerRow, f: number, c0?: CombatRow, c1?: CombatRow): OwlView {
@@ -346,14 +403,14 @@ export class GameClient {
       v.cool = now.cool / 1.8;
       const mine = this.combat.find((r) => r[0] === this.slot);
       if (mine) {
-        v.z = this.prev.z + (now.z - this.prev.z) * m;
+        v.z = this.prev.z + (now.z - this.prev.z) * m + this.errZ;
         v.hp = mine[3];
         v.dead = mine[9] / 1000;
         v.weapon = weaponFromCode(mine[4]);
         v.charges = mine[5];
         v.item = weaponFromCode(Math.floor(mine[6] / 10));
         v.itemCharges = mine[6] % 10;
-        Object.assign(v, stateOf(mine));
+        Object.assign(v, stateOf(mine), { gliding: now.wings, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz });
         if (this.playing) v.aim = this.aim;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;
@@ -367,6 +424,21 @@ export class GameClient {
   }
 }
 
+/** What each of them is standing on, or over. */
+export function stand(owls: readonly OwlView[], solids: readonly Solid[], except: number | null = null): void {
+  for (const o of owls) if (o.slot !== except) o.ground = footing(solids, o.x, o.y, o.z + 0.05).z;
+}
+/** Everybody else is drawn a moment ago. Moving floors are drawn now. Whoever is on one goes with it. */
+function ride(o: OwlView, was: readonly Solid[], is: readonly Solid[]): void {
+  const i = was.findIndex((s) => outside(s, o.x, o.y) < 0.1 && Math.abs(topOf(s, o.x, o.y) - o.z) < 0.1);
+  if (i < 0) return;
+  const [a, b] = [was[i]!, is[i]!];
+  o.x += b.x - a.x;
+  o.y += b.y - a.y;
+  o.z += (b.z ?? 0) - (a.z ?? 0);
+  o.ground = o.z;
+}
+
 function toBody(r: PlayerRow, q?: CombatRow): Body {
   const b = makeBody(r[1] / 100, r[2] / 100, r[5] / 100);
   b.vx = r[3] / 100;
@@ -377,6 +449,7 @@ function toBody(r: PlayerRow, q?: CombatRow): Body {
   if (q) {
     b.z = q[1] / 100;
     b.vz = q[2] / 100;
+    unpackAir(b, q[11]);
   }
   return b;
 }

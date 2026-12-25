@@ -17,7 +17,8 @@ very large golden duck that is not as attached to its roof as it looks. Mind the
 | --- | --- |
 | Move, aim | WASD, mouse |
 | Attack, throw | Left click, right click |
-| Dash | Space |
+| Jump, and hold to glide | Space |
+| Dash, or dive in the air | Shift |
 | Pick up, use item | E, Q |
 | Zoom | Mouse wheel |
 | Taunt, scoreboard, settings | T, Tab, Esc |
@@ -61,6 +62,7 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [PERFORMANCE.md](PERFORMANCE.md) | What was measured, budgets, how to check a PC |
 | [HANDOFF.md](HANDOFF.md) | Taking over: where things stand and what to do next |
 | [IDENTITY.md](IDENTITY.md) | What makes it After Hours. Read this first |
+| [TERRAIN.md](TERRAIN.md) | Floors, jumping, the plan for the big map. The owner's brief is [TERRAIN_BRIEF.md](TERRAIN_BRIEF.md) |
 | [AUDIT.md](AUDIT.md) | What the game got wrong, with pictures you can retake |
 | [ART_DIRECTION.md](ART_DIRECTION.md) | Look, sound, motion and wording |
 | [ROADMAP.md](ROADMAP.md) | The twelve phases |

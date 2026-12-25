@@ -235,8 +235,11 @@ export class Overlay {
       const w = c.measureText(s.text).width;
       let y = at.y - f * k * 0.25;
       // Not across your face.
-      if (mine && !shelf.free({ x: at.x - w / 2, y: y - size * 0.6, w, h: size * 1.2 })) y = Math.min(y, head - k * 0.55 - size * 0.6);
-      if (size > 26) shelf.keep({ x: at.x - w / 2, y: y - size * 0.55, w, h: size * 1.1 });
+      const room = () => shelf.free({ x: at.x - w / 2, y: y - size * 0.6, w, h: size * 1.2 });
+      if (mine && !room()) y = Math.min(y, head - k * 0.55 - size * 0.6);
+      // Nor across each other. Whoever shouts second shouts over the top.
+      for (let n = 0; n < 5 && !room(); n++) y -= size * 0.9;
+      shelf.keep({ x: at.x - w / 2, y: y - size * 0.55, w, h: size * 1.1 });
       c.translate(at.x, y);
       c.rotate(o.calm ? 0 : s.rot);
       c.globalAlpha = Math.min(1, (1 - f) * 4);

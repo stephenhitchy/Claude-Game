@@ -8,7 +8,7 @@ import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
-import { type Action, clearInput, prompt, queueDash, setTouchAttack, stick } from '../input.ts';
+import { type Action, clearInput, prompt, queueDash, setTouchAttack, setTouchJump, stick } from '../input.ts';
 import type { OwlView } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { useApp } from '../store.ts';
@@ -45,7 +45,7 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       {tv ? null : <Purse room={room} />}
       <Scores room={room} tv={tv} />
       {/* The Corner fits on one screen, more or less. The Strip does not. */}
-      {!tv && room.map === 'strip' && room.phase === 'playing' ? <Minimap room={room} /> : null}
+      {!tv && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
       {mayhem && !tv ? <Kit room={room} feed={feed} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
@@ -501,9 +501,9 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       <p>Hold the most Hoot Loot when time runs out.{mayhem ? ' The rings pay best.' : ''}</p>
       {tv ? null : (
         <>
-          <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack or dash' : 'dash'}.</p>
+          <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack, jump or dash' : 'dash'}.</p>
           <p className="keys-only">
-            {key('up')} {key('left')} {key('down')} {key('right')} run, {key('dash')} dash
+            {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, hold it to glide</> : null}, {key('dash')} dash
             {mayhem ? (
               <>
                 , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item
@@ -524,11 +524,13 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
   const base = useRef<HTMLDivElement | null>(null);
   const knob = useRef<HTMLDivElement | null>(null);
   const dash = useRef<HTMLDivElement | null>(null);
+  const jump = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = zone.current!;
     let id: number | null = null;
     let hitId: number | null = null;
+    let jumpId: number | null = null;
     let ox = 0;
     let oy = 0;
     const steer = (x: number, y: number) => {
@@ -570,9 +572,15 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
         base.current!.classList.add('on');
         steer(e.clientX, e.clientY);
       } else if (!steering) {
-        const b = dash.current!.getBoundingClientRect();
-        const onDash = Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * 0.62;
-        if (!mayhem || onDash) queueDash();
+        const on = (button: HTMLElement | null) => {
+          const b = button?.getBoundingClientRect();
+          return !!b && Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * 0.62;
+        };
+        if (!mayhem || on(dash.current)) queueDash();
+        else if (on(jump.current)) {
+          jumpId = e.pointerId;
+          setTouchJump(true);
+        }
         else {
           hitId = e.pointerId;
           setTouchAttack(true);
@@ -583,6 +591,10 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
       if (e.pointerId === id) steer(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
+      if (e.pointerId === jumpId) {
+        jumpId = null;
+        setTouchJump(false);
+      }
       if (e.pointerId === hitId) {
         hitId = null;
         setTouchAttack(false);
@@ -632,6 +644,11 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
       {mayhem ? (
         <div className="dash hit">
           <span>Hit</span>
+        </div>
+      ) : null}
+      {mayhem ? (
+        <div ref={jump} className="dash jump" data-testid="jump">
+          <span>Jump</span>
         </div>
       ) : null}
       <div ref={dash} className="dash" data-testid="dash">

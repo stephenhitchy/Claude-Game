@@ -59,6 +59,13 @@ spin, tall, wide...) and leans on bones. Rules:
 | Windows 98 | Stops responding in mid-air, then catches up at once | Halfway through the floor, then ejected | Comes apart at the seams |
 | Pablo | Pigeon goes up, suit goes round, head ends up backwards | Suit comes down on him like a tent | Big head spins, small one panics |
 
+## Leaving the ground
+
+`render3d/hops.ts` has a jump and a glide for each of the eight, and one belly flop. `willing` in `actor.ts` is the difference between
+somebody who jumped and somebody who was hit: the first lands on their feet, the second tumbles and bounces. The rules know only
+`hop`, `wings` and `flopping`, so nobody jumps higher for looking keener. The pan is swung upwards and followed through, and
+whoever a bat catches properly spins like a ball.
+
 ## Bodies: `render3d`
 
 Each character is a `Persona`: tuning numbers plus a `pose()` that leans on bones.

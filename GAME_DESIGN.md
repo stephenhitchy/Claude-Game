@@ -147,7 +147,7 @@ The Phase 1 rules, untouched: no health, no weapons, no deaths.
 | Players | 1 to 8. Solo is practice and earns no wins | `room.ts` |
 | Round | 45, 60, 90 or 120 s | `constants.ts` |
 | Run speed | 5.4 tiles/s on an 18 x 13 street | `movement.ts` |
-| Dash | 13.5 tiles/s for 0.17 s, every 1.8 s | `movement.ts` |
+| Dash | 13.5 tiles/s for 0.17 s, every 1.8 s. Space or Shift: Classic has no jumping | `movement.ts` |
 | Bump | Dash into an owl: it drops 1, stunned 0.35 s | `lastSlice.ts` |
 | Taxi | Horn 1.5 s before, then drops 3, stunned 0.65 s | `lastSlice.ts` |
 | After a hit | 1.3 s when you cannot be hit again | `lastSlice.ts` |
@@ -200,7 +200,9 @@ proof.
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
 | Knock-outs a minute (4 / 8 bots) | 17 / 47 | 11 / 29 |
 
-The host can choose either. Waiting happens on the street the round will use, once
+**The Yard (test)** is a third, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
+
+The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the
 taxi's lane, whoever is winning, and anybody within 8.5 tiles. It does not show
 everybody, because finding people is half of it and being found is the other half.

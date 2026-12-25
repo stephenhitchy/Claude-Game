@@ -31,6 +31,8 @@ export class Prize {
     readonly x: number,
     readonly y: number,
     readonly v: number,
+    /** Height of the floor it is on. */
+    readonly z = 0,
   ) {}
 
   /** One tick. `inside` is everybody who counts. Returns the winner's slot, once. */
@@ -59,6 +61,6 @@ export class Prize {
   row(): PrizeRow {
     const S = PRIZE_STATE;
     const state = this.landing > 0 ? S.landing : this.contested ? S.contested : this.holder >= 0 ? S.held : S.open;
-    return [this.id, Math.round(this.x * 100), Math.round(this.y * 100), this.v, this.holder, Math.round(this.progress * 100), state, Math.round(this.landing * 1000)];
+    return [this.id, Math.round(this.x * 100), Math.round(this.y * 100), this.v, this.holder, Math.round(this.progress * 100), state, Math.round(this.landing * 1000), ...((this.z > 0.05 ? [Math.round(this.z * 100)] : []) as [number?])];
   }
 }

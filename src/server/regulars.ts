@@ -1,11 +1,12 @@
 import { TICK_DT } from '../shared/constants.ts';
 import type { Look } from '../shared/looks.ts';
-import { Bot } from '../shared/sim/bot.ts';
+import { Bot, type Lying } from '../shared/sim/bot.ts';
 import { Hangout } from '../shared/sim/hangout.ts';
 import { homeOf } from '../shared/sim/homes.ts';
 import { Loiterer } from '../shared/sim/loiter.ts';
 import { Mayhem } from '../shared/sim/mayhem.ts';
 import type { Input } from '../shared/sim/movement.ts';
+import type { Nav } from '../shared/sim/nav.ts';
 import type { Round, RoundSnapshot } from '../shared/sim/round.ts';
 
 /**
@@ -31,11 +32,12 @@ const TIPSY = 1.5;
 export interface Sight {
   snap: RoundSnapshot;
   loot: NonNullable<RoundSnapshot['l']>;
-  gear: ReadonlyArray<readonly [number, number]>;
+  gear: readonly Lying[];
+  ways: Nav | null;
 }
 export function sightOf(round: Round, snap: RoundSnapshot, loot: Sight['loot']): Sight {
-  const gear = round instanceof Mayhem ? [...round.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < 0.6).map((t) => [t.x, t.y] as const) : [];
-  return { snap, loot, gear };
+  const gear = round instanceof Mayhem ? [...round.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6).map((t) => [t.x, t.y, t.z] as const) : [];
+  return { snap, loot, gear, ways: round instanceof Mayhem ? round.world.ways : null };
 }
 
 export class Regular {
@@ -50,6 +52,6 @@ export class Regular {
   }
   think(see: Sight): Input | null {
     if (this.idler) return this.idler.think(see.snap, TICK_DT);
-    return this.bot?.think(see.snap, see.loot, TICK_DT, see.gear) ?? null;
+    return this.bot?.think(see.snap, see.loot, TICK_DT, see.gear, see.ways) ?? null;
   }
 }

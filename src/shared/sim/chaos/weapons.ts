@@ -59,6 +59,8 @@ export interface WeaponSpec {
   range: number;
   /** Swing width, radians. */
   arc: number;
+  /** An uppercut: it is swung from the knees to the sky, and so is whoever it meets. Drawing only. The numbers above do the work. */
+  upward?: boolean;
   /** Seconds between the click and the hit. The wind-up is the warning. */
   windup: number;
   cooldown: number;
@@ -77,25 +79,25 @@ export const WEAPONS = {
     hint: 'Slap somebody.',
     counterplay: 'Anything at all.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: null,
-    damage: 9, thrown: 0, kind: 'slap', knockback: 5.5, lift: 0, stun: 0.12, shove: 7,
+    damage: 9, thrown: 0, kind: 'slap', knockback: 6.5, lift: 2.4, stun: 0.14, shove: 7,
     range: 1.15, arc: FISTS_ARC, windup: 0.05, cooldown: 0.38, charges: Infinity, throwSpeed: 0, weight: 0, modes: ['mayhem'],
   },
   pan: {
     id: 'pan', name: 'Frying Pan', a: 'a frying pan',
-    description: 'Quick and loud. Thrown, it ricochets, and it does not remember whose side it is on.',
-    hint: 'Swing it, or throw it and mind the way back.',
+    description: 'An uppercut with a handle. Straight up they go. Thrown, it ricochets, and it does not remember whose side it is on.',
+    hint: 'Swings upward. So do they.',
     counterplay: 'Short reach. Bat it back, or stand behind something.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'throw',
-    damage: 26, thrown: 30, kind: 'clang', knockback: 8, lift: 2.5, stun: 0.4, shove: 13,
-    range: 1.45, arc: 1.7, windup: 0.1, cooldown: 0.55, charges: 8, throwSpeed: 15, weight: 10, modes: ['mayhem'],
+    damage: 24, thrown: 28, kind: 'clang', knockback: 2.6, lift: 14, stun: 0.55, shove: 13,
+    range: 1.45, arc: 1.7, upward: true, windup: 0.1, cooldown: 0.55, charges: 8, throwSpeed: 15, weight: 10, modes: ['mayhem'],
   },
   bat: {
     id: 'bat', name: 'Baseball Bat', a: 'a baseball bat',
     description: 'A slow swing that sends owls, ducks and vending machines somewhere else.',
-    hint: 'Slow. Worth it.',
+    hint: 'Slow. Then they are in another postcode.',
     counterplay: 'The wind-up is huge. Dash through it.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'throw',
-    damage: 24, thrown: 18, kind: 'crack', knockback: 14, lift: 7.5, stun: 0.65, shove: 24,
+    damage: 24, thrown: 18, kind: 'crack', knockback: 17.5, lift: 11, stun: 0.75, shove: 30,
     range: 1.75, arc: 1.9, windup: 0.27, cooldown: 0.95, charges: 7, throwSpeed: 12, weight: 9, modes: ['mayhem'],
   },
   duck: {
@@ -104,7 +106,7 @@ export const WEAPONS = {
     hint: 'Throw it, or let it walk.',
     counterplay: 'It squeaks for two seconds. Kick it, bat it, or leave.',
     rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: 'waddle',
-    damage: 74, thrown: 3, kind: 'blast', knockback: 13, lift: 9, stun: 0.6, shove: 22,
+    damage: 74, thrown: 3, kind: 'blast', knockback: 17, lift: 13.5, stun: 0.65, shove: 23,
     range: 2.7, arc: 0, windup: 0.08, cooldown: 0.7, charges: 2, throwSpeed: 9.5, weight: 7, modes: ['mayhem'],
   },
   button: {
@@ -131,7 +133,7 @@ export const WEAPONS = {
     hint: 'Point it away from yourself, briefly.',
     counterplay: 'It has no idea where you are. Neither does whoever let go of it.',
     rarity: 'rare', category: 'questionable', slot: 'weapon', primary: 'lob', secondary: null,
-    damage: 0, thrown: 17, kind: 'object', knockback: 12, lift: 6, stun: 0.4, shove: 16,
+    damage: 0, thrown: 17, kind: 'object', knockback: 15, lift: 8, stun: 0.45, shove: 16,
     range: 1.9, arc: 0, windup: 0.2, cooldown: 0.8, charges: 2, throwSpeed: 12, weight: 9, modes: ['mayhem'],
   },
   mic: {
@@ -140,7 +142,7 @@ export const WEAPONS = {
     hint: 'Sing at people. And at windows.',
     counterplay: 'You can hear the breath in. Get behind the singer.',
     rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'blare', secondary: null,
-    damage: 6, thrown: 0, kind: 'blast', knockback: 15, lift: 5, stun: 0.4, shove: 26,
+    damage: 6, thrown: 0, kind: 'blast', knockback: 20, lift: 7, stun: 0.45, shove: 30,
     range: 5.6, arc: 1.05, windup: 0.32, cooldown: 1.15, charges: 4, throwSpeed: 0, weight: 10, modes: ['mayhem'],
   },
   disco: {

@@ -54,7 +54,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
    */
   z.strictObject({
     t: z.literal('input'), s: z.number().int().min(0).max(2 ** 31), x: unit, y: unit, d: z.literal([0, 1]),
-    a: z.number().min(-7).max(7).optional(), b: z.number().int().min(0).max(31).optional(), l: z.number().int().min(0).max(2000).optional(),
+    a: z.number().min(-7).max(7).optional(), b: z.number().int().min(0).max(63).optional(), l: z.number().int().min(0).max(2000).optional(),
   }),
   z.strictObject({ t: z.literal('ping'), c: z.number() }),
 ]);

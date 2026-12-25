@@ -10,7 +10,7 @@ import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } fro
 import { VAN_PHASE } from './chaos/van.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
 import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
-import type { Input } from './movement.ts';
+import { height, type Input } from './movement.ts';
 import { DIAMOND, FEATHER, LANDING, Prize, RING } from './prize.ts';
 import { makeRng, type Rng } from './rng.ts';
 import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore } from './round.ts';
@@ -34,6 +34,8 @@ interface Loot {
   id: number;
   x: number;
   y: number;
+  /** The height of what it is lying on. */
+  z: number;
   v: number;
   wait: number;
   /** Who lost it and who knocked it loose, so stealing can be counted. */
@@ -115,7 +117,8 @@ export class Mayhem implements Round {
         t.lost++;
         return 1;
       },
-      spill: (x, y, n, by) => this.scatter(x, y, n, NOBODY, by),
+      spill: (x, y, n, by, z) => this.scatter(x, y, n, NOBODY, by, z),
+      moved: () => this.settle(),
     }, map);
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
@@ -134,7 +137,7 @@ export class Mayhem implements Round {
     const f = this.world.fighters.get(slot);
     const t = this.tally.get(slot);
     if (!f || !t) return;
-    this.scatter(f.body.x, f.body.y, t.score, slot, NOBODY);
+    this.scatter(f.body.x, f.body.y, t.score, slot, NOBODY, f.body.z);
     this.world.removeFighter(slot);
     this.tally.delete(slot);
   }
@@ -172,11 +175,21 @@ export class Mayhem implements Round {
     if (!t || lost <= 0) return 0;
     t.score -= lost;
     t.lost += lost;
-    this.scatter(f.body.x, f.body.y, lost, f.slot, by);
+    this.scatter(f.body.x, f.body.y, lost, f.slot, by, f.body.z);
     return lost;
   }
 
-  protected scatter(x: number, y: number, n: number, from: number, by: number): void {
+  /** What was lying on a floor that is not there any more is lying on the next one down. */
+  private settle(): void {
+    for (const l of this.loot ?? []) {
+      const z = this.world.floorAt(l.x, l.y, l.z);
+      if (z === l.z) continue;
+      l.z = z;
+      this.lootDirty = true;
+    }
+  }
+
+  protected scatter(x: number, y: number, n: number, from: number, by: number, up = 0): void {
     // A big pile lands as fewer, richer pickups so the street stays readable.
     const pieces = Math.min(n, 8);
     for (let i = 0; i < pieces; i++) {
@@ -186,12 +199,13 @@ export class Mayhem implements Round {
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
         const r = 0.9 + this.rng() * 1.5;
-        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35, this.map.solids, this.map) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
+        const z = this.world.floorAt(px + Math.cos(a) * r, py + Math.sin(a) * r, up);
+        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35, this.map.solids, this.map) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35, z)) continue;
         px += Math.cos(a) * r;
         py += Math.sin(a) * r;
         break;
       }
-      this.addLoot({ x: px, y: py, v, wait: 0.45, from, by });
+      this.addLoot({ x: px, y: py, z: this.world.floorAt(px, py, up), v, wait: 0.45, from, by });
     }
   }
   private addLoot(l: Omit<Loot, 'id'>): void {
@@ -215,11 +229,11 @@ export class Mayhem implements Round {
     const list = [...this.world.fighters.values()];
     for (let i = 0; i < list.length; i++) {
       const f = list[(i + this.tickCount) % list.length]!;
-      if (!this.world.active(f) || f.body.stun > 0 || f.body.z > 0.6) continue;
+      if (!this.world.active(f) || f.body.stun > 0) continue;
       const t = this.tally.get(f.slot)!;
       for (let j = this.loot.length - 1; j >= 0; j--) {
         const l = this.loot[j]!;
-        if (l.wait > 0 || Math.hypot(l.x - f.body.x, l.y - f.body.y) > GRAB_RADIUS) continue;
+        if (l.wait > 0 || Math.abs(l.z - f.body.z) > 0.7 || Math.hypot(l.x - f.body.x, l.y - f.body.y) > GRAB_RADIUS) continue;
         t.score += l.v;
         if (l.by === f.slot && l.from !== f.slot) t.stolen += l.v;
         f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_SLICE * l.v);
@@ -254,7 +268,7 @@ export class Mayhem implements Round {
       if (this.prizeIn > 0 || this.finale) return;
       // Nobody should be able to plan their evening round it.
       this.vanNext ??= this.rng() < 0.5;
-      if (this.vanNext && left >= VAN_NEEDS) {
+      if (this.vanNext && left >= VAN_NEEDS && !this.map.shut) {
         const { w } = this.map;
         van.call(this.rng() < 0.5 ? 0 : 1, w * 0.36 + this.rng() * w * 0.3);
         this.prizeIn = VAN_GAP;
@@ -264,7 +278,7 @@ export class Mayhem implements Round {
     }
     const inside: number[] = [];
     for (const f of this.world.fighters.values()) {
-      if (this.world.active(f) && f.body.stun <= 0 && f.safe <= 0 && f.body.z <= 0.8 && Math.hypot(f.body.x - p.x, f.body.y - p.y) <= RING) inside.push(f.slot);
+      if (this.world.active(f) && f.body.stun <= 0 && f.safe <= 0 && Math.abs(f.body.z - p.z) <= 0.8 && Math.hypot(f.body.x - p.x, f.body.y - p.y) <= RING) inside.push(f.slot);
     }
     let winner = p.tick(inside, TICK_DT);
     // Time is up. It belongs to whoever has the ring, however little of it they filled.
@@ -280,7 +294,7 @@ export class Mayhem implements Round {
     this.prize = null;
     this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
-  private drop(v: number, at?: { x: number; y: number }): void {
+  private drop(v: number, at?: { x: number; y: number; z: number }): void {
     let spot = at;
     let bestScore = -1;
     for (let i = 0; i < 40 && !at; i++) {
@@ -288,32 +302,50 @@ export class Mayhem implements Round {
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
       const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
       if (x > this.map.w - m || y > this.map.d - m || !isFree(x, y, 1, this.map.solids, this.map)) continue;
+      // Level all the way round, and open to the sky it is about to arrive from.
+      const z = this.map.tall ? this.level(x, y) : 0;
+      if (z === null) continue;
       // Nobody should be standing on it already, and nobody should be miles away.
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
       // Furniture in the ring is cover at best and a bug at worst.
       let clutter = 0;
-      for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
+      for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && !t.spec.slab && Math.abs(t.z - z) < 1 && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
       const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
-      if (score > bestScore) [bestScore, spot] = [score, { x, y }];
+      if (score > bestScore) [bestScore, spot] = [score, { x, y, z }];
     }
     if (!spot) return;
-    this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v);
+    this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v, spot.z);
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
   }
+  /** The floor under a whole ring, if it is all one floor. */
+  private level(x: number, y: number): number | null {
+    const z = this.world.floorAt(x, y);
+    for (let i = 0; i < 8; i++) if (Math.abs(this.world.floorAt(x + Math.cos((i * Math.PI) / 4) * RING, y + Math.sin((i * Math.PI) / 4) * RING) - z) > 0.05) return null;
+    return z;
+  }
   protected spawnLoot(v: number): void {
-    let best: [number, number] | null = null;
+    let best: [number, number, number] | null = null;
     let bestScore = -1;
     for (let i = 0; i < 24; i++) {
       const x = this.area.x + this.rng() * this.area.w;
       const y = this.area.y + this.rng() * this.area.d;
-      if (!isFree(x, y, 0.45, this.map.solids, this.map) || !this.world.clear(x, y, 0.45)) continue;
+      if (!isFree(x, y, 0.45, this.map.solids, this.map)) continue;
+      const z = this.floorFor(x, y);
+      if (z === null) continue;
       let near = 4;
       for (const f of this.world.fighters.values()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const l of this.loot) near = Math.min(near, Math.hypot(l.x - x, l.y - y) * 1.5);
-      if (near > bestScore) [bestScore, best] = [near, [x, y]];
+      if (near > bestScore) [bestScore, best] = [near, [x, y, z]];
       if (near >= 4) break;
     }
-    if (best) this.addLoot({ x: best[0], y: best[1], v, wait: 0, from: NOBODY, by: NOBODY });
+    if (best) this.addLoot({ x: best[0], y: best[1], z: best[2], v, wait: 0, from: NOBODY, by: NOBODY });
+  }
+  /** Somewhere to put a coin here: on the ground, or on any floor over it that somebody can get to. */
+  private floorFor(x: number, y: number): number | null {
+    const { world } = this;
+    if (!this.map.tall) return world.clear(x, y, 0.45) ? 0 : null;
+    const z = this.rng() < 0.6 ? world.floorAt(x, y) : world.floorAt(x, y, 0);
+    return world.clear(x, y, 0.45, z) && (world.ways?.nearest(x, y, z) ?? -1) >= 0 ? z : null;
   }
 
   private trackLeads(): void {
@@ -374,7 +406,7 @@ export class Mayhem implements Round {
     // The object and the story take turns, so the feed is not all one joke.
     tags.push(...(this.flair() < 0.55 ? [thing, ...story] : [...story, thing]));
 
-    const anim = pickDeath({ kind: d.kind, what: d.what, self, speed: d.speed, chain, airborne: f.body.z > 0.4 }, this.flair, this.chaos.rareDeaths);
+    const anim = pickDeath({ kind: d.kind, what: d.what, self, speed: d.speed, chain, airborne: height(f.body) > 0.4 }, this.flair, this.chaos.rareDeaths);
     const c = (n: number) => Math.round(n * 100);
     world.emit({
       k: 'kill', p: f.slot, by: d.by, what: d.what, n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
@@ -411,7 +443,7 @@ export class Mayhem implements Round {
   snapshot(full: boolean): RoundSnapshot {
     const snap = this.world.snapshot(full, (slot) => this.tally.get(slot)?.score ?? 0);
     if (full || this.lootDirty) {
-      snap.l = this.loot.map((l): LootRow => [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]);
+      snap.l = this.loot.map((l): LootRow => (l.z > 0.05 ? [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v, Math.round(l.z * 100)] : [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]));
       if (!full) this.lootDirty = false;
     }
     if (this.prize) snap.w = this.prize.row();

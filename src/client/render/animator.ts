@@ -1,11 +1,11 @@
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { weapon } from '../../shared/sim/chaos/weapons.ts';
-import type { OwlView } from '../net/game.ts';
+import { lifted, type OwlView } from '../net/game.ts';
 import { screenAngle, turnFrom, type Mood, type OwlPose } from './owl.ts';
 
 /** The states an owl can be in. Highest in the list that applies wins. */
 export type AnimState =
-  | 'respawning' | 'launched' | 'flattened' | 'stunned' | 'hurtHeavy' | 'hurtLight' | 'attacking' | 'throwing' | 'pressing' | 'dashing'
+  | 'respawning' | 'launched' | 'flopping' | 'gliding' | 'jumping' | 'flattened' | 'stunned' | 'hurtHeavy' | 'hurtLight' | 'attacking' | 'throwing' | 'pressing' | 'dashing'
   | 'recovering' | 'celebrating' | 'taunting' | 'doomed' | 'panicking' | 'sprinting' | 'running' | 'walking' | 'holding' | 'idle';
 
 /** A number that chases its target like something on a spring. */
@@ -83,6 +83,8 @@ export class Animator {
   private fresh = 0;
   private last = { x: 0, y: 0, vx: 0, vy: 0, z: 0, hp: 100 };
   private run = 0;
+  /** How far off the floor it was, a moment ago. */
+  private high = 0;
   private idle: Idle = 'look';
   private idleAt = 0;
   private idleFor = 0;
@@ -169,13 +171,14 @@ export class Animator {
     const speed = Math.min(20, Math.hypot(o.x - last.x, o.y - last.y) / Math.max(dt, 0.004));
     const vx = (o.x - last.x) / Math.max(dt, 0.004);
     const vy = (o.y - last.y) / Math.max(dt, 0.004);
-    this.run += ((o.stun || o.z > 0.1 ? 0 : Math.min(1, speed / 4.5)) - this.run) * Math.min(1, dt * 14);
+    const up = lifted(o);
+    this.run += ((o.stun || up > 0.1 ? 0 : Math.min(1, speed / 4.5)) - this.run) * Math.min(1, dt * 14);
 
     // Sideways acceleration tips the hat and leans the body.
     const side = (vx - vy) * 0.7071;
     const was = (last.vx - last.vy) * 0.7071;
     this.hatTilt.kick(Math.max(-3, Math.min(3, (was - side) * 0.16)));
-    if (last.z > 0.12 && o.z <= 0.02) {
+    if (this.high > 0.12 && up <= 0.02) {
       this.squash.kick(8 * this.temper.bounce);
       this.hatY.kick(4);
     }
@@ -197,6 +200,7 @@ export class Animator {
       if (next === 'dashing') this.squash.kick(-6);
       if (next === 'panicking') this.squash.kick(-3);
     }
+    this.high = up;
     Object.assign(last, { x: o.x, y: o.y, vx, vy, z: o.z });
     return this.pose(dt, o, s);
   }
@@ -204,7 +208,14 @@ export class Animator {
   private choose(o: OwlView, s: Surroundings, speed: number): AnimState {
     if (this.fresh > 0) return 'respawning';
     if (s.won) return 'celebrating';
-    if (o.z > 0.12) return 'launched';
+    if (lifted(o) > 0.12) {
+      if (o.flopping) return 'flopping';
+      if (o.stun || o.floating || !(o.hopping || o.gliding)) return 'launched';
+      // In charge of it. That leaves the wings free for hitting people.
+      if (this.swing) return this.swing.id === 'button' ? 'pressing' : 'attacking';
+      if (this.tossT > 0) return 'throwing';
+      return o.gliding ? 'gliding' : 'jumping';
+    }
     if (this.flat > 0) return 'flattened';
     if (o.stun) return 'stunned';
     if (this.hurt > 0) return this.hurtHard ? 'hurtHeavy' : 'hurtLight';
@@ -266,6 +277,25 @@ export class Animator {
         flap = 0.9 + Math.sin(t * 45) * 0.4;
         squash = -0.22;
         break;
+      case 'jumping':
+        mood = 'happy';
+        flap = 0.45 + Math.sin(t * 26) * 0.25;
+        squash = -0.14;
+        break;
+      case 'gliding':
+        mood = 'happy';
+        wide = 0.4;
+        beak = 0.4;
+        flap = 1.05 + Math.sin(t * 30) * 0.12;
+        lean = Math.sin(t * 3) * 0.12;
+        break;
+      case 'flopping':
+        mood = 'happy';
+        wide = 1;
+        beak = 0.9;
+        flap = 1.1;
+        squash = 0.4;
+        break;
       case 'flattened':
         squash = 1.15;
         mood = 'dizzy';
@@ -293,6 +323,13 @@ export class Animator {
         turn = turnFrom(o.aim);
         // Rock back, then throw the whole body into it.
         lean = Math.sin(turn) * (this.swing && this.swing.t < this.swing.hit ? -0.24 : 0.34);
+        // Down, and then all the way up. The feet leave with it.
+        if (this.swing && weapon(this.swing.id).upward) {
+          const k = Math.max(0, (this.swing.t - this.swing.hit) / (this.swing.total - this.swing.hit));
+          squash = this.swing.t < this.swing.hit ? 0.4 : -0.35 * (1 - k);
+          hop = this.swing.t < this.swing.hit ? 0 : 0.34 * Math.sin(Math.min(1, k * 1.5) * Math.PI);
+          lean *= 0.3;
+        }
         break;
       case 'throwing':
         mood = 'angry';

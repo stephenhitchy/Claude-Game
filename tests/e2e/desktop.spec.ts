@@ -44,8 +44,10 @@ test('mouse aims and attacks; the keyboard dashes, taunts and shows scores', asy
 
   await page.mouse.click(size.width / 2, size.height / 2);
   await w.until(() => heard('swing'), 'a swing');
-  await page.keyboard.press('Space');
+  await page.keyboard.press('ShiftLeft');
   await w.until(() => w.snaps.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
+  await page.keyboard.press('Space');
+  await w.until(() => w.snaps.some((s) => s.q!.find((r) => r[0] === slot)![1] > 40), 'a jump');
   await page.keyboard.press('KeyT');
   await w.until(() => heard('taunt'), 'a taunt');
 
@@ -67,14 +69,14 @@ test('keys can be changed, and stay changed', async ({ browser }) => {
   await page.getByRole('radio', { name: 'Controls' }).click();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.keyboard.press('KeyF');
-  await expect(page.getByRole('button', { name: 'Dash: F' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: F$/ })).toBeVisible();
   // Taking a key from another action leaves that one unset instead of doubled up.
   await page.getByRole('button', { name: /^Taunt/ }).click();
   await page.keyboard.press('KeyF');
-  await expect(page.getByRole('button', { name: 'Dash: Not set' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: Not set$/ })).toBeVisible();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.mouse.click(300, 300, { button: 'middle' });
-  await expect(page.getByRole('button', { name: 'Dash: Middle click' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: Middle click$/ })).toBeVisible();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.keyboard.press('KeyG');
   await page.reload();
@@ -104,7 +106,7 @@ test('waiting is practice: walk about, swing, and still press the buttons', asyn
   await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
   expect(swings()).toBe(0);
   // The button let go of the keyboard, so this is a dash and not a change of mind.
-  await guest.keyboard.press('Space');
+  await guest.keyboard.press('ShiftLeft');
   await w.until(() => w.idling.some((s) => s.p.find((r) => r[0] === slot)![7] > 0), 'a dash');
   await expect(guest.getByRole('button', { name: /Tap to undo/ })).toBeVisible();
   // Nobody swings in mid-air, and the bouncer has his moods. Ask again, like a person would.
@@ -221,6 +223,29 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     others.close();
   });
 }
+
+test('Space jumps, and the yard has something to jump on', async ({ browser }) => {
+  const page = await player(browser);
+  await page.goto('/');
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await page.getByRole('button', { name: 'House rules' }).click();
+  await page.getByRole('radio', { name: 'The Yard (test)', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => w.room!.map).toBe('yard');
+  const slot = slotOf(w, 'Priya');
+  const high = () => Math.max(0, ...w.idling.slice(-40).map((s) => s.q?.find((r) => r[0] === slot)?.[1] ?? 0));
+  await w.until(() => w.idling.length > 0, 'the street outside');
+  // A step first: until then the keyboard still belongs to the button that opened the rules.
+  await page.keyboard.press('KeyS', { delay: 80 });
+  // The street is being changed under her at this very moment, so she may have to ask twice.
+  await expect(async () => {
+    await page.keyboard.press('Space', { delay: 80 });
+    await expect.poll(high, { timeout: 1500 }).toBeGreaterThan(100);
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator('.kit, .hud, .lobby').first()).toBeVisible();
+  w.close();
+});
 
 test('alone is not alone: the host fills the street with regulars and plays them', async ({ browser }) => {
   const page = await player(browser);

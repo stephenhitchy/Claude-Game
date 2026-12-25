@@ -1,8 +1,9 @@
-import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, NotEqualStencilFunc, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
+import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, Matrix4, AlwaysStencilFunc, Mesh, NotEqualStencilFunc, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
 import { type BirdId, colorHex, type Look } from '../../shared/looks.ts';
 import { weapon, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LONG } from './street.ts';
-import type { OwlView } from '../net/game.ts';
+import { lifted, type OwlView } from '../net/game.ts';
+import { belly, HOPS } from './hops.ts';
 import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
@@ -384,12 +385,16 @@ export class Actor {
     const was = Math.hypot(last.vx, last.vy);
     Object.assign(last, { x: o.x, y: o.y, z: o.z, vx: vx * 0.5 + last.vx * 0.5, vy: vy * 0.5 + last.vy * 0.5 });
     const speed = Math.hypot(vx, vy);
+    /** Off whatever is underneath, which may be a roof. */
+    const up = lifted(o);
+    /** Up there on purpose, and able to do something about it. */
+    const willing = up > 0.12 && !o.stun && !o.floating && (!!o.hopping || !!o.gliding || !!o.flopping);
 
     /* Facing: the feet go where you go, the rest of you watches the cursor. */
     const busy = state === 'attacking' || state === 'throwing' || state === 'pressing';
     const goal = fixedYaw ?? (busy || (o.combat && pose.run < 0.15) ? facing(o.aim) : speed > 0.4 ? Math.atan2(vx, vy) : facing(o.a));
     // Nobody steers while they are upside down.
-    if (!this.stunt && o.z < 0.12) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
+    if (!this.stunt && (up < 0.12 || willing)) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
     const twist = o.combat && !busy && fixedYaw === undefined ? clamp(wrap(facing(o.aim) - this.yaw), -1.15, 1.15) * Math.min(1, pose.run * 2) : 0;
     this.root.position.set(o.x, o.z, o.y);
     this.root.rotation.y = this.yaw;
@@ -398,20 +403,20 @@ export class Actor {
     /* Stride follows distance, so feet never skate. Except on the way out of a standing start. */
     const before = this.step;
     this.step += (speed * dt * TAU) / p.stride;
-    if (was < 1 && speed > 1.6 && o.z < 0.05) {
+    if (was < 1 && speed > 1.6 && up < 0.05) {
       this.scramble = 0.26;
       this.cues.push({ k: 'skid', n: 0.8 });
     }
     this.scramble = Math.max(0, this.scramble - dt);
     this.step += dt * 34 * (this.scramble / 0.26);
-    this.footfall = pose.run > 0.3 && o.z < 0.05 && Math.floor(before / Math.PI) !== Math.floor(this.step / Math.PI);
+    this.footfall = pose.run > 0.3 && up < 0.05 && Math.floor(before / Math.PI) !== Math.floor(this.step / Math.PI);
     const [fs, fc] = [Math.sin(this.yaw), Math.cos(this.yaw)];
     const push = ax * fs + ay * fc;
     const side = ax * fc - ay * fs;
     this.rig.jolt(push * dt * 1.1, side * dt * 1.1);
 
     /* Little bits of business when nothing is trying to kill you. */
-    this.settled = this.home && speed < 0.25 && o.z < 0.05 && !this.stunt && !o.taunting && !around.won && (state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking') ? this.settled + dt : 0;
+    this.settled = this.home && speed < 0.25 && up < 0.05 && !this.stunt && !o.taunting && !around.won && (state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking') ? this.settled + dt : 0;
     this.hangK += ((this.settled > 0.35 ? 1 : 0) - this.hangK) * (1 - Math.exp(-dt * (this.settled > 0.35 ? 5 : 16)));
     const idle = this.hangK < 0.3 && (state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking');
     if (!idle || this.stunt) this.act = '';
@@ -441,12 +446,32 @@ export class Actor {
     /* The big stuff. */
     const b = (this.b = stillBody());
     this.acting = null;
-    const flying = !o.taunting && (o.z > 0.12);
+    const flying = !o.taunting && up > 0.12 && !willing;
     const strike = busy ? this.brain.strike() : null;
+    if (willing) {
+      const { hop } = this;
+      const how = o.flopping ? 'flop' : o.gliding ? 'glide' : 'jump';
+      if (hop.how !== how) Object.assign(hop, { how, t: 0, side: Math.random() < 0.5 ? 1 : -1, done: new Set() });
+      hop.t += dt;
+      hop.peak = Math.max(hop.peak, up);
+      this.stunt = null;
+      // Sent up there, and since then taken charge: the tumbling stops here.
+      this.air.t = this.air.peak = 0;
+      const now = this.moment(dt, hop.t, { power: 1, going: 0, ...hop }, around.calm);
+      if (how === 'flop') belly(now);
+      else if (!busy) HOPS[this.bird][how](now, clamp(vz / 6, -1, 1));
+    } else if (this.hop.how) {
+      // Down again. From a kerb it is a step, from a roof it is a landing.
+      if (up < 0.12 && !around.calm) {
+        if (this.hop.how === 'flop' || this.hop.peak > 2.1) this.perform('land', Math.min(1.3, 0.35 + this.hop.peak * 0.2), 0);
+        else this.cues.push({ k: 'thump', n: 0.28 });
+      }
+      Object.assign(this.hop, { how: '', t: 0, peak: 0 });
+    }
     if (flying) {
       if (this.air.t === 0) Object.assign(this.air, { side: Math.random() < 0.5 ? 1 : -1, done: new Set() });
       this.air.t += dt;
-      this.air.peak = Math.max(this.air.peak, o.z);
+      this.air.peak = Math.max(this.air.peak, up);
       if (speed > 1) this.air.going = wrap(Math.atan2(vx, vy) - this.yaw);
       // A wallop finishes in the air. It does not start again there.
       if (this.stunt && this.stunt.t > 0.18) this.stunt = null;
@@ -463,8 +488,11 @@ export class Actor {
       const free = !o.stun && !flying && q.t > 0.16 && (speed > 1.2 || busy || o.dash);
       if (free || q.t > q.s.length) this.stunt = null;
       else q.s.play(this.moment(dt, q.t, q, around.calm));
-    } else if (strike) {
+    } else if (strike && !o.flopping) {
       rep.strike(this.moment(dt, 0, { power: 1, side: 1, going: 0, done: new Set() }, around.calm), strike);
+      this.followThrough(b, strike);
+    } else if (willing) {
+      // Already seen to.
     } else if (state === 'throwing') {
       b.pitch = 0.55 * Math.sin(Math.min(1, m.age * 7) * Math.PI);
       b.ahead = 0.18;
@@ -486,7 +514,7 @@ export class Actor {
     const seen = this.acting as { mood: Mood; wide: number; jaw: number } | null;
     if (seen) m.mood = seen.mood;
     this.face(dt, m, seen ? { ...pose, wide: seen.wide, beak: seen.jaw } : pose, o, twist);
-    const staged = !!this.stunt || flying || !!strike;
+    const staged = !!this.stunt || flying || !!strike || willing;
     // A character from a slower age moves the same and is only redrawn less often.
     this.tick += dt;
     if (!p.frames || this.tick >= 1 / p.frames) {
@@ -509,7 +537,7 @@ export class Actor {
       this.recoil[a] = clamp(this.recoil[a] + this.recoil[v] * dt, -1.25, 1.25);
     }
     // Leaning into the start and sitting back on the brakes.
-    const grounded = o.z < 0.05 && !this.stunt ? 1 : 0;
+    const grounded = up < 0.05 && !this.stunt ? 1 : 0;
     this.lean.x += (clamp(push * 0.013, -0.5, 0.42) * p.sway * grounded - this.lean.x) * Math.min(1, dt * 10);
     this.lean.z += (clamp(-side * 0.012, -0.4, 0.4) * p.sway * grounded - this.lean.z) * Math.min(1, dt * 10);
     if (push < -32 && was > 3.4 && grounded) this.cues.push({ k: 'skid', n: 0.5 });
@@ -541,6 +569,24 @@ export class Actor {
     this.mixer?.update(dt);
   }
   private readonly e = new Euler();
+  private readonly hop = { how: '' as '' | 'jump' | 'glide' | 'flop', t: 0, peak: 0, side: 1, done: new Set<string>() };
+
+  /** What a big swing does to whoever is on the other end of it, on top of their own way of doing it. */
+  private followThrough(b: Body, s: Strike): void {
+    const { wind, through, rest } = s;
+    if (weapon(s.id).upward) {
+      // Down behind the knees, and then up through the ceiling, feet and all.
+      const go = through > 0 ? 1 - rest : 0;
+      b.pitch = b.pitch * 0.3 + (through > 0 ? -0.42 * go : 0.4 * wind);
+      b.spin *= 0.35;
+      b.tall *= through > 0 ? 1 + 0.2 * go : 1 - 0.2 * wind;
+      b.lift += 0.34 * Math.sin(Math.min(1, through) * Math.PI * 0.5) * go;
+    } else if (s.id === 'bat') {
+      // The whole owl goes into it, and most of the way round afterwards.
+      b.spin += through > 0 ? 1.25 * Math.min(1, through) * (1 - rest) ** 1.4 : -0.6 * wind;
+      b.ahead += through > 0 ? 0.16 * (1 - rest) : -0.1 * wind;
+    }
+  }
 
   /**
    * Hit lag. For a tenth of a second a struck owl is drawn, shaking, where it
@@ -643,6 +689,8 @@ export class Actor {
   private readonly w = new Vector3();
   private readonly q = new Quaternion();
   private readonly q2 = new Quaternion();
+  private readonly side = new Vector3();
+  private readonly basis = new Matrix4();
   private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
     const id = pose.weapon ?? null;
     if ((this.weapon?.id ?? null) !== id) {
@@ -659,8 +707,11 @@ export class Actor {
     const { grip } = this.persona;
     const aim = wrap(facing(o.aim) - this.yaw);
     const swing = pose.swing ?? -0.35;
+    const over = !!id && !!weapon(id).upward;
     const live = busy && Math.abs(swing) > 0.4;
-    const yaw = busy ? aim + swing : clamp(aim, -0.7, 0.7) - 1.3;
+    // Across, for most things. For an uppercut the sideways part is over at once, and the rest of it is height.
+    const yaw = busy ? aim + (over ? clamp(swing, -0.5, 0.35) * 0.5 : swing) : clamp(aim, -0.7, 0.7) - 1.3;
+    const steep = over && live ? clamp(swing * 0.95 + 0.3, -1.05, 1.5) : 0;
     if (!this.weapon && !(busy && !id)) {
       this.hand.visible = this.sweep.visible = false;
       return;
@@ -675,20 +726,29 @@ export class Actor {
       u.uTo.value = Math.max(from + 0.1, yaw);
       u.uOut.value = grip.r + (strike.id === 'bat' ? 1.15 : strike.id === 'pan' ? 0.85 : 0.6);
       u.uIn.value = grip.r * 0.9;
-      u.uTilt.value = 0.35;
+      u.uTilt.value = over ? 0 : 0.35;
       this.sweep.position.y = grip.y + 0.06;
+      if (over) {
+        // The same ribbon, stood on its edge: up is what used to be sideways.
+        u.uFrom.value = -0.95 + 0.6 * strike.rest;
+        u.uTo.value = Math.max(u.uFrom.value + 0.1, steep);
+        this.v.set(0, 1, 0);
+        this.w.set(Math.sin(aim), 0, Math.cos(aim));
+        this.sweep.quaternion.setFromRotationMatrix(this.basis.makeBasis(this.v, this.side.crossVectors(this.w, this.v), this.w));
+      } else this.sweep.quaternion.identity();
       this.trail.m.opacity = 0.85 * (1 - strike.rest) ** 1.5;
     }
     this.hand.visible = !!this.weapon;
     const r = grip.r * (live ? 1.05 : 0.9);
-    this.hand.position.set(Math.sin(yaw) * r, grip.y + (live ? 0.06 : 0) + this.eased.lift, Math.cos(yaw) * r);
+    const out = Math.cos(steep);
+    this.hand.position.set(Math.sin(yaw) * r * out, grip.y + (live ? 0.06 : 0) + this.eased.lift + Math.sin(steep) * r * 1.15, Math.cos(yaw) * r * out);
     if (this.weapon) {
       const { mesh, id: w } = this.weapon;
       // Small going back, enormous coming through.
       const swell = strike ? (strike.through > 0 ? 1 + 0.5 * (1 - strike.rest) : 1 - 0.12 * strike.wind) : 1;
       const k = (o.giant ? 1.65 : 1) * grip.size * swell;
       mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * (strike?.through ? 0.7 : 0.3));
-      this.hand.rotation.set(0, yaw, 0);
+      this.hand.rotation.set(-steep, yaw, 0, 'YXZ');
       if (!LONG.has(w)) {
         mesh.rotation.set(0, 0, 0);
         mesh.position.set(0, -0.12, 0.1);
@@ -696,7 +756,8 @@ export class Actor {
         // Up beside the shoulder at rest, flat through the target.
         const tilt = live ? 1.42 : 0.24;
         mesh.rotation.x += (tilt - mesh.rotation.x) * 0.4;
-        mesh.rotation.y = w === 'pan' && live ? Math.PI / 2 : 0;
+        // Flat of the pan to the front, or edge on for anything swung across.
+        mesh.rotation.y = w === 'pan' && live && !over ? Math.PI / 2 : 0;
         mesh.position.set(0, 0, 0);
       }
     }

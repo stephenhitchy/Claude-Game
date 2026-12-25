@@ -195,7 +195,7 @@ export class Fx {
   private readonly stars: InstancedMesh;
   private starAt = 0;
   private readonly m = new Matrix4();
-  private readonly embers: Array<{ x: number; y: number; r: number; t: number }> = [];
+  private readonly embers: Array<{ x: number; y: number; z: number; r: number; t: number }> = [];
   /** Where the last big bang was, for things that rattle and flinch. Read and cleared by the stage. */
   readonly blasts: Array<{ x: number; y: number; r: number }> = [];
   private readonly pools: Record<Kind, Pool>;
@@ -210,6 +210,8 @@ export class Fx {
   private crowd = 0;
   /** Camera shake waiting to be spent. */
   shake = 0;
+  /** The height of the floor that dust, rings, cracks and scorch marks are on. Whoever asks for one sets it first, and puts it back. */
+  low = 0;
 
   /** Seconds since the last explosion. */
   private quiet = 9;
@@ -349,10 +351,10 @@ export class Fx {
   }
   dust(x: number, y: number, n = 1, color = '#a29cc8'): void {
     if (n > 2 && color === '#a29cc8') {
-      for (let i = 0; i < n; i++) this.blaze.dust(x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), 0.08, rand(-1.2, 1.2), rand(-1.2, 1.2), rand(0.3, 1), rand(0.09, 0.18), rand(0.3, 0.5));
+      for (let i = 0; i < n; i++) this.blaze.dust(x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), this.low + 0.08, rand(-1.2, 1.2), rand(-1.2, 1.2), rand(0.3, 1), rand(0.09, 0.18), rand(0.3, 0.5));
       return;
     }
-    for (let i = 0; i < n * 2; i++) this.emit('puff', x + rand(-0.15, 0.15), y + rand(-0.15, 0.15), 0.08, { vx: rand(-0.7, 0.7), vy: rand(-0.7, 0.7), vz: rand(0.3, 0.8), g: 0, drag: 2.4, life: rand(0.22, 0.5), size: rand(0.07, 0.17), grow: 1.1, color });
+    for (let i = 0; i < n * 2; i++) this.emit('puff', x + rand(-0.15, 0.15), y + rand(-0.15, 0.15), this.low + 0.08, { vx: rand(-0.7, 0.7), vy: rand(-0.7, 0.7), vz: rand(0.3, 0.8), g: 0, drag: 2.4, life: rand(0.22, 0.5), size: rand(0.07, 0.17), grow: 1.1, color });
   }
   smoke(x: number, y: number, z: number, color = '#6f6890', size = 0.4): void {
     this.emit('puff', x + rand(-0.15, 0.15), y + rand(-0.15, 0.15), z, { vx: rand(-0.3, 0.3), vy: rand(-0.3, 0.3), vz: rand(0.8, 1.6), g: 0, drag: 0.7, wx: rand(-1, 1), wy: rand(-1, 1), wz: rand(-1, 1), life: rand(0.5, 1.1), size: size * rand(0.5, 1), grow: 0.9, color, to: '#5b5580' });
@@ -380,7 +382,7 @@ export class Fx {
   flame(x: number, y: number, z: number, size: number): void {
     this.emit('flame', x, y, z, { vx: rand(-0.25, 0.25), vy: rand(-0.25, 0.25), vz: rand(1.1, 2.1), g: 0, drag: 0.5, wx: 2, wy: 2, wz: 2, life: rand(0.35, 0.6), size, grow: -0.6, color: '#ffd45c', to: '#e0361c' });
   }
-  ring(x: number, y: number, r: number, color: string, life = 0.42, z = 0.06): void {
+  ring(x: number, y: number, r: number, color: string, life = 0.42, z = this.low + 0.06): void {
     const s = this.rings.toSorted((a, b) => b.t / b.life - a.t / a.life)[0]!;
     Object.assign(s, { t: 0, life, r });
     s.mesh.position.set(x, z, y);
@@ -393,7 +395,7 @@ export class Fx {
     Object.assign(slot, { t: 0, r: Math.max(r, old?.r ?? 0), k: opacity });
     r = slot.r;
     const m = slot.mesh;
-    m.position.set(x, 0.012 + (this.markAt % 9) * 0.0015, y);
+    m.position.set(x, this.low + 0.012 + (this.markAt % 9) * 0.0015, y);
     m.rotation.y = rand(0, 6.28);
     m.scale.set(r * rand(0.9, 1.15), 1, r * rand(0.8, 1.05));
     const mat = m.material as MeshBasicMaterial;
@@ -421,7 +423,7 @@ export class Fx {
     const c = this.cracks[this.crackAt++ % CRACKS]!;
     c.t = 0;
     c.life = life;
-    c.mesh.position.set(x, 0.015 + (this.crackAt % 5) * 0.001, y);
+    c.mesh.position.set(x, this.low + 0.015 + (this.crackAt % 5) * 0.001, y);
     c.mesh.rotation.y = rand(0, 6.28);
     c.mesh.scale.set(r, 1, r);
     c.mesh.visible = true;
@@ -432,12 +434,12 @@ export class Fx {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rand(-0.15, 0.15);
       const v = rand(2.2, 3.6) * (0.6 + k * 0.75);
-      this.blaze.dust(x + Math.cos(a) * 0.35, y + Math.sin(a) * 0.35, 0.08, Math.cos(a) * v * 1.5, Math.sin(a) * v * 1.5, rand(0.3, 1.5), rand(0.12, 0.27) * (0.6 + k * 0.6), rand(0.35, 0.65));
+      this.blaze.dust(x + Math.cos(a) * 0.35, y + Math.sin(a) * 0.35, this.low + 0.08, Math.cos(a) * v * 1.5, Math.sin(a) * v * 1.5, rand(0.3, 1.5), rand(0.12, 0.27) * (0.6 + k * 0.6), rand(0.35, 0.65));
     }
     this.ring(x, y, 0.8 + k * 1.1, '#fff0d8', 0.3);
     if (k > 0.75) {
       this.crack(x, y, 0.55 + k * 0.5, 4);
-      for (let i = 0; i < 5; i++) this.debris(x, y, 0.1, ['#8f88b8', '#6a6496'], 2.4 + k * 1.6, 0.45);
+      for (let i = 0; i < 5; i++) this.debris(x, y, this.low + 0.1, ['#8f88b8', '#6a6496'], 2.4 + k * 1.6, 0.45);
     }
   }
   /** Left behind by anything flying. */
@@ -477,13 +479,13 @@ export class Fx {
     this.quiet = 0;
     const b = this.balls.toSorted((p, v) => v.t / v.life - p.t / p.life)[0]!;
     Object.assign(b, { t: 0, life: first ? 0.2 : 0.1, r: r * (first ? 1.15 : 0.6) });
-    b.mesh.position.set(x, 0.5, y);
+    b.mesh.position.set(x, this.low + 0.5, y);
     this.flash = calm ? 0.6 : first ? 1 : Math.max(this.flash, 0.4);
-    this.flashLight.position.set(x, 1.8, y);
+    this.flashLight.position.set(x, this.low + 1.8, y);
     this.flashLight.distance = 9 + r * 5;
     this.ring(x, y, r * 1.75, '#ffe2b0', 0.34);
     this.ring(x, y, r * 1.15, '#ff9a4a', 0.55);
-    if (!calm) this.pow(x, y, 1.1, r * 0.95, '#ff7a1f');
+    if (!calm) this.pow(x, y, this.low + 1.1, r * 0.95, '#ff7a1f');
     this.mark(x, y, r * 0.95, '#0a0616', 0.78);
     this.crack(x, y, r * 0.85, 8 * linger);
 
@@ -492,30 +494,30 @@ export class Fx {
     for (let i = 0; i < 11 * Math.max(q, core * 0.7); i++) {
       const a = rand(0, 6.28);
       const v = rand(0.5, 1) * r * 3.4;
-      blaze.add({ x, y, z: rand(0.3, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(0.6, 3.6), to: r * rand(0.26, 0.42), heat: rand(1.05, 1.3), cool: rand(0.34, 0.55) * (0.4 + linger * 0.6), life: rand(0.6, 0.95) * (0.25 + linger * 0.75), drag: 5.2, rise: 2.4 });
+      blaze.add({ x, y, z: this.low + rand(0.3, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(0.6, 3.6), to: r * rand(0.26, 0.42), heat: rand(1.05, 1.3), cool: rand(0.34, 0.55) * (0.4 + linger * 0.6), life: rand(0.6, 0.95) * (0.25 + linger * 0.75), drag: 5.2, rise: 2.4 });
     }
     // The stem, and then the cap, rolling over at the top.
-    for (let i = 0; i < 5 * q; i++) blaze.add({ x: x + rand(-0.2, 0.2), y: y + rand(-0.2, 0.2), z: 0.4, vz: 3 + i * 1.5, to: r * rand(0.2, 0.28), heat: 1.15, cool: 0.7 * linger, life: (0.9 + i * 0.07) * linger, drag: 1.7, rise: 1, t: -0.04 - i * 0.03 });
+    for (let i = 0; i < 5 * q; i++) blaze.add({ x: x + rand(-0.2, 0.2), y: y + rand(-0.2, 0.2), z: this.low + 0.4, vz: 3 + i * 1.5, to: r * rand(0.2, 0.28), heat: 1.15, cool: 0.7 * linger, life: (0.9 + i * 0.07) * linger, drag: 1.7, rise: 1, t: -0.04 - i * 0.03 });
     const cap = Math.round(10 * q);
     for (let i = 0; i < cap; i++) {
       const a = (i / cap) * Math.PI * 2;
-      blaze.add({ x: x + Math.cos(a) * 0.25, y: y + Math.sin(a) * 0.25, z: 1.1, vx: Math.cos(a) * r * 0.95, vy: Math.sin(a) * r * 0.95, vz: 5.4, to: r * rand(0.25, 0.36), heat: 1.12, cool: rand(0.6, 0.85) * linger, life: rand(0.9, 1.2) * linger, drag: 2.1, rise: 0.8, t: -0.11 });
+      blaze.add({ x: x + Math.cos(a) * 0.25, y: y + Math.sin(a) * 0.25, z: this.low + 1.1, vx: Math.cos(a) * r * 0.95, vy: Math.sin(a) * r * 0.95, vz: 5.4, to: r * rand(0.25, 0.36), heat: 1.12, cool: rand(0.6, 0.85) * linger, life: rand(0.9, 1.2) * linger, drag: 2.1, rise: 0.8, t: -0.11 });
     }
     // Along the ground, faster than anyone can run.
     const roll = Math.round(18 * q * (calm ? 0.5 : 1));
     for (let i = 0; i < roll; i++) {
       const a = (i / roll) * Math.PI * 2 + rand(-0.1, 0.1);
-      blaze.add({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, z: 0.15, vx: Math.cos(a) * r * 5.4, vy: Math.sin(a) * r * 5.4, to: r * rand(0.1, 0.17), heat: 0.55, cool: 0.4, life: rand(0.45, 0.75), drag: 4.4, shade: 1.5 });
+      blaze.add({ x: x + Math.cos(a) * r * 0.3, y: y + Math.sin(a) * r * 0.3, z: this.low + 0.15, vx: Math.cos(a) * r * 5.4, vy: Math.sin(a) * r * 5.4, to: r * rand(0.1, 0.17), heat: 0.55, cool: 0.4, life: rand(0.45, 0.75), drag: 4.4, shade: 1.5 });
     }
     // Things that used to be near it.
     for (let i = 0; i < Math.round(5 * q * (calm ? 0.4 : 1)); i++) {
       const a = rand(0, 6.28);
       const v = rand(3, 6.5);
-      if (this.comets.length < 24) this.comets.push({ x, y, z: 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(6, 11.5), t: 0, size: rand(0.1, 0.2) });
+      if (this.comets.length < 24) this.comets.push({ x, y, z: this.low + 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(6, 11.5), t: 0, size: rand(0.1, 0.2) });
     }
-    for (let i = 0; i < 16 * q; i++) this.debris(x, y, 0.3, ['#4a4468', '#8d6a5a', '#2f2b4c'], 8.5, 1.1);
-    this.sparks(x, y, 0.5, Math.round(calm ? 6 : 26 * q), '#ffd45c', 9);
-    this.embers.push({ x, y, r: r * 0.6, t: 1.5 * linger });
+    for (let i = 0; i < 16 * q; i++) this.debris(x, y, this.low + 0.3, ['#4a4468', '#8d6a5a', '#2f2b4c'], 8.5, 1.1);
+    this.sparks(x, y, this.low + 0.5, Math.round(calm ? 6 : 26 * q), '#ffd45c', 9);
+    this.embers.push({ x, y, z: this.low, r: r * 0.6, t: 1.5 * linger });
     if (this.embers.length > 5) this.embers.shift();
   }
   debris(x: number, y: number, z: number, cols: readonly string[], force: number, size = 0.7): void {
@@ -632,7 +634,7 @@ export class Fx {
         this.sparks(c.x, c.y, 0.1, 6, '#ffb347', 3.2);
         this.dust(c.x, c.y, 3);
         this.mark(c.x, c.y, 0.28, '#0f0a1c', 0.6);
-        this.embers.push({ x: c.x, y: c.y, r: 0.12, t: 0.7 });
+        this.embers.push({ x: c.x, y: c.y, z: 0, r: 0.12, t: 0.7 });
         if (this.embers.length > 12) this.embers.shift();
         this.comets.splice(i, 1);
       }
@@ -643,9 +645,9 @@ export class Fx {
         this.embers.splice(i, 1);
         continue;
       }
-      if (Math.random() < dt * (e.r > 0.3 ? 26 : 12)) this.flame(e.x + rand(-1, 1) * e.r, e.y + rand(-1, 1) * e.r, 0.05, rand(0.18, 0.42));
+      if (Math.random() < dt * (e.r > 0.3 ? 26 : 12)) this.flame(e.x + rand(-1, 1) * e.r, e.y + rand(-1, 1) * e.r, e.z + 0.05, rand(0.18, 0.42));
       if (e.r > 0.3 && Math.random() < dt * 9) this.smoke(e.x + rand(-1, 1) * e.r, e.y + rand(-1, 1) * e.r, 0.4, '#6d6590', 0.34);
-      if (e.r > 0.3 && Math.random() < dt * 24) this.emit('spark', e.x + rand(-1, 1) * e.r, e.y + rand(-1, 1) * e.r, 0.2, { vx: rand(-0.5, 0.5), vy: rand(-0.5, 0.5), vz: rand(1, 2.6), g: 0, drag: 0.5, life: rand(0.6, 1.3), size: rand(0.035, 0.07), color: '#ffb347', to: '#ff4a1c' });
+      if (e.r > 0.3 && Math.random() < dt * 24) this.emit('spark', e.x + rand(-1, 1) * e.r, e.y + rand(-1, 1) * e.r, e.z + 0.2, { vx: rand(-0.5, 0.5), vy: rand(-0.5, 0.5), vz: rand(1, 2.6), g: 0, drag: 0.5, life: rand(0.6, 1.3), size: rand(0.035, 0.07), color: '#ffb347', to: '#ff4a1c' });
     }
     this.stars.count = this.starAt;
     this.stars.instanceMatrix.needsUpdate = true;

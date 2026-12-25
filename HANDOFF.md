@@ -5,9 +5,9 @@ project. Read this, then AGENTS.md, then IDENTITY.md. Open the rest when you nee
 
 ## Before anything else
 
-**`main` contains only a README. The newest game is on `feat/phase-1.95-weapons-street`.**
+**`main` contains only a README. The newest game is on `feat/phase-1.95-terrain`.**
 
-    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-weapons-street
+    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-terrain
     npm ci && npm run check && npm run dev     # http://localhost:3000
 
 Node 24 is what CI uses; 22 works. If `npm ci` is refused, the owner has to allow package
@@ -22,7 +22,7 @@ React menus. No accounts, no database, no paid services, no secrets.
 
 ## Where it stands
 
-Five pull requests, stacked. All open, **none merged, nothing deployed**.
+Six pull requests, stacked. All open, **none merged, nothing deployed**.
 
 | PR | Branch | Holds |
 | --- | --- | --- |
@@ -31,19 +31,25 @@ Five pull requests, stacked. All open, **none merged, nothing deployed**.
 | 3 | `feat/phase-1.9-map` into 2 | The Strip, cash van, golden duck, music, computer players, controllers |
 | 4 | `feat/phase-1.95-identity` into 3 | Audit, finding yourself, danger rings, closer camera, less clutter |
 | 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
+| 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
 
-Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with
-the new weapons, waiting for his verdict. C and E to H are not started.
+Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
+On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and
+TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest useful part of D2 are in PR 6, waiting for his verdict.
 
 ## Pick up here
 
-1. **Look at PR 5 in 3D before anything else.** It was written in a session that could not install the 3D library, so
-   nobody has seen it move. `npm run film -- round --you=0`, then `npm run baseline -- after`. PROGRESS.md says where to look hardest.
-2. **Then The Guest List.** The owner approved it on 25 December 2026. The rules, the measurements behind them and the build order
-   are in GUEST_LIST.md. Branch from `feat/phase-1.95-weapons-street`, open PR 6 onto it.
+1. **Watch PR 5 and PR 6 in 3D before anything else** (his Checkpoint 0). Two sessions in a row could not install the 3D library, so
+   nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
+   `npm run baseline -- after`. PROGRESS.md says where to look hardest.
+2. **Then what he says about the yard**, then the rest of D2, then D3: The Roost District as a greybox. One checkpoint at a time, and stop for him.
+3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
 
-He also said, the same day: more random, funnier, and creative freedom with both. Common weapons less common, rare, epic and
-legendary more so. Weapons should arrive with some drama.
+After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D
+footage** (never the flat view passed off as it), measurements and tests, known limits, what to do next.
+
+He also said, the same day: over-emphasise everything that knocks people about. More random, funnier, and creative freedom with both. Rare,
+epic and legendary weapons often, with some drama.
 
 ### What the owner asked of the other checkpoints
 
@@ -85,16 +91,11 @@ legendary more so. Weapons should arrive with some drama.
 
 Small, and worth doing before or alongside the next checkpoint.
 
-1. **After respawning on The Strip you can be off your own screen for up to 0.7 seconds** (0.4 on The
-   Corner) while the camera travels. Glide faster over long distances, or cut with a wipe. `Follow` in
-   `view.ts`.
-2. **Comic words still land on each other.** "SPLAT", "+1" and "KABOOM" can share a spot. Names and
-   damage numbers already avoid each other (`Shelf`); shouts only avoid you.
-3. **Library types are written by hand** (`types/vendor.d.ts`) because npm was once blocked.
+1. **Library types are written by hand** (`types/vendor.d.ts`) because npm was once blocked.
    Swap in the real ones. The file says how.
-4. **Split `sim/chaos/world.ts` (about 1,900 lines)** and `render3d/stage3.ts` (about 1,170) when
+2. **Split `sim/chaos/world.ts` (about 2,100 lines)** and `render3d/stage3.ts` (about 1,170) when
    convenient. PR 5 put its rules in files of their own (`tricks.ts`, `block.ts`, `supply.ts`) and only hooks in there.
-5. **Rooms start on Unfiltered humor**, which swears. Fine among friends. Decide before strangers get
+3. **Rooms start on Unfiltered humor**, which swears. Fine among friends. Decide before strangers get
    a link.
 
 ## Keep an eye on
@@ -103,8 +104,8 @@ Small, and worth doing before or alongside the next checkpoint.
    fun comes from bots. One evening will teach more than another month of building.
 2. **Real speed is unknown.** It has only been drawn in software, at about a second a frame. If a PC
    struggles, look first at antialiasing plus glow, then triangles (PERFORMANCE.md).
-3. **Five unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
-   1 to 5, once he has looked.
+3. **Six unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
+   1 to 6, once he has looked.
 4. **Clutter will come back.** Checkpoints D and G add things to a screen that was only just calmed
    down. Run `npm run baseline` before and after, and keep "You clear" from falling.
 5. **Jokes wear out.** HUMOR.md has the rules against repeating. Things players cause age better than lines.
@@ -130,9 +131,11 @@ Blender model, deployment.
   run `npx tsx scripts/baseline.ts before` in there.
 - If npm is blocked, look in `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` before giving up. Everything but Three.js
   was there once, which is enough for the rules, the server, the flat view and `npm run models`.
+- No log or film can be downloaded from GitHub in a session without network access, but what a check complains about can be read: TESTING.md,
+  "Without Three.js or a log".
 - Lists that travel (`WEAPONS`, `THINGS`) are append-only. RENDERING_3D.md ends with the drawing traps.
 
 ## What did not come along
 
 The earlier chat, its films and pictures, and the owner's original briefs. What the briefs asked for is in
-these documents. The Phase 1.95 brief in full is worth attaching to the new chat.
+these documents, and the terrain brief is here whole (TERRAIN_BRIEF.md). The Phase 1.95 brief in full is worth attaching to the new chat.

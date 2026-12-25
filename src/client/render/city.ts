@@ -2,6 +2,7 @@ import { ARENA, type Solid } from '../../shared/sim/arena.ts';
 import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
+import { drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
 import { BROKEN, paintVending } from './things.ts';
@@ -11,11 +12,13 @@ export interface Block { x0: number; y0: number; x1: number; y1: number; base: n
 export const BLOCKS: Record<MapId, Block> = {
   corner: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
   strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
+  yard: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
   corner: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
   strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
+  yard: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
@@ -527,6 +530,10 @@ export function bakeProp(solid: Solid, s: number): Sprite {
 
 /** A fixed Mayhem object in its current state. Wrecks spread out, so give them room. */
 export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null {
+  if (p.size) {
+    const b = slabBounds(p);
+    return broken ? null : sheet(s, b.left, b.top, b.right, b.bottom, (pen) => drawSlab(pen, p));
+  }
   const spec = thingSpec(p.kind);
   const w = spec.rect?.w ?? spec.radius * 2;
   const d = spec.rect?.d ?? spec.radius * 2;

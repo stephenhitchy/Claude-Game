@@ -11,7 +11,7 @@ Each phase ends playable, tested and merged.
 | 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | Done, bar a minimap |
 | 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Built, unplayed**: lobby, bouncer, ending, The Strip, cash van, falling duck, small map, music |
-| 1.95 | Identity, personality and game feel (IDENTITY.md) | **Now.** A, B and most of D built |
+| 1.95 | Identity, personality and game feel (IDENTITY.md) | **Now.** A, B and most of D built, and the ground (TERRAIN.md) begun |
 | 2 | Sabotage Speedway: one full course | Not until the owner approves 1.95 |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
@@ -51,8 +51,19 @@ map, and a cash van that takes turns with the ring. Still to do:
 ## 1.95: whose game is this
 
 Eight checkpoints, A to H, in IDENTITY.md. What the game lacked before it, in AUDIT.md.
-Built: A, B, and most of D with eleven weapons. **Next: E, The Guest List**, approved by the owner on 25
-December 2026 with the rules in GUEST_LIST.md.
+Built: A, B, and most of D with eleven weapons.
+
+**On 25 December 2026 the owner put terrain ahead of everything else.** The order now, one checkpoint at a time, each
+looked at by him before the next (TERRAIN.md, TERRAIN_BRIEF.md):
+
+1. D1, jumping and falling, and the smallest useful part of D2, floors and ramps, in a test yard. **Built, waiting for him.**
+2. The rest of D2: materials, bouncy and moving surfaces, going underground.
+3. D3, The Roost District: a new map of about 40 by 32, in plain boxes. Plaza, garage and one landmark first.
+4. D4, weapons that use all that. D5, what it looks like. D6, balance.
+5. **Then E, The Guest List**: approved, postponed, not cancelled (GUEST_LIST.md).
+6. The rest of 1.95: C, F, G and H.
+
+No racing and no other new mode before he has reviewed the terrain.
 
 ## What every mode inherits
 

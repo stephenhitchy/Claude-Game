@@ -1,19 +1,5 @@
 [
-  {"name": "eyes", "args": "staged:eyes --you=0 --seconds=4"},
-  {"name": "balloons", "args": "staged:balloons --you=0 --seconds=4.6"},
-  {"name": "big", "args": "staged:big --you=0 --seconds=4"},
-  {"name": "disco", "args": "staged:disco --you=2 --seconds=4.2"},
-  {"name": "rope", "args": "staged:rope --you=0 --seconds=3"},
-  {"name": "drop", "args": "staged:drop --you=0 --seconds=4.4"},
-  {"name": "noise", "args": "staged:noise --you=0 --seconds=5"},
-  {"name": "hole", "args": "staged:hole --you=0 --seconds=4.6"},
-  {"name": "fire", "args": "staged:fire --you=0 --seconds=4.6"},
-  {"name": "shock", "args": "staged:shock --you=0 --seconds=4.6"},
-  {"name": "hands", "args": "staged:hands --you=0 --seconds=3.4"},
-  {"name": "round", "args": "round --you=0 --map=strip --players=8 --seed=5 --from=14 --seconds=6"},
-  {"name": "numbers-two", "run": "npm run baseline -- pr5 two --numbers | tee films/two.txt"},
-  {"name": "numbers-four", "run": "npm run baseline -- pr5 four --numbers | tee films/four.txt"},
-  {"name": "numbers-eight", "run": "npm run baseline -- pr5 eight --numbers | tee films/eight.txt"},
-  {"name": "numbers-strip", "run": "npm run baseline -- pr5 strip --numbers | tee films/strip.txt"},
-  {"name": "numbers-time", "run": "for m in 'corner --seed=11 --from=7.4' 'strip --seed=5 --from=14.4'; do npm run film -- round --you=0 --players=8 --map=$m --seconds=2 --fps=15 --size=1366x768 --music=0 --time --out=time.txt | tee -a films/time.txt; done"}
+  {"name": "seen-strip-2", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run film -- round --you=0 --players=8 --map=strip --seed=2 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=before.txt) | tee films/strip-2-before.txt; npm run film -- round --you=0 --players=8 --map=strip --seed=2 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=after.txt | tee films/strip-2-after.txt"},
+  {"name": "seen-strip-3", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run film -- round --you=0 --players=8 --map=strip --seed=3 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=before.txt) | tee films/strip-3-before.txt; npm run film -- round --you=0 --players=8 --map=strip --seed=3 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=after.txt | tee films/strip-3-after.txt"},
+  {"name": "seen-strip-8", "run": "git fetch -q --depth=1 origin feat/phase-1.95-weapons-street && git worktree add -q ../old FETCH_HEAD && ln -s $PWD/node_modules ../old/node_modules && (cd ../old && npm run film -- round --you=0 --players=8 --map=strip --seed=8 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=before.txt) | tee films/strip-8-before.txt; npm run film -- round --you=0 --players=8 --map=strip --seed=8 --from=10 --seconds=12 --measure=0.5 --size=1366x768 --out=after.txt | tee films/strip-8-after.txt"}
 ]

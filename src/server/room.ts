@@ -382,7 +382,7 @@ export class Room {
   }
   /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner. */
   private outside(): MapId {
-    return this.settings.mode === 'mayhem' && this.settings.map === 'strip' ? 'strip' : 'corner';
+    return this.settings.mode === 'mayhem' && this.settings.map !== 'auto' ? this.settings.map : 'corner';
   }
   /** Put everybody outside, on a fresh street. */
   private hangAbout(now = Date.now()): void {

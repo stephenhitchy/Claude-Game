@@ -36,6 +36,13 @@ jobs:
         env:
           NAME: ${{ matrix.shot.name }}
           RUN: ${{ matrix.shot.run || format('npm run film -- {0} --size=960x600 --fps=24 --out=films/{1}.{2}', matrix.shot.args, matrix.shot.name, matrix.shot.ext || 'mp4') }}
+      # The words, where they can be read without downloading anything.
+      - run: |
+          for f in films/*.txt; do
+            [ -f "$f" ] || continue
+            text=$(grep -v '^>' "$f" | grep -v '^$' | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::notice title=$(basename "$f")::$text"
+          done
       - uses: actions/upload-artifact@v6
         with:
           name: film-${{ matrix.shot.name }}

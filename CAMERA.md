@@ -31,6 +31,16 @@ For the old picture, set the slider to 9.4.
 `Lens` turns pixels into places and back. Aiming goes through it, so the mouse
 is right at every size and zoom. Shake is added after aiming, never before.
 
+## Upstairs
+
+- It follows the **floor** you are on, not your feet: a jump does not move it. Stairs and lifts do, smoothly.
+- Being sent somewhere opens the picture up by as much as a third, and it stops following you down until you are nearly there.
+- **Coming back far away is a cut.** You are never off your own screen, at any size (`tests/unit/landing.test.ts`). It used to
+  glide there for up to 0.7 seconds.
+- A white ring shows where you will come down, and a red one where somebody means to land on you.
+- Floors between you and the camera open up round you, as buildings do. Your outline is drawn through everything.
+- In the flat view, whoever is under a floor is drawn faintly on top of it.
+
 ## Finding yourself
 
 You, threats, opponents, objectives, pickups, street, effects. That is the order

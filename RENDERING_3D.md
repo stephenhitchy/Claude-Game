@@ -43,6 +43,13 @@ The simulation is a flat map (x, y) with height z. The scene is (x, z, y), so
 up is up. A heading of 0 points along +x; `facing(a)` turns it into a rotation.
 Models face +Z, and their left is +X.
 
+## Floors
+
+`slabs.ts` makes decks, ramps, stairs and lifts from the same numbers the rules use, with plain arrays and no Three.js, so a test can look
+straight down on each and find the floor where feet would be. `terrain.ts` hands them to the graphics card, once each. A thing's
+`ground` is the floor beneath it, and shadows, rings, puddles and beams are drawn there and not at zero. The cut-away hole round
+you leaves the floor you stand on alone (`uHoleFloor` in `toy.ts`).
+
 ## One material
 
 `toyMaterial()` extends `MeshStandardMaterial`. Colour, roughness, metal, glow

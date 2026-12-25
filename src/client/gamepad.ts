@@ -4,10 +4,10 @@ import { app } from './store.ts';
 
 /**
  * Controllers. Any pad the browser calls standard: Xbox, PlayStation, most of
- * the rest. Left stick walks, right stick aims, triggers do the damage. In
+ * the rest. Left stick walks, right stick aims, triggers do the damage, A jumps. In
  * menus the stick or the cross moves between buttons.
  */
-const BUTTONS: Readonly<Record<number, Action>> = { 0: 'dash', 1: 'interact', 2: 'attack', 3: 'alt', 4: 'taunt', 5: 'item', 6: 'alt', 7: 'attack', 8: 'scores' };
+const BUTTONS: Readonly<Record<number, Action>> = { 0: 'jump', 1: 'interact', 2: 'dash', 3: 'alt', 4: 'taunt', 5: 'item', 6: 'alt', 7: 'attack', 8: 'scores' };
 const START = 9;
 const CROSS = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] } as const;
 /** Held in a direction: a pause, then steadily. */

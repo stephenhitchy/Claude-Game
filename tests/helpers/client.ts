@@ -189,7 +189,7 @@ export class SimClient {
     const loot = this.snaps.findLast((s) => s.l)?.l ?? [];
     const me = this.row();
     if (!me) return;
-    const d = (l: number[]) => Math.hypot(l[1]! - me[1], l[2]! - me[2]);
+    const d = (l: readonly (number | undefined)[]) => Math.hypot(l[1]! - me[1], l[2]! - me[2]);
     const near = loot.toSorted((a, b) => d(a) - d(b))[0];
     if (!near) return this.input(0, 0);
     const k = Math.max(1, d(near));

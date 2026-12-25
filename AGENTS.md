@@ -26,6 +26,8 @@ will see. The short version of the rest:
   and minigames reuse `sim/chaos`; they do not write their own.
 - **Original look, exaggerated animation.** Both are top priorities, right
   after "multiplayer works".
+- **The ground has levels.** Terrain is part of a map's layout, one list for the rules, the
+  browser and both views (TERRAIN.md). It comes before every new mode, racing included.
 - **Let physics write the jokes.** Never script a chain of events. Add an
   object with believable properties and let it find trouble.
 
@@ -41,6 +43,8 @@ will see. The short version of the rest:
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
+| `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`) |
+| `npm run portable` | The test yard, playable, real 3D, in one HTML file for a real machine |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
 | `npm run models` | Rebuild the 3D models from `scripts/models` |
@@ -54,6 +58,7 @@ src/shared/          runs on both sides: no DOM, no Node APIs
   protocol.ts        every message, validated with Zod
   sim/               game rules: movement, arena, rounds, bots
   sim/chaos/         combat, weapons, props, physics, causes, deaths, jokes
+  sim/ground.ts      every question about height. TERRAIN.md
 src/server/          rooms, sockets, limits. Owns the truth.
   modes.ts           the list of things a room can play
 src/client/

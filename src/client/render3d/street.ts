@@ -20,6 +20,7 @@ import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
+import { partGeometry, slabGeometry } from './terrain.ts';
 import { Vip } from './vip.ts';
 
 /** Tall enough to hide behind, so these open up around you. */
@@ -88,7 +89,7 @@ export class Street {
   /** Wreckage, from just now to a while ago. */
   private readonly ash: ToyMaterial[];
   private readonly soft: Texture;
-  private readonly lamps: Array<{ x: number; y: number; pool: Mesh; on: number }> = [];
+  private readonly lamps: Array<{ x: number; y: number; pool: Mesh; on: number; here: boolean }> = [];
   /** Real light is dear, so four of them go round the lamps nearest the camera. */
   private readonly bright: Array<{ light: PointLight; at: { x: number; y: number; on: number } | null; k: number }> = [];
   /** Where the camera is looking. */
@@ -110,7 +111,7 @@ export class Street {
   heaped = true;
   /** What is lying about, as drawn. */
   heaps: readonly Heap[] = [];
-  private readonly where = new Map<number, [number, number, number]>();
+  private readonly where = new Map<number, [number, number, number, number]>();
   private readonly water: Mesh[] = [];
   private readonly spouts: Mesh[] = [];
   private readonly wetFor = new Map<number, number>();
@@ -149,7 +150,7 @@ export class Street {
       pool.position.set(s.x, 0.02, s.y);
       pool.scale.set(3.1, 1, 3.1);
       scene.add(pool);
-      this.lamps.push({ x: s.x, y: s.y, pool, on: 1 });
+      this.lamps.push({ x: s.x, y: s.y, pool, on: 1, here: s.x < MAPS.corner.w && s.y < MAPS.corner.d });
     }
     for (let i = 0; i < 4; i++) {
       const light = new PointLight(LAMP_LIGHT, 0, 8.5, 1.35);
@@ -298,8 +299,7 @@ export class Street {
     }
     for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
     for (const l of this.lamps) {
-      const here = l.x < this.map.w && l.y < this.map.d;
-      const lit = here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
+      const lit = l.here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
       l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
       l.pool.visible = l.on > 0.01;
       (l.pool.material as MeshBasicMaterial).opacity = 0.24 * l.on;
@@ -313,7 +313,7 @@ export class Street {
   /** Hand the four lights to the four nearest lamps. One that has to move goes out first. */
   private shine(dt: number): void {
     const far = (l: { x: number; y: number }) => Math.hypot(l.x - this.focus.x, l.y - this.focus.y);
-    const near = this.lamps.filter((l) => l.x < this.map.w && l.y < this.map.d).toSorted((a, b) => far(a) - far(b)).slice(0, 4);
+    const near = this.lamps.filter((l) => l.here).toSorted((a, b) => far(a) - far(b)).slice(0, 4);
     for (const b of this.bright) {
       const stay = b.at !== null && near.includes(b.at as (typeof near)[number]);
       if (!stay && b.k < 0.03) {
@@ -328,6 +328,8 @@ export class Street {
   /** Change of street. The corner is always there; the rest of The Strip comes and goes round it. */
   setMap(map: StreetMap): void {
     this.map = map;
+    const lit = new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
+    for (const l of this.lamps) l.here = lit.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
     const big = map.id === 'strip';
     if (this.edge) this.edge.visible = !(big && this.strip);
     if (this.strip) this.strip.visible = big;
@@ -354,6 +356,7 @@ export class Street {
   private geometry(t: ThingView): string {
     const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
+    if (placed?.size) return t.broken ? '' : 'slab';
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
     return t.kind;
@@ -370,10 +373,11 @@ export class Street {
     const key = `${geo}${special ? '!' : ''}`;
     if (!q || q.key !== key) {
       if (q) this.drop(t.id, q);
-      const g = this.lib.props.get(geo);
+      const land = t.id < this.map.layout.length ? this.map.layout[t.id]! : null;
+      const g = land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.lib.props.get(geo);
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
-      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
+      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) || land?.size || t.kind === 'post' ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       this.scene.add(mesh);
@@ -386,6 +390,7 @@ export class Street {
     mesh.scale.setScalar(size);
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
+    if (placed?.size) return void (q.rattle = 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
     if (t.broken && !q.own) {
       // It was in colour when it broke. It is scenery now.
@@ -402,7 +407,7 @@ export class Street {
       mesh.rotation.x += swing * 0.11 * w;
       mesh.rotation.z += Math.cos(this.time * 33 + t.id) * 0.11 * w;
       mesh.scale.y *= 1 + swing * 0.13 * w;
-      if (t.z <= 0) mesh.position.y += Math.abs(Math.sin(this.time * 21 + t.id)) * 0.2 * w;
+      if (t.z <= (t.ground ?? 0)) mesh.position.y += Math.abs(Math.sin(this.time * 21 + t.id)) * 0.2 * w;
     }
   }
   private loose(q: Prop, t: ThingView, dt: number, calm: boolean, size: number): void {
@@ -410,18 +415,20 @@ export class Street {
 
     const v = Math.hypot(t.vx, t.vy);
     const { mass, height } = thingSpec(t.kind);
+    /** Off whatever it was lying on. */
+    const up = t.z - (t.ground ?? 0);
     if (t.kind === 'taxi') {
       mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
       q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (this.map.w + 1.4 - t.x) / 1.2));
-      if (v > 9 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
+      if (v > 9 && up < 0.1 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
     } else if (t.kind === 'tire' || t.kind === 'can') {
       // Rolls on its rim, leaning into the direction it is going.
       q.roll += (v * dt) / (t.kind === 'tire' ? 0.34 : 0.13);
       const heading = v > 0.3 ? Math.atan2(t.vx, t.vy) : t.a;
-      if (v > 0.3 || t.z > 0.05) mesh.rotation.set(q.roll, heading, 0, 'YXZ');
+      if (v > 0.3 || up > 0.05) mesh.rotation.set(q.roll, heading, 0, 'YXZ');
       else mesh.rotation.set(t.kind === 'tire' ? Math.PI / 2 : 0, t.a, 0, 'YXZ');
-      mesh.position.y += v > 0.3 || t.z > 0.05 ? 0.02 : t.kind === 'tire' ? 0.1 : 0;
-    } else if (t.z > 0.06 || (t.thrown && v > 2)) {
+      mesh.position.y += v > 0.3 || up > 0.05 ? 0.02 : t.kind === 'tire' ? 0.1 : 0;
+    } else if (up > 0.06 || (t.thrown && v > 2)) {
       // In the air everything turns end over end, about its middle.
       // Unless it was bolted down a moment ago. That kind of thing sways, and thinks about it.
       const stately = ROOTED.has(t.kind) || t.kind === 'crate' || t.kind === 'piano';
@@ -436,15 +443,19 @@ export class Street {
       if (LONG.has(t.kind)) {
         // Weapons lie down, and turn slowly enough to notice.
         mesh.rotation.set(Math.PI / 2, 0, this.time * 0.9 + t.id, 'XYZ');
-        mesh.position.y = 0.16 + Math.sin(this.time * 2.4 + t.id) * 0.04;
+        mesh.position.y = t.z + 0.16 + Math.sin(this.time * 2.4 + t.id) * 0.04;
       } else if (thingSpec(t.kind).weapon) {
         mesh.rotation.y = this.time * 0.9 + t.id;
-        mesh.position.y = 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
+        mesh.position.y = t.z + 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
       } else if (t.kind === 'raccoon') {
         mesh.rotation.y = v > 0.3 ? Math.atan2(t.vx, t.vy) : -t.a;
         mesh.position.y += Math.abs(Math.sin(this.time * 14)) * 0.07 * Math.min(1, v);
       }
-      if (v > 5 && !calm && mass > 1 && Math.random() < dt * 20) this.fx.dust(t.x, t.y);
+      if (v > 5 && !calm && mass > 1 && Math.random() < dt * 20) {
+        this.fx.low = t.ground ?? 0;
+        this.fx.dust(t.x, t.y);
+        this.fx.low = 0;
+      }
     }
     if (t.dented && t.kind !== 'taxi') mesh.scale.y *= 0.9;
     if (t.fuse > 0) {
@@ -455,7 +466,7 @@ export class Street {
       u.uFlashAmount.value = beat ? 0.45 : 0;
       mesh.scale.multiplyScalar(1 + (beat ? 0.1 : 0) + Math.max(0, 0.5 - t.fuse) * 0.4);
       if (Math.random() < dt * 24) this.fx.sparks(t.x, t.y, t.z + height * 0.95, 1, '#ffe08a', 2.2);
-      if (t.kind !== 'duck' && t.kind !== 'disco' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, height);
+      if (t.kind !== 'duck' && t.kind !== 'disco' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, t.z + height);
     }
   }
   /** What the van was doing a moment ago, so a change can throw it about. */
@@ -541,13 +552,13 @@ export class Street {
     this.vip.update(world?.prize ?? null, dt, calm, look, kick);
   }
   /** A ring was won. */
-  award(x: number, y: number, v: number, to: number): void {
-    this.flights.push({ x, y, z: 1.2, to, t: 0, v, prize: true });
+  award(x: number, y: number, v: number, to: number, z = 0): void {
+    this.flights.push({ x, y, z: z + 1.2, to, t: 0, v, prize: true });
   }
   /** Something was picked up. It flies to whoever has it now. */
   collect(id: number, to: { slot: number; x: number; y: number; z: number }): void {
     const w = this.where.get(id);
-    this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: 0.5, to: to.slot, t: 0, v: w?.[2] ?? 1 });
+    this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: (w?.[3] ?? to.z) + 0.5, to: to.slot, t: 0, v: w?.[2] ?? 1 });
   }
   private loot(world: WorldView | null, dt: number, calm: boolean): void {
     const { dummy, time, money } = this;
@@ -566,32 +577,32 @@ export class Street {
     };
     const worth = new Map((world?.loot ?? []).map((l) => [l[0], l[3]]));
     this.heaps = this.gather.gather(world?.loot ?? [], dt, this.heaped);
-    for (const { id, x, y, v, ids } of this.heaps) {
-      for (const i of ids) this.where.set(i, [x, y, worth.get(i)!]);
+    for (const { id, x, y, z, v, ids } of this.heaps) {
+      for (const i of ids) this.where.set(i, [x, y, worth.get(i)!, z]);
       const [best, ...rest] = change(v).slice(0, 13);
       const rich = best! >= 2;
       // The best of it stands up and turns. The rest is the pile it is standing on.
       rest.forEach((kind, i) => {
         const a = id * 2.4 + i * 2.1;
         const r = i < 4 ? 0.2 : 0.07;
-        put(kind, x + Math.cos(a) * r, y + Math.sin(a) * r, 0.06 + (i < 4 ? (i % 2) * 0.085 : 0.16 + (i - 4) * 0.09), 0.92, a, true);
+        put(kind, x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.06 + (i < 4 ? (i % 2) * 0.085 : 0.16 + (i - 4) * 0.09), 0.92, a, true);
       });
       const lift = rest.length ? 0.14 : 0;
       const size = [1.05, 1.2, 1.25 + 0.05 * Math.sin(time * 5 + id), 1.3][best!]!;
-      put(best!, x, y, [0.42, 0.46, 0.62, 0.78][best!]! + lift + Math.sin(time * 2.6 + id) * 0.06, size, calm ? Math.PI / 4 : time * (rich ? 1.4 : 1.9) + id);
+      put(best!, x, y, z + [0.42, 0.46, 0.62, 0.78][best!]! + lift + Math.sin(time * 2.6 + id) * 0.06, size, calm ? Math.PI / 4 : time * (rich ? 1.4 : 1.9) + id);
       if (h < 80) {
         const s = [0.55, 0.85, 1.1, 1.5][best!]!;
-        this.m.makeScale(s, 1, s).setPosition(x, 0.024, y);
+        this.m.makeScale(s, 1, s).setPosition(x, z + 0.024, y);
         this.halos.setMatrixAt(h, this.m);
         this.halos.setColorAt(h++, GLOWS[best!]!);
       }
       if (rich && g < 12) {
         const s = best === 3 ? 1.35 : 1;
-        this.m.makeScale(s, best === 3 ? 1.25 : 0.9, s).setPosition(x, 0.03, y);
+        this.m.makeScale(s, best === 3 ? 1.25 : 0.9, s).setPosition(x, z + 0.03, y);
         this.beams.setMatrixAt(g, this.m);
         this.beams.setColorAt(g++, GLOWS[best!]!);
       }
-      if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]!) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });
+      if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]!) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), z + rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });
     }
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const f = this.flights[i]!;
@@ -624,16 +635,16 @@ export class Street {
 
   private zones(world: WorldView | null, dt: number, calm: boolean): void {
     let [w, s] = [0, 0];
-    let hot: { x: number; y: number } | null = null;
+    let hot: { x: number; y: number; z: number } | null = null;
     if (!world?.zones.length) this.wetFor.clear();
-    for (const [id, kind, xx, yy, rr, live] of world?.zones ?? []) {
-      const [x, y, r] = [xx / 100, yy / 100, rr / 100];
+    for (const [id, kind, xx, yy, rr, live, zz = 0] of world?.zones ?? []) {
+      const [x, y, r, z] = [xx / 100, yy / 100, rr / 100, zz / 100];
       const k = ZONE_KINDS[kind];
       if (k === 'puddle') {
         const m = this.water[w++];
         if (!m) continue;
         m.visible = true;
-        m.position.set(x, 0.022 + w * 0.001, y);
+        m.position.set(x, z + 0.022 + w * 0.001, y);
         m.scale.set(r, 1, r);
         const mat = m.material as MeshStandardMaterial;
         const buzz = live === 1 ? 0.5 + 0.5 * Math.sin(this.time * 34) : 0;
@@ -641,13 +652,13 @@ export class Street {
         mat.emissiveIntensity = live === 1 ? 0.25 + buzz * 0.55 : 0;
         if (live === 1 && Math.random() < dt * 30) {
           const a = rand(0, TAU);
-          this.fx.sparks(x + Math.cos(a) * r * rand(0.2, 0.9), y + Math.sin(a) * r * rand(0.2, 0.9), 0.06, 2, '#9fe6ff', 2.6);
+          this.fx.sparks(x + Math.cos(a) * r * rand(0.2, 0.9), y + Math.sin(a) * r * rand(0.2, 0.9), z + 0.06, 2, '#9fe6ff', 2.6);
         }
       } else if (k === 'geyser') {
         const m = this.spouts[s++];
         if (m) {
           m.visible = true;
-          m.position.set(x, 0, y);
+          m.position.set(x, z, y);
           m.scale.set(1 + Math.sin(this.time * 21) * 0.08, 1 + Math.sin(this.time * 13) * 0.06, 1 + Math.cos(this.time * 19) * 0.08);
         }
         // Spectacular for a moment, then just a leak. It still throws you just as far.
@@ -655,26 +666,26 @@ export class Street {
         this.wetFor.set(id, age);
         const fuss = Math.max(0.3, 1 - Math.max(0, age - 1.5) * 0.22);
         if (m) m.scale.multiplyScalar(0.72 + 0.28 * fuss);
-        this.fx.drops(x, y, 2.4, Math.random() < dt * 60 * fuss ? 2 : 0, 2.6);
-        if (Math.random() < dt * 22 * fuss) this.fx.emit('puff', x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), 2.3, { vx: rand(-1, 1), vy: rand(-1, 1), vz: rand(0.6, 1.6), g: 5, life: 0.6, size: rand(0.3, 0.55), color: '#e6f4ff' });
+        this.fx.drops(x, y, z + 2.4, Math.random() < dt * 60 * fuss ? 2 : 0, 2.6);
+        if (Math.random() < dt * 22 * fuss) this.fx.emit('puff', x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), z + 2.3, { vx: rand(-1, 1), vy: rand(-1, 1), vz: rand(0.6, 1.6), g: 5, life: 0.6, size: rand(0.3, 0.55), color: '#e6f4ff' });
         if (!calm && Math.random() < dt * 10) this.fx.dust(x, y, 1, '#d5ecff');
       } else if (k === 'fire') {
-        hot ??= { x, y };
+        hot ??= { x, y, z };
         const n = dt * 34 * Math.min(1.6, r);
         for (let i = 0; i < n || Math.random() < n - i; i++) {
           const a = rand(0, TAU);
           const q = Math.sqrt(Math.random()) * r * 0.75;
-          this.fx.flame(x + Math.cos(a) * q, y + Math.sin(a) * q, 0.08, rand(0.35, 0.75));
+          this.fx.flame(x + Math.cos(a) * q, y + Math.sin(a) * q, z + 0.08, rand(0.35, 0.75));
           if (i > 6) break;
         }
-        if (Math.random() < dt * 6) this.fx.smoke(x, y, 1.1);
+        if (Math.random() < dt * 6) this.fx.smoke(x, y, z + 1.1);
       } else if (k === 'sparks') {
-        if (Math.random() < dt * 9) this.fx.sparks(x, y, rand(0.4, 1.4), 5, '#9fe6ff', 3.4);
+        if (Math.random() < dt * 9) this.fx.sparks(x, y, z + rand(0.4, 1.4), 5, '#9fe6ff', 3.4);
       }
     }
     for (let i = w; i < this.water.length; i++) this.water[i]!.visible = false;
     for (let i = s; i < this.spouts.length; i++) this.spouts[i]!.visible = false;
-    if (hot) this.ember.position.set(hot.x, 0.9, hot.y);
+    if (hot) this.ember.position.set(hot.x, hot.z + 0.9, hot.y);
     this.ember.intensity += ((hot ? 9 + (calm ? 0 : Math.sin(this.time * 17) * 2) : 0) - this.ember.intensity) * Math.min(1, dt * 8);
   }
 
@@ -722,6 +733,12 @@ export class Street {
     };
     fx.dust(x, y, 6);
     switch (thingSpec(kind).onBreak) {
+      case 'collapse':
+        // One floor, no longer one. The planks themselves are real, and on their way down.
+        fx.dust(x, y, 16);
+        for (let i = 0; i < 26; i++) fx.debris(x + rand(-1.5, 1.5), y + rand(-1.2, 1.2), z + rand(0, 0.4), ['#d9a066', '#9a6a44', '#c98a50'], 4.5, 1.1);
+        for (let i = 0; i < 10; i++) fx.smoke(x + rand(-1.4, 1.4), y + rand(-1.1, 1.1), z, '#b8a48e', 0.7);
+        return;
       case 'glass':
         return fx.glass(x, y, z + 0.6, 26, a);
       case 'garbage':

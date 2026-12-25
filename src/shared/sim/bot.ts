@@ -2,6 +2,7 @@ import { ARENA } from './arena.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
+import type { Nav, Step } from './nav.ts';
 import type { RoundSnapshot } from './round.ts';
 
 /**
@@ -9,6 +10,9 @@ import type { RoundSnapshot } from './round.ts';
  * title-screen demo, the load test, `npm run bots` and the regulars that a host
  * can invite (server/regulars.ts).
  */
+/** Where something is, and how high up if it is not on the ground. */
+export type Lying = readonly [x: number, y: number, z?: number];
+
 export class Bot {
   private stuckFor = 0;
   private lastX = 0;
@@ -16,6 +20,9 @@ export class Bot {
   private detour = 0;
   /** Standing in a ring on purpose, not stuck. */
   private holding = false;
+  /** In the air on the way to somewhere, and whether the button was down last tick. */
+  private leap: Step | null = null;
+  private sprung = false;
   constructor(
     private readonly slot: number,
     private readonly random: () => number = Math.random,
@@ -25,11 +32,35 @@ export class Bot {
     private readonly tipsy = 1,
   ) {}
 
-  /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. */
-  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]> = []): Input {
-    const input = this.forage(snap, loot, dt, gear);
-    return snap.q ? this.rob(this.fight(input, snap), snap) : input;
+  /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. `ways` is how to get about, on a street with stairs. */
+  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[] = [], ways: Nav | null = null): Input {
+    const input = this.forage(snap, loot, dt, gear, ways);
+    if (!snap.q) return input;
+    const out = this.rob(this.fight(input, snap), snap);
+    return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
   }
+
+  /** Legs. Jump when the way there says so, and hold on to the wings until it is underfoot. */
+  private spring(snap: RoundSnapshot, ways: Nav | null): number {
+    const me = snap.p.find((r) => r[0] === this.slot);
+    const my = snap.q!.find((r) => r[0] === this.slot);
+    let press = false;
+    if (me && my && my[9] <= 0) {
+      const up = my[2] !== 0;
+      if (up) {
+        // Falling: worth a flap if there is somewhere to be, or a long way down.
+        const left = this.leap ? Math.hypot(this.leap.x - me[1] / 100, this.leap.y - me[2] / 100) : 0;
+        press = my[2] < 0 && (this.leap ? left > 0.5 : my[2] < -700);
+      } else if (this.want && !this.sprung && me[8] <= 0) {
+        press = true;
+        this.leap = this.want;
+      } else this.leap = null;
+      if (!ways && !up) press = false;
+    }
+    this.sprung = press;
+    return press ? BUTTON.jump : 0;
+  }
+  private want: Step | null = null;
 
   /** Nobody to hit, and a van full of money right there. */
   private rob(input: Input, snap: RoundSnapshot): Input {
@@ -73,7 +104,7 @@ export class Bot {
     let buttons = 0;
     if (this.cool <= 0) {
       const full = (my[10] ?? -1) >= 0;
-      if (full ? near < 7.5 : my[1] > 110 ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
+      if (full ? near < 7.5 : my[1] > 110 && my[2] !== 0 && !w ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
       // Nothing to hand. Something will be.
       else if (!full && !w && this.random() < 0.05) buttons |= BUTTON.interact;
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
@@ -81,7 +112,8 @@ export class Bot {
       if (this.random() < 0.002) buttons |= BUTTON.taunt;
       if (buttons) this.cool = Math.round((6 + Math.floor(this.random() * 14)) * this.tipsy);
     }
-    return { ...input, dash: input.dash && this.random() < 0.3, aim, buttons };
+    // A dash in the air is a dive. They have to mean it.
+    return { ...input, dash: input.dash && my[2] === 0 && this.random() < 0.3, aim, buttons };
   }
 
   /** Is anybody the right distance away for this? */
@@ -105,25 +137,29 @@ export class Bot {
     }
   }
 
-  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]>): Input {
+  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[], ways: Nav | null): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     if (!me) return { x: 0, y: 0, dash: false };
     const [mx, my2] = [me[1] / 100, me[2] / 100];
 
+    const my = snap.q?.find((r) => r[0] === this.slot);
+    const mz = (my?.[1] ?? 0) / 100;
     let tx = ARENA.w / 3;
     let ty = 3.6;
+    let tz = 0;
     let best = Infinity;
+    /** Upstairs is farther than it looks. */
+    const climb = (z: number) => (ways ? Math.abs(z - mz) * 2.2 : 0);
     for (const l of loot) {
-      const [x, y] = [l[1] / 100, l[2] / 100];
+      const [x, y, z] = [l[1] / 100, l[2] / 100, (l[4] ?? 0) / 100];
       if (!this.likes(x, y)) continue;
-      const d = Math.hypot(x - mx, y - my2) / l[3];
-      if (d < best) [best, tx, ty] = [d, x, y];
+      const d = (Math.hypot(x - mx, y - my2) + climb(z)) / l[3];
+      if (d < best) [best, tx, ty, tz] = [d, x, y, z];
     }
-    const my = snap.q?.find((r) => r[0] === this.slot);
     if (my && !my[4]) {
-      for (const [x, y] of gear) {
-        const d = Math.hypot(x - mx, y - my2) * 0.6;
-        if (this.likes(x, y) && d < best) [best, tx, ty] = [d, x, y];
+      for (const [x, y, z = 0] of gear) {
+        const d = (Math.hypot(x - mx, y - my2) + climb(z)) * 0.6;
+        if (this.likes(x, y) && d < best) [best, tx, ty, tz] = [d, x, y, z];
       }
     }
     // Most of them cannot resist a ring. The rest know what happens to owls in rings.
@@ -133,15 +169,15 @@ export class Bot {
       const [x, y] = [prize[1] / 100, prize[2] / 100];
       const d = Math.hypot(x - mx, y - my2);
       if (this.likes(x, y) && d / prize[3] < best) {
-        [best, tx, ty] = [d / prize[3], x, y];
-        this.holding = d < 0.9;
+        [best, tx, ty, tz] = [d / prize[3], x, y, (prize[8] ?? 0) / 100];
+        this.holding = d < 0.9 && Math.abs(tz - mz) < 0.8;
       }
     }
     const van = this.van(snap);
     if (van) {
       const d = Math.hypot(van[0] - mx, van[1] - my2);
       if (this.likes(van[0], van[1]) && d / 6 < best) {
-        [best, tx, ty] = [d / 6, van[0], van[1]];
+        [best, tx, ty, tz] = [d / 6, van[0], van[1], 0];
         this.holding = d < 0.75;
       }
     }
@@ -152,7 +188,18 @@ export class Bot {
       const d = Math.hypot(r[1] / 100 - mx, r[2] / 100 - my2);
       if (d < 1.9 && me[7] === 0 && this.random() < 0.25) {
         [tx, ty] = [r[1] / 100, r[2] / 100];
+        tz = mz;
         dash = true;
+      }
+    }
+
+    this.want = null;
+    if (ways && this.leap && my && my[2] !== 0) [tx, ty] = [this.leap.x, this.leap.y];
+    else if (ways && !this.holding) {
+      const step = ways.next([mx, my2, mz], [tx, ty, tz]);
+      if (step) {
+        [tx, ty] = [step.x, step.y];
+        if (step.jump) this.want = step;
       }
     }
 
@@ -160,7 +207,8 @@ export class Bot {
     [this.lastX, this.lastY] = [mx, my2];
     this.stuckFor = moved < 0.05 && !this.holding ? this.stuckFor + dt : 0;
     if (this.stuckFor > 0.25) {
-      this.detour = (0.6 + this.random() * 0.5) * (this.random() < 0.5 ? -1 : 1);
+      this.detour = (ways ? 0.3 : 0.6 + this.random() * 0.5) * (this.random() < 0.5 ? -1 : 1);
+      if (ways) this.want ??= { x: tx, y: ty, z: tz, jump: true };
       this.stuckFor = 0;
     }
     let a = Math.atan2(ty - my2, tx - mx);
@@ -168,7 +216,7 @@ export class Bot {
       a += Math.sign(this.detour) * 1.4;
       this.detour -= Math.sign(this.detour) * dt;
     }
-    const pace = this.holding ? 0.25 : 1;
+    const pace = this.holding ? 0.25 : this.leap && Math.hypot(tx - mx, ty - my2) < 0.35 ? 0.2 : 1;
     return { x: Math.cos(a) * pace, y: Math.sin(a) * pace, dash };
   }
 }

@@ -373,17 +373,19 @@ kbd {
   background: var(--rose); border: 4px solid var(--ink); color: var(--ink); font: 400 24px/1 var(--display); overflow: hidden;
 }
 .dash span { position: relative; }
+.dash.jump { right: calc(var(--right) + 128px); bottom: calc(var(--bottom) + 26px); width: 84px; height: 84px; background: #8fe8ff; font-size: 21px; }
 .dash.hit { bottom: calc(var(--bottom) + 128px); width: 84px; height: 84px; background: var(--lamp); font-size: 21px; }
 .touch-mayhem ~ .kit .disc-dash, .touch-mayhem ~ .kit kbd { display: none; }
 .dash.wait::before { content: ''; position: absolute; inset: 0; background: #8e9ac4; transform-origin: top; transform: scaleY(var(--cool)); }
 .lefty .stick { --x: calc(100vw - var(--right) - 74px); }
 .lefty .dash { right: auto; left: calc(var(--left) + 14px); }
+.lefty .dash.jump { left: calc(var(--left) + 128px); }
 .keys-only { display: none; }
 .tall-only { display: none; }
 @media (orientation: portrait) { .tall-only { display: block; } }
 .desk-only { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .stick, .dash, .dash.hit, .touch-only { display: none; }
+  .stick, .dash, .dash.hit, .dash.jump, .touch-only { display: none; }
   .keys-only, .desk-only { display: block; }
   .countdown .keys-only { max-width: 62ch; line-height: 2; }
   .round-btn.desk-only { display: grid; }
@@ -540,6 +542,7 @@ p.again { display: block; text-align: center; }
   .lobby .touch { bottom: 178px; }
   .lobby .dash { bottom: 14px; width: 84px; height: 84px; font-size: 20px; }
   .lobby .dash.hit { bottom: 106px; width: 72px; height: 72px; }
+  .lobby .dash.jump { bottom: 14px; width: 72px; height: 72px; }
   .lobby .stick { transform: translate(var(--x), calc(100dvh - 260px)); }
 }
 

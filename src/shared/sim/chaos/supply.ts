@@ -14,6 +14,7 @@ interface Order {
   mut: Mutation;
   x: number;
   y: number;
+  z: number;
   left: number;
 }
 
@@ -44,7 +45,7 @@ export class Supply {
     for (const t of world.things.values()) if ((t.spec.weapon && t.fuse <= 0) || t.kind === 'crate') about++;
     if (about >= (world.rules.weapons ?? 4 + Math.ceil(world.fighters.size * 0.8))) return;
     const spot = world.freeSpot(0.6, 2.5);
-    if (spot) this.order(this.pick(), spot[0], spot[1]);
+    if (spot) this.order(this.pick(), spot[0], spot[1], spot[2]);
   }
 
   /** What comes next. The tier first, then something from it. */
@@ -59,27 +60,27 @@ export class Supply {
     return pool.find((id) => (at -= weapon(id).weight) < 0) ?? 'pan';
   }
 
-  order(id: WeaponId, x: number, y: number): void {
+  order(id: WeaponId, x: number, y: number, z = this.world.floorAt(x, y)): void {
     const { world } = this;
     const w = weapon(id);
     // Bigger, or three of it. Not everything makes sense in threes.
     const mut: Mutation = w.primary === 'swing' || w.primary === 'lob' ? (world.rng() < world.chaos.weirdness * 0.6 ? (world.rng() < 0.5 || w.category === 'questionable' ? 'giant' : 'triplets') : 'none') : 'none';
     const left = RARITY[w.rarity].warn;
-    this.orders.push({ id, mut, x, y, left });
-    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(x * 100), y: Math.round(y * 100), ms: Math.round(left * 1000) });
+    this.orders.push({ id, mut, x, y, z, left });
+    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(x * 100), y: Math.round(y * 100), ...(z > 0.05 ? { z: Math.round(z * 100) } : {}), ms: Math.round(left * 1000) });
   }
 
   private arrive(o: Order): void {
     const { world } = this;
     const { rarity } = weapon(o.id);
     if (rarity === 'epic' || rarity === 'legendary') {
-      const c = world.spawn('crate', o.x, o.y, 12, NOBODY);
+      const c = world.spawn('crate', o.x, o.y, o.z + 12, NOBODY);
       if (!c) return;
       c.inside = { id: o.id, mut: o.mut };
       c.vz = -8;
       return;
     }
-    const t = this.unpack(o.id, o.mut, o.x, o.y, 9);
+    const t = this.unpack(o.id, o.mut, o.x, o.y, o.z + 9);
     if (t) t.vz = -5;
   }
 
