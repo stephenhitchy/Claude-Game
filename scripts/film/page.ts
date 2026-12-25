@@ -23,6 +23,7 @@ import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
 import { type Clarity, clarity } from './clarity.ts';
 import { STAGED } from './staged.ts';
+import { YARD_SCENES } from './yard.ts';
 import { hire, STUDIO } from './studio.ts';
 
 /** Runs in a headless browser. scripts/film.ts drives it one frame at a time. */
@@ -95,7 +96,8 @@ async function open(shot: Shot): Promise<unknown> {
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
   hire(birds);
-  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? STAGED[arg]!() : undefined);
+  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (STAGED[arg] ?? YARD_SCENES[arg])!() : undefined);
+  if (recipe) shot = { ...shot, map: recipe.street.w.map.id };
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
   let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };

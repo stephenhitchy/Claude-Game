@@ -84,6 +84,37 @@ test('a match with other people plays in 3D, from the title to the results', asy
   w.close();
 });
 
+test('the yard plays in 3D: floors, ramps, a lift, and people on all of them', async ({ browser }) => {
+  test.slow();
+  const page = await player(browser, SMALL);
+  await page.goto('/');
+  await ready(page);
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  const pals: SimClient[] = [];
+  for (const n of ['Dizzy', 'Mabel', 'Turbo']) {
+    const c = await SimClient.open(PORT, n);
+    await c.join(code);
+    c.ready();
+    pals.push(c);
+  }
+  await expect(page.locator('.guest')).toHaveCount(4);
+  await page.getByRole('button', { name: 'House rules' }).click();
+  await page.getByRole('radio', { name: 'The Yard (test)', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => w.room!.map).toBe('yard');
+  await start(page);
+  const stops = pals.map((c) => c.autopilot());
+  expect(await colours(page), 'the yard is drawn').toBeGreaterThan(60);
+  const s = await stats(page);
+  expect(s.calls, 'draw calls').toBeLessThan(400);
+  expect(s.triangles, 'triangles').toBeLessThan(3_500_000);
+  await expect(page.locator('.receipt')).toBeVisible({ timeout: 45_000 });
+  stops.forEach((f) => f());
+  pals.forEach((c) => c.close());
+  w.close();
+});
+
 test('the mouse points where it looks like it points, at every desktop size', async ({ browser }) => {
   const page = await player(browser, { deep: 'low' });
   await page.goto('/');

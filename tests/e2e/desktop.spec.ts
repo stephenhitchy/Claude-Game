@@ -69,14 +69,14 @@ test('keys can be changed, and stay changed', async ({ browser }) => {
   await page.getByRole('radio', { name: 'Controls' }).click();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.keyboard.press('KeyF');
-  await expect(page.getByRole('button', { name: 'Dash: F' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: F$/ })).toBeVisible();
   // Taking a key from another action leaves that one unset instead of doubled up.
   await page.getByRole('button', { name: /^Taunt/ }).click();
   await page.keyboard.press('KeyF');
-  await expect(page.getByRole('button', { name: 'Dash: Not set' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: Not set$/ })).toBeVisible();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.mouse.click(300, 300, { button: 'middle' });
-  await expect(page.getByRole('button', { name: 'Dash: Middle click' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dash.*: Middle click$/ })).toBeVisible();
   await page.getByRole('button', { name: /^Dash/ }).click();
   await page.keyboard.press('KeyG');
   await page.reload();
@@ -223,6 +223,24 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     others.close();
   });
 }
+
+test('Space jumps, and the yard has something to jump on', async ({ browser }) => {
+  const page = await player(browser);
+  await page.goto('/');
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await page.getByRole('button', { name: 'House rules' }).click();
+  await page.getByRole('radio', { name: 'The Yard (test)', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => w.room!.map).toBe('yard');
+  const slot = slotOf(w, 'Priya');
+  const high = () => Math.max(0, ...w.idling.slice(-40).map((s) => s.q?.find((r) => r[0] === slot)?.[1] ?? 0));
+  await w.until(() => w.idling.length > 0, 'the street outside');
+  await page.keyboard.press('Space', { delay: 80 });
+  await expect.poll(high, { timeout: 5000 }).toBeGreaterThan(100);
+  await expect(page.locator('.kit, .hud, .lobby').first()).toBeVisible();
+  w.close();
+});
 
 test('alone is not alone: the host fills the street with regulars and plays them', async ({ browser }) => {
   const page = await player(browser);

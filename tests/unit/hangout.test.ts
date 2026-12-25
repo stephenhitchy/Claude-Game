@@ -88,3 +88,24 @@ test('an untouched lobby goes to sleep and wakes when somebody joins', () => {
   run(h, 1, { 0: { x: 1, y: 0, dash: false } });
   assert.equal(h.napping, false);
 });
+
+test('the yard mends itself: legs first, then the boards, then what was on them', () => {
+  const h = new Hangout({ slots: [0], seed: 4, map: 'yard' });
+  const w = h.world;
+  const [deck, cone] = [[...w.things.values()].find((t) => t.kind === 'scaffold')!, [...w.things.values()].find((t) => t.kind === 'cone' && t.z > 2 && t.x > 11)!];
+  for (const t of [...w.things.values()].filter((q) => q.kind === 'post')) w.punish(t, 99, -1);
+  const run = (s: number) => {
+    for (let i = 0; i < s * 30; i++) h.tick(new Map());
+  };
+  run(2);
+  assert.ok(w.things.get(deck.id)!.broken && w.things.get(cone.id)!.z < 1, 'down it came');
+  let floating = 0;
+  for (let i = 0; i < 90 * 30; i++) {
+    h.tick(new Map());
+    const up = !w.things.get(deck.id)!.broken;
+    if (up && [...w.things.values()].some((t) => t.kind === 'post' && t.broken)) floating++;
+  }
+  assert.equal(floating, 0);
+  assert.ok(!w.things.get(deck.id)!.broken, 'and up it went');
+  assert.ok(Math.abs(w.things.get(cone.id)!.z - 2.4) < 0.1, 'with its cone');
+});

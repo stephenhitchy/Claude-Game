@@ -19,7 +19,7 @@ export function landing(o: OwlView, world: Pick<WorldView, 'gravity' | 'floorAt'
   const wall = world.wallAt?.(x, y, z) ? undefined : world.wallAt;
   for (let t = STEP; t < 3; t += STEP) {
     vz -= GRAVITY * world.gravity * STEP;
-    if (o.gliding) vz = Math.max(vz, -GLIDE_FALL);
+    if (o.gliding && t <= (o.wind ?? 0)) vz = Math.max(vz, -GLIDE_FALL);
     const from = z;
     z += vz * STEP;
     // A wall sends you back about half as fast.

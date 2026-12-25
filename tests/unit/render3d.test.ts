@@ -17,7 +17,7 @@ import { toyMaterial } from '../../src/client/render3d/toy.ts';
 import { ELEVATION } from '../../src/client/render3d/view.ts';
 import { BIRD_IDS, HAT_IDS } from '../../src/shared/looks.ts';
 import { DEATHS } from '../../src/shared/sim/chaos/deaths.ts';
-import { THING_KINDS } from '../../src/shared/sim/chaos/things.ts';
+import { THING_KINDS, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import { library, overlap, silhouette } from '../helpers/models.ts';
 
 /** Every bone the animation code relies on. ASSET_PIPELINE.md repeats this list for artists. */
@@ -64,7 +64,8 @@ describe('3D models', () => {
     }
   });
   test('there is a model for everything the simulation can put in the street', () => {
-    for (const k of THING_KINDS) assert.ok(k === 'window' || k === 'sign' || k === 'bouncer' || k === 'statue' || lib.props.has(k), k);
+    // Floors, poles and planks are built from the map, in slabs.ts.
+    for (const k of THING_KINDS) assert.ok(thingSpec(k).slab || k === 'post' || k === 'plank' || k === 'window' || k === 'sign' || k === 'bouncer' || k === 'statue' || lib.props.has(k), k);
     const him = new Rig(lib.bouncer);
     for (const b of ['hips', 'spine', 'chest', 'head', 'wingL', 'wingL2', 'wingR', 'wingR2', 'legL', 'legR', 'shades']) assert.ok(him.has(b), `the bouncer's ${b}`);
     for (const k of ['window_x', 'sign0', 'sign1', 'sign2', 'token', 'chip', 'feather', 'puff', 'chunk', 'shard', 'crown']) assert.ok(lib.props.has(k), k);
@@ -120,6 +121,36 @@ describe('3D animation', () => {
       }
       sane(a.root, `${bird} at ${fps}`);
       a.dispose();
+    }
+  });
+  test('everybody jumps, glides and flops in their own way, and stands up straight afterwards', () => {
+    const poses = new Map<string, number[]>();
+    for (const bird of BIRD_IDS) {
+      const a = new Actor(lib, { bird, color: 'rose', hat: 'none' }, 1, prop);
+      const pose = (what: string) => {
+        sane(a.root, `${bird} ${what}`);
+        const out: number[] = [];
+        a.root.traverse((o) => out.push(...o.quaternion.toArray(), ...o.scale.toArray()));
+        poses.set(`${what} ${bird}`, out);
+      };
+      for (let i = 0; i < 20; i++) a.update(1 / 60, owl(), around);
+      const up = { ground: 0, hopping: true };
+      for (let i = 0; i < 16; i++) a.update(1 / 60, owl({ ...up, z: 0.4 + i * 0.06, vz: 7 - i * 0.4, vx: 4 }), around);
+      pose('jumping');
+      for (let i = 0; i < 40; i++) a.update(1 / 60, owl({ ...up, z: 3 - i * 0.03, vz: -2.3, vx: 4, gliding: true }), around);
+      pose('gliding');
+      assert.ok(Math.abs(a.body.rotation.x) < 1.2, `${bird} glides the right way up`);
+      for (let i = 0; i < 12; i++) a.update(1 / 60, owl({ z: 2 - i * 0.15, ground: 0, vz: -9, flopping: true }), around);
+      pose('flopping');
+      for (let i = 0; i < 90; i++) a.update(1 / 60, owl(), around);
+      sane(a.root, `${bird}, landed`);
+      assert.ok(Math.abs(a.body.rotation.x) < 0.12, `${bird} gets up`);
+      a.dispose();
+    }
+    for (const what of ['jumping', 'gliding']) for (const a of BIRD_IDS) for (const b of BIRD_IDS) if (a < b) {
+      const [p, q] = [poses.get(`${what} ${a}`)!, poses.get(`${what} ${b}`)!];
+      const apart = p.length === q.length ? p.reduce((n, v, i) => n + Math.abs(v - q[i]!), 0) : Infinity;
+      assert.ok(apart > 0.5, `${a} and ${b} are ${what} alike: ${apart.toFixed(2)}`);
     }
   });
   test('an owl that stops turns its body back upright after a tumble', () => {

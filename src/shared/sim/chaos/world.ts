@@ -1042,7 +1042,11 @@ export class ChaosWorld {
         continue;
       }
       if (t && (Math.hypot(t.vx, t.vy) > 0.05 || t.z > (p.z ?? 0) + 0.1 || t.held >= 0 || t.alive > 0)) continue;
-      const room = t?.spec.rect ? Math.hypot(t.spec.rect.w, t.spec.rect.d) / 2 : (t?.spec.radius ?? 0.5);
+      // Legs before what stands on them, and floors before furniture.
+      if (p.stands && this.map.layout.some((q, i) => q.leg === p.stands && (this.things.get(i)?.broken ?? true))) continue;
+      if (!p.size && p.z && this.floorAt(p.x, p.y, p.z + 0.1) < p.z - 0.1) continue;
+      const size = p.size ?? t?.spec.rect;
+      const room = size ? Math.hypot(size.w, size.d) / 2 : (t?.spec.radius ?? 0.5);
       if (this.living().some((f) => Math.hypot(f.body.x - p.x, f.body.y - p.y) < room + 1.2)) continue;
       this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p).dirty = true;
       this.gone = this.gone.filter((g) => g !== id);

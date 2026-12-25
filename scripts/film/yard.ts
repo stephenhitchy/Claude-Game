@@ -8,6 +8,7 @@ import type { Staged } from './staged.ts';
  * the buttons are decided here. tests/unit/demo.test.ts plays every one of them
  * and checks that what it is called is what happens, so a film cannot lie.
  *   npm run film -- staged:climb --you=0
+ *   npm run portable                       all of them, and a playable yard, in one file
  */
 type Act = Record<number, Partial<Input>>;
 const { attack, interact, jump } = BUTTON;

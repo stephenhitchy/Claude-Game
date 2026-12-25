@@ -8,7 +8,7 @@ import { TICK_DT } from '../../src/shared/constants.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { blocks, footprint } from '../../src/shared/sim/chaos/things.ts';
 import { footing, topOf, wallAt } from '../../src/shared/sim/ground.ts';
-import { aloft, makeBody, NO_INPUT, stepBody } from '../../src/shared/sim/movement.ts';
+import { aloft, BUTTON, makeBody, NO_INPUT, stepBody } from '../../src/shared/sim/movement.ts';
 
 const solids = MAPS.yard.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
 const world = { gravity: 1, floorAt: (x: number, y: number, z: number) => footing(solids, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(solids, x, y, z) };
@@ -26,6 +26,11 @@ test('the ring on the ground is where they really come down', () => {
     assert.ok(Math.hypot(b.x - to.x, b.y - to.y) < 0.9, `${b.x.toFixed(2)}, ${b.y.toFixed(2)} and not ${to.x.toFixed(2)}, ${to.y.toFixed(2)}`);
     assert.ok(Math.abs(b.z - to.z) < 0.1);
   }
+  // Wings out, until they are not.
+  const g = { ...makeBody(1, 5), z: 6, vx: 5.4, hop: true };
+  const to = landing(owl({ x: 1, y: 5, z: 6, vx: 5.4, gliding: true, wind: g.glide * TICK_DT }), { gravity: 1 })!;
+  while (g.z > 0) stepBody(g, { x: 1, y: 0, dash: false, buttons: BUTTON.jump }, TICK_DT, { solids: [], gravity: 22, open: true, size: MAPS.yard });
+  assert.ok(Math.abs(to.x - g.x) < 1, `${to.x.toFixed(1)} and not ${g.x.toFixed(1)}`);
   assert.equal(landing(owl({}), world), null, 'standing about');
   assert.equal(landing(owl({ z: 2.4, ground: 2.4 }), world), null, 'standing about on a roof');
 });

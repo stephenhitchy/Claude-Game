@@ -49,6 +49,8 @@ export interface OwlView {
   ground?: number;
   /** Wings out, on the way down. */
   gliding?: boolean;
+  /** Seconds of that left in them. */
+  wind?: number;
   /** On the way down on purpose, belly first. */
   flopping?: boolean;
   /** Left the ground on its own two feet. */
@@ -60,9 +62,9 @@ export interface OwlView {
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'flopping' | 'hopping' | 'vz'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'wind' | 'flopping' | 'hopping' | 'vz'> => ({
   carry: r[10] ?? -1, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
-  gliding: ((r[11] ?? 0) & WINGS) !== 0, flopping: (r[8] & STATUS.flopping) !== 0,
+  gliding: ((r[11] ?? 0) & WINGS) !== 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
   hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100,
 });
 /**
@@ -408,7 +410,7 @@ export class GameClient {
         v.charges = mine[5];
         v.item = weaponFromCode(Math.floor(mine[6] / 10));
         v.itemCharges = mine[6] % 10;
-        Object.assign(v, stateOf(mine), { gliding: now.wings, hopping: now.hop, vz: now.vz });
+        Object.assign(v, stateOf(mine), { gliding: now.wings, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz });
         if (this.playing) v.aim = this.aim;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;

@@ -409,7 +409,8 @@ export class Stage implements StageLike {
   }
   /** Things on top of `s` go after all of it, in their own order, and before whatever is in front of it. */
   private onTop(s: RectSolid, col: number, key: number): number {
-    return Math.max(frontDepth(s, col), this.slabDepth(s, col)) + 0.3 + (key / (this.map.w + this.map.d)) * 0.4;
+    // Strips are most of a tile wide, so neighbours differ. The higher it is, the less there is in front to get wrong.
+    return Math.max(frontDepth(s, col), this.slabDepth(s, col)) + 0.3 + Math.min(0.6, topOf(s, s.x, s.y) * 0.25) + (key / (this.map.w + this.map.d)) * 0.4;
   }
   /** Is there a floor between this and the camera? */
   private under(x: number, y: number, z: number): boolean {
@@ -634,7 +635,7 @@ export class Stage implements StageLike {
     this.stands = [];
     for (const t of world.things!) {
       const p = this.map.layout[t.id];
-      if (!p?.fixed || !blocks(p, t.broken)) continue;
+      if (!p?.fixed || (p.size ? t.broken : !blocks(p, t.broken))) continue;
       const s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
       if (s.kind !== 'rect') continue;
       this.stands.push(s);
