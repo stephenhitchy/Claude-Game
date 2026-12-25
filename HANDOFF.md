@@ -33,6 +33,7 @@ Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 | 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
 | 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
 | 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
+| 9 | `feat/phase-1.95-district` into 8 | The Roost District: 40 by 32, three floors, plain boxes |
 | 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
@@ -44,7 +45,8 @@ TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest usef
 1. **Watch PR 5 and PR 6 in 3D before anything else** (his Checkpoint 0). Two sessions in a row could not install the 3D library, so
    nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
    `npm run baseline -- after`. PROGRESS.md says where to look hardest.
-2. **Then what he says about the yard**, then the rest of D2, then D3: The Roost District as a greybox. One checkpoint at a time, and stop for him.
+2. **Then what he says about The Roost District** (PR 9, TERRAIN.md): is everything in the right place, is it big enough, are fights too rare. Do not
+   draw it properly before he has said. Then the rest of D2 and D3. One checkpoint at a time, and stop for him.
 3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
 
 After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D

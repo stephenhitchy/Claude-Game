@@ -88,6 +88,14 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 9 (The Roost District, as a greybox):
+
+- **A street five and a half times The Corner**: plaza with a dance floor, a three-storey garage with a car lift, the Perch and its sign, a container
+  market, a building site, and a bridge over the traffic. Auto uses it for six or more
+- **Two ways up to everywhere**, checked by a test that takes the ramps away one at a time
+- Being knocked off a roof hurts. Jumping off does not
+- Computer players no longer think the two ends of a street are next to each other
+
 New in PR 8 (staying alive):
 
 - **300 health, and food**: slices all over, one whole pizza, more out of broken vending machines and pizza trucks

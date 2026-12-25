@@ -201,12 +201,14 @@ proof.
 | | The Corner | The Strip |
 | --- | --- | --- |
 | Tiles | 18 x 13 | 30 x 20.4, 2.6 times the area |
-| Auto picks it for | 1 to 4 | 5 or more |
+| Auto picks it for | 1 to 3 | 4 or 5 |
 | Places | Club, pizza, karaoke, arcade | All of The Corner, a casino, a diner, a cinema, a park with a fountain, a car park full of cars |
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
 | Knock-outs a minute (4 / 8 bots) | 4 / 12 | not measured / 5 |
 
-**The Yard (test)** is a third, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
+**The Roost District** is for six or more: 40 x 32, on three floors, and still plain boxes (TERRAIN.md).
+
+**The Yard (test)** is a fourth, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
 
 The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the

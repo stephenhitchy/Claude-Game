@@ -25,6 +25,8 @@ const DT = TICK_DT;
 const OWL_MASS = 2;
 /** What the railing takes off you on the way past. A third of a fresh owl. */
 const OVERBOARD = 110;
+/** The most that being knocked off a roof costs. Being up there has to be worth something to whoever is not. */
+const ROOF_FALL = 60;
 /** How much further you go for being nearly finished, sideways and upward. Fresh owls are heavier. */
 const SPENT = { knock: 0.75, lift: 0.4 };
 /** Wings on the floor this close above a thing's top count as standing on it. */
@@ -127,6 +129,8 @@ export interface Fighter {
   clashed: number;
   /** The highest it has been since its feet were last on something, and when it may flop again. */
   peak: number;
+  /** How high up it was standing, the last time it was standing. */
+  stood: number;
   flopRest: number;
   stats: FighterStats;
 }
@@ -346,7 +350,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -449,9 +453,9 @@ export class ChaosWorld {
       if (f.dead > 0) return;
     } else {
       if (f.flop !== NOBODY) this.tricks.splash(f, f.peak - b.z);
-      else if (wasUp && fall < -15 && !f.away) this.pavement(f, -fall);
+      else if (wasUp && !f.away) this.pavement(f, -fall, f.thrown === NOBODY ? 0 : f.stood - b.z);
       if (f.dead > 0) return;
-      f.peak = b.z;
+      f.peak = f.stood = b.z;
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
@@ -869,7 +873,7 @@ export class ChaosWorld {
     t.swing = null;
     t.press = 0;
     t.ticking = 0;
-    t.peak = t.body.z;
+    t.peak = t.stood = t.body.z;
     this.hooks.died({ victim: t, by, assists, cause: how.cause, what, kind: how.kind, speed: how.speed });
   }
 
@@ -888,7 +892,7 @@ export class ChaosWorld {
     }
     const z = this.floorAt(best[0], best[1], best[2] ?? 0);
     f.body = { ...makeBody(best[0], best[1], Math.atan2(this.map.d / 2 - best[1], this.map.w / 2 - best[0])), z, floor: z };
-    f.peak = z;
+    f.peak = f.stood = z;
     f.flopRest = 0;
     f.hp = this.rules.health;
     f.safe = this.rules.spawnShield;
@@ -953,9 +957,12 @@ export class ChaosWorld {
       return;
     }
   }
-  private pavement(f: Fighter, speed: number): void {
+  /** Coming down hard, or coming down off something: `down` is how much lower this is than where they were when somebody hit them. */
+  private pavement(f: Fighter, speed: number, down: number): void {
+    const amount = Math.max(speed > 15 ? Math.min(20, (speed - 14) * 1.7) : 0, down > 1 ? Math.min(ROOF_FALL, down * 14) : 0);
+    if (amount <= 0) return;
     const cause = this.causes.add('crash', 'pavement', NOBODY, f.thrown, this.tick);
-    this.hurt(f, { amount: Math.min(20, (speed - 14) * 1.7), kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.2, key: 'floor' });
+    this.hurt(f, { amount, kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.2, key: 'floor' });
   }
 
   private collideFighters(): void {

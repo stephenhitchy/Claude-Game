@@ -52,6 +52,24 @@ describe('a lot of health', () => {
   });
 });
 
+test('being knocked off a roof hurts, whoever did it gets the blame, and jumping off is free', () => {
+  const s = real({ map: 'district' });
+  const from = (shoved: boolean) => {
+    s.events.length = 0;
+    const f = s.put(0, 27, 20, 100, 4.8);
+    s.run(0.1);
+    Object.assign(f.body, { vy: 5, vz: 4, hop: !shoved, stun: shoved ? 0.8 : 0 });
+    if (shoved) f.thrown = s.w.causes.add('hit', 'pan', 1, -1, s.w.tick);
+    s.run(2.2);
+    return f;
+  };
+  assert.equal(from(false).hp, HEALTH);
+  const f = from(true);
+  assert.ok(f.body.z < 0.1, `landed at ${f.body.z}`);
+  assert.ok(f.hp <= HEALTH - 55 && f.hp > HEALTH - 90, `${f.hp} left`);
+  assert.ok(s.owl(1).stats.dealt > 50);
+});
+
 describe('food', () => {
   test('every street has several slices and one whole pizza, all of them somewhere you can stand', () => {
     for (const map of Object.values(MAPS)) {

@@ -13,7 +13,7 @@ No racing and no other new mode until he has looked at the terrain and said so.
 | 0 | See PR 5 in the real 3D view and fix what looks wrong | **Half done.** Filmed on GitHub, checks pass, **nobody has watched the films** |
 | D1 | Movement in three dimensions: jump, glide, falling, landing | **Built** (PR 6), unplayed |
 | D2 | A terrain system, and a yard to test it in | **The smallest useful part is built** (PR 6) |
-| D3 | The Roost District: a new, bigger, many-levelled map, as a greybox | Not started |
+| D3 | The Roost District: a new, bigger, many-levelled map, as a greybox | **First playable version** (PR 9): plaza, garage, the Perch, and rough versions of the market and the building site |
 | D4 | Weapons that use the terrain | Not started, except that they hit much harder |
 | D5 | What the district looks like: business names, signs, lighting, materials | Not started |
 | D6 | Testing and balance across all of it | Goes on throughout |
@@ -23,9 +23,7 @@ railings, breakable floors, and the **material table** (concrete, glass, metal, 
 cement, inflatables). Metal, glass, wood and water already behave, each in its own code. The next step is one table that says
 what each material does, and a `made` on every piece of terrain.
 
-**D3, how to start:** the plaza, the parking garage and one elevated landmark, in plain boxes, about 40 by 32. Two ways up to
-anywhere that matters. The Corner and The Strip stay. Measure how long it takes to get from a spawn to a fight, an
-objective and The Roost before drawing anything nice. Then hotel and rooftop pool, building site, neon food market, canal and
+**D3, what is left:** his verdict on where things are, before anything is drawn properly. Then hotel and rooftop pool, building site, neon food market, canal and
 drawbridge, outdoor concert, and last the underground station, once the camera copes with being indoors.
 
 **D4, in his order:** plunger as a grapple and a swing, balloons as a platform, soda as a rocket across gaps, mic that breaks glass
@@ -52,6 +50,37 @@ what it is called is what happens. `tests/unit/sync.test.ts` plays them again on
 `npm run film -- staged:climb --you=0` films one. **`npm run portable`** puts all of them and a playable yard with seven
 computer players in one HTML file, with the real 3D view, to open on any machine with a graphics card. It also says how fast it ran.
 To play it with friends: House rules, Street, **The Yard (test)**. The lobby moves there too.
+
+## The Roost District
+
+40 by 32 tiles, five and a half times The Corner and twice The Strip, on three floors (1.2 is one jump, 2.4 is upstairs, 4.8 is the roof). It
+grows out of The Strip at the same coordinates, so the shops, the park and The Roost are where they were. `sim/chaos/district.ts` is the
+floor plan, with a map in the comment at the top. `client/plan.ts` is what is painted on the ground and what stands behind it.
+
+- **The plaza**: the old park and fountain, a stage, a dance floor. The whole pizza turns up in the middle of the floor, in full view.
+- **The garage**: three floors round a hole with a car lift in it. Three ramps to the first floor, two more to the roof, cars on every level.
+- **The Perch**: three big steps and an AFTER HOURS sign. Stairs, a bridge from the garage roof, a bridge from the kitchen roof across the road.
+- **The container market** and **the building site**: rough, but climbable. The site's floor stands on four poles.
+
+**Rules it keeps**, all tested: nowhere is a trap; everywhere upstairs can still be reached whichever ramp you take away; no arrival point is far
+from another. **Being knocked off something high hurts** (14 a tile, 60 at most) and jumping off does not, so the best view is also the biggest risk.
+
+| Computer players, two minutes | District, 8 | Strip, 8 | Corner, 8 |
+| --- | --- | --- | --- |
+| Knock-outs a round | 6 | 12 | 23 |
+| Time until your first fight, typically | 3.5 s | 3.0 s | 2.3 s |
+| Nobody within 8 tiles | 27% of the time | 19% | 7% |
+| Off the ground floor | 19% | 3% | 2% |
+| Server, a tick | 0.67 ms | 0.23 ms | 0.14 ms |
+
+On foot from an arrival point, typically and at worst, at 5.4 tiles a second without dashing: The Roost 27 and 44 tiles, the dance floor 23 and 36, the
+garage roof 33 and 40, the top of the Perch 29 and 46.
+
+Nowhere wins more fights than it loses by much, so no camping spot has shown itself, but computer players hardly fight upstairs, so that proves little.
+**Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer pizzas, or the van and the ring closer together.
+`tsx scripts/crowd.ts district 8` prints all this. **Auto** picks it for six or more, The Strip for four or five.
+
+Not there yet: a hotel, a pool, a canal, a concert, tunnels, railings that break, cars that roll, a glass canopy, a VIP balcony, and any proper art.
 
 ## Moving about
 
