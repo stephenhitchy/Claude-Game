@@ -116,10 +116,12 @@ export class Overlay {
 
   /** A comic-book word, if nobody has said anything for a moment. */
   shout(kind: DamageKind, x: number, y: number, z: number, big: number): void {
-    if (this.hush > 0 || this.shouts.length > 2) return;
+    if ((this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
     this.hush = 0.32;
     const s = STYLE[kind];
-    this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.24, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
+    // A chain of explosions gets one headline and some small print.
+    if (this.shouts.some((q) => q.size > 0.6)) big *= 0.35;
+    this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.3, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
   }
   say(text: string, x: number, y: number, z: number, fill: string): void {
     this.shouts.push({ text, x, y, z: z + 1.6, t: 0, life: 0.8, size: 0.4, fill, edge: INK, rot: 0 });

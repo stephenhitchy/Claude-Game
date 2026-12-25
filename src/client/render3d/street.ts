@@ -32,7 +32,8 @@ interface Prop {
   own: ToyMaterial | null;
   /** Rolling and tumbling, kept here because the server only sends one angle. */
   roll: number;
-  still: number;
+  /** Shaking from something nearby, dying down. */
+  rattle: number;
   dust: number;
   shown: number;
 }
@@ -79,6 +80,8 @@ export class Street {
   private readonly m = new Matrix4();
   private readonly v = new Vector3();
   private time = 0;
+  /** Lamps that are out, by position. */
+  readonly dark = new Set<string>();
 
   constructor(
     private readonly scene: Scene,
@@ -204,7 +207,9 @@ export class Street {
     const list = lineup ? TIDY : (world?.things ?? CLASSIC);
     const seen = new Set<number>();
     // The lamp that would stand in front of the lobby crowd is having the night off.
-    const dark = new Set<string>(lineup ? ['3.4,4.5'] : []);
+    const { dark } = this;
+    dark.clear();
+    if (lineup) dark.add('3.4,4.5');
     for (const t of list) {
       if (lineup && t.kind === 'lamp' && t.x < 5 && t.y < 5) continue;
       seen.add(t.id);
@@ -248,7 +253,7 @@ export class Street {
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       this.scene.add(mesh);
-      this.props.set(t.id, (q = { mesh, key, own, roll: 0, still: 0, dust: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
+      this.props.set(t.id, (q = { mesh, key, own, roll: 0, rattle: 0, dust: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
     }
     const { mesh } = q;
     const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
@@ -258,7 +263,20 @@ export class Street {
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
-    if (t.fixed) return this.fixture(mesh, t, placed, calm);
+    if (t.fixed) this.fixture(mesh, t, placed, calm);
+    else this.loose(q, t, dt, calm, size);
+    if (q.rattle > 0.01 && !calm) {
+      const w = q.rattle * q.rattle;
+      q.rattle = Math.max(0, q.rattle - dt * 1.6);
+      const swing = Math.sin(this.time * 38 + t.id * 2);
+      mesh.rotation.x += swing * 0.11 * w;
+      mesh.rotation.z += Math.cos(this.time * 33 + t.id) * 0.11 * w;
+      mesh.scale.y *= 1 + swing * 0.13 * w;
+      if (t.z <= 0) mesh.position.y += Math.abs(Math.sin(this.time * 21 + t.id)) * 0.2 * w;
+    }
+  }
+  private loose(q: Prop, t: ThingView, dt: number, calm: boolean, size: number): void {
+    const { mesh } = q;
 
     const v = Math.hypot(t.vx, t.vy);
     const { mass, height } = thingSpec(t.kind);
@@ -333,6 +351,14 @@ export class Street {
     this.scene.remove(q.mesh);
     q.own?.dispose();
     this.props.delete(id);
+  }
+
+  /** Everything near a bang jumps. */
+  shock(x: number, y: number, r: number): void {
+    for (const q of this.props.values()) {
+      const d = Math.hypot(q.mesh.position.x - x, q.mesh.position.z - y);
+      if (d < r * 2.6) q.rattle = Math.max(q.rattle, 1.15 - d / (r * 2.6));
+    }
   }
 
   /** Something was picked up. It flies to whoever has it now. */

@@ -5,7 +5,9 @@ import {
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
@@ -23,6 +25,7 @@ import { Demise, filmFor } from './demise.ts';
 import { Fx, smudge } from './fx.ts';
 import { type Library, loadLibrary } from './library.ts';
 import { Night } from './light.ts';
+import { GRADE, Mood } from './mood.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { cutaway, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -34,7 +37,7 @@ const MAX_DEMISES = 6;
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
 const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
 /** Where people stand outside the club, best spots first. Screen right is +x, -y. */
-const SPOTS: ReadonlyArray<readonly [across: number, down: number]> = [[-0.75, 6.2], [0.85, 6.3], [-2.35, 5.9], [2.45, 6.0], [0.05, 4.4], [-1.6, 4.1], [1.75, 4.2], [-3.6, 4.7]];
+const SPOTS: ReadonlyArray<readonly [across: number, down: number]> = [[-0.75, 6.5], [-3.15, 6.4], [1.7, 6.4], [-1.9, 4.2], [0.5, 4.1], [-5.5, 6.2], [-4.3, 4.2], [2.9, 4.2]];
 const NOBODY: Surroundings = { threat: null, other: null, leading: false, won: false, calm: false };
 
 export interface Stats {
@@ -58,6 +61,8 @@ export class Stage3 implements StageLike {
   private readonly night: Night;
   private readonly fx: Fx;
   private readonly street: Street;
+  private readonly mood: Mood;
+  private readonly grade: ShaderPass;
   private readonly overlay: Overlay;
   private readonly follow = new Follow();
   private readonly props: ToyMaterial;
@@ -89,6 +94,9 @@ export class Stage3 implements StageLike {
   private shot: Shot | null = null;
   private readonly m = new Matrix4();
   private readonly v = new Vector3();
+  /** The camera takes hits too: shoved along the blow, then sprung back. Screen tiles, zoom and tilt. */
+  private readonly punch = { x: 0, y: 0, z: 0, r: 0, vx: 0, vy: 0, vz: 0, vr: 0 };
+  private glare = 0;
   /** Set by the film script: hold the camera somewhere, and never trade quality for speed. */
   hold: Shot | null = null;
   steady = false;
@@ -126,6 +134,7 @@ export class Stage3 implements StageLike {
     this.night = new Night(scene, renderer, 'high');
     this.fx = new Fx(scene, lib);
     this.street = new Street(scene, lib, this.fx);
+    this.mood = new Mood(scene, this.fx);
     this.props = toyMaterial({ rim: 0.45 });
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
@@ -135,6 +144,8 @@ export class Stage3 implements StageLike {
     this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.2, 0.45, 1.05);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(GRADE);
+    this.composer.addPass(this.grade);
 
     const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     this.shadows = new InstancedMesh(flat, new MeshBasicMaterial({ map: smudge(0.1, 1.5), color: '#0a0820', transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }), 16);
@@ -260,7 +271,7 @@ export class Stage3 implements StageLike {
       want = this.hold;
       ease = 1e3;
     } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
-    else if (src.scene === 'lobby') want = this.frameOn(2.7, 2.7, 0.9, 9.2, 6.4);
+    else if (src.scene === 'lobby') want = this.frameOn(2.1, 3.3, 0.95, 9.4, 6.4);
     else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
     else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
     else {
@@ -285,19 +296,43 @@ export class Stage3 implements StageLike {
   private placeCamera(src: StageSource): void {
     const { camera, lens } = this;
     const { shot, scale } = lens;
-    const amp = src.calm ? 0 : this.fx.shake * this.fx.shake * 0.4 * src.shake;
-    const [sx, sy] = [Math.sin(this.time * 71) * amp, Math.cos(this.time * 83) * amp];
-    camera.left = -(this.w / 2 + lens.offX) / scale + sx;
-    camera.right = (this.w / 2 - lens.offX) / scale + sx;
-    camera.top = (this.h / 2 + lens.offY) / scale + sy;
-    camera.bottom = -(this.h / 2 - lens.offY) / scale + sy;
+    const on = src.calm ? 0 : src.shake;
+    const amp = this.fx.shake * this.fx.shake * 0.5 * on;
+    const { punch } = this;
+    // Two speeds of shake: a rattle, and the slower lurch of something large.
+    const sx = (Math.sin(this.time * 71) + 0.8 * Math.sin(this.time * 29 + 1)) * amp + punch.x * on;
+    const sy = (Math.cos(this.time * 83) + 0.8 * Math.cos(this.time * 24)) * amp + punch.y * on;
+    const near = 1 - punch.z * on;
+    camera.left = (-(this.w / 2 + lens.offX) / scale) * near + sx;
+    camera.right = ((this.w / 2 - lens.offX) / scale) * near + sx;
+    camera.top = ((this.h / 2 + lens.offY) / scale) * near + sy;
+    camera.bottom = (-(this.h / 2 - lens.offY) / scale) * near + sy;
     camera.updateProjectionMatrix();
     const flat = Math.cos(ELEVATION) * DISTANCE * Math.SQRT1_2;
     camera.position.set(shot.x + flat, shot.z + Math.sin(ELEVATION) * DISTANCE, shot.y + flat);
     camera.lookAt(shot.x, shot.z, shot.y);
+    camera.rotateZ(punch.r * on);
     camera.updateMatrixWorld();
     const reach = (shot.tall * Math.hypot(1, this.w / this.h)) / 2 + 2.5;
     this.night.follow(shot.x, shot.y, Math.min(20, Math.ceil(reach)));
+  }
+
+  /** Shove the camera the way a blow went. `k` of 1 is as much as anyone should get. */
+  private shove(a: number, k: number): void {
+    const [dx, dy] = [Math.cos(a), Math.sin(a)];
+    const { punch } = this;
+    punch.vx += (dx - dy) * Math.SQRT1_2 * k * 9;
+    punch.vy -= (dx + dy) * Math.SQRT1_2 * k * 6;
+    punch.vz += k * 1.15;
+    punch.vr += (dx - dy) * k * 0.35;
+  }
+  private springs(dt: number): void {
+    const { punch } = this;
+    const n = Math.max(1, Math.ceil(dt / 0.01));
+    for (let i = 0; i < n; i++) for (const [x, v] of [['x', 'vx'], ['y', 'vy'], ['z', 'vz'], ['r', 'vr']] as const) {
+      punch[v] += (-punch[x] * 330 - punch[v] * 19) * (dt / n);
+      punch[x] += punch[v] * (dt / n);
+    }
   }
 
   /* ---------- the loop ---------- */
@@ -339,8 +374,17 @@ export class Stage3 implements StageLike {
     } else world = src.world();
 
     this.aimCamera(src, world, dt);
+    this.springs(dt);
     this.fx.step(dt, src.calm);
+    for (const b of this.fx.blasts.splice(0)) {
+      this.street.shock(b.x, b.y, b.r);
+      for (const { actor, gone } of this.actors.values()) {
+        const d = Math.hypot(actor.root.position.x - b.x, actor.root.position.z - b.y);
+        if (!gone && d < b.r * 3) actor.gust(b.x, b.y, 1 - d / (b.r * 3));
+      }
+    }
     this.street.update(dt, src.scene === 'lobby' ? null : world, src.calm, src.scene === 'lobby');
+    this.mood.update(dt, this.street.dark, src.calm);
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
     if (src.scene === 'lobby' && src.room) this.crowd(src.room, dt, src.calm);
     else if (src.scene !== 'lobby') this.owls(src, world, dt);
@@ -349,6 +393,10 @@ export class Stage3 implements StageLike {
 
     const { info } = this.renderer;
     info.reset();
+    // Bright flashes are kept brief and faint, and reduced motion has none.
+    this.grade.uniforms.uFlash!.value = src.calm ? 0 : Math.min(0.16, Math.max(0, this.glare));
+    this.grade.uniforms.uFocus!.value = src.calm ? 0 : Math.min(1.2, this.fx.shake * 1.3 * src.shake);
+    this.glare -= dt * 1.6;
     if (this.glowing(src)) this.composer.render(dt);
     else this.renderer.render(this.scene, this.camera);
     this.stats.calls = info.render.calls;
@@ -369,6 +417,7 @@ export class Stage3 implements StageLike {
   private apply(src: StageSource): void {
     this.fx.setQuality(this.quality);
     this.street.setQuality(this.quality);
+    this.mood.setQuality(this.quality);
     this.night.setShadows(this.renderer, RELIEF[this.relief]!.shadows ? src.shadows : src.shadows === 'off' ? 'off' : 'low');
     this.resize();
   }
@@ -459,6 +508,7 @@ export class Stage3 implements StageLike {
       const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won, calm: src.calm };
       // The winner turns to face the room.
       a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : undefined);
+      this.read(a, o, o.slot === mine, dt, src.calm);
       const me = o.slot === mine && src.scene === 'arena';
       a.reveal(me && !results);
       a.outline(me && !results);
@@ -466,7 +516,7 @@ export class Stage3 implements StageLike {
       if (!src.calm) {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
-        if (o.z > 0.5 && Math.random() < dt * 22) this.fx.smoke(o.x, o.y, o.z + 0.4, '#a9a4d0', 0.2);
+        if (o.z > 0.4 && Math.random() < dt * 34) this.fx.wake(o.x, o.y, o.z + 0.45);
         if (won && Math.random() < dt * 26) this.confetti(o.x, o.y);
       }
       if (a.crying > 0 && Math.random() < dt * 26) this.fx.tears(o.x, o.y, o.z + a.persona.tall * 0.72, a.root.rotation.y);
@@ -487,6 +537,28 @@ export class Stage3 implements StageLike {
     this.shadows.count = blobs;
     this.shadows.instanceMatrix.needsUpdate = true;
     this.forget(new Set(world.owls.map((o) => o.slot)));
+  }
+  /** Put an owl's bangs, stars and paperwork on screen. */
+  private read(a: Actor, o: OwlView, me: boolean, dt: number, calm: boolean): void {
+    const { fx } = this;
+    for (const c of a.cues.splice(0)) {
+      if (c.k === 'slam' || c.k === 'thump') {
+        const k = c.k === 'slam' ? c.n : c.n * 0.45;
+        fx.slam(o.x, o.y, k, calm);
+        if (this.lens.sees(o.x, o.y, 0, 60)) sfx.thud(k, me);
+        if (c.k === 'slam') fx.feathers(o.x, o.y, 0.1, colorHex(a.look.color), Math.round(3 + k * 5), Math.random() * 6, 5);
+        fx.kick(k * (me ? 0.6 : 0.16));
+        if (me && c.k === 'slam') this.shove(Math.PI / 4, k * 0.4);
+      } else if (c.k === 'skid') {
+        if (!calm && Math.random() < 0.8) fx.dust(o.x, o.y, Math.round(1 + c.n * 2));
+      } else if (c.k === 'stars') a.dazed = 1.2;
+      else if (c.k === 'papers') {
+        if (c.n >= 1 || Math.random() < c.n * 3) fx.papers(o.x, o.y, o.z + 0.7, c.n >= 1 ? 9 : 1);
+      } else if (c.k === 'sweat') fx.drops(o.x, o.y, o.z + a.persona.tall * 0.8, 1, 2);
+      else for (let i = 0; i < 8; i++) fx.smoke(o.x, o.y, 0.6, '#d9d2f2', 0.42);
+    }
+    a.dazed = Math.max(0, a.dazed - dt);
+    if (a.dazed > 0 && o.z < 0.3) fx.daze(o.x, o.y, a.persona.tall * 0.95 + 0.18, this.time + o.slot, Math.min(1, a.dazed * 4));
   }
   private confetti(x: number, y: number): void {
     const cols = ['#ff5d8f', '#ffc857', '#6ff2cf', '#5fb8ff', '#b56bff'];
@@ -595,9 +667,13 @@ export class Stage3 implements StageLike {
           const [x, y, z, a, f] = [e.x / 100, e.y / 100, e.z / 100, e.a / 100, e.f / 100];
           const kind = e.m as DamageKind;
           const near = e.p === mine || e.by === mine;
-          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm);
+          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0);
           act(e.p)?.onHit(e.d, f, e.m, a);
-          fx.kick(Math.min(1, (e.d / 60) * (near ? 1 : 0.22)));
+          const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';
+          if (swung && e.by >= 0 && e.by !== e.p) act(e.by)?.onConnect(f);
+          fx.kick(Math.min(1, (e.d / 48) * (near ? 1 : 0.2)));
+          if (near) this.shove(a, Math.min(1, 0.12 + e.d / 60) * (e.p === mine ? 1 : 0.75));
+          if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);
           // Numbers are for the two people involved.
           if (near || mine === -2) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
           if ((near && e.d >= 13) || (mine < 0 && e.d >= 30)) overlay.shout(kind, x, y, z, Math.min(1, e.d / 60));
@@ -609,8 +685,10 @@ export class Stage3 implements StageLike {
           fx.boom(x, y, r, calm);
           const me = at(mine);
           const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
-          fx.kick(Math.max(0.12, 0.95 - d * 0.12));
-          if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 0.4, 1.2);
+          fx.kick(Math.max(0.16, 1.15 - d * 0.11));
+          this.glare = Math.max(this.glare, 0.24 - d * 0.035);
+          this.shove(me ? Math.atan2(me.y - y, me.x - x) : Math.PI / 4, Math.max(0.1, 1.15 - d * 0.13));
+          if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 1.2, 1.9);
           break;
         }
         case 'clank': {
@@ -631,8 +709,12 @@ export class Stage3 implements StageLike {
           break;
         case 'slip': {
           const o = at(e.p);
-          if (o && (e.p === mine || mine < 0)) overlay.say('WHOOPS', o.x, o.y, 0, '#ffd23f');
-          act(e.p)?.onHit(6, 5, 'slap', o?.a ?? 0);
+          if (o && (e.p === mine || mine < 0)) overlay.say('WHOOPS', o.x, o.y, 0.6, '#ffd23f');
+          const a = act(e.p);
+          if (a && o) {
+            if (!calm) a.perform('slip', 1, Math.atan2(Math.sin(Math.atan2(o.vx, o.vy) - a.root.rotation.y), Math.cos(Math.atan2(o.vx, o.vy) - a.root.rotation.y)));
+            fx.dust(o.x, o.y, 4, '#ffe48a');
+          }
           break;
         }
         case 'taunt':

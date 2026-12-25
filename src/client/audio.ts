@@ -179,6 +179,11 @@ export const sfx = {
   hit: (kind: DamageKind, amount: number, near: boolean) => {
     if (!every(`hit-${kind}`, 45)) return;
     const k = Math.min(1.25, 0.5 + amount / 55) * (near ? 1 : 0.55);
+    // Anything that really hurts is felt under the note as well as heard in it.
+    if (amount >= 20 && kind !== 'blast' && kind !== 'burn') {
+      tone({ f: 84, to: 27, type: 'sine', len: 0.3, gain: 0.85 * k, attack: 0.002 });
+      hiss({ from: 420, to: 70, len: 0.13, gain: 0.8 * k, type: 'lowpass', q: 0.5, attack: 0.002 });
+    }
     switch (kind) {
       case 'clang':
         clang(vary(410, 0.12), k);
@@ -233,6 +238,15 @@ export const sfx = {
     // Something small and rubber survives, briefly.
     if (Math.random() < 0.4) tone({ f: 1500, to: 380, type: 'square', at: 0.75, len: 0.3, gain: 0.06 });
   },
+  /** A whole owl arriving on a pavement. `n` is how hard. */
+  thud: (n: number, near: boolean) => {
+    if (n < 0.4 || !every('thud', 70)) return;
+    const k = Math.min(1.2, n) * (near ? 1 : 0.45);
+    tone({ f: vary(118, 0.12), to: 34, type: 'sine', len: 0.12 + n * 0.12, gain: 0.8 * k, attack: 0.002 });
+    hiss({ from: 1100, to: 140, len: 0.1 + n * 0.06, gain: 0.6 * k, type: 'lowpass', q: 0.5, attack: 0.002 });
+    // Followed by whatever was in its pockets.
+    if (n > 1) [0.13, 0.21, 0.26].forEach((at) => hiss({ from: vary(1500, 0.4), to: 500, len: 0.03, gain: 0.16 * k, at }));
+  },
   squeak: () => every('squeak', 90) && squeak(),
   clank: (what: string, force: number) => {
     if (!every(`clank-${what}`, 70)) return;
@@ -259,8 +273,10 @@ export const sfx = {
   },
   spray: () => every('spray', 300) && hiss({ from: 800, to: 3400, len: 0.5, gain: 0.35, attack: 0.05 }),
   slip: () => {
-    tone({ f: 420, to: 1500, type: 'sine', len: 0.28, gain: 0.24 });
-    tone({ f: 1300, to: 200, type: 'sine', at: 0.3, len: 0.34, gain: 0.2 });
+    // Up the slide whistle, a moment to reflect, and down it.
+    const f = vary(420, 0.1);
+    tone({ f, to: f * 3.8, type: 'sine', len: 0.32, gain: 0.24, vib: [14, 30] });
+    tone({ f: f * 3.5, to: f * 0.45, type: 'sine', at: 0.38, len: 0.32, gain: 0.2, vib: [11, 24] });
   },
 
   /** Each death film gets its own closing note. */
