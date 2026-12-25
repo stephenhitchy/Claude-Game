@@ -27,7 +27,7 @@ const PLACES: ReadonlyArray<readonly [number, number]> = [[0.6, 5.3], [-1.25, 5.
 const ALONE: readonly [number, number] = [-3.7, 7.7];
 const spot = ([across, down]: readonly [number, number]) => ({ x: (down + across) / 2, y: (down - across) / 2 });
 const CARPET = spot(PLACES[0]!);
-export const LANDING = { x: 3.85, y: 3.5 };
+export const LANDING = { x: 3.6, y: 3.5 };
 
 const LINES = {
   list: ['Let me look at the list.', 'Name?', 'Hang on. Checking.', 'Is that yours? All of it?'],
