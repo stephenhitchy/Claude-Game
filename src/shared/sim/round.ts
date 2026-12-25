@@ -2,7 +2,7 @@ import type { Input } from './movement.ts';
 
 /**
  * The contract between a room and whatever is being played in it. Rooms know
- * nothing about pizza. Later modes and minigames implement this and register
+ * nothing about loot. Later modes and minigames implement this and register
  * in `src/server/modes.ts`.
  *
  * Players are identified by slot (0-7) so snapshots stay small.

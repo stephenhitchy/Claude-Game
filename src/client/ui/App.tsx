@@ -1,3 +1,4 @@
+import { clampZoom, ZOOM_RANGE, ZOOMS, type ZoomId } from '../render3d/view.ts';
 import { useEffect, useState } from 'react';
 import type { RoomView } from '../../shared/protocol.ts';
 import { sfx } from '../audio.ts';
@@ -100,7 +101,7 @@ function Leave({ room }: { room: RoomView }) {
       </button>
       {ask ? (
         <Dialog title="Leave the room?" onClose={() => setAsk(false)}>
-          <p>{busy ? 'You will drop every slice you are holding.' : 'You can come back with the same code while the room is open.'}</p>
+          <p>{busy ? 'You will drop all the loot you are holding.' : 'You can come back with the same code while the room is open.'}</p>
           <Button kind="danger" onClick={() => net.leave()}>
             Leave room
           </Button>
@@ -166,12 +167,42 @@ function SoundSettings() {
 
 function PictureSettings() {
   const s = useApp((a) => a.settings);
+  const deep = s.renderer === '3d';
+  const zoom = (Object.keys(ZOOMS) as ZoomId[]).find((z) => Math.abs(ZOOMS[z] - s.zoom) < 0.05);
   return (
     <>
+      <Choice
+        label="Renderer" value={s.renderer} onPick={(renderer) => setSettings({ renderer })}
+        options={[{ id: '3d', name: '3D' }, { id: '2d', name: 'Classic 2D', hint: 'For computers without a graphics card. Shows the whole street and one kind of owl.' }]}
+      />
+      {deep ? (
+        <>
+          <Choice
+            label="Camera distance" value={zoom ?? ('' as ZoomId)} onPick={(z) => setSettings({ zoom: ZOOMS[z] })}
+            options={[{ id: 'close', name: 'Close' }, { id: 'medium', name: 'Medium' }, { id: 'wide', name: 'Wide' }]}
+          />
+          <label className="row">
+            <span>
+              Fine tune
+              <small>Or use the mouse wheel during a round</small>
+            </span>
+            <input type="range" aria-label="Camera distance, fine" min={ZOOM_RANGE.min} max={ZOOM_RANGE.max} step={0.1} value={s.zoom} onChange={(e) => setSettings({ zoom: clampZoom(Number(e.target.value)) })} />
+          </label>
+        </>
+      ) : null}
       <Choice
         label="Detail" value={s.quality} onPick={(quality) => setSettings({ quality })}
         options={[{ id: 'low', name: 'Low', hint: 'Fewer particles, softer picture' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }]}
       />
+      {deep ? (
+        <>
+          <Choice
+            label="Shadows" value={s.shadows} onPick={(shadows) => setSettings({ shadows })}
+            options={[{ id: 'off', name: 'Off' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }]}
+          />
+          <Toggle label="Neon glow" hint={s.quality === 'low' ? 'Needs medium detail or better' : undefined} on={s.bloom && s.quality !== 'low'} onChange={(bloom) => setSettings({ bloom })} />
+        </>
+      ) : null}
       {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
       <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
       <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />

@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { NAME_MAX } from '../../shared/constants.ts';
-import { colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
+import { BIRDS, colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks.ts';
 import { sfx, unlock } from '../audio.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { drawWeapon } from '../render/gear.ts';
 import { drawOwl } from '../render/owl.ts';
-import { isCalm } from '../store.ts';
+import type { Portraits } from '../render3d/portrait.ts';
+import { app, isCalm, useApp } from '../store.ts';
 
 export function Button(props: {
   children: ReactNode;
@@ -54,11 +55,33 @@ export function Icon({ name, size = 24 }: { name: keyof typeof ICONS; size?: num
   );
 }
 
+/** The 3D portrait booth, opened the first time somebody needs a picture. */
+let booth: Portraits | null = null;
+let opening: Promise<void> | null = null;
+function openBooth(): void {
+  if (opening || app.get().flat) return;
+  opening = import('../render3d/portrait.ts')
+    .then((m) => m.openPortraits())
+    .then(
+      (b) => {
+        booth = b;
+        app.set({ portraits: 'ready' });
+      },
+      // No 3D here. The drawn owl stands in for everyone.
+      () => app.set({ portraits: 'none' }),
+    );
+}
+
 /** One owl on its own small canvas. Animated only when asked. */
-export function Owl({ look, size, live, asleep, happy }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean }) {
+export function Owl({ look, size, live, asleep, happy, face }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean; face?: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const deep = useApp((s) => (s.flat ? 'none' : s.portraits));
+  useEffect(openBooth, []);
   useEffect(() => {
     const cv = ref.current!;
+    // Better an empty chair for a moment than a different bird.
+    if (deep === 'wait') return;
+    if (deep === 'ready' && booth) return booth.show(cv, look, { size, live: !!live && !isCalm(), asleep, happy, face: face ?? size < 80 });
     const dpr = Math.min(devicePixelRatio || 1, 3);
     cv.width = cv.height = Math.round(size * dpr);
     const c = cv.getContext('2d')!;
@@ -85,7 +108,7 @@ export function Owl({ look, size, live, asleep, happy }: { look: Look; size: num
     };
     paint(born + (live ? 0 : 1000));
     return () => cancelAnimationFrame(raf);
-  }, [look.color, look.hat, size, live, asleep, happy]);
+  }, [look.color, look.hat, look.bird, size, live, asleep, happy, face, deep]);
   return <canvas ref={ref} className="owl" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
 }
 
@@ -98,10 +121,22 @@ export function OwlPicker(props: {
   const { name, look, onName, onLook: onChange } = props;
   const hat = HATS.findIndex((h) => h.id === look.hat);
   const turn = (d: number) => onChange({ ...look, hat: HATS[(hat + d + HATS.length) % HATS.length]!.id });
+  const bird = BIRDS.find((b) => b.id === look.bird)!;
   return (
     <div className="picker">
+      <div className="birds" role="radiogroup" aria-label="Character">
+        {BIRDS.map((b) => (
+          <button key={b.id} type="button" role="radio" aria-checked={b.id === look.bird} className="bird" onClick={() => (unlock(), sfx.tap(), onChange({ ...look, bird: b.id }))}>
+            <Owl look={{ ...look, bird: b.id, hat: 'none' }} size={52} face />
+            <strong>{b.name}</strong>
+          </button>
+        ))}
+      </div>
+      <p className="bird-bio">
+        <strong>{bird.tag}.</strong> {bird.bio}
+      </p>
       <div className="picker-owl">
-        <Owl look={look} size={104} live />
+        <Owl look={look} size={112} live />
         <div className="picker-hat">
           <button type="button" className="step" aria-label="Previous hat" onClick={() => (unlock(), sfx.tap(), turn(-1))}>
             <Icon name="prev" size={20} />
@@ -128,7 +163,7 @@ export function OwlPicker(props: {
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
       </label>
-      <div className="swatches" role="radiogroup" aria-label="Owl color">
+      <div className="swatches" role="radiogroup" aria-label="Your color">
         {OWL_COLORS.map((c) => (
           <button
             key={c.id}

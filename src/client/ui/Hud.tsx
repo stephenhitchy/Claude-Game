@@ -86,7 +86,7 @@ function useNews(room: RoomView) {
       const told = now - lastJoke > 900;
       if (told) lastJoke = now;
       const id = ++n;
-      setFeed((f) => [...f.slice(-3), { id, e, told }]);
+      setFeed((f) => [...f.slice(-2), { id, e, told }]);
       const t = setTimeout(() => {
         timers.delete(t);
         setFeed((f) => f.filter((x) => x.id !== id));
@@ -249,7 +249,7 @@ function Scores({ room }: { room: RoomView }) {
   const scores = useLive(() => Object.fromEntries(game.latest.map((r) => [r[0], r[9]])) as Record<number, number>);
   const rows = room.players.map((p) => ({ p, score: scores[p.slot] ?? 0 })).sort((a, b) => b.score - a.score || a.p.slot - b.p.slot);
   return (
-    <ol className="scores" aria-label="Slices held">
+    <ol className="scores" aria-label="Hoot Loot held">
       {rows.map(({ p, score }) => (
         <li key={p.id} className={p.id === you ? 'mine' : ''}>
           <span className="dot" style={{ '--c': colorHex(p.look.color) }} />
@@ -275,7 +275,7 @@ function Board({ room }: { room: RoomView }) {
         <thead>
           <tr>
             <th>Owl</th>
-            <th>Slices</th>
+            <th>Loot</th>
             {mayhem ? <th>Knockouts</th> : null}
             {mayhem ? <th>Deaths</th> : null}
             <th>Nights won</th>
@@ -319,7 +319,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       <strong key={n} aria-live="assertive">
         {n}
       </strong>
-      <p>Hold the most slices when time runs out.</p>
+      <p>Hold the most Hoot Loot when time runs out.</p>
       {tv ? null : (
         <>
           <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack or dash' : 'dash'}.</p>

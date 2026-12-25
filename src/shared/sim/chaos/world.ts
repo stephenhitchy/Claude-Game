@@ -185,7 +185,7 @@ const newStats = (): FighterStats => ({
 
 /**
  * One set of physical rules for owls, weapons, vehicles and street furniture.
- * Nothing in here knows about pizza, and no pair of objects has its own code:
+ * Nothing in here knows about loot, and no pair of objects has its own code:
  * mass, speed and toughness decide, and every event records its cause.
  */
 export class ChaosWorld {

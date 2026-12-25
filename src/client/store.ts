@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Look } from '../shared/looks.ts';
-import { COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
+import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
 import type { RoomView } from '../shared/protocol.ts';
 
 /** A minimal observable store. Same idea as Zustand, without the dependency. */
@@ -35,6 +35,13 @@ export interface Settings {
   /** Camera shake, 0 off to 1 full. */
   shake: number;
   quality: 'low' | 'medium' | 'high';
+  /** 3D is the game. 2D stays until the new view has earned its keep. */
+  renderer: '3d' | '2d';
+  /** Tiles from the top of the screen to the bottom, in 3D. */
+  zoom: number;
+  shadows: 'off' | 'low' | 'high';
+  /** Neon that glows past its edges. */
+  bloom: boolean;
   /** Only what differs from the defaults in input.ts. */
   keys: Partial<Record<string, string[]>>;
   /** null follows the phone's own setting. */
@@ -55,6 +62,10 @@ export interface AppState {
   notice: string | null;
   /** Waiting for the server to answer a create or join. */
   busy: boolean;
+  /** The flat renderer is in use, by choice or because 3D could not start. */
+  flat: boolean;
+  /** Whether 3D character portraits can be drawn yet, or at all. */
+  portraits: 'wait' | 'ready' | 'none';
   toast: { id: number; text: string } | null;
   profile: Profile;
   settings: Settings;
@@ -87,7 +98,8 @@ const savedSettings = storage.read<Partial<Settings>>('ah:settings');
 function cleanProfile(p: Profile | null): Profile {
   const color = COLOR_IDS.find((c) => c === p?.look?.color) ?? pick(COLOR_IDS);
   const hat = HAT_IDS.find((h) => h === p?.look?.hat) ?? pick(HAT_IDS);
-  return { name: typeof p?.name === 'string' ? p.name : '', look: { color, hat } };
+  const bird = BIRD_IDS.find((b) => b === p?.look?.bird) ?? pick(BIRD_IDS);
+  return { name: typeof p?.name === 'string' ? p.name : '', look: { color, hat, bird } };
 }
 
 export const app = createStore<AppState>({
@@ -99,9 +111,11 @@ export const app = createStore<AppState>({
   invitePeek: null,
   notice: null,
   busy: false,
+  flat: false,
+  portraits: 'wait',
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', keys: {}, calm: null, leftHanded: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

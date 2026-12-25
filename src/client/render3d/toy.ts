@@ -1,0 +1,109 @@
+import { Color, type IUniform, MeshStandardMaterial, Vector2, type WebGLProgramParametersWithUniforms } from 'three';
+
+/**
+ * One material for the whole diorama. Colour, roughness, metal, glow and the
+ * player-coloured parts are painted onto the vertices by the model scripts, so
+ * a character is one draw call and the city is a handful.
+ *
+ * What it adds to MeshStandardMaterial:
+ *  - `_surface`: roughness, metalness, glow, accent mask, per vertex
+ *  - a soft moonlit rim that separates toys from the street behind them
+ *  - a flash for taking a hit
+ *  - dithered fading, so anything between you and the camera melts away
+ */
+export interface ToyOptions {
+  accent?: string;
+  /** Draws a see-through hole around the local player. For tall scenery. */
+  cutaway?: boolean;
+  /** Per-instance colour and fade, for pooled props. */
+  rim?: number;
+}
+export interface ToyUniforms {
+  uAccent: IUniform<Color>;
+  uFlash: IUniform<Color>;
+  uFlashAmount: IUniform<number>;
+  uFade: IUniform<number>;
+  uGlow: IUniform<number>;
+  uRim: IUniform<number>;
+  uSoot: IUniform<number>;
+}
+export type ToyMaterial = MeshStandardMaterial & { toy: ToyUniforms };
+
+/** Shared by every cutaway material: where the local player is on screen. */
+export const cutaway = {
+  uHole: { value: new Vector2(-9999, -9999) } as IUniform<Vector2>,
+  uHoleRadius: { value: 0 } as IUniform<number>,
+  /** View-space depth of the player; only things nearer than this open up. */
+  uHoleDepth: { value: 0 } as IUniform<number>,
+};
+export const RIM = new Color('#8fa4ff');
+
+export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }) as ToyMaterial;
+  m.toy = {
+    uAccent: { value: new Color(o.accent ?? '#ffffff') },
+    uFlash: { value: new Color('#ffffff') },
+    uFlashAmount: { value: 0 },
+    uFade: { value: 1 },
+    uGlow: { value: 1 },
+    uRim: { value: o.rim ?? 0.5 },
+    uSoot: { value: 0 },
+  };
+  const cut = !!o.cutaway;
+  m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
+  m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
+    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM } }, cut ? cutaway : {});
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurface = _surface;`)
+      .replace('#include <fog_vertex>', `#include <fog_vertex>\nvWorldY = normalize((vec4(transformedNormal, 0.0) * viewMatrix).xyz).y;`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec4 vSurface;
+varying float vWorldY;
+uniform vec3 uAccent, uFlash, uRimColor;
+uniform float uFlashAmount, uFade, uGlow, uRim, uSoot;
+${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth;' : ''}
+float bayer(vec2 p) {
+  ivec2 q = ivec2(p) & 3;
+  int i = q.x + q.y * 4;
+  int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+  return (float(m[i]) + 0.5) / 16.0;
+}`,
+      )
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+{
+  float keep = uFade;
+  ${cut ? 'if (-vViewPosition.z > uHoleDepth) keep *= smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)) * 0.82 + 0.18;' : ''}
+  if (keep < 0.995 && bayer(gl_FragCoord.xy) > keep) discard;
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+diffuseColor.a = 1.0;
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uAccent, vSurface.a);
+// Eyes are the shiniest thing on a bird, and the last thing to get dirty.
+float soot = uSoot * smoothstep(0.1, 0.3, vSurface.r);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.024), soot);`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurface.r, 0.95, soot);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.g * (1.0 - soot);')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+totalEmissiveRadiance += diffuseColor.rgb * vSurface.b * uGlow * 1.75;
+{
+  float facing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
+  float lit = 0.35 + 0.65 * saturate(vWorldY);
+  totalEmissiveRadiance += uRimColor * pow(facing, 2.6) * lit * uRim * (1.0 - vSurface.b) * (0.25 + diffuseColor.rgb);
+}`,
+      )
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, uFlash, uFlashAmount);\n#include <opaque_fragment>`);
+  };
+  return m;
+}

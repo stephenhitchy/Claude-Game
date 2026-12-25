@@ -16,7 +16,7 @@ export class Bot {
   constructor(
     private readonly slot: number,
     private readonly random: () => number = Math.random,
-    /** Limits which slices interest this bot, e.g. to keep the demo on screen. */
+    /** Limits which loot interests this bot, e.g. to keep the demo on screen. */
     private readonly likes: (x: number, y: number) => boolean = () => true,
   ) {}
 
@@ -80,7 +80,7 @@ export class Bot {
         if (this.likes(x, y) && d < best) [best, tx, ty] = [d, x, y];
       }
     }
-    // Now and then, someone rich and close is more tempting than pizza.
+    // Now and then, someone rich and close is more tempting than loot on the ground.
     let dash = false;
     for (const r of snap.p) {
       if (r[0] === this.slot || r[9] < 2 || r[10] !== 0) continue;

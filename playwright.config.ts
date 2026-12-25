@@ -28,10 +28,12 @@ export default defineConfig({
     reuseExistingServer: false,
   },
   projects: [
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1366, height: 768 } } },
-    ...(extra.includes('firefox') ? [{ name: 'desktop-firefox', use: { browserName: 'firefox' as const, viewport: { width: 1366, height: 768 } } }] : []),
-    ...(extra.includes('edge') ? [{ name: 'desktop-edge', use: { channel: 'msedge', viewport: { width: 1366, height: 768 } } }] : []),
-    ...(process.env.E2E_MOBILE ? [{ name: 'phone', use: { ...iphone, browserName: 'chromium' as const } }] : []),
-    ...(process.env.E2E_MOBILE && process.env.E2E_WEBKIT ? [{ name: 'phone-webkit', use: { ...iphone, browserName: 'webkit' as const } }] : []),
+    { name: 'desktop', testIgnore: /deep/, use: { browserName: 'chromium', viewport: { width: 1366, height: 768 } } },
+    // The 3D view, on a software graphics card. Slow, and proves nothing about speed on a real one.
+    { name: 'desktop-3d', testMatch: /deep/, timeout: 120_000, use: { browserName: 'chromium', viewport: { width: 1366, height: 768 }, launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } } },
+    ...(extra.includes('firefox') ? [{ name: 'desktop-firefox', testIgnore: /deep/, use: { browserName: 'firefox' as const, viewport: { width: 1366, height: 768 } } }] : []),
+    ...(extra.includes('edge') ? [{ name: 'desktop-edge', testIgnore: /deep/, use: { channel: 'msedge', viewport: { width: 1366, height: 768 } } }] : []),
+    ...(process.env.E2E_MOBILE ? [{ name: 'phone', testIgnore: /deep/, use: { ...iphone, browserName: 'chromium' as const } }] : []),
+    ...(process.env.E2E_MOBILE && process.env.E2E_WEBKIT ? [{ name: 'phone-webkit', testIgnore: /deep/, use: { ...iphone, browserName: 'webkit' as const } }] : []),
   ],
 });

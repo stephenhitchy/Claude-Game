@@ -1,6 +1,6 @@
 import { WebSocket } from 'ws';
 import { PROTOCOL_VERSION, TICK_DT } from '../src/shared/constants.ts';
-import { COLOR_IDS, HAT_IDS } from '../src/shared/looks.ts';
+import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../src/shared/looks.ts';
 import type { ClientMessage, RoomSettings, RoomView, ServerMessage, Snapshot } from '../src/shared/protocol.ts';
 import { Bot } from '../src/shared/sim/bot.ts';
 import { THING_KINDS, thingSpec } from '../src/shared/sim/chaos/things.ts';
@@ -49,10 +49,10 @@ export class BotClient {
     });
   }
   create(): Promise<RoomView> {
-    return this.open({ t: 'create', v: PROTOCOL_VERSION, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS) } });
+    return this.open({ t: 'create', v: PROTOCOL_VERSION, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[this.name.length % BIRD_IDS.length]! } });
   }
   join(code: string): Promise<RoomView> {
-    return this.open({ t: 'join', v: PROTOCOL_VERSION, code, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS) } });
+    return this.open({ t: 'join', v: PROTOCOL_VERSION, code, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[this.name.length % BIRD_IDS.length]! } });
   }
   send(m: ClientMessage): void {
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));

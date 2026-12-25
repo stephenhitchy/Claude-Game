@@ -573,54 +573,46 @@ export function drawHat(c: Ctx, id: HatId, turn = 0): void {
   }
 }
 
-/** A slice (or a whole pie) hovering over the street, centred at 0,0. */
-export function drawPizza(c: Ctx, whole: boolean, t: number): void {
+/** A gold token, or the purple casino chip worth three, turning over the street. Centred at 0,0. */
+export function drawLoot(c: Ctx, chip: boolean, t: number): void {
+  const r = chip ? 0.46 : 0.33;
+  const k = Math.max(0.14, Math.abs(Math.cos(t * 1.9)));
   c.save();
   c.lineJoin = 'round';
   c.strokeStyle = INK;
   c.lineWidth = 0.055;
-  if (whole) {
-    c.scale(1 + Math.sin(t * 5) * 0.03, 0.72);
-    dot(c, 0, 0.06, 0.62);
-    c.fillStyle = '#a9672c';
-    c.fill();
-    dot(c, 0, 0, 0.62);
-    c.fillStyle = '#e09a45';
-    c.fill();
-    c.stroke();
-    dot(c, 0, 0, 0.5);
-    c.fillStyle = '#ffd35c';
-    c.fill();
-    c.fillStyle = '#e0452f';
-    for (let i = 0; i < 7; i++) {
-      const a = (i * TAU) / 6 + t * 0.6;
-      const r = i === 6 ? 0 : 0.32;
-      dot(c, Math.cos(a) * r, Math.sin(a) * r, 0.095);
-      c.fill();
+  c.scale(k, 1);
+  dot(c, 0, 0, r);
+  c.fillStyle = chip ? '#8d4be0' : '#ffc23d';
+  c.fill();
+  c.stroke();
+  if (chip) {
+    c.fillStyle = '#f7eeff';
+    for (let i = 0; i < 6; i++) {
+      c.save();
+      c.rotate((i * TAU) / 6);
+      c.fillRect(-0.06, -r + 0.03, 0.12, 0.1);
+      c.restore();
     }
-  } else {
-    c.rotate(Math.sin(t * 2.2) * 0.18);
-    c.beginPath();
-    c.moveTo(0, 0.4);
-    c.lineTo(-0.3, -0.24);
-    c.quadraticCurveTo(0, -0.36, 0.3, -0.24);
-    c.closePath();
-    c.fillStyle = '#ffd35c';
+  }
+  dot(c, 0, 0, r * 0.7);
+  c.fillStyle = chip ? '#6a2fbd' : '#e8962a';
+  c.fill();
+  // The house owl, reduced to a stare.
+  c.fillStyle = chip ? '#f7eeff' : '#ffe08a';
+  for (const s of [-1, 1]) {
+    dot(c, s * r * 0.27, -r * 0.08, r * 0.21);
     c.fill();
-    c.stroke();
-    c.beginPath();
-    c.moveTo(-0.3, -0.24);
-    c.quadraticCurveTo(0, -0.36, 0.3, -0.24);
-    c.lineWidth = 0.19;
-    c.stroke();
-    c.lineWidth = 0.1;
-    c.strokeStyle = '#e09a45';
-    c.stroke();
-    c.fillStyle = '#e0452f';
-    for (const [x, y, r] of [[-0.09, -0.08, 0.075], [0.11, -0.05, 0.07], [0, 0.13, 0.06]] as const) {
-      dot(c, x, y, r);
-      c.fill();
-    }
+  }
+  c.beginPath();
+  c.moveTo(-r * 0.09, r * 0.12);
+  c.lineTo(r * 0.09, r * 0.12);
+  c.lineTo(0, r * 0.36);
+  c.fill();
+  c.fillStyle = INK;
+  for (const s of [-1, 1]) {
+    dot(c, s * r * 0.25, -r * 0.06, r * 0.09);
+    c.fill();
   }
   c.restore();
 }

@@ -184,7 +184,7 @@ export function Lobby({ room }: { room: RoomView }) {
 
 const MODES: ReadonlyArray<{ id: ModeId; name: string; hint: string }> = [
   { id: 'mayhem', name: 'Mayhem', hint: 'Weapons, respawns and property damage' },
-  { id: 'classic', name: 'Classic', hint: 'Just pizza, dashing and the taxi' },
+  { id: 'classic', name: 'Classic', hint: 'Just loot, dashing and the taxi' },
 ];
 
 function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTune: () => void }) {
@@ -193,11 +193,11 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
   const tuned = Object.keys(s.tweaks).length;
   return (
     <div className="rules">
-      <Choice label="Last Slice" value={s.mode} options={MODES} disabled={!isHost} onPick={(mode) => net.settings({ mode })} />
+      <Choice label="Fowl Play" value={s.mode} options={MODES} disabled={!isHost} onPick={(mode) => net.settings({ mode })} />
       <p>
         {mayhem
-          ? `Hold the most pizza when time runs out. ${CHAOS[s.chaos].blurb} ${HUMOR[s.humor].blurb}`
-          : 'Hold the most pizza when time runs out. Dash into owls to knock a slice loose. Mind the taxi.'}
+          ? `Hold the most Hoot Loot when time runs out. ${CHAOS[s.chaos].blurb} ${HUMOR[s.humor].blurb}`
+          : 'Hold the most Hoot Loot when time runs out. Dash into owls to knock some loose. Mind the taxi.'}
       </p>
       {mayhem ? (
         <>

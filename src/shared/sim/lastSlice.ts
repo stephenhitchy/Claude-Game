@@ -16,7 +16,7 @@ import {
 } from './round.ts';
 
 /**
- * Last Slice: the pizza truck lost its load. Hold the most slices when the
+ * Fowl Play, Classic rules: there is loot in the street. Hold the most when the
  * clock runs out. Dash into someone to make them drop one. Mind the taxi.
  */
 export const LAST_CALL_SECONDS = 10;

@@ -62,10 +62,11 @@ describe('rooms', () => {
     const ps = cs[2]!.room!.players;
     assert.deepEqual(ps.map((p) => p.name), ['Sam', 'Sam 2', 'Sam 3']);
     assert.equal(new Set(ps.map((p) => p.look.color)).size, 3);
-    cs[2]!.send({ t: 'profile', name: 'Jo', look: { color: ps[0]!.look.color, hat: 'cone' } });
+    cs[2]!.send({ t: 'profile', name: 'Jo', look: { color: ps[0]!.look.color, hat: 'cone', bird: 'greg' } });
     await cs[0]!.until(() => cs[0]!.room!.players[2]?.name === 'Jo', 'rename');
     assert.notEqual(cs[0]!.room!.players[2]!.look.color, ps[0]!.look.color);
     assert.equal(cs[0]!.room!.players[2]!.look.hat, 'cone');
+    assert.equal(cs[0]!.room!.players[2]!.look.bird, 'greg');
     cs.forEach((c) => c.close());
   });
 

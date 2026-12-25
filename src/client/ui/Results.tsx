@@ -16,11 +16,11 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
   if (!r) return null;
   const winners = r.rows.filter((x) => r.winners.includes(x.id));
   const solo = r.rows.length === 1;
-  const slices = (n: number) => plural(n, 'slice');
+  const loot = (n: number) => `${n} Hoot Loot`;
   const headline = !winners.length
-    ? 'Nobody got any pizza'
+    ? 'Nobody got any loot'
     : solo
-      ? `You held ${slices(winners[0]!.score)}`
+      ? `You held ${loot(winners[0]!.score)}`
       : winners.length > 1
         ? `${joinNames(winners.map((w) => w.name))} tie`
         : `${winners[0]!.name} wins`;
@@ -62,8 +62,8 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
         ) : null}
         <div className="total">
           <p>
-            <span>Total pizza</span>
-            <strong>{slices(total)}</strong>
+            <span>Total Hoot Loot</span>
+            <strong>{total}</strong>
           </p>
           {r.mode === 'mayhem' ? (
             <>

@@ -1,0 +1,499 @@
+import {
+  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, type Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
+  type Scene, Shape, ShapeGeometry, type Texture, Vector3,
+} from 'three';
+import { ARENA } from '../../shared/sim/arena.ts';
+import { LAYOUT, thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { TAXI } from '../../shared/sim/lastSlice.ts';
+import { ZONE_KINDS } from '../../shared/sim/round.ts';
+import type { WorldView } from '../net/game.ts';
+import type { ThingView } from '../net/things.ts';
+import type { Quality } from '../stageTypes.ts';
+import { type Fx, smudge } from './fx.ts';
+import type { Library } from './library.ts';
+import { type ToyMaterial, toyMaterial } from './toy.ts';
+
+/** Tall enough to hide behind, so these open up around you. */
+const TALL = new Set<ThingKind>(['truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
+const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
+const LAMP_LIGHT = '#ffc070';
+const ROAD_END = 19.6;
+/** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
+const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
+const TAU = Math.PI * 2;
+const GOLD = new Color('#ffc84a');
+const PURPLE = new Color('#b56bff');
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** One object in the street: its mesh, and what it was last frame. */
+interface Prop {
+  mesh: Mesh;
+  key: string;
+  own: ToyMaterial | null;
+  /** Rolling and tumbling, kept here because the server only sends one angle. */
+  roll: number;
+  still: number;
+  dust: number;
+  shown: number;
+}
+interface Flight {
+  x: number;
+  y: number;
+  z: number;
+  to: number;
+  t: number;
+  big: boolean;
+}
+
+/** Classic's fixed scenery, described the way Mayhem describes things. */
+const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
+  const rect = s.kind === 'rect';
+  return {
+    id: 1000 + id, kind: s.prop, x: rect ? s.x + s.w / 2 : s.x, y: rect ? s.y + s.d / 2 : s.y, z: 0, a: 0, fixed: true, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0,
+  };
+});
+/** An untouched street, for the lobby. */
+const TIDY: readonly ThingView[] = LAYOUT.map((p, id) => ({ id, kind: p.kind, x: p.x, y: p.y, z: p.z ?? 0, a: 0, fixed: p.fixed, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0 }));
+
+/** Everything on the street that is not an owl. */
+export class Street {
+  private readonly props = new Map<number, Prop>();
+  private readonly near: ToyMaterial;
+  private readonly tall: ToyMaterial;
+  private readonly soot: ToyMaterial;
+  private readonly soft: Texture;
+  private readonly lamps: Array<{ x: number; y: number; light: PointLight; pool: Mesh; on: number }> = [];
+  private readonly landmark: ToyMaterial[] = [];
+  private readonly tokens: InstancedMesh;
+  private readonly chips: InstancedMesh;
+  private readonly halos: InstancedMesh;
+  private readonly flights: Flight[] = [];
+  private readonly where = new Map<number, [number, number, number]>();
+  private readonly water: Mesh[] = [];
+  private readonly spouts: Mesh[] = [];
+  private readonly lane: Mesh;
+  private readonly arrows: InstancedMesh;
+  private readonly taxi: { mesh: Mesh; own: ToyMaterial };
+  private readonly ember = new PointLight('#ff8a3c', 0, 7, 1.5);
+  private readonly dummy = new Object3D();
+  private readonly m = new Matrix4();
+  private readonly v = new Vector3();
+  private time = 0;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly lib: Library,
+    private readonly fx: Fx,
+  ) {
+    this.near = toyMaterial({ rim: 0.28 });
+    this.tall = toyMaterial({ rim: 0.28, cutaway: true });
+    this.soot = toyMaterial({ rim: 0.12 });
+    this.soot.toy.uSoot.value = 0.25;
+    this.soft = smudge(0, 1.7);
+    this.city(lib.city);
+
+    const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    for (const s of ARENA.solids) {
+      if (s.prop !== 'lamp') continue;
+      const light = new PointLight(LAMP_LIGHT, 0, 8.5, 1.35);
+      light.position.set(s.x, 2.45, s.y);
+      const pool = new Mesh(flat, new MeshBasicMaterial({ map: this.soft, color: LAMP_LIGHT, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      pool.position.set(s.x, 0.02, s.y);
+      pool.scale.set(3.1, 1, 3.1);
+      scene.add(light, pool);
+      this.lamps.push({ x: s.x, y: s.y, light, pool, on: 1 });
+    }
+    scene.add(this.ember);
+
+    const loot = toyMaterial({ rim: 0.7 });
+    loot.toy.uGlow.value = 1;
+    this.tokens = new InstancedMesh(lib.props.get('token')!, loot, 64);
+    this.chips = new InstancedMesh(lib.props.get('chip')!, loot, 16);
+    this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
+    for (const i of [this.tokens, this.chips, this.halos]) {
+      i.frustumCulled = false;
+      i.count = 0;
+      scene.add(i);
+    }
+    this.tokens.castShadow = this.chips.castShadow = true;
+
+    const pond = new CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+    const p = pond.attributes.position!;
+    for (let i = 1; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i));
+      const r = 0.92 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5);
+      p.setXYZ(i, Math.cos(a) * r, 0, Math.sin(a) * r);
+    }
+    const jet = new CylinderGeometry(0.42, 0.17, 2.6, 14, 1, true).translate(0, 1.3, 0);
+    for (let i = 0; i < 6; i++) {
+      const w = new Mesh(pond, new MeshStandardMaterial({ color: '#31539c', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }));
+      w.visible = false;
+      w.position.y = 0.022;
+      this.water.push(w);
+      const s = new Mesh(jet, new MeshStandardMaterial({ color: '#cfeaff', roughness: 0.1, transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false }));
+      s.visible = false;
+      this.spouts.push(s);
+      scene.add(w, s);
+    }
+
+    this.lane = new Mesh(flat, new MeshBasicMaterial({ color: '#ffb22e', transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }));
+    this.lane.scale.set(ARENA.w / 2, 1, TAXI.halfWidth + 0.1);
+    this.lane.visible = false;
+    const chev = new Shape();
+    chev.moveTo(0, -0.42);
+    chev.lineTo(0.28, -0.42);
+    chev.lineTo(0.7, 0);
+    chev.lineTo(0.28, 0.42);
+    chev.lineTo(0, 0.42);
+    chev.lineTo(0.42, 0);
+    this.arrows = new InstancedMesh(new ShapeGeometry(chev).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#fff3c9', transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }), 12);
+    this.arrows.frustumCulled = false;
+    this.arrows.count = 0;
+    const own = toyMaterial({ rim: 0.3 });
+    this.taxi = { mesh: new Mesh(lib.props.get('taxi')!, own), own };
+    this.taxi.mesh.castShadow = true;
+    this.taxi.mesh.visible = false;
+    scene.add(this.lane, this.arrows, this.taxi.mesh);
+  }
+
+  private city(g: Group): void {
+    const plain = toyMaterial({ rim: 0.16 });
+    // Ground a step darker than the birds, so the birds win.
+    const flat = toyMaterial({ rim: 0.02 });
+    flat.color.set('#c2b9d2');
+    const far = toyMaterial({ rim: 0 });
+    g.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.material = o.name === 'ground' ? flat : o.name === 'skyline' ? far : plain;
+      if (o.name === 'landmark') {
+        const m = toyMaterial({ rim: 0.16 });
+        o.material = m;
+        this.landmark.push(m);
+      }
+      // Whole buildings cast from plain boxes. Nobody can tell, and it halves the shadow pass.
+      o.castShadow = o.name === 'pizza' || o.name === 'edge';
+      o.receiveShadow = true;
+      o.matrixAutoUpdate = false;
+      o.updateMatrix();
+    });
+    this.scene.add(g);
+    const nothing = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    for (const [x, z, w, d, h] of BLOCKS) {
+      const b = new Mesh(new BoxGeometry(w, h, d), nothing);
+      b.position.set(x + w / 2, h / 2, z + d / 2);
+      b.castShadow = true;
+      this.scene.add(b);
+    }
+  }
+
+  /** Point lights cost every pixel something, so slower machines keep only the painted pools. */
+  setQuality(q: Quality): void {
+    for (const l of this.lamps) l.light.visible = q !== 'low';
+    this.ember.visible = q === 'high';
+  }
+
+  /** `lineup` clears the lamp that would stand in front of the lobby crowd. */
+  update(dt: number, world: WorldView | null, calm: boolean, lineup: boolean): void {
+    this.time += dt;
+    const { time } = this;
+    // One tube is on its way out. It buzzes off for a moment every few seconds.
+    const p = time % 7.3;
+    const off = !calm && ((p > 5.1 && p < 5.2) || (p > 5.32 && p < 5.75) || (p > 5.82 && p < 5.88));
+    for (const m of this.landmark) m.toy.uGlow.value = off ? 0.45 : 1;
+
+    const list = lineup ? TIDY : (world?.things ?? CLASSIC);
+    const seen = new Set<number>();
+    // The lamp that would stand in front of the lobby crowd is having the night off.
+    const dark = new Set<string>(lineup ? ['3.4,4.5'] : []);
+    for (const t of list) {
+      if (lineup && t.kind === 'lamp' && t.x < 5 && t.y < 5) continue;
+      seen.add(t.id);
+      this.prop(t, dt, calm);
+      if (t.kind === 'lamp' && t.broken) dark.add(`${t.x.toFixed(1)},${t.y.toFixed(1)}`);
+    }
+    for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
+    for (const l of this.lamps) {
+      const lit = !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
+      l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
+      l.light.intensity = 7.5 * l.on;
+      (l.pool.material as MeshBasicMaterial).opacity = 0.24 * l.on;
+    }
+    this.loot(world, dt, calm);
+    this.zones(world, dt, calm);
+    this.warn(world, dt, calm);
+  }
+
+  private geometry(t: ThingView): string {
+    const placed = t.id < LAYOUT.length ? LAYOUT[t.id] : null;
+    if (t.kind === 'window') return t.broken ? 'window_x' : '';
+    if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
+    if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
+    return t.kind;
+  }
+  private prop(t: ThingView, dt: number, calm: boolean): void {
+    const geo = this.geometry(t);
+    let q = this.props.get(t.id);
+    if (!geo) {
+      if (q) this.drop(t.id, q);
+      return;
+    }
+    const special = t.kind === 'taxi' || t.fuse > 0;
+    const key = `${geo}${special ? '!' : ''}`;
+    if (!q || q.key !== key) {
+      if (q) this.drop(t.id, q);
+      const g = this.lib.props.get(geo);
+      if (!g) return;
+      const own = special ? toyMaterial({ rim: 0.3 }) : null;
+      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.soot : TALL.has(t.kind) ? this.tall : this.near));
+      mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
+      mesh.receiveShadow = true;
+      this.scene.add(mesh);
+      this.props.set(t.id, (q = { mesh, key, own, roll: 0, still: 0, dust: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
+    }
+    const { mesh } = q;
+    const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
+    q.shown += (1 - q.shown) * Math.min(1, dt * 16);
+    const size = (t.giant ? 1.7 : 1) * q.shown;
+    mesh.scale.setScalar(size);
+    mesh.position.set(t.x, t.z, t.y);
+    mesh.rotation.set(0, 0, 0);
+    if (t.kind === 'window') return this.pane(mesh, placed!);
+    if (t.fixed) return this.fixture(mesh, t, placed, calm);
+
+    const v = Math.hypot(t.vx, t.vy);
+    const { mass, height } = thingSpec(t.kind);
+    if (t.kind === 'taxi') {
+      mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
+      q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (ROAD_END - 0.2 - t.x) / 1.2));
+      if (v > 9 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
+    } else if (t.kind === 'tire' || t.kind === 'can') {
+      // Rolls on its rim, leaning into the direction it is going.
+      q.roll += (v * dt) / (t.kind === 'tire' ? 0.34 : 0.13);
+      const heading = v > 0.3 ? Math.atan2(t.vx, t.vy) : t.a;
+      if (v > 0.3 || t.z > 0.05) mesh.rotation.set(q.roll, heading, 0, 'YXZ');
+      else mesh.rotation.set(t.kind === 'tire' ? Math.PI / 2 : 0, t.a, 0, 'YXZ');
+      mesh.position.y += v > 0.3 || t.z > 0.05 ? 0.02 : t.kind === 'tire' ? 0.1 : 0;
+    } else if (t.z > 0.06 || (t.thrown && v > 2)) {
+      // In the air everything turns end over end, about its middle.
+      const heading = v > 0.2 ? Math.atan2(t.vx, t.vy) : 0;
+      const spin = calm ? 0 : t.a * (mass > 5 ? 0.6 : 1);
+      const mid = (height / 2) * size;
+      mesh.rotation.set(spin, heading, 0, 'YXZ');
+      this.v.set(0, -height / 2, 0).applyEuler(mesh.rotation).multiplyScalar(size);
+      mesh.position.set(t.x + this.v.x, t.z + mid + this.v.y, t.y + this.v.z);
+    } else {
+      mesh.rotation.y = -t.a;
+      if (t.kind === 'pan' || t.kind === 'bat') {
+        // Weapons lie down, and turn slowly enough to notice.
+        mesh.rotation.set(Math.PI / 2, 0, this.time * 0.9 + t.id, 'XYZ');
+        mesh.position.y = 0.16 + Math.sin(this.time * 2.4 + t.id) * 0.04;
+      } else if (t.kind === 'duck' || t.kind === 'button') {
+        mesh.rotation.y = this.time * 0.9 + t.id;
+        mesh.position.y = 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
+      } else if (t.kind === 'raccoon') {
+        mesh.rotation.y = v > 0.3 ? Math.atan2(t.vx, t.vy) : -t.a;
+        mesh.position.y += Math.abs(Math.sin(this.time * 14)) * 0.07 * Math.min(1, v);
+      }
+      if (v > 5 && !calm && mass > 1 && Math.random() < dt * 20) this.fx.dust(t.x, t.y);
+    }
+    if (t.dented && t.kind !== 'taxi') mesh.scale.y *= 0.9;
+    if (t.fuse > 0) {
+      // It is about to go off, and says so louder the nearer it gets.
+      const beat = Math.sin(this.time * (t.fuse < 0.6 ? 46 : t.fuse < 1.3 ? 26 : 14)) > 0;
+      const u = q.own!.toy;
+      u.uFlash.value.set(t.kind === 'duck' ? '#ff3b2e' : '#ff7a3c');
+      u.uFlashAmount.value = beat ? 0.45 : 0;
+      mesh.scale.multiplyScalar(1 + (beat ? 0.1 : 0) + Math.max(0, 0.5 - t.fuse) * 0.4);
+      if (Math.random() < dt * 24) this.fx.sparks(t.x, t.y, t.z + height * 0.95, 1, '#ffe08a', 2.2);
+      if (t.kind !== 'duck' && Math.random() < dt * 14) this.fx.smoke(t.x, t.y, height);
+    }
+  }
+  /** A thing that is still bolted to something. */
+  private fixture(mesh: Mesh, t: ThingView, placed: Placed | null, calm: boolean): void {
+    if (t.kind === 'sign') {
+      const wob = calm ? 0 : Math.sin(this.time * 1.3 + t.x * 2) * 0.03 * (t.dented ? 5 : 1);
+      mesh.rotation.set(0, placed?.wall === 'x' ? Math.PI / 2 : 0, wob);
+      return;
+    }
+    // Machines along the left-hand wall have their backs to it.
+    if (t.x < 0.9 && t.kind === 'vending') mesh.rotation.y = Math.PI / 2;
+    if (t.kind === 'car') mesh.rotation.y = -0.06;
+    if (t.dented) mesh.rotation.z = Math.sin(t.id * 7) * 0.05;
+    if (t.broken && (t.kind === 'car' || t.kind === 'vending') && Math.random() < 0.05) this.fx.smoke(t.x + rand(-0.4, 0.4), t.y, 0.9, '#3a3558', 0.3);
+  }
+  private pane(mesh: Mesh, p: Placed): void {
+    const [top, wide, tall] = p.glass!;
+    if (p.wall === 'x') {
+      mesh.position.set(0.01, (p.z ?? 0) + top, p.y);
+      mesh.rotation.y = Math.PI / 2;
+    } else mesh.position.set(p.x, (p.z ?? 0) + top, 0.01);
+    mesh.scale.set(wide / 1.6, tall / 0.92, 1);
+  }
+  private drop(id: number, q: Prop): void {
+    this.scene.remove(q.mesh);
+    q.own?.dispose();
+    this.props.delete(id);
+  }
+
+  /** Something was picked up. It flies to whoever has it now. */
+  collect(id: number, to: { slot: number; x: number; y: number; z: number }): void {
+    const w = this.where.get(id);
+    this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: 0.5, to: to.slot, t: 0, big: (w?.[2] ?? 1) > 1 });
+  }
+  private loot(world: WorldView | null, dt: number, calm: boolean): void {
+    const { dummy, time } = this;
+    let [a, b, h] = [0, 0, 0];
+    this.where.clear();
+    dummy.rotation.set(0, 0, 0);
+    const put = (x: number, y: number, z: number, size: number, spin: number, big: boolean) => {
+      dummy.position.set(x, z, y);
+      dummy.rotation.set(0, spin, 0);
+      dummy.scale.setScalar(size);
+      dummy.updateMatrix();
+      if (big && b < 16) this.chips.setMatrixAt(b++, dummy.matrix);
+      else if (!big && a < 64) this.tokens.setMatrixAt(a++, dummy.matrix);
+    };
+    for (const [id, lx, ly, v] of world?.loot ?? []) {
+      const [x, y, big] = [lx / 100, ly / 100, v > 1];
+      this.where.set(id, [x, y, v]);
+      put(x, y, 0.42 + Math.sin(time * 2.6 + id) * 0.06, big ? 1.25 : 1.05, calm ? Math.PI / 4 : time * 1.9 + id, big);
+      if (h < 80) {
+        this.m.makeScale(big ? 0.95 : 0.55, 1, big ? 0.95 : 0.55).setPosition(x, 0.024, y);
+        this.halos.setMatrixAt(h, this.m);
+        this.halos.setColorAt(h++, big ? PURPLE : GOLD);
+      }
+      if (!calm && Math.random() < dt * (big ? 5 : 0.9)) this.fx.emit('spark', x + rand(-0.25, 0.25), y + rand(-0.25, 0.25), rand(0.3, 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: big ? '#e2b8ff' : '#fff0b0' });
+    }
+    for (let i = this.flights.length - 1; i >= 0; i--) {
+      const f = this.flights[i]!;
+      f.t += dt / 0.34;
+      const o = world?.owls.find((q) => q.slot === f.to);
+      if (f.t >= 1 || !o) {
+        if (o) this.fx.sparks(o.x, o.y, o.z + 1.1, f.big ? 9 : 4, f.big ? '#d9a5ff' : '#ffe08a', 2.4);
+        this.flights.splice(i, 1);
+        continue;
+      }
+      const k = f.t * f.t;
+      put(f.x + (o.x - f.x) * k, f.y + (o.y - f.y) * k, f.z + Math.sin(f.t * Math.PI) * 1.2 + (o.z + 0.9 - f.z) * k, 1.1 * (1 - k * 0.55), time * 22, f.big);
+    }
+    this.tokens.count = a;
+    this.chips.count = b;
+    this.halos.count = h;
+    for (const i of [this.tokens, this.chips, this.halos]) i.instanceMatrix.needsUpdate = true;
+    if (this.halos.instanceColor) this.halos.instanceColor.needsUpdate = true;
+  }
+
+  private zones(world: WorldView | null, dt: number, calm: boolean): void {
+    let [w, s] = [0, 0];
+    let hot: { x: number; y: number } | null = null;
+    for (const [, kind, xx, yy, rr, live] of world?.zones ?? []) {
+      const [x, y, r] = [xx / 100, yy / 100, rr / 100];
+      const k = ZONE_KINDS[kind];
+      if (k === 'puddle') {
+        const m = this.water[w++];
+        if (!m) continue;
+        m.visible = true;
+        m.position.set(x, 0.022 + w * 0.001, y);
+        m.scale.set(r, 1, r);
+        const mat = m.material as MeshStandardMaterial;
+        const buzz = live === 1 ? 0.5 + 0.5 * Math.sin(this.time * 34) : 0;
+        mat.emissive.set('#5fd0ff');
+        mat.emissiveIntensity = live === 1 ? 0.25 + buzz * 0.55 : 0;
+        if (live === 1 && Math.random() < dt * 30) {
+          const a = rand(0, TAU);
+          this.fx.sparks(x + Math.cos(a) * r * rand(0.2, 0.9), y + Math.sin(a) * r * rand(0.2, 0.9), 0.06, 2, '#9fe6ff', 2.6);
+        }
+      } else if (k === 'geyser') {
+        const m = this.spouts[s++];
+        if (m) {
+          m.visible = true;
+          m.position.set(x, 0, y);
+          m.scale.set(1 + Math.sin(this.time * 21) * 0.08, 1 + Math.sin(this.time * 13) * 0.06, 1 + Math.cos(this.time * 19) * 0.08);
+        }
+        this.fx.drops(x, y, 2.4, Math.random() < dt * 60 ? 2 : 0, 2.6);
+        if (Math.random() < dt * 22) this.fx.emit('puff', x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), 2.3, { vx: rand(-1, 1), vy: rand(-1, 1), vz: rand(0.6, 1.6), g: 5, life: 0.6, size: rand(0.3, 0.55), color: '#e6f4ff' });
+        if (!calm && Math.random() < dt * 10) this.fx.dust(x, y, 1, '#d5ecff');
+      } else if (k === 'fire') {
+        hot ??= { x, y };
+        const n = dt * 34 * Math.min(1.6, r);
+        for (let i = 0; i < n || Math.random() < n - i; i++) {
+          const a = rand(0, TAU);
+          const q = Math.sqrt(Math.random()) * r * 0.75;
+          this.fx.flame(x + Math.cos(a) * q, y + Math.sin(a) * q, 0.08, rand(0.35, 0.75));
+          if (i > 6) break;
+        }
+        if (Math.random() < dt * 6) this.fx.smoke(x, y, 1.1);
+      } else if (k === 'sparks') {
+        if (Math.random() < dt * 9) this.fx.sparks(x, y, rand(0.4, 1.4), 5, '#9fe6ff', 3.4);
+      }
+    }
+    for (let i = w; i < this.water.length; i++) this.water[i]!.visible = false;
+    for (let i = s; i < this.spouts.length; i++) this.spouts[i]!.visible = false;
+    if (hot) this.ember.position.set(hot.x, 0.9, hot.y);
+    this.ember.intensity += ((hot ? 9 + (calm ? 0 : Math.sin(this.time * 17) * 2) : 0) - this.ember.intensity) * Math.min(1, dt * 8);
+  }
+
+  /** Somebody is about to be reminded that this is a road. */
+  private warn(world: WorldView | null, dt: number, calm: boolean): void {
+    const row = world?.taxi;
+    const horn = row?.[0] === 1;
+    this.lane.visible = horn;
+    this.arrows.count = 0;
+    this.taxi.mesh.visible = row?.[0] === 2;
+    if (!row) return;
+    const [, lane, dir, x100] = row;
+    const y = ARENA.lanes[lane]!;
+    if (horn) {
+      this.lane.position.set(ARENA.w / 2, 0.026, y);
+      (this.lane.material as MeshBasicMaterial).opacity = 0.2 + (calm ? 0 : 0.14 * Math.sin(this.time * 14));
+      for (let i = 0; i < 9; i++) {
+        const x = (((i * 2 + (calm ? 0 : this.time * 5 * dir)) % ARENA.w) + ARENA.w) % ARENA.w;
+        this.m.makeRotationY(dir === 1 ? 0 : Math.PI).setPosition(x, 0.03, y);
+        this.arrows.setMatrixAt(i, this.m);
+      }
+      this.arrows.count = 9;
+      this.arrows.instanceMatrix.needsUpdate = true;
+      return;
+    }
+    const x = x100 / 100;
+    this.taxi.mesh.position.set(x, 0, y);
+    this.taxi.mesh.rotation.y = dir === 1 ? 0 : Math.PI;
+    this.taxi.own.toy.uFade.value = Math.max(0, Math.min(1, (x + 1.6) / 1.5, (ROAD_END - 0.2 - x) / 1.2));
+    if (!calm && Math.random() < dt * 14) this.fx.dust(x - dir * 1.3, y);
+  }
+
+  /** What comes off a thing when it breaks. */
+  smash(kind: ThingKind, x: number, y: number, z: number, a: number): void {
+    const { fx } = this;
+    const bits = (cols: string[], n: number, force = 4.5, size = 0.8) => {
+      for (let i = 0; i < n; i++) fx.debris(x, y, z + 0.4, cols, force, size);
+    };
+    fx.dust(x, y, 6);
+    switch (thingSpec(kind).onBreak) {
+      case 'glass':
+        return fx.glass(x, y, z + 0.6, 26, a);
+      case 'garbage':
+        return bits(['#a5afdb', '#f3ead7', '#c98a50', '#5fb84a', '#ff9ebd'], 14, 4.2, 0.7);
+      case 'geyser':
+        bits(['#ea4434', '#ffd27a'], 7);
+        return fx.drops(x, y, 0.4, 18, 5);
+      case 'cans':
+        fx.sparks(x, y, 1.2, 12, '#9fe6ff');
+        return bits(['#ff5d8f', '#ffc857', '#6ff2cf', '#5fb8ff'], 9);
+      case 'wreck':
+        fx.glass(x, y, 0.8, 14, a);
+        return bits(['#3a3558', '#c9d2f2', '#ffbe2e'], 10, 5.5, 1);
+      case 'sparks':
+        fx.glass(x, y, 2.6, 6, a);
+        return fx.sparks(x, y, 2.6, 22, '#ffe08a', 5);
+      case 'food':
+        return bits(['#ffffff', '#ff7a4d', '#7ed957', '#ffc857', '#f3b4c6'], 16);
+      default:
+        return bits(['#c98a50', '#9a5f3c', '#8e98cc', '#f3ead7'], 12);
+    }
+  }
+  reset(): void {
+    for (const [id, q] of this.props) this.drop(id, q);
+    this.flights.length = 0;
+  }
+}

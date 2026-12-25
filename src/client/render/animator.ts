@@ -40,7 +40,7 @@ export interface Surroundings {
   threat: Threat | null;
   /** Nearest other owl, for sideways glances. */
   other: { x: number; y: number } | null;
-  /** Holding the most pizza. */
+  /** Holding the most loot. */
   leading: boolean;
   won: boolean;
   calm: boolean;
@@ -175,7 +175,7 @@ export class Animator {
     this.pop = Math.max(0, this.pop - dt * 3.4);
     if (this.swing && (this.swing.t += dt) > this.swing.total) this.swing = null;
     if (o.taunting && this.taunt <= 0) this.taunt = 0.2;
-    // Damage shows, and stays until pizza or death fixes it.
+    // Damage shows, and stays until loot or death fixes it.
     const worn = o.hp === null ? 0 : Math.max(0, 1 - o.hp / 85);
     this.wear += (worn - this.wear) * Math.min(1, dt * 6);
 

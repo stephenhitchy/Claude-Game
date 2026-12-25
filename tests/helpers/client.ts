@@ -31,7 +31,7 @@ export async function serverFor(t: TestContext, config: Partial<ServerConfig> = 
   return s;
 }
 
-export const LOOK: Look = { color: 'rose', hat: 'none' };
+export const LOOK: Look = { color: 'rose', hat: 'none', bird: 'mochi' };
 const clamp = (n: number) => Math.max(-1, Math.min(1, n));
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

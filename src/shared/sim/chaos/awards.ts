@@ -45,8 +45,8 @@ export const AWARDS: readonly AwardSpec[] = [
   { id: 'premature', title: { clean: 'Early Finisher', dark: 'Premature Detonation' }, from: 'unfiltered', value: (x) => (x.suicides >= 1 && x.blasts >= 1 ? 1 + x.suicides * 0.4 : 0), line: (x) => `${s(x.blasts, 'explosion')}. Not all of them timed well.` },
   { id: 'property', title: { clean: "Taxpayer's Nightmare" }, value: (x) => over(x.property, 6000), line: (x) => `${$(x.property)} in damage. Uninsured.` },
   { id: 'insurance', title: { clean: 'Insurance Liability' }, value: (x) => over(x.taxis + x.slips, 2), line: (x) => `${s(x.taxis, 'taxi')} and ${s(x.slips, 'banana peel')}. In that order, somehow.` },
-  { id: 'villain', title: { clean: 'The Villain' }, value: (x) => over(x.slicesStolen, 5), line: (x) => `Knocked loose and ate ${s(x.slicesStolen, 'slice')} that belonged to other people.` },
-  { id: 'disaster', title: { clean: 'Financial Disaster' }, value: (x) => over(x.slicesLost, 8), line: (x) => `Lost ${s(x.slicesLost, 'slice')} over the night.` },
+  { id: 'villain', title: { clean: 'The Villain' }, value: (x) => over(x.slicesStolen, 5), line: (x) => `Knocked loose and pocketed ${x.slicesStolen} Hoot Loot that belonged to other people.` },
+  { id: 'disaster', title: { clean: 'Financial Disaster' }, value: (x) => over(x.slicesLost, 8), line: (x) => `Lost ${x.slicesLost} Hoot Loot over the night.` },
   { id: 'menace', title: { clean: 'Certified Menace' }, value: (x, all) => (x.kills === Math.max(...all.map((o) => o.kills)) ? over(x.kills, 4) : 0), line: (x) => `${s(x.kills, 'elimination')}, zero apologies.` },
   { id: 'streak', title: { clean: 'Public Enemy' }, value: (x) => over(x.bestStreak, 4) * 1.1, line: (x) => `${x.bestStreak} in a row without going down.` },
   { id: 'victim', title: { clean: 'Professional Victim' }, value: (x, all) => (x.deaths === Math.max(...all.map((o) => o.deaths)) ? over(x.deaths, 4) : 0), line: (x) => `Died ${times(x.deaths)}. Kept showing up.` },
@@ -60,7 +60,7 @@ export const AWARDS: readonly AwardSpec[] = [
   { id: 'airborne', title: { clean: 'Frequent Flyer' }, value: (x) => over(x.airTicks / 30, 9), line: (x) => `Spent ${(x.airTicks / 30).toFixed(0)} seconds in the air. None of it planned.` },
   { id: 'button', title: { clean: 'Cannot Be Trusted With Buttons' }, value: (x) => over(x.presses, 3), line: (x) => `Pressed it ${times(x.presses)}. Learned nothing.` },
   { id: 'dignity', title: { clean: 'Most Embarrassing Exit' }, value: (x) => (x.dignity <= 15 ? 1.15 : 0), line: (x) => `The certificate lists remaining dignity as ${x.dignity}%.` },
-  { id: 'pacifist', title: { clean: 'Participation Trophy' }, value: (x, all) => (x.score === 0 && x.kills === 0 && all.some((o) => o.score > 0) ? 0.95 : 0), line: () => 'No pizza, no eliminations, perfect attendance.' },
+  { id: 'pacifist', title: { clean: 'Participation Trophy' }, value: (x, all) => (x.score === 0 && x.kills === 0 && all.some((o) => o.score > 0) ? 0.95 : 0), line: () => 'No loot, no eliminations, perfect attendance.' },
 ];
 
 export function chooseAwards(sheets: readonly Sheet[], level: HumorId, announcer: Announcer, max = 5): SlotAward[] {

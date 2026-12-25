@@ -50,9 +50,9 @@ export interface MayhemOptions {
 }
 
 /**
- * Last Slice with weapons. Same goal as Classic: hold the most pizza when time
- * runs out. This class owns pizza, scoring and the announcer. Everything
- * physical belongs to ChaosWorld, which has never heard of pizza.
+ * Fowl Play with weapons. Same goal as Classic: hold the most Hoot Loot when time
+ * runs out. This class owns the loot, scoring and the announcer. Everything
+ * physical belongs to ChaosWorld, which has never heard of money.
  */
 export class Mayhem implements Round {
   tickCount = 0;
@@ -128,7 +128,7 @@ export class Mayhem implements Round {
     this.trackLeads();
   }
 
-  /* ---------- pizza ---------- */
+  /* ---------- loot ---------- */
 
   private onHurt(f: Fighter, amount: number, by: number, blow: Blow): void {
     const t = this.tally.get(f.slot);
@@ -150,7 +150,7 @@ export class Mayhem implements Round {
   }
 
   private scatter(x: number, y: number, n: number, from: number, by: number): void {
-    // A big pile lands as fewer, richer slices so the street stays readable.
+    // A big pile lands as fewer, richer pickups so the street stays readable.
     const pieces = Math.min(n, 8);
     for (let i = 0; i < pieces; i++) {
       const v = Math.floor(n / pieces) + (i < n % pieces ? 1 : 0);

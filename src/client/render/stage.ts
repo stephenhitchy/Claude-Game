@@ -1,37 +1,23 @@
-import { TICK_DT } from '../../shared/constants.ts';
-import { colorHex, HATS, type Look, OWL_COLORS } from '../../shared/looks.ts';
+import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
-import { Bot } from '../../shared/sim/bot.ts';
 import { LAYOUT, footprint, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
-import { Mayhem } from '../../shared/sim/mayhem.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
-import { LocalRound } from '../net/local.ts';
+import { makeDemo } from '../net/demo.ts';
 import type { ThingView } from '../net/things.ts';
-import { Animator, type Surroundings, type Threat } from './animator.ts';
+import type { Quality, Scene, StageLike, StageSource } from '../stageTypes.ts';
+import { Animator, type Surroundings } from './animator.ts';
 import { bakeCity, bakeFixed, bakeProp, bakeTaxi, BLOCK, BOUNDS, SIGN, type Sprite } from './city.ts';
 import { FILMS, onLens, type Film } from './deaths.ts';
-import { Effects, type Quality } from './effects.ts';
+import { Effects } from './effects.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
 import { neonWord, NEON_HEIGHT } from './neon.ts';
-import { drawOwl, drawPizza, screenAngle } from './owl.ts';
+import { drawOwl, drawLoot, screenAngle } from './owl.ts';
+import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawPuddle, drawWindow, arcs } from './things.ts';
-
-export type Scene = 'title' | 'lobby' | 'arena' | 'tv';
-export interface StageSource {
-  scene: Scene;
-  calm: boolean;
-  /** Camera shake strength chosen in settings, 0-1. */
-  shake: number;
-  quality: Quality;
-  room: RoomView | null;
-  you: string | null;
-  /** The live round. Unused on the title screen, which plays its own demo. */
-  world: () => WorldView;
-}
 
 const OWL_SCALE = 1.15;
 const MAX_BAKE_PIXELS: Record<Quality, number> = { low: 6e6, medium: 14e6, high: 26e6 };
@@ -60,7 +46,8 @@ interface Drawable {
  * Draws the whole city on one canvas that sits behind every screen, so moving
  * from title to lobby to round is a camera move and not a page change.
  */
-export class Stage {
+export class Stage implements StageLike {
+  readonly slope = 2;
   private readonly c: Ctx;
   private w = 0;
   private h = 0;
@@ -253,7 +240,6 @@ export class Stage {
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
       if (d.fresh) this.reset();
     } else world = src.world();
-    this.world = world;
     const t = this.target(src, world);
     if (!this.cam.zoom) this.cam = { ...t };
     const rate = src.calm ? 1 : 1 - Math.exp(-dt * (src.scene === 'arena' ? 5 : 3.2));
@@ -402,7 +388,7 @@ export class Stage {
     const lookOf = (slot: number): Look =>
       src.scene === 'title'
         ? this.demo.looks[slot % this.demo.looks.length]!
-        : (src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none' });
+        : (src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' });
     const mine = src.room?.players.find((p) => p.id === src.you)?.slot ?? -1;
 
     const champs = src.room?.phase === 'results' ? (src.room.results?.winners ?? []) : [];
@@ -433,7 +419,7 @@ export class Stage {
           c.globalCompositeOperation = 'source-over';
           c.translate(0, -hover * Z);
           c.scale(1.12, 1.12);
-          drawPizza(c, big, this.time + id);
+          drawLoot(c, big, this.time + id);
           c.restore();
         },
       });
@@ -441,7 +427,7 @@ export class Stage {
 
     const top = Math.max(0, ...world.owls.map((o) => o.score));
     const leaders = world.owls.filter((o) => o.score === top);
-    const threats = this.threats(world);
+    const threats = threatsIn(world);
     for (const o of world.owls) {
       if (o.dead > 0) continue;
       const look = lookOf(o.slot);
@@ -449,8 +435,8 @@ export class Stage {
       if (party && !src.calm && Math.random() < dt * 14) this.fx.confetti(o.x, o.y);
       const me = o.slot === mine;
       const around: Surroundings = {
-        threat: this.nearestThreat(o, threats),
-        other: nearest(o, world.owls),
+        threat: nearestThreat(o, threats, world),
+        other: nearestOwl(o, world.owls),
         leading: leaders.length === 1 && top > 0 && leaders[0] === o,
         won: party,
         calm: src.calm,
@@ -535,7 +521,6 @@ export class Stage {
 
   /** Lamp posts that are out, by position, so their glow goes with them. */
   private dark = new Set<string>();
-  private world: WorldView | null = null;
 
   private addThings(items: Drawable[], world: WorldView): void {
     const { c } = this;
@@ -606,33 +591,6 @@ export class Stage {
     }
   }
 
-  /** Things an owl with any sense would be looking at. */
-  private threats(world: WorldView): Array<Threat & { r: number }> {
-    const out: Array<Threat & { r: number }> = [];
-    if (!world.things) return out;
-    for (const t of world.things) {
-      if (t.fuse > 0) out.push({ x: t.x, y: t.y, eta: t.fuse, r: 3.1 });
-      else if (t.z > 2 && thingSpec(t.kind).mass > 2) out.push({ x: t.x, y: t.y, eta: Math.sqrt((2 * t.z) / (22 * Math.max(0.3, world.gravity))), r: 1.2 });
-    }
-    return out;
-  }
-  private nearestThreat(o: OwlView, all: Array<Threat & { r: number }>): Threat | null {
-    let best: Threat | null = null;
-    for (const t of all) if (Math.hypot(t.x - o.x, t.y - o.y) < t.r && (!best || t.eta < best.eta)) best = t;
-    for (const t of this.world?.things ?? []) {
-      const v = Math.hypot(t.vx, t.vy);
-      if (v < 7) continue;
-      // Heading this way?
-      const dx = o.x - t.x;
-      const dy = o.y - t.y;
-      const along = (dx * t.vx + dy * t.vy) / v;
-      if (along < 0 || along > 9 || Math.abs(dx * t.vy - dy * t.vx) / v > 0.9) continue;
-      const eta = along / v;
-      if (!best || eta < best.eta) best = { x: t.x, y: t.y, eta };
-    }
-    return best;
-  }
-
   private addShows(items: Drawable[], calm: boolean, dt: number): void {
     const { c } = this;
     this.shows = this.shows.filter((s) => (s.t += dt) < s.film.length);
@@ -665,7 +623,7 @@ export class Stage {
     const { c } = this;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.save();
-    // Off to one side, so the joke does not cost anybody a slice.
+    // Off to one side, so the joke does not cost anybody anything.
     c.translate(this.w * (l.seed % 2 ? 0.27 : 0.73), this.h * 0.42);
     onLens(c, l.t, colorHex(l.look.color), l.look.hat, Math.min(this.w, this.h) * 0.16);
     c.restore();
@@ -797,7 +755,7 @@ export class Stage {
 
   /** React to what just happened in the round. Sounds are handled elsewhere. */
   onEvents(events: RoundEvent[], src: StageSource): void {
-    const look = (slot: number): Look => src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none' };
+    const look = (slot: number): Look => src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
     this.play(events, src.world(), look, src.room?.players.find((p) => p.id === src.you)?.slot ?? -1, src.calm);
   }
 
@@ -943,40 +901,4 @@ function crown(c: Ctx, t: number): void {
   c.fill();
   c.stroke();
   c.restore();
-}
-
-function nearest(o: OwlView, all: readonly OwlView[]): { x: number; y: number } | null {
-  let best: OwlView | null = null;
-  let d = 4.5;
-  for (const p of all) {
-    const q = Math.hypot(p.x - o.x, p.y - o.y);
-    if (p !== o && p.dead <= 0 && q < d) [best, d] = [p, q];
-  }
-  return best;
-}
-
-/** The title screen runs a real round of Mayhem, played by bots who live there. */
-function makeDemo() {
-  const slots = [0, 1, 2, 3, 4];
-  const area = { x: 0.8, y: 0.8, w: 5.4, d: 5.2 };
-  const near = (x: number, y: number) => x + y < 11;
-  const bots = slots.map((s) => ({ s, bot: new Bot(s, Math.random, near) }));
-  const first = Math.floor(Math.random() * OWL_COLORS.length);
-  const looks: Look[] = slots.map((s) => ({
-    color: OWL_COLORS[(first + s * 3) % OWL_COLORS.length]!.id,
-    hat: HATS[(first + s * 2 + 1) % HATS.length]!.id,
-  }));
-  const open = () =>
-    new LocalRound(new Mayhem({ seconds: 50, slots, seed: (Math.random() * 1e9) | 0, area, humor: 'clean' }), (view, loot, gear) =>
-      new Map(bots.map((b) => [b.s, b.bot.think(view, loot, TICK_DT, gear)])),
-    );
-  let round = open();
-  return {
-    looks,
-    step(dt: number): { world: WorldView; events: RoundEvent[]; fresh: boolean } {
-      const fresh = round.over;
-      if (fresh) round = open();
-      return { ...round.step(dt), fresh };
-    },
-  };
 }

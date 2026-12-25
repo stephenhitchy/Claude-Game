@@ -1,0 +1,32 @@
+import type { RoomView } from '../shared/protocol.ts';
+import type { RoundEvent } from '../shared/sim/round.ts';
+import type { WorldView } from './net/game.ts';
+
+export type Quality = 'low' | 'medium' | 'high';
+export type Scene = 'title' | 'lobby' | 'arena' | 'tv';
+export interface StageSource {
+  scene: Scene;
+  calm: boolean;
+  /** Camera shake strength chosen in settings, 0-1. */
+  shake: number;
+  quality: Quality;
+  /** 3D only: tiles from the top of the screen to the bottom. */
+  zoom: number;
+  shadows: 'off' | 'low' | 'high';
+  bloom: boolean;
+  room: RoomView | null;
+  you: string | null;
+  /** The live round. Unused on the title screen, which plays its own demo. */
+  world: () => WorldView;
+}
+
+/** What the app needs from a renderer. Both of them provide it. */
+export interface StageLike {
+  /** React to what just happened in the round. */
+  onEvents(events: RoundEvent[], src: StageSource): void;
+  /** World angle from an owl to a point on the screen, in CSS pixels. */
+  aimAt(clientX: number, clientY: number, from: { x: number; y: number }): number;
+  /** Tiles toward the bottom of the screen for each tile toward the side, as drawn. */
+  readonly slope: number;
+  destroy(): void;
+}

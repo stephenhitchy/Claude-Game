@@ -27,8 +27,20 @@ export function watchForErrors(): void {
     expect(seen, 'errors logged by the page').toEqual([]);
   });
 }
-export async function player(browser: Browser, opts: BrowserContextOptions = {}): Promise<Page> {
-  const ctx = await browser.newContext(opts);
+/**
+ * Pages use the flat view unless a test asks for `deep`. These machines have
+ * no graphics card, so 3D runs at a few frames a second here and would make
+ * every test about rules and menus a test of patience. `deep.spec.ts` covers
+ * the 3D view itself.
+ */
+export async function player(browser: Browser, opts: BrowserContextOptions & { deep?: 'low' | 'high' } = {}): Promise<Page> {
+  const { deep, ...rest } = opts;
+  const ctx = await browser.newContext(rest);
+  const settings = !deep ? { renderer: '2d' } : deep === 'low' ? { quality: 'low', shadows: 'off', bloom: false } : {};
+  await ctx.addInitScript((mine) => {
+    const s = JSON.parse(localStorage.getItem('ah:settings') ?? '{}') as object;
+    localStorage.setItem('ah:settings', JSON.stringify({ ...mine, ...s }));
+  }, settings);
   contexts.push(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`uncaught: ${e.message}`));

@@ -74,15 +74,18 @@ export function clearInput(): void {
 }
 export const isHeld = (a: Action): boolean => held.has(a);
 
+/** The renderer sets this: how far down the screen a tile goes, against how far across. */
+export const view = { slope: 2 };
+
 /**
  * Screen direction to world direction. Up on the stick means up on the
  * screen, which on an isometric street is diagonal in the world.
  */
-export function screenToWorld(sx: number, sy: number): [number, number] {
+export function screenToWorld(sx: number, sy: number, slope = view.slope): [number, number] {
   const mag = Math.min(1, Math.hypot(sx, sy));
   if (mag < 0.01) return [0, 0];
-  const wx = sx + sy * 2;
-  const wy = sy * 2 - sx;
+  const wx = sx + sy * slope;
+  const wy = sy * slope - sx;
   const n = Math.hypot(wx, wy);
   return [(wx / n) * mag, (wy / n) * mag];
 }

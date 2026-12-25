@@ -1,0 +1,703 @@
+import {
+  CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
+  ShapeGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, Group,
+} from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
+import type { RoomView } from '../../shared/protocol.ts';
+import { ARENA } from '../../shared/sim/arena.ts';
+import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
+import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
+import { pointer } from '../input.ts';
+import { makeDemo } from '../net/demo.ts';
+import type { OwlView, WorldView } from '../net/game.ts';
+import type { Surroundings } from '../render/animator.ts';
+import { nearestOwl, nearestThreat, threatsIn } from '../render/senses.ts';
+import type { Quality, Scene as SceneId, StageLike, StageSource } from '../stageTypes.ts';
+import { Actor, facing } from './actor.ts';
+import { Demise, filmFor } from './demise.ts';
+import { Fx, smudge } from './fx.ts';
+import { type Library, loadLibrary } from './library.ts';
+import { Night } from './light.ts';
+import { Overlay } from './overlay.ts';
+import { Street } from './street.ts';
+import { cutaway, type ToyMaterial, toyMaterial } from './toy.ts';
+import { ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from './view.ts';
+
+const DISTANCE = 60;
+const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
+const MAX_DEMISES = 6;
+/** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
+const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
+/** Where people stand outside the club, best spots first. Screen right is +x, -y. */
+const SPOTS: ReadonlyArray<readonly [across: number, down: number]> = [[-0.75, 6.2], [0.85, 6.3], [-2.35, 5.9], [2.45, 6.0], [0.05, 4.4], [-1.6, 4.1], [1.75, 4.2], [-3.6, 4.7]];
+const NOBODY: Surroundings = { threat: null, other: null, leading: false, won: false, calm: false };
+
+export interface Stats {
+  calls: number;
+  triangles: number;
+  /** Milliseconds of JavaScript per frame, averaged. Says nothing about the graphics card. */
+  cpu: number;
+  relief: number;
+}
+
+/** The street in 3D. Same job as the flat `Stage`, same inputs, same events. */
+export class Stage3 implements StageLike {
+  readonly slope = SLOPE;
+  readonly stats: Stats = { calls: 0, triangles: 0, cpu: 0, relief: 0 };
+  readonly lens = new Lens();
+  private readonly renderer: WebGLRenderer;
+  private readonly composer: EffectComposer;
+  private readonly bloom: UnrealBloomPass;
+  private readonly scene = new Scene();
+  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
+  private readonly night: Night;
+  private readonly fx: Fx;
+  private readonly street: Street;
+  private readonly overlay: Overlay;
+  private readonly follow = new Follow();
+  private readonly props: ToyMaterial;
+  private readonly actors = new Map<number, { actor: Actor; key: string; gone: boolean }>();
+  private demises: Demise[] = [];
+  private readonly shadows: InstancedMesh;
+  private readonly marker = new Group();
+  private readonly arrow: Mesh;
+  private readonly dots: Mesh;
+  private readonly crown: Mesh;
+  private readonly paper: HTMLCanvasElement;
+  private readonly ro: ResizeObserver;
+
+  private w = 0;
+  private h = 0;
+  private free = { x: 0, y: 0, w: 0, h: 0 };
+  private measuredAt = -1;
+  private raf = 0;
+  private last = 0;
+  private time = 0;
+  private id: SceneId | null = null;
+  private quality: Quality = 'high';
+  private shadowQuality: StageSource['shadows'] = 'high';
+  private relief = 0;
+  private slow = 0;
+  private demo = makeDemo();
+  private readonly hops = new Map<string, number>();
+  private readonly wasReady = new Map<string, boolean>();
+  private shot: Shot | null = null;
+  private readonly m = new Matrix4();
+  private readonly v = new Vector3();
+  /** Set by the film script: hold the camera somewhere, and never trade quality for speed. */
+  hold: Shot | null = null;
+  steady = false;
+
+  /** Resolves once every model is here. Rejects if this browser has no WebGL 2. */
+  static async open(canvas: HTMLCanvasElement, source: () => StageSource, onFrame: (dtMs: number) => void, onLost: () => void = () => {}): Promise<Stage3> {
+    const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
+    try {
+      const [lib] = await Promise.all([loadLibrary(), document.fonts.load('20px Anton').catch(() => [])]);
+      const stage = new Stage3(renderer, canvas, source, onFrame, onLost, lib);
+      await stage.warm();
+      stage.raf = requestAnimationFrame(stage.frame);
+      return stage;
+    } catch (e) {
+      renderer.dispose();
+      throw e;
+    }
+  }
+
+  private constructor(
+    renderer: WebGLRenderer,
+    private readonly canvas: HTMLCanvasElement,
+    private readonly source: () => StageSource,
+    private readonly onFrame: (dtMs: number) => void,
+    private readonly onLost: () => void,
+    private readonly lib: Library,
+  ) {
+    this.renderer = renderer;
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.info.autoReset = false;
+    const { scene } = this;
+    scene.background = backdrop();
+    scene.fog = new Fog('#1d1f4a', 72, 118);
+    this.night = new Night(scene, renderer, 'high');
+    this.fx = new Fx(scene, lib);
+    this.street = new Street(scene, lib, this.fx);
+    this.props = toyMaterial({ rim: 0.45 });
+
+    const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
+    this.composer = new EffectComposer(renderer, target);
+    this.composer.addPass(new RenderPass(scene, this.camera));
+    // Only what is brighter than white glows: tubes, lamps, sparks.
+    this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.2, 0.45, 1.05);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+
+    const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+    this.shadows = new InstancedMesh(flat, new MeshBasicMaterial({ map: smudge(0.1, 1.5), color: '#0a0820', transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }), 16);
+    this.shadows.frustumCulled = false;
+    this.shadows.renderOrder = 2;
+    scene.add(this.shadows);
+
+    const paint = (opacity: number) => new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity, depthWrite: false, side: DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 });
+    const ring = new Mesh(new RingGeometry(0.5, 0.58, 48).rotateX(-Math.PI / 2), paint(0.92));
+    ring.name = 'ring';
+    const head = new Shape();
+    head.moveTo(1.12, 0);
+    head.lineTo(0.76, -0.2);
+    head.lineTo(0.84, 0);
+    head.lineTo(0.76, 0.2);
+    this.arrow = new Mesh(new ShapeGeometry(head).rotateX(-Math.PI / 2), paint(0.92));
+    const trail = Array.from({ length: 6 }, (_, i) => {
+      const s = new Shape();
+      s.absarc(1.55 + i * 0.5, 0, 0.055 - i * 0.005, 0, Math.PI * 2);
+      return s;
+    });
+    this.dots = new Mesh(new ShapeGeometry(trail, 10).rotateX(-Math.PI / 2), paint(0.38));
+    this.marker.add(ring, this.arrow, this.dots);
+    this.marker.position.y = 0.035;
+    this.marker.traverse((o) => (o.renderOrder = 3));
+    scene.add(this.marker);
+    this.crown = new Mesh(lib.props.get('crown')!, this.props);
+    this.crown.visible = false;
+    scene.add(this.crown);
+
+    this.paper = document.createElement('canvas');
+    this.paper.className = 'city city-words';
+    this.paper.setAttribute('aria-hidden', 'true');
+    canvas.after(this.paper);
+    this.overlay = new Overlay(this.paper);
+
+    canvas.addEventListener('webglcontextlost', this.lost);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas);
+    const now = source();
+    this.quality = now.quality;
+    this.shadowQuality = now.shadows;
+    this.apply(now);
+  }
+
+  destroy(): void {
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    this.canvas.removeEventListener('webglcontextlost', this.lost);
+    this.paper.remove();
+    this.reset();
+    this.fx.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+  }
+  private lost = (e: Event): void => {
+    e.preventDefault();
+    cancelAnimationFrame(this.raf);
+    this.onLost();
+  };
+
+  /**
+   * Build every shader before the first frame, so the first explosion of the
+   * night does not stutter. The browser does it in the background if it can.
+   */
+  private async warm(): Promise<void> {
+    const cast = BIRD_IDS.map((bird, i) => new Actor(this.lib, { bird, color: 'rose', hat: 'none' }, i, this.props));
+    cast[0]!.reveal(true);
+    cast[0]!.outline(true);
+    for (const a of cast) this.scene.add(a.root);
+    // Shaders differ slightly when drawing for the glow pass, so ask for the ones we will use.
+    this.renderer.setRenderTarget(this.glowing(this.source()) ? this.composer.readBuffer : null);
+    const done = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    await done;
+    for (const a of cast) a.dispose();
+  }
+
+  private resize(): void {
+    this.w = this.canvas.clientWidth || innerWidth;
+    this.h = this.canvas.clientHeight || innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, DPR[this.quality]) * RELIEF[this.relief]!.scale;
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(this.w, this.h, false);
+    this.composer.setPixelRatio(dpr);
+    this.composer.setSize(this.w, this.h);
+    this.overlay.resize(this.w, this.h);
+    this.measuredAt = -1;
+    this.shot = null;
+  }
+
+  /** The part of the screen not covered by a panel marked data-panel. */
+  private measure(): void {
+    if (this.time - this.measuredAt < 0.25 && this.measuredAt >= 0) return;
+    this.measuredAt = this.time;
+    const full = { x: 0, y: 0, w: this.w, h: this.h };
+    const r = document.querySelector('[data-panel]')?.getBoundingClientRect();
+    if (!r || !r.width) this.free = full;
+    else if (r.width > this.w * 0.62) this.free = { ...full, h: Math.max(140, r.top) };
+    else if (r.left > this.w / 2 - r.width / 2) this.free = { ...full, w: r.left };
+    else this.free = { ...full, x: r.right, w: this.w - r.right };
+  }
+
+  /* ---------- where to look ---------- */
+
+  /** Frame a patch of street `wide` by `tall` tiles inside the free part of the screen. */
+  private frameOn(x: number, y: number, z: number, wide: number, tall: number): Shot & { ox: number; oy: number } {
+    const f = this.free;
+    const scale = Math.min(f.w / wide, f.h / tall);
+    return { x, y, z, tall: this.h / scale, ox: f.x + f.w / 2 - this.w / 2, oy: f.y + f.h / 2 - this.h / 2 };
+  }
+  private aimCamera(src: StageSource, world: WorldView, dt: number): void {
+    const { lens } = this;
+    lens.w = this.w;
+    lens.h = this.h;
+    const mine = this.slotOf(src);
+    const me = world.owls.find((o) => o.slot === mine) ?? null;
+    const phase = src.room?.phase;
+    let want: Shot & { ox?: number; oy?: number };
+    let ease = 3.2;
+    const champ = phase === 'results' ? world.owls.find((o) => o.slot === src.room!.players.find((p) => src.room!.results?.winners.includes(p.id))?.slot) : null;
+    if (this.hold) {
+      want = this.hold;
+      ease = 1e3;
+    } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
+    else if (src.scene === 'lobby') want = this.frameOn(2.7, 2.7, 0.9, 9.2, 6.4);
+    else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
+    else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
+    else {
+      const p = pointer.at;
+      const cap = (v: number) => Math.max(-1, Math.min(1, v));
+      const [nx, ny] = p ? [cap((p.x - this.w / 2) / (this.h / 2)), cap((p.y - this.h / 2) / (this.h / 2))] : [0, 0];
+      const cursor = p && phase === 'playing' ? { x: (nx + ny) * Math.SQRT1_2, y: (ny - nx) * Math.SQRT1_2 } : null;
+      // A small screen shows no less of the street than a big one.
+      want = this.follow.update(dt, me, src.zoom, this.w / this.h, cursor, src.calm);
+      this.shot = want;
+      lens.offX = lens.offY = 0;
+      lens.shot = want;
+      return;
+    }
+    const s = this.shot;
+    const k = !s || src.calm ? 1 : 1 - Math.exp(-dt * ease);
+    const mix = (a: number, b: number) => a + (b - a) * k;
+    lens.shot = this.shot = s ? { x: mix(s.x, want.x), y: mix(s.y, want.y), z: mix(s.z, want.z), tall: mix(s.tall, want.tall) } : { x: want.x, y: want.y, z: want.z, tall: want.tall };
+    lens.offX = s ? mix(lens.offX, want.ox ?? 0) : (want.ox ?? 0);
+    lens.offY = s ? mix(lens.offY, want.oy ?? 0) : (want.oy ?? 0);
+  }
+  private placeCamera(src: StageSource): void {
+    const { camera, lens } = this;
+    const { shot, scale } = lens;
+    const amp = src.calm ? 0 : this.fx.shake * this.fx.shake * 0.4 * src.shake;
+    const [sx, sy] = [Math.sin(this.time * 71) * amp, Math.cos(this.time * 83) * amp];
+    camera.left = -(this.w / 2 + lens.offX) / scale + sx;
+    camera.right = (this.w / 2 - lens.offX) / scale + sx;
+    camera.top = (this.h / 2 + lens.offY) / scale + sy;
+    camera.bottom = -(this.h / 2 - lens.offY) / scale + sy;
+    camera.updateProjectionMatrix();
+    const flat = Math.cos(ELEVATION) * DISTANCE * Math.SQRT1_2;
+    camera.position.set(shot.x + flat, shot.z + Math.sin(ELEVATION) * DISTANCE, shot.y + flat);
+    camera.lookAt(shot.x, shot.z, shot.y);
+    camera.updateMatrixWorld();
+    const reach = (shot.tall * Math.hypot(1, this.w / this.h)) / 2 + 2.5;
+    this.night.follow(shot.x, shot.y, Math.min(20, Math.ceil(reach)));
+  }
+
+  /* ---------- the loop ---------- */
+
+  private frame = (now: number): void => {
+    this.raf = requestAnimationFrame(this.frame);
+    const dtMs = this.last ? Math.min(100, now - this.last) : 16;
+    this.last = now;
+    this.onFrame(dtMs);
+    this.watchSpeed(dtMs);
+    const began = performance.now();
+    this.draw(dtMs / 1000);
+    this.stats.cpu += (performance.now() - began - this.stats.cpu) * 0.05;
+  };
+
+  private draw(dt: number): void {
+    this.time += dt;
+    const src = this.source();
+    if (src.scene !== this.id) {
+      this.measuredAt = -1;
+      const from = this.id;
+      this.id = src.scene;
+      this.reset();
+      this.enter(src, from);
+    }
+    if (src.quality !== this.quality || src.shadows !== this.shadowQuality) {
+      this.quality = src.quality;
+      this.shadowQuality = src.shadows;
+      this.relief = 0;
+      this.apply(src);
+    }
+    this.measure();
+    let world: WorldView;
+    if (src.scene === 'title') {
+      const d = this.demo.step(dt);
+      world = d.world;
+      if (d.fresh) this.reset();
+      this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
+    } else world = src.world();
+
+    this.aimCamera(src, world, dt);
+    this.fx.step(dt, src.calm);
+    this.street.update(dt, src.scene === 'lobby' ? null : world, src.calm, src.scene === 'lobby');
+    this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
+    if (src.scene === 'lobby' && src.room) this.crowd(src.room, dt, src.calm);
+    else if (src.scene !== 'lobby') this.owls(src, world, dt);
+    this.placeCamera(src);
+    this.hole(src, world);
+
+    const { info } = this.renderer;
+    info.reset();
+    if (this.glowing(src)) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
+    this.stats.calls = info.render.calls;
+    this.stats.triangles = info.render.triangles;
+    this.stats.relief = this.relief;
+
+    const live = src.scene === 'arena' || src.scene === 'tv';
+    const results = src.room?.phase === 'results';
+    this.overlay.draw(dt, this.lens, live ? world : src.scene === 'lobby' ? this.lineup : world, {
+      room: src.room, you: src.scene === 'lobby' ? -1 : this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, names: (live && !results) || src.scene === 'lobby', calm: src.calm,
+      tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3,
+    });
+  }
+
+  private glowing(src: StageSource): boolean {
+    return src.bloom && this.quality !== 'low' && RELIEF[this.relief]!.bloom;
+  }
+  private apply(src: StageSource): void {
+    this.fx.setQuality(this.quality);
+    this.street.setQuality(this.quality);
+    this.night.setShadows(this.renderer, RELIEF[this.relief]!.shadows ? src.shadows : src.shadows === 'off' ? 'off' : 'low');
+    this.resize();
+  }
+  private watchSpeed(dtMs: number): void {
+    if (document.visibilityState !== 'visible' || this.steady) return;
+    this.slow = dtMs > 25 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    if (this.slow > 80 && this.relief < RELIEF.length - 1) {
+      this.relief++;
+      this.slow = 0;
+      this.apply(this.source());
+    }
+  }
+  private enter(src: StageSource, from: SceneId | null): void {
+    if (src.scene !== 'arena') return;
+    // Drop in from above on whoever you are.
+    const me = src.world().owls.find((o) => o.slot === this.slotOf(src));
+    const at = me ?? { x: ARENA.w / 2, y: ARENA.d / 2 };
+    this.follow.cut(at.x, at.y, src.calm || from === null ? src.zoom : src.zoom * 1.7);
+  }
+  private slotOf(src: StageSource): number {
+    return src.scene === 'title' ? -1 : (src.room?.players.find((p) => p.id === src.you)?.slot ?? -1);
+  }
+
+  /** Open a hole in whatever stands between you and your owl. */
+  private hole(src: StageSource, world: WorldView): void {
+    const me = src.scene === 'arena' ? world.owls.find((o) => o.slot === this.slotOf(src)) : null;
+    const on = me && me.dead <= 0;
+    cutaway.uHoleRadius.value = on ? this.lens.scale * 1.25 * this.renderer.getPixelRatio() : 0;
+    if (!on) {
+      cutaway.uHole.value.set(-9999, -9999);
+      return;
+    }
+    const p = this.lens.project(me.x, me.y, me.z + 0.6);
+    const k = this.renderer.getPixelRatio();
+    cutaway.uHole.value.set(p.x * k, (this.h - p.y) * k);
+    this.v.set(me.x, me.z + 0.3, me.y).applyMatrix4(this.camera.matrixWorldInverse);
+    cutaway.uHoleDepth.value = this.v.z + 0.42;
+  }
+
+  /* ---------- owls ---------- */
+
+  private actor(slot: number, look: Look): Actor {
+    const key = `${look.bird}/${look.color}/${look.hat}`;
+    let a = this.actors.get(slot);
+    if (a && a.key !== key) {
+      a.actor.dispose();
+      a = undefined;
+    }
+    if (!a) {
+      a = { actor: new Actor(this.lib, look, slot, this.props), key, gone: false };
+      this.scene.add(a.actor.root);
+      this.actors.set(slot, a);
+    }
+    return a.actor;
+  }
+  private forget(keep: ReadonlySet<number>): void {
+    for (const [slot, a] of this.actors) if (!keep.has(slot)) {
+      a.actor.dispose();
+      this.actors.delete(slot);
+    }
+  }
+  private blob(i: number, x: number, y: number, z: number, r: number): void {
+    const k = r / (1 + z * 0.35);
+    this.m.makeScale(k, 1, k).setPosition(x, 0.028, y);
+    this.shadows.setMatrixAt(i, this.m);
+  }
+
+  private owls(src: StageSource, world: WorldView, dt: number): void {
+    const mine = this.slotOf(src);
+    const results = src.room?.phase === 'results';
+    const winners = new Set(results ? src.room!.players.filter((p) => src.room!.results?.winners.includes(p.id)).map((p) => p.slot) : []);
+    const top = Math.max(0, ...world.owls.map((o) => o.score));
+    const leaders = world.owls.filter((o) => o.score === top);
+    const threats = threatsIn(world);
+    let blobs = 0;
+    this.marker.visible = this.crown.visible = false;
+    for (const o of world.owls) {
+      const look = this.lookOf(src, o.slot);
+      const a = this.actor(o.slot, look);
+      const slot = this.actors.get(o.slot)!;
+      const here = o.dead <= 0;
+      if (here && slot.gone) a.reset();
+      slot.gone = !here;
+      a.root.visible = here;
+      if (!here) continue;
+      const leading = leaders.length === 1 && top > 0 && leaders[0] === o;
+      const won = winners.has(o.slot);
+      const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won, calm: src.calm };
+      // The winner turns to face the room.
+      a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : undefined);
+      const me = o.slot === mine && src.scene === 'arena';
+      a.reveal(me && !results);
+      a.outline(me && !results);
+      this.blob(blobs++, o.x, o.y, o.z, a.persona.tall * 0.42);
+      if (!src.calm) {
+        if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
+        else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
+        if (o.z > 0.5 && Math.random() < dt * 22) this.fx.smoke(o.x, o.y, o.z + 0.4, '#a9a4d0', 0.2);
+        if (won && Math.random() < dt * 26) this.confetti(o.x, o.y);
+      }
+      if (a.crying > 0 && Math.random() < dt * 26) this.fx.tears(o.x, o.y, o.z + a.persona.tall * 0.72, a.root.rotation.y);
+      if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
+      if (leading && !results) {
+        this.crown.visible = true;
+        this.crown.position.set(o.x, o.z + a.persona.tall + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
+        this.crown.rotation.y = this.time * 1.3;
+      }
+      if (me && !results) {
+        this.marker.visible = true;
+        this.marker.position.set(o.x, 0.035, o.y);
+        this.arrow.visible = o.combat;
+        this.dots.visible = o.combat && !!o.weapon;
+        this.arrow.rotation.y = this.dots.rotation.y = -o.aim;
+      }
+    }
+    this.shadows.count = blobs;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.forget(new Set(world.owls.map((o) => o.slot)));
+  }
+  private confetti(x: number, y: number): void {
+    const cols = ['#ff5d8f', '#ffc857', '#6ff2cf', '#5fb8ff', '#b56bff'];
+    this.fx.emit('feather', x + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 3, 3, { vz: -0.4, g: 1.6, drag: 1.4, sway: 0.8, bounce: 0, life: 2.4, size: 0.45, color: cols[Math.floor(Math.random() * cols.length)]! });
+  }
+  private lookOf(src: StageSource, slot: number): Look {
+    if (src.scene === 'title') return this.demo.looks[slot % this.demo.looks.length]!;
+    return src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
+  }
+
+  /** The lobby: everyone hanging around outside, being themselves. */
+  private lineup: WorldView = { owls: [], loot: [], taxi: null, things: null, zones: [], gravity: 1 };
+  private crowd(room: RoomView, dt: number, calm: boolean): void {
+    const owls: OwlView[] = room.players.map((p, i) => {
+      const [across, down] = SPOTS[i % SPOTS.length]!;
+      if (p.ready && this.wasReady.get(p.id) === false) this.hops.set(p.id, 0.55);
+      this.wasReady.set(p.id, p.ready);
+      const hop = Math.max(0, (this.hops.get(p.id) ?? 0) - dt);
+      this.hops.set(p.id, hop);
+      return {
+        slot: p.slot, x: (down + across) / 2, y: (down - across) / 2, vx: 0, vy: 0, a: Math.PI / 4, dash: false, stun: false, safe: false, away: !p.online, score: 0, cool: 0, combat: false,
+        z: calm ? 0 : Math.sin((hop / 0.55) * Math.PI) * 0.42, hp: null, dead: 0, weapon: null, charges: 0, giant: false, item: null, itemCharges: 0, aim: Math.PI / 4, taunting: hop > 0, ticking: false,
+      };
+    });
+    this.lineup = { ...this.lineup, owls };
+    this.marker.visible = this.crown.visible = false;
+    owls.forEach((o, i) => {
+      const p = room.players[i]!;
+      const a = this.actor(o.slot, p.look);
+      a.root.visible = true;
+      a.reveal(false);
+      a.outline(false);
+      const other = nearestOwl(o, owls);
+      // Mostly toward you. Now and then, toward whoever is making that noise.
+      const chat = Math.sin(this.time * 0.37 + i * 2.1) > 0.55 && other ? Math.atan2(other.x - o.x, other.y - o.y) : Math.PI / 4;
+      const turn = Math.atan2(Math.sin(chat - Math.PI / 4), Math.cos(chat - Math.PI / 4));
+      a.update(dt, o, { ...NOBODY, other, calm, won: (this.hops.get(p.id) ?? 0) > 0 }, Math.PI / 4 + Math.max(-0.7, Math.min(0.7, turn)) + Math.sin(i * 5) * 0.12);
+      if (a.crying > 0 && Math.random() < dt * 20) this.fx.tears(o.x, o.y, a.persona.tall * 0.72, a.root.rotation.y);
+      this.blob(i, o.x, o.y, o.z, a.persona.tall * 0.42);
+    });
+    this.shadows.count = owls.length;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.forget(new Set(owls.map((o) => o.slot)));
+  }
+
+  private reset(): void {
+    this.fx.clear();
+    this.street.reset();
+    this.overlay.clear();
+    this.forget(new Set());
+    for (const d of this.demises) d.dispose();
+    this.demises = [];
+  }
+
+  /* ---------- reactions ---------- */
+
+  aimAt(clientX: number, clientY: number, from: { x: number; y: number; z?: number }): number {
+    const r = this.canvas.getBoundingClientRect();
+    // Aim at chest height, where the weapon is, not at the pavement.
+    const p = this.lens.unproject(clientX - r.left, clientY - r.top, 0.55 + (from.z ?? 0));
+    return Math.atan2(p.y - from.y, p.x - from.x);
+  }
+
+  onEvents(events: RoundEvent[], src: StageSource): void {
+    this.play(events, src.world(), (slot) => this.lookOf(src, slot), src.scene === 'tv' ? -2 : this.slotOf(src), src.calm);
+  }
+
+  /** `mine` is your slot, -1 when nobody is you, or -2 on a TV, where everybody counts. */
+  private play(events: RoundEvent[], world: WorldView, look: (slot: number) => Look, mine: number, calm: boolean): void {
+    const { fx, overlay } = this;
+    const at = (slot: number) => world.owls.find((o) => o.slot === slot);
+    const act = (slot: number) => this.actors.get(slot)?.actor;
+    for (const e of events) {
+      switch (e.k) {
+        case 'grab': {
+          const o = at(e.p);
+          if (o) this.street.collect(e.id, { slot: e.p, x: o.x, y: o.y, z: o.z });
+          if (o && (e.p === mine || mine === -2)) overlay.say(`+${e.v}`, o.x, o.y, o.z, e.v > 1 ? '#d9a5ff' : '#ffd45c');
+          act(e.p)?.brain.onGrab();
+          break;
+        }
+        case 'bump':
+        case 'taxi': {
+          // Classic's hits. Mayhem reports its own through 'hit'.
+          const o = at(e.p);
+          if (!o) break;
+          const [kind, amount, force]: [DamageKind, number, number] = e.k === 'taxi' ? ['vehicle', 45, 13] : ['slap', 14, 8];
+          fx.hit(kind, o.x, o.y, 0, amount, o.a, force, colorHex(look(e.p).color), calm);
+          act(e.p)?.onHit(amount, force, kind, o.a);
+          if (e.lost && (e.p === mine || mine === -2)) overlay.say(`-${e.lost}`, o.x, o.y, 0, '#ff6b7d');
+          if (e.p === mine || (e.k === 'bump' && e.by === mine)) {
+            fx.kick(e.k === 'taxi' ? 1 : 0.6);
+            overlay.shout(kind, o.x, o.y, 0, 0.7);
+          }
+          break;
+        }
+        case 'swing': {
+          const w = weaponFromCode(e.w);
+          if (w) act(e.p)?.brain.onSwing(w);
+          break;
+        }
+        case 'toss':
+          act(e.p)?.brain.onToss();
+          break;
+        case 'hit': {
+          const [x, y, z, a, f] = [e.x / 100, e.y / 100, e.z / 100, e.a / 100, e.f / 100];
+          const kind = e.m as DamageKind;
+          const near = e.p === mine || e.by === mine;
+          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm);
+          act(e.p)?.onHit(e.d, f, e.m, a);
+          fx.kick(Math.min(1, (e.d / 60) * (near ? 1 : 0.22)));
+          // Numbers are for the two people involved.
+          if (near || mine === -2) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
+          if ((near && e.d >= 13) || (mine < 0 && e.d >= 30)) overlay.shout(kind, x, y, z, Math.min(1, e.d / 60));
+          if (e.p === mine && e.d > 0) overlay.hurt(a, e.d);
+          break;
+        }
+        case 'boom': {
+          const [x, y, r] = [e.x / 100, e.y / 100, e.r / 100];
+          fx.boom(x, y, r, calm);
+          const me = at(mine);
+          const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
+          fx.kick(Math.max(0.12, 0.95 - d * 0.12));
+          if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 0.4, 1.2);
+          break;
+        }
+        case 'clank': {
+          const kind = THING_KINDS[e.t];
+          if (calm || e.f <= 600) break;
+          for (let i = 0; i < Math.min(4, Math.round(e.f / 500)); i++) {
+            if (kind === 'pan') fx.sparks(e.x / 100, e.y / 100, e.z / 100 + 0.3, 2, '#fff6cf', 3);
+            else fx.dust(e.x / 100, e.y / 100);
+          }
+          break;
+        }
+        case 'break':
+          this.street.smash(THING_KINDS[e.t]!, e.x / 100, e.y / 100, e.z / 100, e.a / 100);
+          fx.kick(0.2);
+          break;
+        case 'spray':
+          fx.drops(e.x / 100, e.y / 100, 0.4, 16, 4);
+          break;
+        case 'slip': {
+          const o = at(e.p);
+          if (o && (e.p === mine || mine < 0)) overlay.say('WHOOPS', o.x, o.y, 0, '#ffd23f');
+          act(e.p)?.onHit(6, 5, 'slap', o?.a ?? 0);
+          break;
+        }
+        case 'taunt':
+          act(e.p)?.brain.onTaunt();
+          break;
+        case 'back': {
+          const o = at(e.p);
+          act(e.p)?.brain.onRespawn();
+          if (o) fx.ring(o.x, o.y, 1.2, '#6ff2cf', 0.5);
+          break;
+        }
+        case 'fx':
+          if (e.id === 'skid') fx.dust(e.x / 100, e.y / 100, 5);
+          else for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#8f8ac0');
+          break;
+        case 'kill':
+          this.die(e, look(e.p), e.p === mine, calm);
+          break;
+        default:
+      }
+    }
+  }
+
+  private die(e: KillEvent, look: Look, me: boolean, calm: boolean): void {
+    const a = e.a / 100;
+    const x = Math.max(-0.5, Math.min(ARENA.w + 0.8, e.x / 100));
+    const y = Math.max(-0.5, Math.min(ARENA.d + 0.8, e.y / 100));
+    const z = Math.max(0, e.z / 100);
+    // Hitting the camera is only funny once, and only to the person who did it.
+    const anim = e.anim === 'lens' && (!me || calm) ? 'horizon' : e.anim;
+    this.fx.feathers(x, y, z, colorHex(look.color), calm ? 4 : me ? 14 : 9, a, e.f / 100);
+    const yaw = this.actors.get(e.p)?.actor.root.rotation.y ?? facing(a);
+    this.demises.push(new Demise({
+      lib: this.lib, look, prop: this.props, fx: this.fx, parent: this.scene, film: filmFor(anim, look.bird, e.seed), x, y, z, dx: Math.cos(a), dy: Math.sin(a), yaw, seed: e.seed, calm,
+      glass: () => {
+        const p = this.lens.unproject(this.w / 2, this.h * 0.62, 9);
+        const { tall } = this.lens.shot;
+        return { ...p, z: 9, k: tall * 0.2, w: (tall * this.w) / this.h, h: tall / Math.cos(ELEVATION) };
+      },
+    }));
+    if (this.demises.length > MAX_DEMISES) this.demises.shift()!.dispose();
+  }
+}
+
+/** Night, with a few stars, behind a street that floats in it. */
+function backdrop(): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 576;
+  const g = c.getContext('2d')!;
+  const sky = g.createLinearGradient(0, 0, 0, 576);
+  sky.addColorStop(0, '#191a44');
+  sky.addColorStop(0.55, '#2a2560');
+  sky.addColorStop(1, '#141433');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 1024, 576);
+  let n = 7;
+  const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#c9d5ff';
+  for (let i = 0; i < 130; i++) {
+    g.globalAlpha = 0.12 + rnd() * 0.45;
+    const r = 0.5 + rnd() * 0.8;
+    g.fillRect(rnd() * 1024, rnd() * 576, r, r);
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}

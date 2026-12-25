@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COLOR_IDS, HAT_IDS, type Look } from './looks.ts';
+import { BIRD_IDS, COLOR_IDS, HAT_IDS, type Look } from './looks.ts';
 import { ROUND_SECONDS, type RoundSeconds } from './constants.ts';
 import { CHAOS_IDS, CHAOS_RANGES, type ChaosId, type ChaosSettings } from './sim/chaos/settings.ts';
 import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
@@ -11,7 +11,7 @@ export type ModeId = (typeof MODE_IDS)[number];
 
 /* ---------- client to server: every message is validated on arrival ---------- */
 
-const look = z.strictObject({ color: z.enum(COLOR_IDS), hat: z.enum(HAT_IDS) });
+const look = z.strictObject({ color: z.enum(COLOR_IDS), hat: z.enum(HAT_IDS), bird: z.enum(BIRD_IDS) });
 const name = z.string().max(80);
 const code = z.string().max(16);
 const token = z.string().min(16).max(64);
