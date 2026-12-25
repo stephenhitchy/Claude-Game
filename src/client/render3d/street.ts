@@ -6,6 +6,7 @@ import { ARENA } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec, type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import { BigDuck } from './bigDuck.ts';
+import { CAR_PAINT, carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
@@ -77,6 +78,8 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
 export class Street {
   private readonly props = new Map<number, Prop>();
   private readonly near: ToyMaterial;
+  /** Parked cars, one tin of paint each. */
+  private readonly paint: Map<string, ToyMaterial>;
   private readonly tall: ToyMaterial;
   /** Wreckage, from just now to a while ago. */
   private readonly ash: ToyMaterial[];
@@ -117,6 +120,7 @@ export class Street {
     private readonly fx: Fx,
   ) {
     this.near = toyMaterial({ rim: 0.28 });
+    this.paint = new Map(CAR_PAINT.map((c) => [c, toyMaterial({ rim: 0.28, accent: c })]));
     this.tall = toyMaterial({ rim: 0.28, cutaway: true });
     this.ash = [0.05, 0.3, 0.55, 0.75, 0.88].map((k) => {
       const m = toyMaterial({ rim: 0.12 * (1 - k * 0.6) });
@@ -354,7 +358,7 @@ export class Street {
       const g = this.lib.props.get(geo);
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
-      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) ? this.tall : this.near));
+      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       this.scene.add(mesh);

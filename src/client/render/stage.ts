@@ -4,6 +4,7 @@ import { colorHex, type Look } from '../../shared/looks.ts';
 import { ARENA, type RectSolid } from '../../shared/sim/arena.ts';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { PERCH } from '../../shared/sim/chaos/mascot.ts';
+import { carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { footprint, type Placed, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
@@ -584,7 +585,7 @@ export class Stage implements StageLike {
         continue;
       }
       if (t.kind === 'car') {
-        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, ['#a83a5e', '#3f74dc', '#1f9d94', '#8a5bc9'][t.id % 4]!, false, this.time) });
+        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, carPaint(t.id), false, this.time) });
         continue;
       }
       if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);

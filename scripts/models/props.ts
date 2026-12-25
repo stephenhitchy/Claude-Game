@@ -23,7 +23,8 @@ function wheel(k: Kit, x: number, z: number, r: number, side: 1 | -1): void {
 /** A stubby three-box car, all bumper and optimism. Nose toward +x. */
 function car(k: Kit, body: string, dark: string, taxi: boolean): void {
   const paint: Col = (_x, y) => tint(body, dark, 1 - smooth(0.2, 0.62, y));
-  const S: [number, number, number, number] = [0.22, 0.12, 0, 0];
+  // Parked cars are built in primer and painted by the game. The taxi is always the taxi.
+  const S: [number, number, number, number] = [0.22, 0.12, 0, taxi ? 0 : 1];
   k.box(0, 0.19, 0, 2.4, 0.43, 1.12, { col: paint, r: 0.14, div: 0.3, surf: S });
   k.clay(both(egg([-0.1, 0.6, 0], [0.82, 0.52, 0.56]), (_x, y) => max(0.55 - y, y - 0.99)), [[-1, 0.5, -0.62], [0.8, 1.05, 0.62]], 0.05, { col: (_x, y) => tint('#20274f', '#5a72c4', smooth(0.6, 1, y)), surf: [0.08, 0.1, 0, 0] });
   // A roof like a biscuit lid: one clean edge, sat on the glass.
@@ -149,7 +150,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 4; i++) plank(0.42, 0.27 - i * 0.17, 0.03, i);
     for (let i = 0; i < 3; i++) plank(0.52 + i * 0.15, -0.27 - i * 0.045, PI / 2 - 0.3, i + 5);
   },
-  car: (k) => car(k, '#a83a5c', '#5c2145', false),
+  car: (k) => car(k, '#f4f0f6', '#8d86a8', false),
   taxi: (k) => car(k, '#ffbe2e', '#c4761c', true),
   vending(k) {
     k.box(0, 0.04, 0, 0.94, 1.76, 0.78, { col: (_x, y) => tint('#d5305a', '#7d1c48', 0.75 * (1 - smooth(0.05, 1, y))), r: 0.06, div: 0.28, surf: [0.32, 0, 0, 0] });
