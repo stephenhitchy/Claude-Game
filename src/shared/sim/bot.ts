@@ -1,4 +1,5 @@
 import { ARENA } from './arena.ts';
+import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { weaponFromCode } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
 import type { RoundSnapshot } from './round.ts';
@@ -25,7 +26,24 @@ export class Bot {
   /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. */
   think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]> = []): Input {
     const input = this.forage(snap, loot, dt, gear);
-    return snap.q ? this.fight(input, snap) : input;
+    return snap.q ? this.rob(this.fight(input, snap), snap) : input;
+  }
+
+  /** Nobody to hit, and a van full of money right there. */
+  private rob(input: Input, snap: RoundSnapshot): Input {
+    const van = this.van(snap);
+    const me = snap.p.find((r) => r[0] === this.slot);
+    if (!van || !me || this.cool > 0 || Math.hypot(van[0] - me[1] / 100, van[1] - me[2] / 100) > 1.1) return input;
+    this.cool = 7 + Math.floor(this.random() * 9);
+    return { ...input, aim: Math.atan2(snap.v![2] / 100 - me[2] / 100, van[0] - me[1] / 100), buttons: BUTTON.attack };
+  }
+  /** The nearest part of the van while it is stuck, if this bot is the type. */
+  private van(snap: RoundSnapshot): readonly [number, number] | null {
+    const v = snap.v;
+    const me = snap.p.find((r) => r[0] === this.slot);
+    if (!v || !me || v[0] !== VAN_PHASE.stopped || (this.slot * 3 + Math.round(v[1])) % 10 > 6) return null;
+    const [x, y] = [v[1] / 100, v[2] / 100];
+    return [Math.max(x - VAN.w / 2, Math.min(me[1] / 100, x + VAN.w / 2)), Math.max(y - VAN.d / 2, Math.min(me[2] / 100, y + VAN.d / 2))];
   }
 
   private cool = 0;
@@ -91,6 +109,14 @@ export class Bot {
       if (this.likes(x, y) && d / prize[3] < best) {
         [best, tx, ty] = [d / prize[3], x, y];
         this.holding = d < 0.9;
+      }
+    }
+    const van = this.van(snap);
+    if (van) {
+      const d = Math.hypot(van[0] - mx, van[1] - my2);
+      if (this.likes(van[0], van[1]) && d / 6 < best) {
+        [best, tx, ty] = [d / 6, van[0], van[1]];
+        this.holding = d < 0.75;
       }
     }
     // Now and then, someone rich and close is more tempting than loot on the ground.

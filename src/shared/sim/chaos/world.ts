@@ -10,6 +10,7 @@ import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
 import { ODDITIES, pickOddity } from './oddities.ts';
 import { LIMITS, type ChaosSettings, type CombatRules } from './settings.ts';
 import { Doorman } from './doorman.ts';
+import { CashVan, VAN } from './van.ts';
 import { MAPS, type StreetMap } from './maps.ts';
 import { blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
 import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
@@ -207,6 +208,7 @@ export class ChaosWorld {
   rushCause = NOBODY;
 
   readonly doorman = new Doorman(this);
+  readonly van = new CashVan(this);
   private solids: Solid[] = [];
   private readonly env: MoveEnv;
   private gone: number[] = [];
@@ -291,6 +293,7 @@ export class ChaosWorld {
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
     this.stepTaxi();
+    this.van.step();
     if (this.magnet) this.stepMagnet();
     this.doorman.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
@@ -854,7 +857,7 @@ export class ChaosWorld {
 
   /** New object in the street, or null when the street is full. */
   spawn(kind: ThingKind, x: number, y: number, z: number, cause: number): Thing | null {
-    if (this.things.size >= LIMITS.things) {
+    if (this.things.size >= this.map.layout.length + LIMITS.extras) {
       // Make room by tidying away the oldest bit of litter.
       const old = [...this.things.values()].find((t) => t.id >= FIRST_LOOSE_ID && (t.kind === 'can' || t.kind === 'peel' || t.kind === 'tire'));
       if (!old) return null;
@@ -892,7 +895,7 @@ export class ChaosWorld {
     if (this.things.delete(t.id)) this.gone.push(t.id);
     if (t.fixed) this.rebuildSolids();
   }
-  private rebuildSolids(): void {
+  rebuildSolids(): void {
     this.solids = [...this.things.values()].filter((t) => t.fixed && blocks(t, t.broken)).map((t) => footprint(t));
     this.env.solids = this.solids;
   }
@@ -918,7 +921,7 @@ export class ChaosWorld {
       if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
       if (t.fuse <= 0) return this.detonate(t);
     }
-    if (t.fixed) return;
+    if (t.fixed || t.kind === 'van') return;
     t.grace = Math.max(0, t.grace - DT);
     t.cool = Math.max(0, t.cool - DT);
     if (t.drive) return this.driveTaxi(t);
@@ -1199,6 +1202,7 @@ export class ChaosWorld {
 
   punish(t: Thing, dmg: number, cause: number): void {
     if (t.kind === 'bouncer') return this.doorman.annoy(dmg, cause);
+    if (t.kind === 'van') return this.van.hit(dmg, cause);
     if (!Number.isFinite(t.hp) || t.broken || this.causes.spent(cause)) return;
     if (t.kind === 'sign' && t.fixed) {
       if (dmg < 6) return;
@@ -1218,7 +1222,14 @@ export class ChaosWorld {
     if (t.hp <= 0) this.smash(t, cause);
   }
 
-  private bill(t: Thing, cause: number): void {
+  /** Money, on the ground, for whoever is quickest. */
+  spill(x: number, y: number, n: number, by: number): void {
+    this.hooks.spill(x, y, n, by);
+  }
+  codeOf(t: Thing): number {
+    return kindCode(t.kind);
+  }
+  bill(t: Thing, cause: number): void {
     const inc = this.causes.incident(cause);
     if (inc) inc.property += t.spec.value;
     const f = this.fighters.get(this.causes.credit(cause));
@@ -1403,6 +1414,18 @@ export class ChaosWorld {
     this.emit({ k: 'horn', lane, dir });
   }
 
+  /** Stopped in the road, was it. */
+  private rearEnd(t: Thing, van: Thing): void {
+    const dir = t.drive!.dir;
+    const cause = this.causes.add('crash', 'taxi', NOBODY, t.cause, this.tick, 'van');
+    this.clank(van, 16);
+    this.punish(van, 90, cause);
+    this.derail(t, cause, -dir);
+    t.vx = -dir * 5;
+    // It has a second or so to be somewhere else. So do you.
+    this.punish(t, 400, cause);
+  }
+
   private driveTaxi(t: Thing): void {
     const drive = t.drive!;
     t.dirty = true;
@@ -1425,8 +1448,10 @@ export class ChaosWorld {
         amount: 100, kind: 'vehicle', cause, dx: drive.dir * 0.75, dy: b.y >= t.y ? 0.8 : -0.8, knock: 14, lift: 6, stun: 0.7, key: `t${t.id}`,
       });
     }
+    const van = this.van.thing;
+    if (van && Math.abs(van.x - t.x) < HL + VAN.w / 2 && Math.abs(van.y - t.y) < HW + VAN.d / 2) return this.rearEnd(t, van);
     for (const o of [...this.things.values()]) {
-      if (o === t || o.z > 1.2 || o.fixed) continue;
+      if (o === t || o.z > 1.2 || o.fixed || o.kind === 'van') continue;
       const cx = Math.max(t.x - HL, Math.min(o.x, t.x + HL));
       const cy = Math.max(t.y - HW, Math.min(o.y, t.y + HW));
       if (Math.hypot(o.x - cx, o.y - cy) >= o.spec.radius) continue;
@@ -1697,6 +1722,8 @@ export class ChaosWorld {
     }
     const g = this.chaos.gravity * this.floaty.scale;
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
+    const van = this.van.thing;
+    if (van) snap.v = [this.van.phase, c100(van.x), c100(van.y), Math.round(this.van.full * 100)];
     if (this.taxi) snap.c = [1, this.taxi.lane, this.taxi.dir, 0];
     if (!full && this.events.length) {
       snap.e = this.events;
@@ -1707,7 +1734,7 @@ export class ChaosWorld {
   private row(t: Thing): ThingRow {
     const state =
       (t.broken ? THING_STATE.broken : 0) | (t.fixed ? THING_STATE.fixed : 0) | (t.flight > 0 ? THING_STATE.thrown : 0) |
-      (t.hp <= (t.spec.hp * this.chaos.toughness) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0);
+      (t.hp <= (t.spec.hp * (t.kind === 'van' ? 1 : this.chaos.toughness)) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0);
     // The taxi's angle is the way it is heading; everything else spins.
     const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
     return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];

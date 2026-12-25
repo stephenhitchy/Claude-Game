@@ -19,7 +19,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
-  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
@@ -45,6 +45,7 @@ export const LINES: Record<Tag, readonly Line[]> = {
   broke: ['{k} robbed {v}, who had nothing.', '{v} died poor.', ['unfiltered', '{v} had no loot. {k} is just an asshole.']],
   act: ['An act of God. Not covered.', 'The street chose {v}.', 'Nobody ordered that.'],
   fridge: ['{v} discovered that refrigerators have gravity.', 'Kitchen appliances: 1. {v}: 0.', '{v} has been put on ice.', ['dark', '{v} went down under something heavy and cold. No judgement.']],
+  van: ['{v} was run over by money.', 'The van had right of way, {v}.', '{v} tried to stop it by standing there.', ['unfiltered', '{v} just got their ass repossessed.']],
   taxi: ['{v} successfully hailed a taxi.', '{v} did not look both ways.', 'The meter is still running, {v}.', ['unfiltered', '{v} got their ass handed to them by public transport.'], ['dark', '{v} took all of it. The whole taxi.']],
   sign: ['{v} should have seen the sign.', 'Signs point to no, {v}.', 'It was a sign. It is now on {v}.'],
   can: ['{v} was killed by refreshments.', 'Exact change only, {v}.', 'Shaken, not surviving.'],
@@ -73,6 +74,9 @@ export const HEADLINES = {
   chain: ['One thing led to several others', 'That escalated considerably', 'Physics has entered the chat', 'Nobody could have predicted that'],
   loop: ['Technically, that was your fault', 'Instant karma', 'Task failed successfully'],
   property: ['Nobody is getting their deposit back', 'The insurance company has hung up'],
+  vanHere: ['The cash van has broken down', 'Unattended money in the road', 'The bank is closed. The van is not'],
+  vanCracked: ['That was somebody\'s pension', 'Withdrawal complete', 'Security has left the building'],
+  vanGone: ['The van got away with it', 'Everybody froze. The van did not'],
   streak: ['Somebody stop this owl', 'This is getting personal'],
 } as const;
 

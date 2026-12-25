@@ -7,6 +7,7 @@ import { pickDeath } from './chaos/deaths.ts';
 import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
 import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
+import { VAN_PHASE } from './chaos/van.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
 import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
 import type { Input } from './movement.ts';
@@ -17,6 +18,10 @@ import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore }
 /** Seconds before the first ring, and between one being won and the next. */
 const FIRST_PRIZE = 11;
 const PRIZE_GAP = 13;
+/** Not worth the drive with less than this on the clock. */
+const VAN_NEEDS = 16;
+/** The van is less patient than a ring: seconds between one being won and it turning up. */
+const VAN_GAP = 8;
 /** About one coin in this many is a chip worth three. */
 const CHIP_ODDS = 14;
 const HEAL_PER_SLICE = 6;
@@ -84,6 +89,8 @@ export class Mayhem implements Round {
   private spawnIn = 0;
   private prizeIn = FIRST_PRIZE;
   private prize: Prize | null = null;
+  /** Rings and vans take turns being the thing everybody runs towards. */
+  private vanNext: boolean | null = null;
   private finale = false;
   private lastCall = false;
   private headlineAt = -999;
@@ -224,10 +231,25 @@ export class Mayhem implements Round {
       // Somebody was already fighting over a ring? The stakes just went up.
       this.drop(FEATHER, this.prize ?? undefined);
     }
+    const { van } = this.world;
+    if (van.news) {
+      this.world.emit({ k: 'say', line: this.announcer.headline(({ here: 'vanHere', cracked: 'vanCracked', gone: 'vanGone' } as const)[van.news]) });
+      van.news = null;
+    }
     const p = this.prize;
     if (!p) {
+      // One at a time. Two good reasons to be somewhere is one too many.
+      if (van.thing && van.phase !== VAN_PHASE.leaving) return;
       this.prizeIn -= TICK_DT;
-      if (this.prizeIn <= 0 && !this.finale) this.drop(DIAMOND);
+      if (this.prizeIn > 0 || this.finale) return;
+      // Nobody should be able to plan their evening round it.
+      this.vanNext ??= this.rng() < 0.5;
+      if (this.vanNext && left >= VAN_NEEDS) {
+        const { w } = this.map;
+        van.call(this.rng() < 0.5 ? 0 : 1, w * 0.36 + this.rng() * w * 0.3);
+        this.prizeIn = VAN_GAP;
+      } else this.drop(DIAMOND);
+      this.vanNext = !this.vanNext;
       return;
     }
     const inside: number[] = [];
@@ -246,7 +268,7 @@ export class Mayhem implements Round {
       this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
     }
     this.prize = null;
-    this.prizeIn = PRIZE_GAP;
+    this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number }): void {
     let spot = at;
@@ -332,7 +354,7 @@ export class Mayhem implements Round {
     if (world.tick - f.bornAt < secs(4.5) && t.lastDeath > 0) story.push('quick');
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
-      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     const thing: Tag = by[d.what] ?? 'thing';

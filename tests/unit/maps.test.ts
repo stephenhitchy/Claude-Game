@@ -67,12 +67,14 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     let loot = snap.l ?? [];
     const seen = new Set<string>();
     const count: Record<string, number> = {};
+    const turned = new Set<string>();
     while (!m.over) {
       const gear = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < 0.6).map((t) => [t.x, t.y] as const);
       m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear)])));
       snap = m.snapshot(false);
       if (snap.l) loot = snap.l;
       for (const e of snap.e ?? []) count[e.k] = (count[e.k] ?? 0) + 1;
+      for (const t of m.world.things.values()) if (t.id >= FIRST_LOOSE_ID) turned.add(t.kind);
       for (const f of m.world.fighters.values()) {
         assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 5 && f.body.y < map.d + 5);
         if (m.tickCount % TICK_HZ === 0 && f.dead <= 0) seen.add(`${Math.floor(f.body.x / 3)},${Math.floor(f.body.y / 3)}`);
@@ -82,7 +84,9 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     assert.ok((count.hit ?? 0) > 40, `${count.hit} hits`);
     assert.ok((count.kill ?? 0) >= 5, `${count.kill} knock-outs`);
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
-    assert.ok((count.horn ?? 0) >= 3, 'taxis');
+    // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
+    assert.ok((count.horn ?? 0) >= 3, 'horns');
+    for (const k of ['taxi', 'pan', 'bat', 'duck', 'can', 'van']) assert.ok(turned.has(k), `no ${k} all round`);
     assert.ok(seen.size > (map.w * map.d) / 9 / 3, `they saw ${seen.size} parts of it`);
   });
 });

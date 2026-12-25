@@ -73,6 +73,8 @@ export type RoundEvent =
   | { k: 'odd'; id: string; p: number }
   // The bouncer: s is 0 for the wind-up and 1 for the throw; p is who it is mostly about, or -1.
   | { k: 'door'; s: 0 | 1; p: number }
+  /** The cash van: coming, stopped, cracked open, leaving. */
+  | { k: 'van'; s: number; x: number; y: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number }
@@ -125,6 +127,9 @@ export interface Certificate {
   tick: number;
 }
 
+/** [phase, x, y, percent of the money still inside] */
+export type VanRow = [number, number, number, number];
+
 export interface RoundSnapshot {
   p: PlayerRow[];
   /** Present only when the loot changed, or in a full snapshot. */
@@ -140,6 +145,8 @@ export interface RoundSnapshot {
   z?: ZoneRow[];
   /** The ring everybody wants, in every snapshot while there is one. */
   w?: PrizeRow;
+  /** The cash van, in every snapshot while it is about. */
+  v?: VanRow;
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */
