@@ -22,7 +22,8 @@ describe('terrain, in 3D', () => {
       mesh.updateMatrixWorld();
       const s = footprint({ ...p, x: 0, y: 0, z: 0 });
       for (const [i, j] of [[-0.42, -0.38], [0.31, 0.22], [0.07, 0.4], [0.44, -0.12]] as const) {
-        const [x, z] = [p.size.w * i, p.size.d * j];
+        const x: number = p.size.w * i;
+        const z: number = p.size.d * j;
         ray.set(new Vector3(x, 20, z), new Vector3(0, -1, 0));
         const hit = ray.intersectObject(mesh)[0];
         assert.ok(hit, `there is a hole in the ${p.look ?? p.kind}`);

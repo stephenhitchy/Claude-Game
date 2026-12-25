@@ -50,6 +50,12 @@ player's messages and require the same street, down to the last can.
 Something carried is sent like any other object, but drawn over the head of whoever has it, or your own would trail
 behind you (`carryAlong` in `net/game.ts`). Things that have been moved and bolted down again are solid where they are now.
 
+**Height** (protocol 9). An owl's row carries its height and one packed number with what its next jump depends on: how long since it
+left the ground, a jump pressed early, how much glide is left. Without it a replay would allow a jump the server did not. Lifts and
+other moving floors are **not sent**: `along(path, tick)` gives the same answer everywhere. Your own owl is predicted against
+where the floor will be when your input arrives; others are drawn standing on it where it is now. `tests/unit/sync.test.ts` plays
+the yard's scenes on two screens up to 170 ms away, with a two second dropout in mid-air and another on a lift.
+
 ## Dropping out and coming back
 
 Joining returns a secret token, stored on the phone. Reconnecting with it

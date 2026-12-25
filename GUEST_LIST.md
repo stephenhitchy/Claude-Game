@@ -1,9 +1,10 @@
 # The Guest List
 
-Stage E, first half, with the first of stage F. **Approved by the owner on 25 December 2026. Not built yet.**
-He put the weapons and the street first (PR 5). Branch from that, and open PR 6 onto it.
+Stage E, first half, with the first of stage F. **Approved by the owner on 25 December 2026. Not built yet.
+Postponed the same day, not cancelled:** terrain comes first (TERRAIN.md). Branch from whatever is newest by then.
 
-The numbers below were taken before the new weapons. Take them again with the real rules.
+The numbers below were taken before the new weapons and before anybody could jump. Take them again with the real rules. Then ask
+what happens to somebody paying at the rope when a person lands on them, and keep the rope somewhere with a floor above it or none.
 
 ## The rules
 
@@ -49,7 +50,7 @@ The last column is still more settled than today with four or more. Look at it a
 ## Build order, each step playable and pushed
 
 1. **Rules, bots, tests.** `sim/guestList.ts` for the counting; `mayhem.ts` splits pockets from the list;
-   `bot.ts` learns to pay; a strict on/off field in `settings` (`protocol.ts`, `modes.ts`), `PROTOCOL_VERSION` 8 to 9.
+   `bot.ts` learns to pay; a strict on/off field in `settings` (`protocol.ts`, `modes.ts`), `PROTOCOL_VERSION` 9 to 10.
    Tests: interrupting, last call, half pockets, leaving, reconnecting mid-payment, host change, refused
    settings, and **the same seed gives the same round as today when it is off**.
 2. **The street.** A rope and a small counter by the bouncer, a meter while you pay, arrow and small map to the

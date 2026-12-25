@@ -17,7 +17,8 @@ very large golden duck that is not as attached to its roof as it looks. Mind the
 | --- | --- |
 | Move, aim | WASD, mouse |
 | Attack, throw | Left click, right click |
-| Dash | Space |
+| Jump, and hold to glide | Space |
+| Dash, or dive in the air | Shift |
 | Pick up, use item | E, Q |
 | Zoom | Mouse wheel |
 | Taunt, scoreboard, settings | T, Tab, Esc |

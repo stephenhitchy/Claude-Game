@@ -7,8 +7,8 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 
 | Weapon | Tier | Click | What it does | Beaten by |
 | --- | --- | --- | --- | --- |
-| Frying Pan | Common | Swing. Right click throws | Quick. Ricochets when thrown | Distance |
-| Baseball Bat | Common | Swing. Right click throws | Slow, and sends things to the next block | Dashing through |
+| Frying Pan | Common | Swing. Right click throws | Quick, from below. **Straight up.** Ricochets when thrown | Distance |
+| Baseball Bat | Common | Swing. Right click throws | Slow, and people become baseballs | Dashing through |
 | Rubber Duck | Uncommon | Throw. Right click sets it walking | Explodes | Kicking it back |
 | Mystery Button | Rare | Q | Nobody knows | Leaving |
 | Plunger on a Rope | Rare | Fire | Sticks to anything. The lighter end travels | Something in the way |
@@ -20,6 +20,9 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 | Energy Drink | Legendary | Q | Enormous for 7 seconds. Lifts cars, walks through lamps. Ends all at once | Waiting |
 
 Bare wings do 9 and never run out. As weirdness rises, some also turn up **giant** or in **triplets**.
+
+**The more hurt somebody is, the farther they go**, up to 75% (`SPENT` in `world.ts`). How far that is, before and after: TERRAIN.md.
+Nothing reaches through a floor.
 
 ## How often
 
@@ -47,7 +50,7 @@ at the edge of the screen. The first two times you pick something up, a card say
 
 - **E picks up** the nearest loose thing up to a mailbox in weight. Click throws it, E puts it down. Being hit makes you drop it.
   Lit ducks keep ticking. Raccoons object after 1.3 seconds.
-- **Attack in the air** is a belly flop.
+- **Attack in the air**, with bare wings or a dash, is a belly flop, worth what it fell. With a weapon it is a swing.
 - **Two swings that meet** clash: both bounce off, nobody is hurt, and one weapon may go flying. Then not again for 2.5
   seconds, or two people who mash would never hurt each other.
 

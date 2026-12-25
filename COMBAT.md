@@ -52,6 +52,13 @@ Set in `things.ts`. Leave out what it does not need.
 - **Things bolted down are not bolted down very well.** Balloons, googly eyes or somebody enormous can lift anything in `ROOTED`. Where
   it stops moving, it is bolted down again, and in the way there. Browsers know (`strayed` in `net/things.ts`).
 
+## Falling, and what is under you
+
+Everything has a height, and floors stop swings, songs, blasts, sparks and bumps (`floorBetween`). Things thrown between floors
+land on whichever is there. A scaffold needs more than half of its legs: `sag` counts them, `collapse` turns it into planks
+that fall and hurt, and whoever broke the last leg is answerable for all of it. Rolling a car off a roof works for the
+same reason everything else does.
+
 ## Who gets the blame
 
 Every deliberate act and every consequence is a `Cause` with a parent
