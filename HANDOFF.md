@@ -131,7 +131,7 @@ Small, and worth doing before or alongside the next checkpoint.
 6. **Limits exist for a reason.** Everything is capped (`LIMITS` in `chaos/settings.ts`). D will want them
    raised. Measure the server first; the free host has a small processor.
 7. **Rooms live in memory.** A restart, a deploy or a sleeping free server ends every game in progress.
-8. **Eight lots of feature creep.** He asked not to be judged by feature count. When in doubt, make one
+8. **Too many features.** He asked for progress not to be measured by counting them. When in doubt, make one
    thing funnier.
 
 Never checked at all: 3D in Firefox or Safari, a real controller, music and sound by ear, rumble, a
@@ -145,8 +145,9 @@ Blender model, deployment.
   did. Also start the real server and look.
 - GitHub draws less than one frame a second. 3D tests must not depend on the round clock.
 - The simulation is seeded, so the same seed is the same fight. Use that to compare builds.
-- To see the old game beside the new: `git worktree add ../old 2e83812`, copy `scripts/film*` and
-  `scripts/baseline.ts` across, and run `baseline` in both.
+- To see the game before Phase 1.95 beside the new one: `git worktree add ../old 2e83812`, then
+  `cp -r scripts/film* scripts/baseline.ts ../old/scripts/`, `ln -s $PWD/node_modules ../old/`, and
+  run `npx tsx scripts/baseline.ts before` in there.
 - Lists that travel (`WEAPONS`, `THINGS`) are append-only. RENDERING_3D.md ends with the drawing traps.
 
 ## What did not come along
