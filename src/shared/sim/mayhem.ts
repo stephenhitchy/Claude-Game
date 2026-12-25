@@ -157,6 +157,11 @@ export class Mayhem implements Round {
     if (!t) return;
     const what = this.world.causes.get(blow.cause)?.what;
     if (what && !['wing', 'shoulder', 'wall', 'pavement', 'fire', 'sparks', 'live puddle'].includes(what) && blow.key.startsWith('t')) t.struck++;
+    if (what === 'statue') {
+      f.stats.ducked++;
+      const bowler = this.world.fighters.get(by);
+      if (bowler && bowler !== f) bowler.stats.bowled++;
+    }
     const shoved = blow.key.startsWith('b');
     this.lose(f, amount >= 45 ? 2 : amount >= 12 || shoved ? 1 : 0, by);
   }

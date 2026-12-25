@@ -163,6 +163,7 @@ export class CashVan {
     const t = this.thing!;
     const by = world.causes.credit(cause);
     const f = world.fighters.get(by);
+    if (f) f.stats.robbed += n;
     // To whoever did it, if they are close enough to enjoy it. Never under the van, where nobody can reach.
     const near = f && world.active(f) && Math.hypot(f.body.x - t.x, f.body.y - t.y) < 4;
     const side = near ? (f.body.y >= t.y ? 1 : -1) : world.rng() < 0.5 ? 1 : -1;

@@ -83,7 +83,7 @@ single value; the server refuses anything outside its range.
 | Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
 | What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
 
-**Awards** come from 24 candidates measured during the round, five at most and
+**Awards** come from 27 candidates measured during the round, five at most and
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 

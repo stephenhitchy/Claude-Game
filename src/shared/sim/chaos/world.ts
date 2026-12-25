@@ -50,6 +50,11 @@ export interface FighterStats {
   taunts: number;
   presses: number;
   slips: number;
+  /** Hoot Loot shaken out of the cash van. */
+  robbed: number;
+  /** Met by the duck, and introduced to it by you. */
+  ducked: number;
+  bowled: number;
   /** Damage and kills against each other slot. */
   against: Map<number, { damage: number; kills: number }>;
 }
@@ -184,7 +189,7 @@ interface Blast {
 
 const newStats = (): FighterStats => ({
   dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
-  topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, against: new Map(),
+  topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0, against: new Map(),
 });
 
 /**
