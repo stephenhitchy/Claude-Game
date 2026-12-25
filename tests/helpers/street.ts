@@ -5,6 +5,7 @@ import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
 import type { WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { weapon } from '../../src/shared/sim/chaos/weapons.ts';
 import type { HumorId } from '../../src/shared/sim/chaos/humor.ts';
+import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { BUTTON, type Input } from '../../src/shared/sim/movement.ts';
 import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
@@ -13,8 +14,9 @@ import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
 export class Street {
   readonly m: Mayhem;
   readonly events: RoundEvent[] = [];
-  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId } = {}) {
+  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId; map?: MapId } = {}) {
     this.m = new Mayhem({
+      ...(o.map ? { map: o.map } : {}),
       seconds: o.seconds ?? 60, slots: o.slots ?? [0, 1], seed: o.seed ?? 7, humor: o.humor ?? 'clean',
       chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, weirdness: 0, ...o.chaos },
     });
@@ -28,9 +30,11 @@ export class Street {
   owl(slot: number): Fighter {
     return this.w.fighters.get(slot)!;
   }
-  put(slot: number, x: number, y: number, hp = 100): Fighter {
+  /** On the ground, unless told how high up. */
+  put(slot: number, x: number, y: number, hp = 100, z = 0): Fighter {
     const f = this.owl(slot);
-    Object.assign(f.body, { x, y, vx: 0, vy: 0, z: 0, vz: 0, stun: 0 });
+    Object.assign(f.body, { x, y, vx: 0, vy: 0, z, floor: z, vz: 0, stun: 0, hop: false });
+    f.peak = z;
     f.hp = hp;
     f.safe = 0;
     return f;

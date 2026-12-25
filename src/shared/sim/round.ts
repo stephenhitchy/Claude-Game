@@ -29,24 +29,24 @@ export interface Round {
 export type PlayerRow = [number, number, number, number, number, number, number, number, number, number, number];
 export const FLAG_SAFE = 1;
 export const FLAG_AWAY = 2;
-/** [id, x, y, value]; positions are x100. */
-export type LootRow = [number, number, number, number];
+/** [id, x, y, value, height if not on the ground]; positions are x100. */
+export type LootRow = [id: number, x: number, y: number, v: number, z?: number];
 /** [phase, lane, direction, x]; phase 1 = horn, 2 = driving. x is x100. */
 export type TaxiRow = [number, number, number, number];
 
-/** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1]; z, vz and aim are x100. */
-export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number];
-export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256 } as const;
+/** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1, what its feet are up to]; z, vz and aim are x100. The last is packAir in movement.ts. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number];
+export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512 } as const;
 /** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
 export type ThingRow = [number, number, number, number, number, number, number, number];
 export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
-/** [id, kind, x, y, radius, live]; x100. */
-export type ZoneRow = [number, number, number, number, number, number];
+/** [id, kind, x, y, radius, live, height]; x100. */
+export type ZoneRow = [id: number, kind: number, x: number, y: number, r: number, live: number, z?: number];
 export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire', 'party', 'hole'] as const;
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 
-/** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands]; x and y are x100. States are in prize.ts. */
-export type PrizeRow = [number, number, number, number, number, number, number, number];
+/** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands, height if not on the ground]; x, y and height are x100. States are in prize.ts. */
+export type PrizeRow = [id: number, x: number, y: number, v: number, holder: number, progress: number, state: number, landing: number, z?: number];
 
 export type RoundEvent =
   | { k: 'grab'; p: number; id: number; v: number }
@@ -63,7 +63,7 @@ export type RoundEvent =
   | { k: 'toss'; p: number; w: number; id: number }
   | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1 }
   | { k: 'clank'; t: number; x: number; y: number; z: number; f: number }
-  | { k: 'boom'; x: number; y: number; r: number; t: number }
+  | { k: 'boom'; x: number; y: number; z?: number; r: number; t: number }
   | { k: 'break'; id: number; t: number; x: number; y: number; z: number; a: number }
   | { k: 'spray'; x: number; y: number }
   | { k: 'zap'; p: number }
@@ -78,7 +78,7 @@ export type RoundEvent =
   /** The duck on the casino: creaking, leaning, falling, down. */
   | { k: 'duck'; s: number; x: number; y: number }
   /** A delivery: weapon w lands here in ms. */
-  | { k: 'drop'; w: number; x: number; y: number; ms: number }
+  | { k: 'drop'; w: number; x: number; y: number; z?: number; ms: number }
   /** A plunger has hold of owl o, thing t or a place, for ms. */
   | { k: 'rope'; p: number; o: number; t: number; x: number; y: number; ms: number }
   /** One held note, from p. */
@@ -87,7 +87,7 @@ export type RoundEvent =
   | { k: 'window'; s: 0 | 1; x: number; y: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
-  | { k: 'fx'; id: string; x: number; y: number }
+  | { k: 'fx'; id: string; x: number; y: number; z?: number }
   | KillEvent
   | { k: 'say'; line: string; v?: number; o?: number };
 

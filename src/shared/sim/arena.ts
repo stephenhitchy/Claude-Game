@@ -10,8 +10,14 @@ export interface RectSolid {
   y: number;
   w: number;
   d: number;
-  /** How tall it is. Airborne owls clear anything shorter. Omitted means very. */
+  /** How tall it is, from its own bottom. Airborne owls clear anything shorter. Omitted means very. */
   h?: number;
+  /** Where its bottom is. Omitted means the ground. */
+  z?: number;
+  /** Rise per tile along x and y, for ramps. `h` is then the height at the corner x, y. */
+  slope?: { x: number; y: number };
+  /** Tiles per second, for floors that go somewhere. */
+  vel?: { x: number; y: number; z: number };
 }
 export interface CircleSolid {
   kind: 'circle';
@@ -20,6 +26,7 @@ export interface CircleSolid {
   y: number;
   r: number;
   h?: number;
+  z?: number;
 }
 export type Solid = RectSolid | CircleSolid;
 

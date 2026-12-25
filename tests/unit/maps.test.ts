@@ -7,7 +7,9 @@ import { Bot } from '../../src/shared/sim/bot.ts';
 import { chooseMap, MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { blocks, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import { HOMES } from '../../src/shared/sim/homes.ts';
+import { standable } from '../../src/shared/sim/ground.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
+import { Nav } from '../../src/shared/sim/nav.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 
 /** Everywhere an owl can walk to from the front of the queue. */
@@ -35,6 +37,10 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     for (const [i, a] of map.layout.entries()) {
       const what = `${a.kind} at ${a.x}, ${a.y}`;
       if (a.wall) continue;
+      if (a.size || map.tall) {
+        assert.ok(a.x - (a.size?.w ?? 0) / 2 > -0.05 && a.y - (a.size?.d ?? 0) / 2 > -0.05 && a.x + (a.size?.w ?? 0) / 2 <= map.w && a.y + (a.size?.d ?? 0) / 2 <= map.d, what);
+        continue;
+      }
       const s = thingSpec(a.kind);
       const [w, d] = s.rect ? [s.rect.w / 2, s.rect.d / 2] : [s.radius, s.radius];
       assert.ok(a.x - w > -0.05 && a.y - d > -0.05 && a.x + w <= map.w && a.y + d <= map.d, what);
@@ -50,6 +56,17 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
   });
 
   test('every arrival point is clear, and every corner can be walked to', () => {
+    if (map.tall) {
+      // More than one floor: ask the thing the bots ask.
+      const ways = new Nav(solids, map.layout, map);
+      for (const [x, y, z = 0] of map.spawns) assert.ok(standable(solids, x, y, z, 0.42, map), `${x}, ${y}, ${z}`);
+      const home = map.spawns[0]!;
+      const lost = ways.spots.filter((p) => ways.far([home[0], home[1], home[2] ?? 0], p) === Infinity);
+      assert.ok(lost.length < ways.spots.length * 0.03, `${lost.length} of ${ways.spots.length} spots cannot be reached: ${JSON.stringify(lost.slice(0, 12))}`);
+      const stuck = ways.spots.filter((p) => ways.far(p, [home[0], home[1], home[2] ?? 0]) === Infinity);
+      assert.equal(stuck.length, 0, `nowhere is a trap: ${JSON.stringify(stuck.slice(0, 12))}`);
+      return;
+    }
     const go = reachable(id);
     for (const [x, y] of map.spawns) {
       assert.ok(isFree(x, y, 0.42, solids, map), `${x}, ${y}`);
@@ -69,8 +86,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     const count: Record<string, number> = {};
     const turned = new Set<string>();
     while (!m.over) {
-      const gear = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < 0.6).map((t) => [t.x, t.y] as const);
-      m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear)])));
+      const gear = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6).map((t) => [t.x, t.y, t.z] as const);
+      m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear, m.world.ways)])));
       snap = m.snapshot(false);
       if (snap.l) loot = snap.l;
       for (const e of snap.e ?? []) count[e.k] = (count[e.k] ?? 0) + 1;
@@ -85,8 +102,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     assert.ok((count.kill ?? 0) >= 5, `${count.kill} knock-outs`);
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
-    assert.ok((count.horn ?? 0) >= 3, 'horns');
-    for (const k of ['taxi', 'pan', 'bat', 'duck', 'can', 'van']) assert.ok(turned.has(k), `no ${k} all round`);
+    if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');
+    for (const k of ['pan', 'bat', 'duck', 'can', ...(map.shut ? [] : ['taxi', 'van'])]) assert.ok(turned.has(k), `no ${k} all round`);
     assert.ok(seen.size > (map.w * map.d) / 9 / 3, `they saw ${seen.size} parts of it`);
   });
 });

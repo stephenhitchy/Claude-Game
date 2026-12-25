@@ -73,6 +73,8 @@ export const LIMITS = {
   zones: 14,
   /** Tiles per second, for anything. */
   speed: 30,
+  /** Upward speed for an owl. Ten tiles, if nothing is in the way. */
+  launch: 21,
   /** Links in one chain. Past this, objects still move but stop causing more. */
   chainDepth: 12,
   blastsPerTick: 4,
@@ -91,7 +93,7 @@ export interface CombatRules {
   spawnShield: number;
   damage: number;
   /** Where people appear, if not all over the street. */
-  spawns?: ReadonlyArray<readonly [number, number]>;
+  spawns?: ReadonlyArray<readonly [x: number, y: number, z?: number]>;
   /** The most weapons lying about at once, if not decided by the crowd. */
   weapons?: number;
   /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */

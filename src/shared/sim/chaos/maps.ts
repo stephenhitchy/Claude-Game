@@ -12,13 +12,19 @@ export interface StreetMap {
   d: number;
   /** Everything there at the start. The index is the thing's id. At most 100. */
   layout: readonly Placed[];
-  spawns: ReadonlyArray<readonly [number, number]>;
+  /** x, y, and how high up if not on the ground. */
+  spawns: ReadonlyArray<Spot>;
   /** Places coins may not land besides wherever something is standing. */
   solids: readonly Solid[];
   /** Manholes. Whatever goes down one comes up another. */
   holes: ReadonlyArray<readonly [number, number]>;
+  /** The road is shut: no taxis, no cash van. */
+  shut?: boolean;
+  /** Has more than one floor, so bots plan their way about. */
+  tall?: boolean;
 }
-export const MAP_IDS = ['corner', 'strip'] as const;
+export type Spot = readonly [x: number, y: number, z?: number];
+export const MAP_IDS = ['corner', 'strip', 'yard'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 /** What a host may choose. `auto` looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
@@ -80,7 +86,60 @@ const STRIP: readonly Placed[] = [
   loose('mailbox', 15.4, 9.8),
 ];
 
+/**
+ * The Yard. The corner, after the builders moved in and lost interest. It is
+ * a place to try the terrain before anybody draws a proper map with it: every
+ * kind of floor there is, close together, on five levels.
+ */
+const slab = (kind: ThingKind, x: number, y: number, z: number, w: number, d: number, h: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, z, fixed: true, size: { w, d, h }, ...more });
+const leg = (x: number, y: number, name: string): Placed => ({ kind: 'post', x, y, fixed: true, leg: name });
+const YARD: readonly Placed[] = [
+  at('bouncer', 2.9, 1),
+  // The site office, its upstairs, and a tank nobody has checked.
+  slab('deck', 11.5, 1.55, 0, 5, 2.7, 2.4, { look: 'office', paint: '#d8705a' }),
+  slab('deck', 12.7, 1.05, 2.4, 2.4, 1.7, 1.3, { look: 'office', paint: '#e5a24d' }),
+  slab('deck', 13.25, 0.85, 3.7, 1.3, 1.3, 1.2, { look: 'container', paint: '#5a8fd6' }),
+  slab('ramp', 6.75, 1.5, 0, 4.5, 1.4, 0, { slope: { x: 2.4 / 4.5, y: 0 }, look: 'boards' }),
+  slab('lift', 14.95, 1.7, 0, 1.7, 1.7, 0.25, { path: { z: 2.15, go: 2.2, wait: 1.6 } }),
+  // Across the road, over everybody's head.
+  slab('deck', 10.2, 5.05, 2.15, 1.5, 4.5, 0.25, { look: 'bridge' }),
+  // Scaffolding, on four legs, for now.
+  slab('scaffold', 10.2, 8.7, 2.15, 3.4, 2.8, 0.25, { stands: 'a', look: 'boards' }),
+  leg(8.75, 7.55, 'a'),
+  leg(11.65, 7.55, 'a'),
+  leg(8.75, 9.85, 'a'),
+  leg(11.65, 9.85, 'a'),
+  slab('ramp', 6.75, 8.9, 0, 3.5, 1.3, 0, { slope: { x: 2.4 / 3.5, y: 0 }, look: 'stairs' }),
+  // Something to climb: a car, a container, and the one on top of that.
+  at('car', 13.55, 8.6),
+  slab('deck', 15.95, 8.3, 0, 1.9, 4.4, 2.1, { look: 'container', paint: '#3f9f8c' }),
+  slab('deck', 16.05, 7, 2.1, 1.6, 1.7, 1.25, { look: 'container', paint: '#c9566b' }),
+  // A girder on a crane that somebody left running.
+  slab('lift', 13.4, 11.7, 1.85, 2.4, 1.1, 0.2, { path: { x: -7.2, go: 4.2, wait: 1.2 }, look: 'beam' }),
+  slab('deck', 3.2, 11.2, 0, 2.6, 1.9, 1.2, { look: 'container', paint: '#d9a441' }),
+  at('dumpster', 15.7, 11.9),
+  at('vending', 0.5, 8.3),
+  at('lamp', 3.4, 4.5),
+  at('lamp', 13.2, 5.2),
+  at('hydrant', 1.5, 6.4),
+  at('bench', 4.1, 7),
+  at('vending', 9.6, 0.65, { z: 2.4 }),
+  loose('trash', 4.75, 3.2),
+  loose('trash', 12.3, 11.2),
+  loose('cone', 7.6, 6.4),
+  loose('cone', 13.6, 6.6),
+  loose('mailbox', 17.2, 3.4),
+  { ...loose('table', 10.9, 2.1), z: 2.4 },
+  { ...loose('trash', 13, 2.4), z: 2.4 },
+  { ...loose('cone', 11.4, 8), z: 2.4 },
+  { ...loose('mailbox', 15.7, 9.9), z: 2.1 },
+];
+
 export const MAPS: Record<MapId, StreetMap> = {
+  yard: {
+    id: 'yard', name: 'The Yard (test)', blurb: 'Roofs, ramps and a lift. A test site', w: ARENA.w, d: ARENA.d, layout: YARD, solids: [], holes: [[7.4, 5.6], [13, 10.4]], shut: true, tall: true,
+    spawns: [[4.4, 3.8], [16.8, 5], [9.3, 2.2, 2.4], [1.2, 11.9], [11, 9.2, 2.4], [15.9, 9.4, 2.1], [6.2, 12], [12.6, 6.8], [1.6, 8], [13.3, 2.35, 2.4], [7.4, 4.3], [17.4, 11.2]],
+  },
   corner: {
     id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: LAYOUT, spawns: MAYHEM_SPAWNS, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
   },

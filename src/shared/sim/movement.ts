@@ -1,4 +1,5 @@
 import { ARENA, type Solid } from './arena.ts';
+import { blocksAt, ceiling, type Footing, footing, OWL_HEIGHT, STICK } from './ground.ts';
 
 export const BODY_RADIUS = 0.4;
 export const RUN_SPEED = 5.4;
@@ -7,6 +8,25 @@ const STUN_DRAG = 9;
 export const DASH_SPEED = 13.5;
 export const DASH_TIME = 0.17;
 export const DASH_COOLDOWN = 1.8;
+
+/** Upward speed of a jump. With ordinary gravity: 1.3 tiles up, 0.7 seconds, 3.8 tiles at a run. */
+export const JUMP_SPEED = 8;
+/** Ticks after leaving a ledge when a jump still counts (this one runs out as it is used, so one fewer), and ticks a press waits for the ground. */
+export const COYOTE = 4;
+export const BUFFER = 4;
+/** Steering in the air: toward the speed you ask for, and down from one you did not. */
+const AIR_ACCEL = 26;
+const AIR_BRAKE = 15;
+/** And when you ask for nothing: whatever you left with, for a while. */
+const AIR_DRIFT = 7;
+/** What is left of a dash once you jump out of it. */
+const LEAP = 9;
+/** A glide: how fast you still fall, how hard the wings bite, and how many ticks of it there are. */
+export const GLIDE_FALL = 2.3;
+const FLAP = 78;
+export const GLIDE = 26;
+/** Anybody going faster than this through the air is being thrown, and air pushes back. */
+const FLUNG = 8;
 
 /** Everything needed to predict one owl. Kept flat so it is cheap to copy. */
 export interface Body {
@@ -22,10 +42,45 @@ export interface Body {
   cool: number;
   /** Seconds left with no control after being hit. */
   stun: number;
-  /** Height off the ground and upward speed. Always 0 in Classic. */
+  /** Absolute height of the feet and upward speed. Always 0 in Classic. */
   z: number;
   vz: number;
+  /** The height of whatever is underneath, worked out from where you are. Never sent. */
+  floor: number;
+  /** Ticks left to jump after walking off something, and ticks left of a press made too early. */
+  coyote: number;
+  buffer: number;
+  /** Ticks of glide left. Landing fills it up again. */
+  glide: number;
+  /** Off the ground on purpose: steers, lands on its feet, and does not leave over the railing. */
+  hop: boolean;
+  /** The jump button was down last tick. */
+  held: boolean;
+  /** Wings out, this tick. */
+  wings: boolean;
 }
+/** Off the ground, or about to be. */
+export const aloft = (b: Body): boolean => b.z > b.floor + 0.015 || b.vz !== 0;
+/** How far the feet are from the floor. Not the same as z on a roof. */
+export const height = (b: Body): number => Math.max(0, b.z - b.floor);
+/** Get it off the floor by at least this much, for whatever happens next. */
+export function boost(b: Body, by = 0.02): void {
+  b.z = Math.max(b.z, b.floor + by);
+}
+
+/** The parts of a body that only its own screen needs, in one number. */
+export function packAir(b: Body): number {
+  return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14);
+}
+export function unpackAir(b: Body, n: number): void {
+  b.coyote = n & 7;
+  b.buffer = (n >> 3) & 7;
+  b.glide = (n >> 6) & 63;
+  b.hop = (n & 4096) !== 0;
+  b.held = (n & 8192) !== 0;
+  b.wings = (n & 16384) !== 0;
+}
+export const WINGS = 16384;
 
 /** What a player is holding down this tick. Never contains a position. */
 export interface Input {
@@ -39,7 +94,7 @@ export interface Input {
   /** How far in the past this player sees others, ms. Capped by the server. */
   lag?: number;
 }
-export const BUTTON = { attack: 1, alt: 2, interact: 4, item: 8, taunt: 16 } as const;
+export const BUTTON = { attack: 1, alt: 2, interact: 4, item: 8, taunt: 16, jump: 32 } as const;
 
 /** What the street is like right now. Client and server must agree on it. */
 export interface MoveEnv {
@@ -49,7 +104,7 @@ export interface MoveEnv {
   open?: boolean;
   /** How big the street is. The corner, unless told otherwise. */
   size?: { w: number; d: number };
-  /** Told when a body is stopped by something, with the speed it lost. */
+  /** Told when a body is stopped by something, with the speed it lost. No direction means a ceiling. */
   onImpact?: (speed: number, nx: number, ny: number) => void;
 }
 export const GRAVITY = 22;
@@ -58,7 +113,7 @@ export const CLASSIC_ENV: MoveEnv = { solids: ARENA.solids, gravity: GRAVITY };
 export const NO_INPUT: Input = { x: 0, y: 0, dash: false };
 
 export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
-  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0 };
+  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, hop: false, held: false, wings: false };
 }
 
 /**
@@ -76,20 +131,75 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 
   b.cool = Math.max(0, b.cool - dt);
-  if (b.z > 0 || b.vz > 0) {
-    // Airborne: gravity steers, and the stick only nudges.
+  const jump = !!env.open && ((input.buttons ?? 0) & BUTTON.jump) !== 0;
+  if (jump && !b.held) b.buffer = BUFFER;
+  else if (b.buffer > 0) b.buffer--;
+  b.held = jump;
+  b.wings = false;
+
+  let up = false;
+  if (env.open) {
+    let under: Footing | null = null;
+    if (!aloft(b)) {
+      // Floors move, and floors go away. Find out which before anything else.
+      under = footing(env.solids, b.x, b.y, b.z);
+      const go = under.on?.kind === 'rect' ? under.on.vel : undefined;
+      if (go) {
+        b.x += go.x * dt;
+        b.y += go.y * dt;
+      }
+      if (under.z >= b.z - STICK) b.z = under.z;
+      b.floor = under.z;
+    }
+    if (!aloft(b)) {
+      b.coyote = COYOTE;
+      b.glide = GLIDE;
+    } else b.coyote = b.vz > 0 ? 0 : Math.max(0, b.coyote - 1);
+    if (b.buffer > 0 && b.coyote > 0 && b.stun <= 0) {
+      const go = under?.on?.kind === 'rect' ? under.on.vel : undefined;
+      if (b.dash > 0) {
+        const v = Math.hypot(b.vx, b.vy) || 1;
+        b.vx *= Math.min(1, LEAP / v);
+        b.vy *= Math.min(1, LEAP / v);
+      }
+      if (go) {
+        b.vx += go.x;
+        b.vy += go.y;
+      }
+      b.vz = JUMP_SPEED + Math.max(0, go?.z ?? 0);
+      b.buffer = b.coyote = 0;
+      b.hop = true;
+    }
+    up = aloft(b);
+  }
+
+  if (up) {
     b.dash = 0;
     b.stun = Math.max(0, b.stun - dt);
-    const k = Math.exp(-0.35 * dt);
-    b.vx = b.vx * k + (b.stun > 0 ? 0 : ix * 9 * dt);
-    b.vy = b.vy * k + (b.stun > 0 ? 0 : iy * 9 * dt);
+    // Not in the last half a tile. Down there the button means the next jump.
+    b.wings = jump && b.stun <= 0 && b.vz <= 0 && b.glide > 0 && b.z - b.floor > 0.5;
+    const speed = Math.hypot(b.vx, b.vy);
+    if ((b.hop || b.wings) && b.stun <= 0) {
+      // Up here on purpose, so the stick still means something.
+      const dx = ix * RUN_SPEED - b.vx;
+      const dy = iy * RUN_SPEED - b.vy;
+      const d = Math.hypot(dx, dy);
+      const step = Math.min(d, (mag < 0.15 ? AIR_DRIFT : speed > RUN_SPEED + 0.2 ? AIR_BRAKE : AIR_ACCEL) * dt);
+      if (d > 1e-6) {
+        b.vx += (dx / d) * step;
+        b.vy += (dy / d) * step;
+      }
+      if (mag > 0.15) b.a = Math.atan2(iy, ix);
+    } else {
+      // Thrown: gravity steers, and the stick only nudges. The first moment is the violent one.
+      const k = Math.exp(-(speed > FLUNG ? 1.15 : 0.35) * dt);
+      b.vx = b.vx * k + (b.stun > 0 ? 0 : ix * 9 * dt);
+      b.vy = b.vy * k + (b.stun > 0 ? 0 : iy * 9 * dt);
+    }
     b.vz -= env.gravity * dt;
-    b.z += b.vz * dt;
-    if (b.z <= 0) {
-      b.z = 0;
-      b.vz = b.vz < -8 ? -b.vz * 0.32 : 0;
-      b.vx *= 0.72;
-      b.vy *= 0.72;
+    if (b.wings) {
+      b.glide--;
+      if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (env.gravity + FLAP) * dt);
     }
   } else if (b.stun > 0) {
     b.stun = Math.max(0, b.stun - dt);
@@ -119,14 +229,54 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
   }
 
-  // Sub-step so a fast body cannot skip through a lamp post.
+  // Sub-step so a fast body cannot skip through a lamp post, or a floor.
   const dist = Math.hypot(b.vx, b.vy) * dt;
   const n = Math.max(1, Math.ceil(dist / 0.2));
   for (let i = 0; i < n; i++) {
     b.x += (b.vx * dt) / n;
     b.y += (b.vy * dt) / n;
+    if (up) up = rise(b, dt / n, env);
     resolveStatics(b, env);
+    if (!env.open || up) continue;
+    // Feet follow the floor, up a ramp and down a kerb, until there is not one.
+    const f = footing(env.solids, b.x, b.y, b.z);
+    b.floor = f.z;
+    if (b.vz > 0) up = true;
+    else if (f.z >= b.z - STICK) b.z = f.z;
+    else {
+      up = true;
+      b.hop = b.stun <= 0;
+    }
   }
+}
+
+/** The vertical part of a moment in the air. Returns whether it is still in it. */
+function rise(b: Body, dt: number, env: MoveEnv): boolean {
+  const from = b.z;
+  b.z += b.vz * dt;
+  if (b.vz > 0) {
+    const top = ceiling(env.solids, b.x, b.y, from) - OWL_HEIGHT;
+    if (b.z > top) {
+      b.z = Math.max(from, top);
+      env.onImpact?.(b.vz, 0, 0);
+      b.vz *= -0.15;
+    }
+    b.floor = footing(env.solids, b.x, b.y, b.z, undefined, 0).z;
+    return true;
+  }
+  const f = footing(env.solids, b.x, b.y, from);
+  b.floor = f.z;
+  if (b.z > f.z) return true;
+  b.z = f.z;
+  // On purpose, you land on your feet. Otherwise you land.
+  if (b.hop && b.stun <= 0) b.vz = 0;
+  else {
+    b.vz = b.vz < -8 ? -b.vz * 0.32 : 0;
+    b.vx *= 0.72;
+    b.vy *= 0.72;
+  }
+  b.hop = false;
+  return b.vz > 0;
 }
 
 /** Push a body out of walls and props, cancelling velocity into them. */
@@ -135,7 +285,8 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
   // Owls that are out of control rebound. Owls that are walking just stop.
   const spring = env.open && b.stun > 0 ? 0.5 : 0;
   for (const s of env.solids) {
-    if (b.z > 0 && b.z >= (s.h ?? Infinity)) continue;
+    // Over it, onto it or under it.
+    if (env.open && !blocksAt(s, b.x, b.y, b.z)) continue;
     let nx: number;
     let ny: number;
     let depth: number;
@@ -179,7 +330,8 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
       b.vy -= into * ny * (1 + spring);
     }
   }
-  const flying = env.open && b.z > RAILING;
+  // Nobody jumps off the block by accident. Other people have to do it for them.
+  const flying = env.open && b.z > RAILING && aloft(b) && !(b.hop && b.stun <= 0);
   const { w, d } = env.size ?? ARENA;
   const x = Math.max(r, Math.min(flying ? w + 4 : w - r, b.x));
   const y = Math.max(r, Math.min(flying ? d + 4 : d - r, b.y));

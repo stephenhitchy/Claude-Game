@@ -84,7 +84,7 @@ export class Block {
     let roll = world.rng() * TO_HAND.reduce((n, [, w]) => n + w, 0);
     const kind = TO_HAND.find(([, w]) => (roll -= w) < 0)?.[0] ?? 'boot';
     // At whoever is nearest the noise. They are not good shots.
-    const at = world.closest(x, y)?.body ?? { x, y, vx: 0, vy: 0 };
+    const at = world.closest(x, y)?.body ?? { x, y, z: 0, vx: 0, vy: 0 };
     const from = this.sill(at.x, at.y);
     const t = world.spawn(kind, from.x, from.y, SILL, cause);
     if (!t) return;
@@ -92,7 +92,7 @@ export class Block {
     // Up a bit, and however hard it takes to land there.
     const up = 3;
     const g = world.gravity;
-    const air = (up + Math.sqrt(up * up + 2 * g * SILL)) / g;
+    const air = (up + Math.sqrt(up * up + 2 * g * max(0.2, SILL - at.z))) / g;
     const v = min(16, hypot(dx, dy) / air);
     const a = atan2(dy, dx);
     t.vx = cos(a) * v;
@@ -137,7 +137,7 @@ export class Block {
         if (t.fixed || t.drive || t.held >= 0 || t.spec.mass > 4 || t.z > 0.1 || t.kind === 'lid' || t.cool > 0 || hypot(t.x - z.x, t.y - z.y) > z.r * 0.8) continue;
         const [x, y] = this.elsewhere(z);
         const a = world.rng() * Math.PI * 2;
-        Object.assign(t, { x, y, z: 0.1, vx: cos(a) * 4, vy: sin(a) * 4, vz: 10, cool: 0.8, dirty: true });
+        Object.assign(t, { x, y, z: 0.1, floor: 0, vx: cos(a) * 4, vy: sin(a) * 4, vz: 13, cool: 0.8, dirty: true });
         world.emit({ k: 'spray', x: c100(x), y: c100(y) });
       }
     }
@@ -159,11 +159,11 @@ export class Block {
     const cause = world.note('spray', 'hole', NOBODY, world.causes.get(f.thrown) ? f.thrown : z.cause, 'owl', f.slot);
     this.damp.set(f.slot, world.tick + 45);
     const a = world.rng() * Math.PI * 2;
-    Object.assign(b, { x, y, z: 0.05, vx: cos(a) * 3.4, vy: sin(a) * 3.4, vz: 13, dash: 0 });
+    Object.assign(b, { x, y, z: 0.05, vx: cos(a) * 3.4, vy: sin(a) * 3.4, vz: 13, dash: 0, floor: 0, hop: false });
     f.trail = [];
     f.stats.sewers++;
     f.decision = 'not looking where the road was';
-    world.hurt(f, { amount: 6, kind: 'object', cause, dx: cos(a), dy: sin(a), knock: 0, lift: 13, stun: 0.45, key: 'hole' });
+    world.hurt(f, { amount: 6, kind: 'object', cause, dx: cos(a), dy: sin(a), knock: 0, lift: 17, stun: 0.45, key: 'hole' });
     world.emit({ k: 'spray', x: c100(x), y: c100(y) });
   }
 
@@ -178,32 +178,32 @@ export class Block {
   /** Things on fire touch other things. Water disagrees. */
   private spread(): void {
     const { world } = this;
-    const wet = (x: number, y: number) => world.zones.some((z) => (z.kind === 'puddle' || z.kind === 'geyser') && hypot(z.x - x, z.y - y) < z.r + 0.2);
+    const wet = (x: number, y: number, h: number) => world.zones.some((z) => (z.kind === 'puddle' || z.kind === 'geyser') && Math.abs(z.z - h) < 0.4 && hypot(z.x - x, z.y - y) < z.r + 0.2);
     const step = DT * 6;
     for (const z of world.zones) {
       if (z.kind !== 'fire') continue;
-      for (const t of world.things.values()) if (t.z < 0.6 && t.spec.burns && world.near(t, z.x, z.y, z.r) && world.rng() < 0.3) this.ignite(t, z.cause);
+      for (const t of world.things.values()) if (Math.abs(t.z - z.z) < 0.6 && t.spec.burns && world.near(t, z.x, z.y, z.r) && world.rng() < 0.3) this.ignite(t, z.cause);
     }
     for (const t of [...world.things.values()]) {
       if (t.burn <= 0) continue;
       t.burn -= step;
-      if (wet(t.x, t.y) && t.z < 0.4) {
+      if (wet(t.x, t.y, t.z)) {
         t.burn = 0;
         t.dirty = true;
         world.emit({ k: 'fx', id: 'steam', x: c100(t.x), y: c100(t.y) });
         continue;
       }
       if (t.burn <= 0) t.dirty = true;
-      for (const o of world.things.values()) if (o !== t && o.spec.burns && o.burn <= 0 && hypot(o.x - t.x, o.y - t.y) < t.spec.radius + o.spec.radius + 0.25 && world.rng() < 0.12) this.ignite(o, t.scorch);
+      for (const o of world.things.values()) if (o !== t && o.spec.burns && o.burn <= 0 && Math.abs(o.z - t.z) < 1 && hypot(o.x - t.x, o.y - t.y) < t.spec.radius + o.spec.radius + 0.25 && world.rng() < 0.12) this.ignite(o, t.scorch);
       for (const f of world.living()) {
         if (Math.abs(f.body.z - t.z) > 1 || !world.near(t, f.body.x, f.body.y, BODY_RADIUS + 0.12)) continue;
         world.hurt(f, { amount: 9, kind: 'burn', cause: world.note('burn', 'fire', NOBODY, t.scorch), dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 5, lift: 3, stun: 0, key: 'burn' });
       }
-      const { x, y, scorch, kind } = t;
+      const { x, y, z, scorch, kind } = t;
       world.punish(t, 11 * step, scorch);
       const gone = !world.things.has(t.id) || t.broken;
       // What is left of it keeps burning where it stood.
-      if (gone && kind !== 'boot' && world.zones.filter((z) => z.kind === 'fire').length < FIRES) world.addZone('fire', x, y, 0.8, 3.2, scorch);
+      if (gone && kind !== 'boot' && world.zones.filter((q) => q.kind === 'fire').length < FIRES) world.addZone('fire', x, y, 0.8, 3.2, scorch, z);
     }
   }
 
@@ -214,7 +214,7 @@ export class Block {
     const hot = world.zones.filter((z) => z.live && (z.kind === 'sparks' || z.kind === 'puddle'));
     for (const t of world.things.values()) {
       if (!t.spec.metal || t.drive) continue;
-      const z = t.z < 0.5 ? hot.find((h) => world.near(t, h.x, h.y, h.r - 0.05)) : undefined;
+      const z = hot.find((h) => Math.abs(h.z - t.z) < 0.5 && world.near(t, h.x, h.y, h.r - 0.05));
       // The lamp that is sparking is not a victim of itself.
       const live = !!z && !(t.kind === 'lamp' && t.broken);
       if (live !== t.live) {
@@ -223,13 +223,13 @@ export class Block {
         if (z) t.jolt = world.note('shock', 'sparks', NOBODY, z.cause);
       }
       if (!live) continue;
-      for (const f of world.living()) if (f.body.z < 1 && world.near(t, f.body.x, f.body.y, BODY_RADIUS + 0.1)) this.zap(f, t);
+      for (const f of world.living()) if (Math.abs(f.body.z - t.z) < 1 && world.near(t, f.body.x, f.body.y, BODY_RADIUS + 0.1)) this.zap(f, t);
     }
   }
   zap(f: Fighter, t: Thing): void {
     const { world } = this;
     const cause = world.note('shock', t.kind, NOBODY, t.jolt);
-    if (world.hurt(f, { amount: 13, kind: 'shock', cause, dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 7, lift: 4, stun: 0.35, key: 'shock' })) world.emit({ k: 'zap', p: f.slot });
+    if (world.hurt(f, { amount: 13, kind: 'shock', cause, dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 9, lift: 7, stun: 0.35, key: 'shock' })) world.emit({ k: 'zap', p: f.slot });
   }
 
   /* ---------- what is in there ---------- */
@@ -242,7 +242,7 @@ export class Block {
     const out = (kind: ThingKind, speed: number, up: number) => {
       const face = t.y < 1.5 ? Math.PI / 2 : t.x < 1.5 ? 0 : world.rng() * Math.PI * 2;
       const a = face + (world.rng() - 0.5) * 1.6;
-      const o = world.spawn(kind, t.x + cos(a) * 1, t.y + sin(a) * 0.9, 0.9, cause);
+      const o = world.spawn(kind, t.x + cos(a) * 1, t.y + sin(a) * 0.9, t.z + 0.9, cause);
       if (!o) return;
       Object.assign(o, { vx: cos(a) * speed, vy: sin(a) * speed, vz: up });
       if (kind === 'raccoon') o.legs = 1;
@@ -250,9 +250,9 @@ export class Block {
     if (t.spec.holds === 'snacks') {
       t.emptied = world.tick + 18;
       if (r < 0.5) out('can', 9, 3);
-      else if (r < 0.62) world.spill(t.x, t.y + 1, 1, NOBODY);
+      else if (r < 0.62) world.spill(t.x, t.y + 1, 1, NOBODY, t.z);
       else if (r < 0.68) out('raccoon', 4, 4);
-      else if (r < 0.74) world.supply.unpack(world.supply.pick(), 'none', t.x, t.y + 1.2, 0.6);
+      else if (r < 0.74) world.supply.unpack(world.supply.pick(), 'none', t.x, t.y + 1.2, t.z + 0.6);
       return;
     }
     t.emptied = world.tick + 40;
@@ -260,9 +260,9 @@ export class Block {
     else if (r < 0.44) out('peel', 5, 5);
     else if (r < 0.56) out('boot', 7, 5);
     else if (r < 0.66) out('tire', 6, 5);
-    else if (r < 0.82) world.spill(t.x, t.y, 2, NOBODY);
+    else if (r < 0.82) world.spill(t.x, t.y, 2, NOBODY, t.z);
     else {
-      const w = world.supply.unpack(world.supply.pick(), 'none', t.x, t.y, 1.2);
+      const w = world.supply.unpack(world.supply.pick(), 'none', t.x, t.y, t.z + 1.2);
       if (w) Object.assign(w, { vx: (world.rng() - 0.5) * 6, vy: 4, vz: 5 });
     }
   }

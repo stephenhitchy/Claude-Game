@@ -36,9 +36,13 @@ test('a slap in the lobby moves people and never adds up', () => {
   const h = new Hangout({ slots: [0, 1], seed: 4 });
   // Being slapped in front of a taxi is a different test.
   h.world.taxiIn = Infinity;
+  // So is finding a bat and using that instead.
+  h.world.supply.wait = Infinity;
   const [a, b] = [h.world.fighters.get(0)!, h.world.fighters.get(1)!];
   run(h, 2, { 0: still, 1: still });
-  const facing = Math.atan2(b.body.y - a.body.y, b.body.x - a.body.x);
+  // Toward the shops. The other way there is a hydrant, and the end of the street.
+  Object.assign(b.body, { x: 8, y: 6 });
+  const facing = -Math.PI / 2;
   const from = { ...b.body };
   let hits = 0;
   for (let i = 0; i < 40 * TICK_HZ; i++) {

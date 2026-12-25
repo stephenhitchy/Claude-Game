@@ -87,7 +87,7 @@ export class Mascot {
         const [dx, dy] = [f.body.x - t.x, f.body.y - t.y];
         const d = Math.hypot(dx, dy);
         if (d > 4.2 || f.body.z > 0.6) continue;
-        world.hurt(f, { amount: 8, kind: 'crush', cause: t.cause, dx: dx || 0.01, dy, knock: 7 * (1 - d / 6), lift: 6 * (1 - d / 7), stun: 0.35, key: 'quake' });
+        world.hurt(f, { amount: 8, kind: 'crush', cause: t.cause, dx: dx || 0.01, dy, knock: 9 * (1 - d / 6), lift: 10 * (1 - d / 7), stun: 0.4, key: 'quake' });
       }
     }
     if (t.fixed || t.z > 0 || Math.hypot(t.vx, t.vy) > 0.5) return;

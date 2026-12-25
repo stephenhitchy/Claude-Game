@@ -43,7 +43,9 @@ test('hanging about in the doorway gets you a warning, then the road', () => {
   assert.deepEqual([warn, throwing], [{ k: 'door', s: 0, p: 0 }, { k: 'door', s: 1, p: 0 }]);
   s.run(1.5);
   assert.ok(s.f(0).body.y > 4, `landed at ${s.f(0).body.y.toFixed(1)}`);
-  assert.ok(s.f(0).hp < 100 && s.f(0).hp > 60, 'it stings');
+  // It lands among the coins, which heal. What he did is what counts.
+  const stung = s.events.reduce((n, e) => n + (e.k === 'hit' && e.p === 0 ? e.d : 0), 0);
+  assert.ok(stung >= 15 && stung < 40, `it stings: ${stung}`);
 });
 
 test('walking past is not a crime', () => {

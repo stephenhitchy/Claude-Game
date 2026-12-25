@@ -120,7 +120,7 @@ export class CashVan {
       if (b.z > 1.6 || over(b.x, b.y) >= BODY_RADIUS) continue;
       if (f.thrown === NOBODY) f.decision = 'standing in front of a van';
       const cause = world.causes.add('crash', 'van', NOBODY, f.thrown, world.tick);
-      world.hurt(f, { amount: 12 + 38 * hard, kind: 'vehicle', cause, dx: this.dir * 0.5, dy: b.y >= t.y ? 1 : -1, knock: 6 + 7 * hard, lift: 3 + 3 * hard, stun: 0.5, key: `t${t.id}` });
+      world.hurt(f, { amount: 12 + 38 * hard, kind: 'vehicle', cause, dx: this.dir * 0.5, dy: b.y >= t.y ? 1 : -1, knock: 7 + 11 * hard, lift: 5 + 6 * hard, stun: 0.55, key: `t${t.id}` });
     }
     const duck = world.mascot.thing;
     if (duck?.fixed && over(duck.x, duck.y) < duck.spec.radius) world.mascot.launch(this.dir * 7, (duck.y >= t.y ? 1 : -1) * 5, NOBODY);

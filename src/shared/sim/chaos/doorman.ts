@@ -51,7 +51,7 @@ export class Doorman {
 
   private within(r: number): Fighter[] {
     const d = (f: Fighter) => Math.hypot(f.body.x - DOOR.x, f.body.y - DOOR.y);
-    return this.world.living().filter((f) => f.safe <= 0 && f.body.z < 1.7 && d(f) < r).sort((a, b) => d(a) - d(b));
+    return this.world.living().filter((f) => f.safe <= 0 && f.body.z < 2.6 && d(f) < r).sort((a, b) => d(a) - d(b));
   }
 
   private eject(): void {
@@ -61,7 +61,7 @@ export class Doorman {
     for (const f of out) {
       // Out, over the kerb, and to one side or the other of the lamp post.
       const aside = f.body.x < DOOR.x ? -0.2 - world.rng() * 0.2 : 0.34 + world.rng() * 0.4;
-      world.hurt(f, { amount: 15, kind: 'slap', cause: world.causes.add('hit', 'bouncer', NOBODY, this.cause, world.tick, 'owl', f.slot), dx: aside, dy: 1, knock: 15.5, lift: 9, stun: 0.9, key: 'bouncer' });
+      world.hurt(f, { amount: 15, kind: 'slap', cause: world.causes.add('hit', 'bouncer', NOBODY, this.cause, world.tick, 'owl', f.slot), dx: aside, dy: 1, knock: 18, lift: 12.5, stun: 0.9, key: 'bouncer' });
     }
     this.temper = 0;
     this.rest = REST;

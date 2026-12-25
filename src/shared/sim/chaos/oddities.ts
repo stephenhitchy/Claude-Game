@@ -56,12 +56,11 @@ export const ODDITIES = {
     weight: 7,
     run(w) {
       const crowd = w.living();
-      const spots = crowd.map((f) => ({ x: f.body.x, y: f.body.y }));
+      const spots = crowd.map((f) => ({ x: f.body.x, y: f.body.y, z: f.body.z, floor: f.body.floor }));
       crowd.forEach((f, i) => {
         const to = spots[(i + 1) % spots.length]!;
         w.emit({ k: 'fx', id: 'poof', x: Math.round(f.body.x * 100), y: Math.round(f.body.y * 100) });
-        f.body.x = to.x;
-        f.body.y = to.y;
+        Object.assign(f.body, to);
         f.body.vx = f.body.vy = 0;
       });
     },

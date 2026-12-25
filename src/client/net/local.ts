@@ -1,14 +1,16 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import type { Mayhem } from '../../shared/sim/mayhem.ts';
+import type { Lying } from '../../shared/sim/bot.ts';
 import type { Input } from '../../shared/sim/movement.ts';
+import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { carryAlong, stateOf, type WorldView } from './game.ts';
 import { ThingStore } from './things.ts';
 
 type Snap = ReturnType<Mayhem['snapshot']>;
 /** Decides what everyone does this tick, from what a player could see. */
-export type Think = (view: Pick<Snap, 'p' | 'q' | 'w'>, loot: NonNullable<Snap['l']>, gear: Array<[number, number]>, tick: number) => Map<number, Input>;
+export type Think = (view: Pick<Snap, 'p' | 'q' | 'w'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null) => Map<number, Input>;
 
 /**
  * A round that runs right here, with no server. The title screen uses it, and
@@ -53,9 +55,9 @@ export class LocalRound {
     while (this.acc >= TICK_DT && !this.round.over) {
       this.acc -= TICK_DT;
       this.clock += TICK_DT * 1000;
-      const gear: Array<[number, number]> = [];
-      for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < 0.6) gear.push([t.x, t.y]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}) }, this.loot, gear, this.round.tickCount));
+      const gear: Lying[] = [];
+      for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}) }, this.loot, gear, this.round.tickCount, this.round.world.ways));
       const s = this.round.snapshot(false);
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;

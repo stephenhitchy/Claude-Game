@@ -1,3 +1,4 @@
+import { TICK_DT } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { weapon, type WeaponId } from './weapons.ts';
 
@@ -26,7 +27,9 @@ export interface ThingSpec {
   ttl?: number;
   /** Footprint when it cannot be walked through. Circles use `radius`. */
   rect?: { w: number; d: number };
-  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food' | 'gear';
+  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food' | 'gear' | 'collapse';
+  /** Part of the ground: walked on, slept under, and never picked up. Its size is on the map. */
+  slab?: boolean;
   /** Carries current. Stand it in something live and it is live too. */
   metal?: boolean;
   /** Catches fire, and passes it on. */
@@ -93,6 +96,14 @@ export const THINGS = {
   balloons: { a: 'a bunch of party balloons', mass: 0.3, radius: 0.3, height: 0.9, bounce: 0.5, drag: 9, hp: Infinity, value: 0, hurt: 0.2, ttl: 24, weapon: 'balloons' },
   eyes: { a: 'a pair of googly eyes', mass: 0.4, radius: 0.28, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 0.5, ttl: 30, weapon: 'eyes' },
   drink: { a: 'an expired energy drink', mass: 0.4, radius: 0.24, height: 0.4, bounce: 0.6, drag: 6, hp: Infinity, value: 0, hurt: 0.5, ttl: 30, weapon: 'drink' },
+
+  // Terrain. How big each one is, and how high, is on the map (Placed.size).
+  deck: { a: 'a roof', mass: 90, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, slab: true },
+  ramp: { a: 'a ramp', mass: 90, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, slab: true },
+  lift: { a: 'a lift', mass: 90, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, slab: true },
+  scaffold: { a: 'some scaffolding', mass: 40, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: 150, value: 2600, hurt: 1, onBreak: 'collapse', slab: true },
+  post: { a: 'a scaffolding pole', mass: 14, radius: 0.16, height: 2.1, bounce: 0.3, drag: 20, hp: 34, value: 90, hurt: 1, onBreak: 'rubble', metal: true },
+  plank: { a: 'a plank', mass: 2.6, radius: 0.42, height: 0.2, bounce: 0.25, drag: 9, hp: 30, value: 20, hurt: 1.5, onBreak: 'rubble', burns: true, ttl: 16 },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -106,8 +117,20 @@ export interface Placed {
   /** Centre of the footprint. */
   x: number;
   y: number;
-  /** Height it hangs at. */
+  /** How high its bottom is. Omitted means the ground. */
   z?: number;
+  /** Terrain only: tiles along x and y, and how thick or tall it is. */
+  size?: { w: number; d: number; h: number };
+  /** Rise per tile along x or y. `size.h` is then the height at the low x, low y corner. */
+  slope?: { x: number; y: number };
+  /** There and back again, for ever. Everybody works out where it is from the clock. */
+  path?: Path;
+  /** `leg` holds up whatever has the same name in `stands`. Lose half the legs and it comes down. */
+  leg?: string;
+  stands?: string;
+  /** What it is made to look like. */
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam';
+  paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
   /** Which way a wall fitting faces. */
@@ -119,6 +142,29 @@ export interface Placed {
 
 const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
 const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
+
+/** How far it goes, seconds to get there, and seconds it waits at each end. */
+export interface Path {
+  x?: number;
+  y?: number;
+  z?: number;
+  go: number;
+  wait: number;
+  /** Seconds into its round trip that it starts. */
+  from?: number;
+}
+/** Where a moving floor has got to at this tick, from where the map put it, and how fast it is going. */
+export function along(p: Path, tick: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number } {
+  const at = (n: number) => {
+    const t = (n * TICK_DT + (p.from ?? 0)) % ((p.go + p.wait) * 2);
+    const k = t < p.wait ? 0 : t < p.wait + p.go ? (t - p.wait) / p.go : t < p.wait * 2 + p.go ? 1 : 1 - (t - p.wait * 2 - p.go) / p.go;
+    return k * k * (3 - 2 * k);
+  };
+  const [k, was] = [at(tick), at(tick - 1)];
+  const v = (k - was) / TICK_DT;
+  const [x, y, z] = [p.x ?? 0, p.y ?? 0, p.z ?? 0];
+  return { x: x * k, y: y * k, z: z * k, vx: x * v, vy: y * v, vz: z * v };
+}
 
 /** Heavy, and only attached to the street because nobody has been rude enough yet. */
 export const ROOTED: ReadonlySet<ThingKind> = new Set<ThingKind>(['dumpster', 'planter', 'newsstand', 'bench', 'car', 'vending', 'lamp', 'hydrant', 'tree']);
@@ -172,16 +218,30 @@ export const LAYOUT: readonly Placed[] = [
 /** Ids from here up are things that appeared during the round. */
 export const FIRST_LOOSE_ID = 100;
 
-export function footprint(p: { kind: ThingKind; x: number; y: number }): Solid {
+export function footprint(p: { kind: ThingKind; x: number; y: number; z?: number; size?: Placed['size']; slope?: Placed['slope'] }): Solid {
   const s = thingSpec(p.kind);
+  const rect = p.size ?? s.rect;
+  const z = p.z ? { z: p.z } : {};
   // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
-  if (s.rect) return { kind: 'rect', prop: 'planter', x: p.x - s.rect.w / 2, y: p.y - s.rect.d / 2, w: s.rect.w, d: s.rect.d, h: s.height };
-  return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: s.height };
+  if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}) };
+  return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
+}
+/** The moving floors of a street, where they are at this tick. */
+export function movers(layout: readonly Placed[], tick: number): Solid[] {
+  const out: Solid[] = [];
+  for (const p of layout) {
+    if (!p.path) continue;
+    const m = along(p.path, tick);
+    const s = footprint({ ...p, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z });
+    if (s.kind === 'rect') s.vel = { x: m.vx, y: m.vy, z: m.vz };
+    out.push(s);
+  }
+  return out;
 }
 
-/** Is this fixed thing something a standing owl walks into? */
-export const blocks = (p: { kind: ThingKind; z?: number }, broken: boolean): boolean =>
-  p.kind !== 'window' && !(p.z && p.z > 1.2) && (!broken || !!thingSpec(p.kind).stands);
+/** Is this fixed thing something an owl can walk into, or onto? Moving floors are handled by the clock. */
+export const blocks = (p: { kind: ThingKind; path?: Path }, broken: boolean): boolean =>
+  p.kind !== 'window' && p.kind !== 'sign' && !p.path && (!broken || !!thingSpec(p.kind).stands);
 
 /** Solids for movement, given which layout things are gone or broken. */
 export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', layout: readonly Placed[] = LAYOUT): Solid[] {

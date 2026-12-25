@@ -1,0 +1,215 @@
+import type { Solid } from './arena.ts';
+import type { Placed } from './chaos/things.ts';
+import { footprint } from './chaos/things.ts';
+import { bottomOf, ceiling, footing, outside, OWL_HEIGHT, standable, STEP, topOf } from './ground.ts';
+import { BODY_RADIUS } from './movement.ts';
+
+/** Tiles between places an owl might stand. */
+const CELL = 0.5;
+/** What a jump clears, with a little to spare: up, and across. */
+const UP = 1.4;
+const ACROSS = 5;
+const HOP = 1.6;
+
+type Point = readonly [x: number, y: number, z: number];
+interface Way {
+  to: number;
+  cost: number;
+  jump: boolean;
+}
+/** Where to go next, and whether to jump to get there. */
+export interface Step {
+  x: number;
+  y: number;
+  z: number;
+  jump: boolean;
+}
+
+/**
+ * How to get about a street with more than one floor. It is worked out from
+ * the same solids everybody collides with, so there is no second map to forget
+ * to update: break the scaffolding and the way over it is gone.
+ *
+ * Moving floors are left out. Bots do not wait for lifts.
+ */
+export class Nav {
+  readonly spots: Point[] = [];
+  private readonly at = new Map<number, number[]>();
+  private readonly ways: Way[][] = [];
+  private readonly back: Array<Array<{ from: number; cost: number }>> = [];
+  private readonly fields = new Map<number, Float64Array>();
+  private readonly cols: number;
+  /** What there is within a tile or so of each place, so nobody asks about the other end of the street. */
+  private readonly by = new Map<number, Solid[]>();
+
+  constructor(
+    private readonly solids: readonly Solid[],
+    layout: readonly Placed[],
+    readonly size: { w: number; d: number },
+  ) {
+    this.cols = Math.ceil(size.w / CELL) + 1;
+    // Where a moving floor stops counts as in the way, so nobody plans a route through the shaft.
+    const shafts = layout.filter((p) => p.path && (p.z ?? 0) < 0.5).map((p) => footprint(p));
+    for (let j = 1; j * CELL < size.d; j++) for (let i = 1; i * CELL < size.w; i++) {
+      const [x, y] = [i * CELL, j * CELL];
+      const near = this.about(x, y);
+      const levels = new Set<number>([0]);
+      for (const s of near) if (outside(s, x, y) === 0 && Number.isFinite(topOf(s, x, y))) levels.add(Math.round(topOf(s, x, y) * 100) / 100);
+      for (const z of levels) {
+        if (z <= 0 && shafts.some((s) => outside(s, x, y) < BODY_RADIUS)) continue;
+        if (!standable(near, x, y, z, BODY_RADIUS + 0.04, size) || ceiling(near, x, y, z) < z + OWL_HEIGHT) continue;
+        // Nobody needs to know how to stand on a lamp.
+        const on = footing(near, x, y, z + 0.05, 0).on;
+        if (z > 0.05 && (!on || on.kind === 'circle' || on.w < 0.9 || on.d < 0.9)) continue;
+        const id = this.spots.push([x, y, z]) - 1;
+        const key = j * this.cols + i;
+        this.at.set(key, [...(this.at.get(key) ?? []), id]);
+      }
+    }
+    this.ways = this.spots.map(() => []);
+    this.back = this.spots.map(() => []);
+    this.spots.forEach((p, a) => this.link(p, a));
+    this.ways.forEach((list, from) => list.forEach((w) => this.back[w.to]!.push({ from, cost: w.cost })));
+  }
+
+  private about(x: number, y: number): readonly Solid[] {
+    const [i, j] = [Math.round(x / CELL), Math.round(y / CELL)];
+    const key = j * this.cols + i;
+    let near = this.by.get(key);
+    if (!near) this.by.set(key, (near = this.solids.filter((s) => outside(s, i * CELL, j * CELL) < 1)));
+    return near;
+  }
+  private cell(x: number, y: number): readonly number[] {
+    return this.at.get(Math.round(y / CELL) * this.cols + Math.round(x / CELL)) ?? [];
+  }
+  private link(p: Point, a: number): void {
+    const [x, y, z] = p;
+    const add = (to: number, cost: number, jump: boolean) => this.ways[a]!.push({ to, cost, jump });
+    let edge = false;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue;
+      let level = false;
+      for (const b of this.cell(x + di * CELL, y + dj * CELL)) {
+        const q = this.spots[b]!;
+        const up = q[2] - z;
+        const d = Math.hypot(di, dj) * CELL;
+        if (Math.abs(up) <= STEP * (di && dj ? 1.4 : 1) || (Math.abs(up) < d * 0.8 && this.slopes(p, q))) {
+          add(b, d + Math.max(0, up) * 0.5, false);
+          level = true;
+        } else if (up < 0) add(b, d + 0.3, false);
+        else if (up <= UP) add(b, d + HOP, true);
+      }
+      if (!level) edge = true;
+    }
+    if (!edge) return;
+    // From an edge, over to something else.
+    for (let dj = -ACROSS; dj <= ACROSS; dj++) for (let di = -ACROSS; di <= ACROSS; di++) {
+      const n = Math.hypot(di, dj);
+      if (n < 1.9 || n > ACROSS) continue;
+      for (const b of this.cell(x + di * CELL, y + dj * CELL)) {
+        const q = this.spots[b]!;
+        const up = q[2] - z;
+        if (up > UP || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > 2.9 - Math.max(0, up) * 0.9 || !this.clear(p, q)) continue;
+        add(b, n * CELL + HOP, true);
+      }
+    }
+  }
+  /** Is it a slope between them, and not a step? */
+  private slopes(p: Point, q: Point): boolean {
+    const mid = (p[2] + q[2]) / 2;
+    return Math.abs(footing(this.about(p[0], p[1]), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, mid + 0.1, 0, 0).z - mid) < 0.08;
+  }
+  /** Could somebody jump from one to the other without meeting a wall on the way? */
+  private clear(p: Point, q: Point): boolean {
+    for (let i = 1; i < 6; i++) {
+      const k = i / 6;
+      const [x, y] = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+      const z = p[2] + (q[2] - p[2]) * k + 1.1 * 4 * k * (1 - k);
+      for (const s of this.about(x, y)) if (outside(s, x, y) < 0.3 && topOf(s, x, y) > z + 0.1 && bottomOf(s) < z + OWL_HEIGHT) return false;
+    }
+    return true;
+  }
+
+  /** The spot nearest to somebody, on their own floor. */
+  nearest(x: number, y: number, z: number): number {
+    let best = -1;
+    let least = Infinity;
+    const [ci, cj] = [Math.round(x / CELL), Math.round(y / CELL)];
+    for (let r = 0; r <= 4 && best < 0; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+      if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+      for (const id of this.at.get(j * this.cols + i) ?? []) {
+        const s = this.spots[id]!;
+        const d = Math.hypot(s[0] - x, s[1] - y) + Math.abs(s[2] - z) * 3;
+        if (d < least && Math.abs(s[2] - z) < 1) [least, best] = [d, id];
+      }
+    }
+    return best;
+  }
+  /** How far everywhere is from there, on foot. Remembered, because eight owls want the same coin. */
+  private field(to: number): Float64Array {
+    let f = this.fields.get(to);
+    if (f) return f;
+    f = new Float64Array(this.spots.length).fill(Infinity);
+    f[to] = 0;
+    const heap: Array<[number, number]> = [[0, to]];
+    while (heap.length) {
+      const [d, n] = heap[0]!;
+      const last = heap.pop()!;
+      if (heap.length) {
+        let i = 0;
+        for (;;) {
+          let c = i * 2 + 1;
+          if (c >= heap.length) break;
+          if (c + 1 < heap.length && heap[c + 1]![0] < heap[c]![0]) c++;
+          if (heap[c]![0] >= last[0]) break;
+          heap[i] = heap[c]!;
+          i = c;
+        }
+        heap[i] = last;
+      }
+      if (d > f[n]!) continue;
+      for (const w of this.back[n]!) {
+        const e = d + w.cost;
+        if (e >= f[w.from]!) continue;
+        f[w.from] = e;
+        let i = heap.push([e, w.from]) - 1;
+        while (i > 0) {
+          const up = (i - 1) >> 1;
+          if (heap[up]![0] <= e) break;
+          heap[i] = heap[up]!;
+          i = up;
+        }
+        heap[i] = [e, w.from];
+      }
+    }
+    if (this.fields.size > 40) this.fields.delete(this.fields.keys().next().value!);
+    this.fields.set(to, f);
+    return f;
+  }
+  /** How far it is on foot, or Infinity. */
+  far(from: Point, to: Point): number {
+    const [a, b] = [this.nearest(...from), this.nearest(...to)];
+    return a < 0 || b < 0 ? Infinity : this.field(b)[a]!;
+  }
+  /** The next thing to do about getting from one to the other. Null when there is no way, or nothing left to do. */
+  next(from: Point, to: Point): Step | null {
+    const [a, b] = [this.nearest(...from), this.nearest(...to)];
+    if (a < 0 || b < 0 || a === b) return null;
+    const f = this.field(b);
+    let here = a;
+    let jump = false;
+    // A few steps ahead, so they walk in lines and not from square to square.
+    for (let i = 0; i < 3 && here !== b; i++) {
+      let best: Way | null = null;
+      let least = f[here]!;
+      for (const w of this.ways[here]!) if (f[w.to]! + w.cost <= least + 1e-3 && f[w.to]! < f[here]!) [least, best] = [f[w.to]! + w.cost, w];
+      if (!best || (best.jump && i > 0)) break;
+      here = best.to;
+      jump = best.jump;
+      if (jump || Math.abs(this.spots[here]![2] - from[2]) > STEP) break;
+    }
+    if (here === a) return null;
+    const [x, y, z] = this.spots[here]!;
+    return { x, y, z, jump };
+  }
+}

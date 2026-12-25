@@ -1,9 +1,9 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
-import { BODY_RADIUS, type Input } from '../movement.ts';
+import { aloft, BODY_RADIUS, boost, height, type Input } from '../movement.ts';
 import { NOBODY } from './causes.ts';
 import { ROOTED } from './things.ts';
 import { weapon, type WeaponId, type WeaponSpec } from './weapons.ts';
-import type { ChaosWorld, Fighter, Thing } from './world.ts';
+import { rectOf, tallOf, type ChaosWorld, type Fighter, type Thing } from './world.ts';
 
 const DT = TICK_DT;
 const { cos, sin, hypot, max, min, atan2, sqrt } = Math;
@@ -13,13 +13,18 @@ const c100 = (n: number) => Math.round(n * 100);
 const LIFT = 2.4;
 const LIFT_BIG = 42;
 const ARMS = 1.15;
-/** How high things are carried, and how high things float. */
+/** How high things are carried, and how far off the floor things float. */
 const OVERHEAD = 1.5;
 const CEILING = { owl: 3.1, thing: 4.7 };
 export const FLOAT = { owl: 3.2, thing: 3.8 };
 export const BIG = { seconds: 7, scale: 1.45 };
 const WATCHING = 9;
 const FLOP = 2.1;
+/** Fallen this far, a belly flop starts to matter. This much farther, it matters as much as it ever will. */
+const FLOP_FROM = 0.7;
+const FLOP_FULL = 2.6;
+/** Seconds before the same owl can do that again, and how long one that missed stays down. */
+const FLOP_REST = 1.3;
 /** Ticks before the same two can do that again. Once is funny. For ever is a draw. */
 const STALEMATE = 75;
 /** One bar of the song. */
@@ -80,12 +85,13 @@ export class Tricks {
     let near = ARMS + (f.big > 0 ? 0.6 : 0);
     const strong = f.big > 0 ? LIFT_BIG : LIFT;
     for (const t of world.things.values()) {
-      if (t.held >= 0 || t.drive || t.z > 1 || t.spec.mass > strong || t.flight > 0 || t.kind === 'statue' || t.kind === 'van' || t.kind === 'bouncer') continue;
+      if (t.held >= 0 || t.drive || Math.abs(t.z - f.body.z) > 1 || t.spec.slab || t.spec.mass > strong || t.flight > 0 || t.kind === 'statue' || t.kind === 'van' || t.kind === 'bouncer') continue;
       if (t.fixed && !(f.big > 0 && this.rooted(t))) continue;
       if (t.broken && t.fixed) continue;
-      const half = t.fixed && t.spec.rect ? max(t.spec.rect.w, t.spec.rect.d) / 2 : t.spec.radius * 0.5;
+      const box = rectOf(t);
+      const half = t.fixed && box ? max(box.w, box.d) / 2 : t.spec.radius * 0.5;
       const d = hypot(t.x - f.body.x, t.y - f.body.y) - half;
-      if (d < near) [near, best] = [d, t];
+      if (d < near && world.reaches(f, t)) [near, best] = [d, t];
     }
     if (!best) return false;
     this.uproot(best, world.note('kick', best.kind, f.slot, world.causes.get(best.cause) ? best.cause : NOBODY));
@@ -136,7 +142,7 @@ export class Tricks {
     t.z = f.body.z + 1;
     t.vx = cos(f.aim) * v + f.body.vx * 0.25;
     t.vy = sin(f.aim) * v + f.body.vy * 0.25;
-    t.vz = 2.6;
+    t.vz = this.pitch(f, v, undefined, 1) ?? 2.6;
     t.grace = 0.35;
     t.graceSlot = f.slot;
     t.cause = world.note('throw', t.kind, f.slot, world.causes.get(t.cause) && t.fuse > 0 ? t.cause : NOBODY);
@@ -146,6 +152,27 @@ export class Tricks {
     f.stats.hurled++;
     f.decision = `throwing ${t.spec.a} at somebody`;
     world.emit({ k: 'toss', p: f.slot, w: 0, id: t.id });
+  }
+
+  /**
+   * How hard up or down to throw, when the nearest person that way is on another
+   * floor. Nobody can point a mouse at a height, so this points for them.
+   */
+  pitch(f: Fighter, v: number, g = this.world.gravity, from = 0.6): number | null {
+    const { world } = this;
+    let near = 9;
+    let up: number | null = null;
+    for (const o of world.living()) {
+      if (o === f) continue;
+      const [dx, dy, dz] = [o.body.x - f.body.x, o.body.y - f.body.y, o.body.z - f.body.z];
+      const d = hypot(dx, dy);
+      if (d >= near || Math.abs(dz) < 0.7 || cos(atan2(dy, dx) - f.aim) < 0.94) continue;
+      near = d;
+      // It leaves from in front of them, `from` above their feet, and should arrive at a chest.
+      const t = max(0.1, (d - 0.6) / max(4, v));
+      up = max(-16, min(12, (dz + 0.5 - from + 0.5 * g * t * t) / t));
+    }
+    return up;
   }
 
   /** A thing over somebody's head, for one tick. */
@@ -180,12 +207,12 @@ export class Tricks {
     let thing: Thing | null = null;
     let [no, nt] = [Infinity, Infinity];
     if (!alive) for (const o of world.living()) {
-      if (o === f || o.safe > 0 || Math.abs(o.body.z - f.body.z) > 1.7 || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
+      if (o === f || o.safe > 0 || Math.abs(o.body.z - f.body.z) > 1.7 || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc) || !world.reaches(f, o.body)) continue;
       const d = hypot(o.body.x - f.body.x, o.body.y - f.body.y);
       if (d < no) [no, owl] = [d, o];
     }
     for (const t of world.things.values()) {
-      if (t.held >= 0 || t.broken || t.z > 2.6 || t.spec.weapon || t.kind === 'window' || t.kind === 'peel' || t.kind === 'raccoon' || t.alive > 0) continue;
+      if (t.held >= 0 || t.broken || t.spec.slab || t.z - f.body.z > 2.6 || t.z + tallOf(t) < f.body.z - 0.3 || t.spec.weapon || t.kind === 'window' || t.kind === 'peel' || t.kind === 'raccoon' || t.alive > 0) continue;
       if (t.fixed ? !this.rooted(t) && t.kind !== 'sign' && t.kind !== 'bouncer' : t.kind === 'statue' || t.kind === 'van') continue;
       if (!world.inArcThing(f, t, w.range, w.arc)) continue;
       const d = hypot(t.x - f.body.x, t.y - f.body.y);
@@ -221,6 +248,7 @@ export class Tricks {
     if (o.dead > 0) return;
     this.release(o);
     o.float = FLOAT.owl;
+    o.body.hop = false;
     o.thrown = cause;
   }
   floatThing(t: Thing, act: number, aim: number): void {
@@ -254,7 +282,7 @@ export class Tricks {
       return;
     }
     const f = world.closest(t.x, t.y, (o) => o.slot !== t.master);
-    if (t.z > 0.05 || !f) return;
+    if (t.z > t.floor + 0.05 || !f) return;
     const m = t.spec.mass;
     const speed = m > 8 ? 4.4 : 5.6;
     const a = atan2(f.body.y - t.y, f.body.x - t.x);
@@ -263,10 +291,10 @@ export class Tricks {
     // They have no legs. They manage.
     t.vz = m > 8 ? 4 : 5;
     const reach = min(t.spec.radius, 1.1) + BODY_RADIUS + 0.45;
-    if (t.cool > 0 || hypot(f.body.x - t.x, f.body.y - t.y) > reach || f.body.z > 1) return;
+    if (t.cool > 0 || hypot(f.body.x - t.x, f.body.y - t.y) > reach || Math.abs(f.body.z - t.z) > 1.3) return;
     t.cool = 0.95;
     const cause = world.note('bite', t.kind, NOBODY, t.cause);
-    world.hurt(f, { amount: min(32, 13 + m * 0.45), kind: m > 8 ? 'crush' : 'bite', cause, dx: cos(a), dy: sin(a), knock: 10, lift: 6, stun: 0.35, key: `t${t.id}` });
+    world.hurt(f, { amount: min(32, 13 + m * 0.45), kind: m > 8 ? 'crush' : 'bite', cause, dx: cos(a), dy: sin(a), knock: 14, lift: 9, stun: 0.4, key: `t${t.id}` });
     if (t.spec.holds) world.block.shake(t, cause);
   }
 
@@ -285,7 +313,10 @@ export class Tricks {
       [x, y] = [f.body.x + dx * d, f.body.y + dy * d];
       for (const o of world.living()) if (o !== f && o.safe <= 0 && Math.abs(o.body.z - f.body.z) < 2 && hypot(o.body.x - x, o.body.y - y) < 0.62) [owl, hit] = [o.slot, true];
       if (!hit) for (const t of world.things.values()) {
-        if (t.held >= 0 || t.kind === 'window' || t.kind === 'peel' || t.z > 1.8 || (t.broken && !t.spec.stands) || !world.near(t, x, y, 0.12)) continue;
+        const at = f.body.z + 0.6;
+        if (t.held >= 0 || t.kind === 'window' || t.kind === 'peel' || (t.kind === 'sign' && t.fixed) || (t.broken && !t.spec.stands) || !world.near(t, x, y, 0.12)) continue;
+        // Over it, or under it.
+        if (t.z > at + 0.15 || t.z + max(0.5, tallOf(t)) < at - (t.fixed ? 0 : 0.6)) continue;
         [thing, hit] = [t, true];
         break;
       }
@@ -350,7 +381,7 @@ export class Tricks {
       const back = t.x - t.drive.dir * 2.5;
       b.vx = max(-22, min(22, (back - b.x) * 9 + t.vx * 0.5));
       b.vy = (t.y - b.y) * 7;
-      b.z = max(b.z, 0.12);
+      boost(b, 0.12);
       b.vz = 0.8;
       b.stun = max(b.stun, 0.07);
       return;
@@ -364,7 +395,8 @@ export class Tricks {
     b.vy = (dy / d) * 15.5;
     // Over the tops of things, not through them.
     b.vz = max(b.vz, 2.4);
-    if (b.z <= 0) b.z = 0.02;
+    boost(b);
+    b.hop = false;
   }
 
   /** One held note. */
@@ -378,13 +410,13 @@ export class Tricks {
     const [dx, dy] = [cos(f.aim), sin(f.aim)];
     let heard = false;
     for (const o of world.living()) {
-      if (o === f || o.body.z > 3.6 || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
+      if (o === f || Math.abs(o.body.z - f.body.z) > 3.4 || !world.reaches(f, o.body) || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
       const k = 1 - 0.6 * min(1, hypot(o.body.x - f.body.x, o.body.y - f.body.y) / w.range);
       const cause = world.note('hit', w.id, NOBODY, act, 'owl', o.slot);
       if (world.hurt(o, { amount: w.damage, kind: 'wall', cause, dx, dy, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, key: `v${f.slot}` })) heard = true;
     }
     for (const t of [...world.things.values()]) {
-      if (t.held >= 0 || !world.inArcThing(f, t, w.range, w.arc)) continue;
+      if (t.held >= 0 || t.z > f.body.z + 3.4 || t.z + tallOf(t) < f.body.z - 1 || !world.inArcThing(f, t, w.range, w.arc)) continue;
       const cause = world.note('hit', w.id, NOBODY, act, t.kind);
       if (t.spec.onBreak === 'glass') world.punish(t, 99, cause);
       else if (t.fixed) world.punish(t, 9, cause);
@@ -393,7 +425,7 @@ export class Tricks {
         const v = w.shove / sqrt(t.spec.mass);
         t.vx += dx * v;
         t.vy += dy * v;
-        t.vz = max(t.vz, 2);
+        t.vz = max(t.vz, 4);
         t.cause = cause;
         t.graceSlot = f.slot;
         t.grace = 0.4;
@@ -402,7 +434,7 @@ export class Tricks {
     }
     // Fire goes where it is told, like everybody else.
     for (const z of world.zones) {
-      if (z.kind !== 'fire' || !world.inArc(f, z.x, z.y, z.r, w.range, w.arc)) continue;
+      if (z.kind !== 'fire' || Math.abs(z.z - f.body.z) > 1 || !world.inArc(f, z.x, z.y, z.r, w.range, w.arc)) continue;
       z.x = max(0.5, min(world.map.w - 0.5, z.x + dx * 2.6));
       z.y = max(0.5, min(world.map.d - 0.5, z.y + dy * 2.6));
       z.cause = world.note('hit', w.id, NOBODY, act);
@@ -421,11 +453,11 @@ export class Tricks {
       t.flight = 0;
       const cause = t.cause;
       world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
-      world.addZone('puddle', t.x, t.y, 1.2, 9, cause);
+      world.addZone('puddle', t.x, t.y, 1.2, 9, cause, t.z);
       for (const f of world.living()) {
-        const d = hypot(f.body.x - t.x, f.body.y - t.y);
+        const d = hypot(f.body.x - t.x, f.body.y - t.y, f.body.z - t.z);
         if (d > weapon('soda').range) continue;
-        world.hurt(f, { amount: 8, kind: 'object', cause: world.note('spray', 'soda', NOBODY, cause, 'owl', f.slot), dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 8, lift: 8, stun: 0.35, key: `z${t.id}` });
+        world.hurt(f, { amount: 8, kind: 'object', cause: world.note('spray', 'soda', NOBODY, cause, 'owl', f.slot), dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 12, lift: 13, stun: 0.4, key: `z${t.id}` });
       }
       world.remove(t);
       return;
@@ -436,14 +468,14 @@ export class Tricks {
     t.vy = sin(a) * v;
     t.a = a;
     t.bounces = max(t.bounces, 2);
-    if (t.z > 0.7) t.z -= 2 * DT;
+    if (t.z > t.floor + 0.7) t.z -= 2 * DT;
     if (Math.floor(t.rocket * 10) % 5 === 0 && world.rng() < 0.4) world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
   }
 
   /* ---------- the dance floor ---------- */
 
-  party(x: number, y: number, r: number, cause: number): void {
-    this.world.addZone('party', x, y, r * this.world.chaos.blastRadius, 3.6, cause);
+  party(x: number, y: number, r: number, cause: number, z = 0): void {
+    this.world.addZone('party', x, y, r * this.world.chaos.blastRadius, 3.6, cause, z);
   }
   /** Is this the tick the beat lands on? Everybody everywhere hears the same one. */
   private get beat(): boolean {
@@ -454,7 +486,7 @@ export class Tricks {
     for (const z of world.zones) {
       if (z.kind !== 'party') continue;
       for (const f of world.living()) {
-        if (f.safe > 0 || f.sweaty > 0 || f.body.z > 0.4 || hypot(f.body.x - z.x, f.body.y - z.y) > z.r) continue;
+        if (f.safe > 0 || f.sweaty > 0 || Math.abs(f.body.z - z.z) > 0.4 || hypot(f.body.x - z.x, f.body.y - z.y) > z.r) continue;
         f.dance = DANCE;
         f.sweaty = SWEATY;
         f.swing = null;
@@ -466,7 +498,7 @@ export class Tricks {
       }
       if (!beat) continue;
       for (const t of world.things.values()) {
-        if (t.fixed || t.drive || t.held >= 0 || t.z > 0.3 || t.kind === 'van' || t.kind === 'statue' || hypot(t.x - z.x, t.y - z.y) > z.r) continue;
+        if (t.fixed || t.drive || t.held >= 0 || Math.abs(t.z - z.z) > 0.3 || t.kind === 'van' || t.kind === 'statue' || hypot(t.x - z.x, t.y - z.y) > z.r) continue;
         const a = world.rng() * Math.PI * 2;
         t.vz = 4.6 / max(1, sqrt(t.spec.mass) * 0.5);
         t.vx += cos(a) * 2.2;
@@ -489,7 +521,7 @@ export class Tricks {
       f.dance -= DT;
       b.stun = max(b.stun, 0.07);
       b.a += (Math.floor(world.tick / Math.round(BEAT * TICK_HZ)) % 2 ? 1 : -1) * 7 * DT;
-      if (this.beat && b.z <= 0) {
+      if (this.beat && !aloft(b)) {
         b.vz = 4;
         b.vx = (world.rng() - 0.5) * 5;
         b.vy = (world.rng() - 0.5) * 5;
@@ -499,7 +531,7 @@ export class Tricks {
     if (f.float > 0) {
       f.float -= DT;
       // stepBody takes gravity off again, so the balloons put it back first.
-      b.vz = max(-1.5, min(4.2, (CEILING.owl - b.z) * 2.4)) + world.gravity * DT;
+      b.vz = max(-1.5, min(4.2, (b.floor + CEILING.owl - b.z) * 2.4)) + world.gravity * DT;
       if (b.stun <= 0) {
         b.vx = b.vx * 0.96 + (Number.isFinite(input.x) ? input.x : 0) * 9 * DT;
         b.vy = b.vy * 0.96 + (Number.isFinite(input.y) ? input.y : 0) * 9 * DT;
@@ -524,7 +556,7 @@ export class Tricks {
       f.big = 0;
       b.stun = max(b.stun, 0.75);
       b.vz = max(b.vz, 3);
-      if (b.z <= 0) b.z = 0.01;
+      boost(b);
       const t = this.carried(f);
       if (t && t.spec.mass > LIFT) {
         // It is still over your head. You are not under it any more. You are, actually.
@@ -537,10 +569,10 @@ export class Tricks {
       return;
     }
     // Pushing counts. The lamp has already stopped the rest of you.
-    if (b.z > 0.2 || !(hypot(input.x, input.y) > 0.5) || world.tick % 6 !== 0) return;
+    if (height(b) > 0.2 || !(hypot(input.x, input.y) > 0.5) || world.tick % 6 !== 0) return;
     const cause = world.note('kick', 'drink', f.slot, NOBODY);
     for (const t of [...world.things.values()]) {
-      if (!t.fixed || t.broken || t.z > 1 || !Number.isFinite(t.hp) || !world.near(t, b.x, b.y, BODY_RADIUS + 0.35)) continue;
+      if (!t.fixed || t.broken || t.z > b.z + 1 || t.z + tallOf(t) < b.z + 0.1 || !Number.isFinite(t.hp) || !world.near(t, b.x, b.y, BODY_RADIUS + 0.35)) continue;
       world.punish(t, 40, cause);
       world.clank(t, 14);
     }
@@ -553,47 +585,61 @@ export class Tricks {
     this.world.emit({ k: 'fx', id: 'grow', x: c100(f.body.x), y: c100(f.body.y) });
   }
 
-  /** In the air and in charge of it: come down on somebody. */
-  flop(f: Fighter): void {
+  /** In the air and in charge of it: come down on somebody. Returns whether there was room to. */
+  flop(f: Fighter): boolean {
     const b = f.body;
+    if (f.flopRest > 0 || height(b) < 0.6) return false;
     if (f.float > 0) this.pop(f);
     f.flop = this.world.note('dash', 'flop', f.slot, NOBODY);
+    f.peak = max(f.peak, b.z);
     b.vz = -15;
     b.vx = b.vx * 0.3 + cos(f.aim) * 5.5;
     b.vy = b.vy * 0.3 + sin(f.aim) * 5.5;
+    // On purpose, so no bouncing off afterwards, and not over the railing.
+    b.hop = true;
+    b.wings = false;
     f.cool = 0.6;
     f.safe = 0;
     f.thrown = NOBODY;
     f.decision = 'landing on people on purpose';
+    return true;
   }
-  /** Down. Belly first. */
-  splash(f: Fighter): void {
+  /** Down. Belly first. How far it fell is the whole of it: off a kerb it is embarrassing, off a roof it is an event. */
+  splash(f: Fighter, fell: number): void {
     const { world } = this;
     const b = f.body;
     const cause = f.flop;
-    const k = f.big > 0 ? 1.5 : 1;
+    const big = f.big > 0 ? 1.5 : 1;
+    const from = max(0, min(1, (fell - FLOP_FROM) / FLOP_FULL));
+    const force = (0.22 + 0.98 * from) * big;
+    const reach = FLOP * (0.6 + 0.5 * from) * big;
     f.flop = NOBODY;
     f.stats.flops++;
     b.vx = b.vy = 0;
     b.vz = 0;
-    b.stun = max(b.stun, 0.22);
-    world.emit({ k: 'fx', id: 'flop', x: c100(b.x), y: c100(b.y) });
+    world.emit({ k: 'fx', id: from > 0.45 ? 'flop' : 'plop', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}) });
+    let landed = false;
     for (const o of world.living()) {
-      if (o === f || o.body.z > 1) continue;
+      if (o === f || Math.abs(o.body.z - b.z) > 1) continue;
       const [dx, dy] = [o.body.x - b.x, o.body.y - b.y];
       const d = hypot(dx, dy);
-      if (d > FLOP * k) continue;
-      const near = 1 - 0.55 * (d / (FLOP * k));
-      world.hurt(o, { amount: 30 * near * k, kind: 'crush', cause: world.note('hit', 'flop', NOBODY, cause, 'owl', o.slot), dx: dx || 0.01, dy, knock: 9 * near, lift: 6 * near, stun: 0.35, key: `p${f.slot}` });
+      if (d > reach) continue;
+      const near = 1 - 0.55 * (d / reach);
+      if (world.hurt(o, { amount: min(46, 32 * near * force), kind: 'crush', cause: world.note('hit', 'flop', NOBODY, cause, 'owl', o.slot), dx: dx || 0.01, dy, knock: 4 + 8 * near * force, lift: 3 + 9 * near * force, stun: 0.2 + 0.2 * from, key: `p${f.slot}` })) landed = true;
     }
+    // Missing is its own punishment.
+    b.stun = max(b.stun, landed ? 0.22 : 0.34 + 0.3 * from);
+    f.flopRest = FLOP_REST;
     for (const t of [...world.things.values()]) {
-      if (t.held >= 0 || t.z > 1 || !world.near(t, b.x, b.y, FLOP * k * 0.8)) continue;
-      if (t.fixed) world.punish(t, 18 * k, cause);
+      // What it landed on counts, however far down that goes.
+      const under = Math.abs(t.z + tallOf(t) - b.z) < 0.15;
+      if (t.held >= 0 || (!under && Math.abs(t.z - b.z) > 1) || !world.near(t, b.x, b.y, reach * 0.8)) continue;
+      if (t.fixed) world.punish(t, (t.spec.slab ? 42 : 18) * force, cause);
       else if (t.kind !== 'van' && t.kind !== 'statue') {
         const d = hypot(t.x - b.x, t.y - b.y) || 1;
-        t.vx += ((t.x - b.x) / d) * (9 / sqrt(t.spec.mass));
-        t.vy += ((t.y - b.y) / d) * (9 / sqrt(t.spec.mass));
-        t.vz = max(t.vz, 5 / max(1, sqrt(t.spec.mass) * 0.6));
+        t.vx += ((t.x - b.x) / d) * ((9 * force) / sqrt(t.spec.mass));
+        t.vy += ((t.y - b.y) / d) * ((9 * force) / sqrt(t.spec.mass));
+        t.vz = max(t.vz, (6 * force) / max(1, sqrt(t.spec.mass) * 0.6));
         t.cause = cause;
         t.dirty = true;
       }
@@ -629,7 +675,7 @@ export class Tricks {
     if (loser.hand && world.rng() < 0.4) {
       const h = loser.hand;
       loser.hand = null;
-      const g = world.spawn(h.id as Thing['kind'], loser.body.x, loser.body.y, 1, cause);
+      const g = world.spawn(h.id as Thing['kind'], loser.body.x, loser.body.y, loser.body.z + 1, cause);
       if (g) {
         const a = world.rng() * Math.PI * 2;
         Object.assign(g, { vx: cos(a) * 11, vy: sin(a) * 11, flight: 0.7, bounces: world.chaos.ricochets, charges: h.charges, mut: h.mut, grace: 0.4, graceSlot: loser.slot });
