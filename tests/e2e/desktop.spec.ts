@@ -1,4 +1,7 @@
 import { expect, test, type Page } from 'playwright/test';
+import type { ServerMessage } from '../../src/shared/protocol.ts';
+import { RARITY, weapon, weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
+import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { SimClient } from '../helpers/client.ts';
 import { createRoom, houseRule, joinByLink, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
 
@@ -247,6 +250,75 @@ test('the round ends with three awards, played back, and the points are on the r
   }
   await expect(page.locator('.reel')).toHaveCount(0);
   await expect(page.locator('.receipt .bonus')).toHaveCount(new Set(highlights.map((h) => h.slot)).size);
+  w.close();
+});
+
+/**
+ * Nobody can be knocked out to order in thirteen seconds, so the wire is told
+ * that she was. The rules have tests of their own; this is about what she sees.
+ */
+async function wiretap(page: Page) {
+  const tap = { slot: -1, hp: 0, out: 0, news: [] as RoundEvent[] };
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer();
+    server.onMessage((text) => {
+      const m = JSON.parse(String(text)) as ServerMessage;
+      if (m.t !== 'snap' || tap.slot < 0) return ws.send(text);
+      m.e = [...(m.e ?? []).filter((e) => !('p' in e) || e.p !== tap.slot), ...tap.news.splice(0)];
+      const row = m.q?.find((r) => r[0] === tap.slot);
+      const left = Math.max(0, tap.out - Date.now());
+      if (row) [row[3], row[9]] = [left ? 0 : tap.hp, left];
+      ws.send(JSON.stringify(m));
+    });
+  });
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await page.getByRole('button', { name: 'One more regular' }).click();
+  await w.until(() => w.room!.players.length === 2, 'company');
+  await start(page);
+  await expect(page.locator('.kit')).toBeVisible();
+  const me = slotOf(w, 'Priya');
+  Object.assign(tap, { slot: me, hp: 300 });
+  return { tap, w, me, them: w.room!.players.find((p) => p.name !== 'Priya')!.slot, at: { x: 800, y: 700, z: 0 } };
+}
+
+test('you see who hit you, where the food is, what it did for you and what you picked up', async ({ browser }) => {
+  const page = await player(browser);
+  const { tap, w, me, them, at } = await wiretap(page);
+  tap.hp = 120;
+  tap.news.push({ k: 'hit', p: me, by: them, d: 45, m: 'crack', ...at, a: 0, f: 800 });
+  await expect(page.locator('.from').first()).toBeAttached();
+  await expect(page.locator('.hp span')).toHaveText('120');
+  // Not much left, so it points at the nearest thing to eat.
+  await expect(page.locator('.way')).toHaveClass(/on/);
+  await expect(page.locator('.way')).toContainText(/pizza/);
+  tap.hp = 220;
+  tap.news.push({ k: 'ate', p: me, d: 100, s: 0, ...at });
+  await expect(page.locator('.gain')).toHaveText('+100');
+  await expect(page.locator('.hp span')).toHaveText('220');
+  tap.news.push({ k: 'take', p: me, w: weaponCode('duck') });
+  await expect(page.locator('.got')).toContainText(weapon('duck').name);
+  await expect(page.locator('.got')).toContainText(RARITY[weapon('duck').rarity].name);
+  w.close();
+});
+
+test('knocked out: the news, how it happened, and nothing else until you are back', async ({ browser }) => {
+  const page = await player(browser);
+  const { tap, me, them, at, w } = await wiretap(page);
+  // Something for the film to start with.
+  await page.waitForTimeout(3500);
+  // Two of the ten seconds are spent already, because the round is only thirteen.
+  tap.out = Date.now() + 8000;
+  tap.news.push({ k: 'kill', p: me, by: them, what: 'bat', n: 1, anim: 'timber', seed: 1, ...at, a: 0, f: 900 });
+  const scene = page.locator('section.out');
+  await expect(scene).toContainText('Knocked out');
+  await expect(scene).toContainText('With a baseball bat');
+  await expect(scene.locator('.out-ring')).toHaveText(/^[678]$/);
+  await expect(page.locator('.kit')).toHaveCSS('opacity', '0');
+  await expect(scene).toHaveClass(/out-is-film/);
+  await expect(scene).toHaveClass(/out-is-back/, { timeout: 9000 });
+  expect(Date.now()).toBeGreaterThan(tap.out - 1300);
+  await expect(scene).toHaveCount(0);
   w.close();
 });
 

@@ -14,8 +14,8 @@ will see. The short version of the rest:
   waits for it and phone tests are optional.
 - **Comedy is the point, not a coat of paint.** Every mode, including the
   planned ones, should be asked: what is the funniest thing the rules allow?
-- **Deaths are quick, frequent and ridiculous.** Two or three seconds, a new
-  hat angle, back in.
+- **Deaths are big, and ridiculous.** Lots of health, food to get it back, and being
+  knocked out is an event: ten seconds, and you watch how it happened (his words, 25 December).
 - **The street should look different at the end.** Prefer real destruction.
 - **The game is 3D.** An isometric Three.js city, a camera per player, and a cast
   of owls nobody could mistake for each other. The flat 2D view stays as a
@@ -44,7 +44,7 @@ will see. The short version of the rest:
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`) |
-| `npm run portable` | The test yard, playable, real 3D, in one HTML file for a real machine |
+| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for the test yard's scenes |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
 | `npm run models` | Rebuild the 3D models from `scripts/models` |
@@ -92,8 +92,8 @@ types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
    the simulation and never write to it.
 8. **Lists that travel are append-only.** `WEAPONS` and `THINGS` are sent by
    position. Add at the end.
-9. **Everyone keeps playing.** No mode may leave a player watching for more
-   than a few seconds.
+9. **Everyone keeps playing.** Ten seconds of kill cam after a knock-out is the owner's
+   choice and the longest anybody watches. No mode may put a player out for the rest of a round.
 10. **Drinking is never part of the rules.** Prompts are optional, private to
    skip, and never affect results.
 11. **Original work only.** Log every asset in ASSET_LICENSES.md.

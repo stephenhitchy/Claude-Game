@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
@@ -155,6 +156,25 @@ export function Minimap({ room }: { room: RoomView }) {
         c.roundRect(px - 7, py - 5 - (calm ? 0 : Math.abs(Math.sin(now / 170)) * 2.5), 14, 9, 2.5);
         c.stroke();
         c.fill();
+      }
+      // Something to eat, in the colour of your health. Brighter the more you need it.
+      const hurt = me && me.hp !== null ? 1 - me.hp / HEALTH : 0;
+      for (const f of world.food ?? []) {
+        if (f.wait > 0) continue;
+        c.globalAlpha = 0.45 + Math.min(0.55, hurt);
+        const [px, py] = at(f.x, f.y);
+        const arm = f.kind === 1 ? 5.5 : 3.6;
+        for (const [colour, w] of [['#131c38', 5.4], ['#6ff2cf', 2.6]] as const) {
+          c.strokeStyle = colour;
+          c.lineWidth = w;
+          c.beginPath();
+          c.moveTo(px - arm, py);
+          c.lineTo(px + arm, py);
+          c.moveTo(px, py - arm);
+          c.lineTo(px, py + arm);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
       }
       // Only what is worth crossing the street for.
       for (const t of world.things ?? []) {

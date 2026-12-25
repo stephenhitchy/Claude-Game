@@ -33,6 +33,7 @@ Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 | 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
 | 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
 | 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
+| 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
 On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and

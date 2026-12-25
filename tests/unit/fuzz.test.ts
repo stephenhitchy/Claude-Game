@@ -77,7 +77,12 @@ describe('random nights', () => {
       for (let seed = 1; seed <= 30; seed++) {
         const r = night(seed, CHAOS[id].settings, { seconds: 20, owls: 2 + (seed % 7), meddle: true });
         deepest = Math.max(deepest, r.deepest);
-        for (const [slot, ticks] of r.lived) assert.ok(ticks > 20 * 30 * 0.3, `owl ${slot} was only alive for ${ticks} ticks (seed ${seed})`);
+        for (const [slot, ticks] of r.lived) {
+          const f = r.m.world.fighters.get(slot)!;
+          // Somebody still out when it stops has not started another life.
+          const lives = f.stats.deaths + (f.dead > 0 ? 0 : 1);
+          assert.ok(ticks / Math.max(1, lives) > 2 * 30, `owl ${slot} lasted ${ticks} ticks over ${lives} lives (seed ${seed})`);
+        }
         assert.ok(r.worstMs < 60, `one tick took ${r.worstMs.toFixed(1)}ms`);
       }
       assert.ok(deepest <= LIMITS.chainDepth, `a chain reached ${deepest} links`);

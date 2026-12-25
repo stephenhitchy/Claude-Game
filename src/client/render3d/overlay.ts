@@ -1,3 +1,4 @@
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
@@ -324,16 +325,20 @@ export class Overlay {
   }
   private bar(x: number, y: number, k: number, hp: number, alpha: number): void {
     const { c } = this;
-    const [w, h] = [Math.max(34, k * 0.66), Math.max(4, k * 0.062)];
+    const [w, h] = [Math.max(44, k * 0.84), Math.max(5, k * 0.075)];
     c.globalAlpha = alpha;
     c.fillStyle = INK;
     c.beginPath();
     c.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 3);
     c.fill();
-    c.fillStyle = hp > 55 ? '#6ff2cf' : hp > 25 ? '#ffc857' : '#ff5d8f';
+    const left = hp / HEALTH;
+    c.fillStyle = left > 0.55 ? '#6ff2cf' : left > 0.25 ? '#ffc857' : '#ff5d8f';
     c.beginPath();
-    c.roundRect(x - w / 2, y, Math.max(2, (w * hp) / 100), h, 2);
+    c.roundRect(x - w / 2, y, Math.max(2, w * left), h, 2);
     c.fill();
+    // A notch for every hundred, so a long bar can be read at a glance.
+    c.fillStyle = INK;
+    for (let i = 100; i < HEALTH; i += 100) c.fillRect(x - w / 2 + (w * i) / HEALTH - 1, y, 2, h);
     c.globalAlpha = 1;
   }
 
@@ -410,7 +415,7 @@ export class Overlay {
     const grow = this.fade('pin', 1 + Math.min(2, crowd) * 0.18 + fresh * 0.3, dt);
     const x = lens.project(me.x, me.y, me.z).x;
     let y = head - k * 0.3;
-    if (me.hp !== null && me.hp < 100) {
+    if (me.hp !== null && me.hp < HEALTH) {
       this.bar(x, y, k, me.hp, 1);
       y -= k * 0.09;
     }

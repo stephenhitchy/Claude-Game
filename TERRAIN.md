@@ -92,7 +92,7 @@ the air holds you back more on the way down, so everybody still lands where they
 
 The last column is new: **the more hurt you are, the farther you go**. The pan is swung from below now, and thrown objects, taxis and
 bottles hit harder as well. The Corner is 18 tiles long, so people leave it: a third of knock-outs there are now over the edge (it was
-one in ten), and one in eight on The Strip. There are no guns in the game.
+one in ten), and one in eight on The Strip. *Since PR 8 the edge costs 110 of 300 health instead (COMBAT.md).* There are no guns in the game.
 
 ## How it works
 

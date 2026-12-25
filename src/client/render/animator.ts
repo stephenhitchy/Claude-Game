@@ -1,3 +1,4 @@
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { lifted, type OwlView } from '../net/game.ts';
@@ -81,7 +82,7 @@ export class Animator {
   private freeze = 0;
   private taunt = 0;
   private fresh = 0;
-  private last = { x: 0, y: 0, vx: 0, vy: 0, z: 0, hp: 100 };
+  private last = { x: 0, y: 0, vx: 0, vy: 0, z: 0, hp: HEALTH };
   private run = 0;
   /** How far off the floor it was, a moment ago. */
   private high = 0;
@@ -190,7 +191,7 @@ export class Animator {
     if (this.swing && (this.swing.t += dt) > this.swing.total) this.swing = null;
     if (o.taunting && this.taunt <= 0) this.taunt = 0.2;
     // Damage shows, and stays until loot or death fixes it.
-    const worn = o.hp === null ? 0 : Math.max(0, 1 - o.hp / 85);
+    const worn = o.hp === null ? 0 : Math.max(0, 1 - o.hp / (HEALTH * 0.85));
     this.wear += (worn - this.wear) * Math.min(1, dt * 6);
 
     const next = this.choose(o, s, speed);

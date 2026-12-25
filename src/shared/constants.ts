@@ -1,5 +1,5 @@
 /** Bump when a message shape changes, so stale tabs are told to refresh. */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 export const TICK_HZ = 30;
 export const TICK_DT = 1 / TICK_HZ;
@@ -12,7 +12,7 @@ export const CODE_LENGTH = 6;
 /** No 0/O, 1/I/L, or U/V pairs: codes get read aloud over loud music. */
 export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTWXYZ';
 
-export const ROUND_SECONDS = [45, 60, 90, 120] as const;
+export const ROUND_SECONDS = [60, 90, 120, 180, 240] as const;
 export type RoundSeconds = (typeof ROUND_SECONDS)[number];
 
 export function normalizeCode(raw: string): string {

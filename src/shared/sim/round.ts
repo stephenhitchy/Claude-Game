@@ -33,6 +33,8 @@ export const FLAG_SAFE = 1;
 export const FLAG_AWAY = 2;
 /** [id, x, y, value, height if not on the ground]; positions are x100. */
 export type LootRow = [id: number, x: number, y: number, v: number, z?: number];
+/** [id, kind, x, y, height, ms until there is one]; x, y and height are x100. Kinds are in food.ts; ids from 100 are not places, only somebody's lunch. */
+export type SnackRow = [id: number, kind: number, x: number, y: number, z: number, wait: number];
 /** [phase, lane, direction, x]; phase 1 = horn, 2 = driving. x is x100. */
 export type TaxiRow = [number, number, number, number];
 
@@ -87,6 +89,8 @@ export type RoundEvent =
   | { k: 'blare'; p: number; a: number }
   /** The neighbours: s is 0 when a light goes on and 1 when something leaves the window. */
   | { k: 'window'; s: 0 | 1; x: number; y: number }
+  /** Somebody feels better, by d. */
+  | { k: 'ate'; p: number; d: number; s: number; x: number; y: number; z: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number; z?: number }
@@ -159,6 +163,8 @@ export interface RoundSnapshot {
   w?: PrizeRow;
   /** The cash van, in every snapshot while it is about. */
   v?: VanRow;
+  /** Food, when any of it comes, goes or falls. */
+  f?: SnackRow[];
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */

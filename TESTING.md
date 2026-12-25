@@ -13,6 +13,8 @@ npm run chains       # after changing physics: repair the pinned chain reactions
 | `E2E_BROWSERS=firefox,edge npm run test:e2e` | What CI runs |
 | `E2E_MOBILE=1 npm run test:e2e` | Phone layouts, a regression check. Add `E2E_WEBKIT=1` for Safari's engine |
 
+Browser tests run with thirteen-second rounds and 100 health (`FORCE_ROUND_SECONDS`, `FORCE_HEALTH`), or nobody would ever be knocked out in one.
+
 A desktop browser is the platform. Phone results are worth knowing about and
 block nothing.
 
@@ -22,6 +24,8 @@ block nothing.
 | --- | --- |
 | Classic rules: movement, bumps, taxi, pickups, timing, replay | Unit |
 | Combat: reach, wind-up, interrupts, death, respawn, fairness | Unit |
+| Health: nothing takes a third of it at once, food and its clock, the edge, ten seconds out | Unit (`health`) |
+| The kill cam: in order, fits the ten seconds, lets go when you are up, copes without a film | Unit (`health`) |
 | Objects: ricochets, momentum, ducks, water, wiring, fire, signs | Unit |
 | Four chain reactions, including the owner's flowchart, unscripted | Unit |
 | Random nights: every preset, absurd speeds, limits checked each tick | Unit |
@@ -53,6 +57,7 @@ block nothing.
 | Prediction at up to 150 ms each way plus 80 ms jitter, and a 1 s stall | Simulated clock |
 | Mouse aim, attack, dash, taunt, scoreboard, Escape, rebinding | Browser |
 | Eight players at 1280x720, 1366x768, 1920x1080 and 2560x1440 | Browser |
+| Hit from where, health, food, pickup card, and a whole knock-out, with the wire told it happened | Browser |
 | Host settings reaching guests, reload mid-round, TV page | Browser |
 | 3D: a full match, a round in the yard, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
 | 3D missing or lost mid-round: the flat view takes over and play continues | Browser |

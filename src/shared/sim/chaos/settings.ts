@@ -84,6 +84,11 @@ export const LIMITS = {
   eventsPerSnapshot: 48,
 } as const;
 
+/** What a fresh owl has. Plenty: being knocked out costs ten seconds, so it should take some doing. */
+export const HEALTH = 300;
+/** Seconds out, all of them spent watching how it happened. */
+export const RESPAWN = 10;
+
 /** Health and dying. Modes can hand the world different rules. */
 export interface CombatRules {
   health: number;
@@ -99,4 +104,4 @@ export interface CombatRules {
   /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */
   luck?: number;
 }
-export const MAYHEM_RULES: CombatRules = { health: 100, respawn: 2.5, spawnShield: 1.6, damage: 1 };
+export const MAYHEM_RULES: CombatRules = { health: HEALTH, respawn: RESPAWN, spawnShield: 2.2, damage: 1 };

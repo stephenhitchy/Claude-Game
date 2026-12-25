@@ -171,7 +171,7 @@ describe('played back', () => {
     const t = new Tape();
     const s = (r: number, k: number, full = false) => ({ t: 'snap', r, k, n: k, p: [], l: [], ...(full ? { full: 1 } : {}) }) as unknown as Snapshot;
     for (let i = 0; i < 9000; i++) t.add(s(1, i));
-    assert.ok(t.shots.length <= 4000);
+    assert.ok(t.shots.length <= 7500);
     t.add(s(2, 0, true));
     for (let i = 0; i < 40; i++) t.add(s(2, 0));
     assert.equal(t.shots.length, 1);

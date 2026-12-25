@@ -244,8 +244,10 @@ export class Director {
 
   constructor(private readonly slant: Slant = DEEP) {}
 
-  cut(): void {
-    this.shot = this.a = this.b = null;
+  /** Start again: from nothing, or from where the picture already is. */
+  cut(from: Shot | null = null): void {
+    this.shot = from && { ...from };
+    this.a = this.b = null;
     this.both = false;
   }
   update(dt: number, a: Subject | null, b: Subject | null, aspect: number): Shot | null {

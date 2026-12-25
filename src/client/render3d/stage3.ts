@@ -1,3 +1,4 @@
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { freeArea, panels, strolled } from '../free.ts';
 import {
   CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
@@ -325,6 +326,9 @@ export class Stage3 implements StageLike {
   private map: StreetMap = MAPS.corner;
   private readonly director = new Director();
   private take = 0;
+  private filming = false;
+  /** Just cut to here from somewhere else, so the camera has not found you yet. */
+  private fresh = false;
   /** For films: resolves once that street can be drawn. */
   async ready(id: MapId): Promise<void> {
     if (id === 'corner') return;
@@ -376,6 +380,8 @@ export class Stage3 implements StageLike {
       const cap = (v: number) => Math.max(-1, Math.min(1, v));
       const [nx, ny] = p ? [cap((p.x - this.w / 2) / (this.h / 2)), cap((p.y - this.h / 2) / (this.h / 2))] : [0, 0];
       const cursor = p && phase === 'playing' ? { x: (nx + ny) * Math.SQRT1_2, y: (ny - nx) * Math.SQRT1_2 } : null;
+      if (this.fresh) this.follow.cut(me.x, me.y, src.zoom);
+      this.fresh = false;
       // A small screen shows no less of the street than a big one.
       want = this.follow.update(dt, me, src.zoom, this.w / this.h, cursor, src.calm);
       this.shot = want;
@@ -456,8 +462,9 @@ export class Stage3 implements StageLike {
       this.take = src.take ?? 0;
       this.reset();
       this.director.cut();
-      this.follow.cut(this.lens.shot.x, this.lens.shot.y, src.zoom);
-    }
+      this.fresh = true;
+    } else if (!!src.film !== this.filming) this.director.cut(this.lens.shot);
+    this.filming = !!src.film;
     if (src.scene !== this.id) {
       this.measuredAt = -1;
       const from = this.id;
@@ -807,7 +814,7 @@ export class Stage3 implements StageLike {
         if (this.finale?.staged) this.misery(a, o, world.owls.length, dt);
       }
       if (a.crying > 0 && Math.random() < dt * 26) this.fx.tears(o.x, o.y, o.z + a.persona.tall * 0.72, a.root.rotation.y);
-      if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
+      if (o.hp !== null && o.hp < HEALTH * 0.3 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
       if (leading && !results) {
         this.crown.visible = true;
         this.crown.position.set(o.x, o.z + a.persona.tall * puffed + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
@@ -924,6 +931,15 @@ export class Stage3 implements StageLike {
           const o = at(e.p);
           if (o) this.street.collect(e.id, { slot: e.p, x: o.x, y: o.y, z: o.z });
           if (o && (e.p === mine || mine === -2)) overlay.say(`+${e.v}`, o.x, o.y, o.z, e.v > 1 ? '#d9a5ff' : '#ffd45c');
+          act(e.p)?.brain.onGrab();
+          break;
+        }
+        case 'ate': {
+          const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          const o = at(e.p);
+          fx.sparks(x, y, z + 0.7, calm ? 6 : 8 + e.s * 26, '#9ff7de', 3 + e.s * 3);
+          fx.ring(x, y, 1.3 + e.s * 1.6, '#6ff2cf', 0.45);
+          if (o) overlay.say(`+${e.d}`, o.x, o.y, o.z + 0.3, '#6ff2cf', e.p === mine ? 0.72 : 0.46);
           act(e.p)?.brain.onGrab();
           break;
         }
@@ -1116,6 +1132,11 @@ export class Stage3 implements StageLike {
       case 'shrink':
         for (let i = 0; i < 9; i++) fx.smoke(x, y, 0.9, '#8dffb0', 0.5);
         if (near > 0) overlay.say('oh', x, y, 0.4, '#8dffb0', 0.3);
+        return true;
+      case 'over':
+        for (let i = 0; i < 10; i++) fx.smoke(x, y, fx.low + 0.4, '#c9d5ff', 0.5);
+        fx.kick(0.4 * near);
+        if (near > 0) overlay.say('BYE', x, y, fx.low + 0.8, '#fff6cf', 0.8);
         return true;
       case 'gulp':
         fx.ring(x, y, 1.1, '#8a93bb', 0.3);

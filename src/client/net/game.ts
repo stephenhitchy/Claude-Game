@@ -6,7 +6,7 @@ import type { Solid } from '../../shared/sim/arena.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
-import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type VanRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type VanRow, type PlayerRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
 
@@ -58,6 +58,17 @@ export interface OwlView {
   /** Upward speed, tiles a second. */
   vz?: number;
 }
+/** Something to eat, or where there will be in `wait` seconds. */
+export interface SnackView {
+  id: number;
+  kind: number;
+  x: number;
+  y: number;
+  z: number;
+  wait: number;
+}
+export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] => rows.map(([id, kind, x, y, z, wait]) => ({ id, kind, x: x / 100, y: y / 100, z: z / 100, wait: wait > 0 ? Math.max(0.05, (wait - since) / 1000) : 0 }));
+
 /** How far off whatever is underneath it an owl is drawn. */
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
@@ -84,6 +95,7 @@ export interface WorldView {
   map?: StreetMap;
   owls: OwlView[];
   loot: LootRow[];
+  food?: readonly SnackView[];
   taxi: TaxiRow | null;
   /** Null in Classic, which has fixed scenery. */
   things: ThingView[] | null;
@@ -121,6 +133,8 @@ export class GameClient {
   van: VanRow | null = null;
   combat: CombatRow[] = [];
   zones: ZoneRow[] = [];
+  food: SnackRow[] = [];
+  private foodAt = 0;
   /** [slot, eliminations, deaths] */
   tallies: Array<[number, number, number]> = [];
   readonly things = new ThingStore();
@@ -157,6 +171,7 @@ export class GameClient {
   /** Events wait here until the picture has caught up with them. */
   private queue: Array<{ n: number; e: RoundEvent[] }> = [];
   private swingCool = 0;
+  private swingFull = 1;
   private swungAt = -1e9;
 
   /** Forget the round, e.g. on a new connection. Sequence numbers restart too. */
@@ -169,6 +184,7 @@ export class GameClient {
     this.prize = this.van = null;
     this.combat = [];
     this.zones = [];
+    this.food = [];
     this.tallies = [];
     this.queue = [];
     this.mayhem = false;
@@ -203,6 +219,7 @@ export class GameClient {
       this.combat = s.q;
       this.gravity = s.g ?? 1;
       if (s.z) this.zones = s.z;
+      if (s.f) [this.food, this.foodAt] = [s.f, s.n];
       if (s.kd) this.tallies = s.kd;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
       this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, size: this.map };
@@ -316,7 +333,7 @@ export class GameClient {
     // Wings full, or in the air with nothing in them: that click is a throw or a flop, and the server's to call.
     if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
-    this.swingCool = w.windup + w.cooldown;
+    this.swingCool = this.swingFull = w.windup + w.cooldown;
     this.swungAt = performance.now();
     this.onEvents([{ k: 'swing', p: this.slot!, w: weaponCode(w.id as WeaponId), a: Math.round(this.aim * 100) }]);
   }
@@ -338,7 +355,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>
@@ -423,6 +440,10 @@ export class GameClient {
     return v;
   }
 
+  /** How much of the wait before your next swing is still to come, 1 to 0. */
+  get recovery(): number {
+    return clamp(this.swingCool / this.swingFull, 0, 1);
+  }
   /** For tests: how far the drawn owl sits from the predicted truth. */
   get correction(): number {
     return Math.hypot(this.errX, this.errY);

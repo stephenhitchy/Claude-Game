@@ -50,6 +50,8 @@ player's messages and require the same street, down to the last can.
 Something carried is sent like any other object, but drawn over the head of whoever has it, or your own would trail
 behind you (`carryAlong` in `net/game.ts`). Things that have been moved and bolted down again are solid where they are now.
 
+**Food** (protocol 11) is `f`: id, kind, place and milliseconds until it is back, sent when any of it changes. Ids from 100 are spilt and do not come back.
+
 **Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the
 round (`Tape`), a few megabytes at most, thrown away when the next one starts.
 

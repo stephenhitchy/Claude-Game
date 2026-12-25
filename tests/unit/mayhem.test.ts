@@ -6,7 +6,7 @@ import { AWARDS } from '../../src/shared/sim/chaos/awards.ts';
 import { DEATHS, pickDeath, type DeathScene } from '../../src/shared/sim/chaos/deaths.ts';
 import { Announcer, HEADLINES, HUMOR_IDS, LINES, TAGS } from '../../src/shared/sim/chaos/humor.ts';
 import { ODDITIES, pickOddity, type OddityId } from '../../src/shared/sim/chaos/oddities.ts';
-import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, LIMITS } from '../../src/shared/sim/chaos/settings.ts';
+import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, LIMITS, RESPAWN } from '../../src/shared/sim/chaos/settings.ts';
 import { LAYOUT, layoutSolids, MAYHEM_SPAWNS } from '../../src/shared/sim/chaos/things.ts';
 import { WEAPON_IDS, weapon, type DamageKind } from '../../src/shared/sim/chaos/weapons.ts';
 import { isFree } from '../../src/shared/sim/arena.ts';
@@ -83,7 +83,7 @@ describe('fighting', () => {
     assert.equal(tryLag(10_000), tryLag(250));
   });
 
-  test('dying drops half your pizza, lasts about 2.5 seconds, and is not repeated on arrival', () => {
+  test('dying drops half your pizza, lasts ten seconds, and is not repeated on arrival', () => {
     const s = new Street();
     s.put(0, 4, 7);
     s.put(1, 5.2, 7, 5);
@@ -94,8 +94,8 @@ describe('fighting', () => {
     assert.equal(s.kill(1)!.by, 0);
     assert.ok(s.held(1) >= 3 && s.held(1) <= 5, `${s.held(1)}`);
     const away = s.owl(1).dead;
-    assert.ok(away > 2 && away <= 2.5);
-    s.run(2.6);
+    assert.ok(away > RESPAWN - 1 && away <= RESPAWN);
+    s.run(RESPAWN + 0.1);
     assert.equal(s.owl(1).dead, 0);
     assert.equal(s.owl(1).hp, 100);
     assert.ok(s.owl(1).safe > 0, 'protected after respawning');

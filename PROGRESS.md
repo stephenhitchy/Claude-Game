@@ -5,7 +5,9 @@ Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game
 wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of D are built (PR 5).
 **On 25 December he put terrain first** (TERRAIN.md). Its first checkpoint, jumping and a test yard, is built on
 `feat/phase-1.95-terrain` (PR 6, on top of PR 5). He has seen the yard file: "amazing", and **the bat is perfect, leave it alone**.
-He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6). The Guest List is approved and postponed until then.
+He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6), and after playing again for **much more space**, far more
+health, food, a proper display and a ten-second kill cam. The second half is `feat/phase-1.95-survival` (PR 8, on top of PR 7); the space is The
+Roost District (TERRAIN.md, D3). The Guest List is approved and postponed until then.
 No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
@@ -86,6 +88,19 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 8 (staying alive):
+
+- **300 health, and food**: slices all over, one whole pizza, more out of broken vending machines and pizza trucks
+- **Knocked out is an event**: grey street, a stamp, who did it, then ten seconds that end with you watching how it happened
+- **Going over the edge** costs 110 health instead of your life
+- **A card for everything you pick up**, with its tier and what it does. Your weapon slot takes the tier's colour
+- **A long health bar** with a notch per hundred, what you just lost, what you just ate, and bars for anything that wears off
+- **Waits you can see**: your next swing, your item and your dash all run round like a clock
+- **Which way you were hit from**, a red edge when you are nearly finished, an arrow to the nearest food, food on the small map, and a
+  note when you knock somebody out
+- Two-minute rounds unless the host picks otherwise
+- **`npm run portable` is now the whole game in one file**, server and seven regulars included
+
 New in PR 7 (highlights):
 
 - **Three awards played back after a round**, in slow motion where it matters: Most Killed, Most Damage Done, Top Killer. Two points each,
@@ -107,7 +122,7 @@ New in PR 6 (the ground has levels):
 
 ## Not verified
 
-- **Nobody has watched PR 5 or PR 6 in 3D.** Neither session could install the 3D library. GitHub type-checks it, tests it, plays it and
+- **Nobody but the owner, on his phone, has watched PR 5 to PR 8 in 3D.** These sessions could not install the 3D library. GitHub type-checks it, tests it, plays it and
   films it without complaint, which is not the same as somebody looking. Newest films: the last "Film" run on the Actions page.
 - **Nobody has jumped.** The feel is the brief's numbers, checked by a machine.
 

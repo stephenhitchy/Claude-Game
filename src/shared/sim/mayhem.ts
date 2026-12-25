@@ -4,6 +4,7 @@ import { chooseAwards, type Sheet } from './chaos/awards.ts';
 import { certify, mostNotable } from './chaos/certificates.ts';
 import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
+import { Larder } from './chaos/food.ts';
 import { Highlights } from './chaos/highlights.ts';
 import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
 import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
@@ -25,7 +26,8 @@ const VAN_NEEDS = 16;
 const VAN_GAP = 8;
 /** About one coin in this many is a chip worth three. */
 const CHIP_ODDS = 14;
-const HEAL_PER_SLICE = 6;
+/** Money is good for you, a little. Food is what you want. */
+const HEAL_PER_COIN = 6;
 const LOOT_CAP = 44;
 /** Heavy enough to be furniture, whether or not it is bolted down. */
 const BULKY = 5;
@@ -87,6 +89,7 @@ export class Mayhem implements Round {
   private readonly tally = new Map<number, Tally>();
   private readonly deaths: Certificate[] = [];
   private readonly films = new Highlights();
+  private readonly larder: Larder;
   private reel: Highlight[] | null = null;
   private loot: Loot[] = [];
   private nextLoot = 1;
@@ -121,8 +124,10 @@ export class Mayhem implements Round {
         return 1;
       },
       spill: (x, y, n, by, z) => this.scatter(x, y, n, NOBODY, by, z),
+      food: (x, y, z, n) => this.feed(x, y, z, n),
       moved: () => this.settle(),
     }, map);
+    this.larder = new Larder(map.food, map.feast);
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
   }
@@ -154,6 +159,7 @@ export class Mayhem implements Round {
     this.tickCount++;
     this.world.step(inputs);
     this.tickLoot((this.totalTicks - this.tickCount) * TICK_DT);
+    this.tickFood();
     this.trackLeads();
   }
 
@@ -242,11 +248,34 @@ export class Mayhem implements Round {
         if (l.wait > 0 || Math.abs(l.z - f.body.z) > 0.7 || Math.hypot(l.x - f.body.x, l.y - f.body.y) > GRAB_RADIUS) continue;
         t.score += l.v;
         if (l.by === f.slot && l.from !== f.slot) t.stolen += l.v;
-        f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_SLICE * l.v);
+        f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_COIN * l.v);
         this.loot.splice(j, 1);
         this.lootDirty = true;
         this.world.emit({ k: 'grab', p: f.slot, id: l.id, v: l.v });
       }
+    }
+  }
+  /** Lands somewhere near, and somewhere a person could get to it. */
+  private feed(x: number, y: number, up: number, n: number): void {
+    for (let i = 0; i < n; i++) {
+      for (let tries = 0; tries < 10; tries++) {
+        const a = this.rng() * Math.PI * 2;
+        const r = tries * 0.16 + i * 0.7;
+        const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r];
+        const z = this.world.floorAt(px, py, up + 0.1);
+        if (!isFree(px, py, 0.35, this.map.solids, this.map) || !this.world.clear(px, py, 0.35, z)) continue;
+        this.larder.spill(px, py, z);
+        break;
+      }
+    }
+  }
+  protected tickFood(): void {
+    const eaters = [...this.world.fighters.values()].filter((f) => this.world.active(f) && f.body.stun <= 0);
+    for (const { slot, heal, snack } of this.larder.tick(eaters, this.world.rules.health, (x, y, z) => this.world.floorAt(x, y, z))) {
+      const f = this.world.fighters.get(slot)!;
+      f.hp = Math.min(this.world.rules.health, f.hp + heal);
+      f.stats.eaten += heal;
+      this.world.emit({ k: 'ate', p: slot, d: Math.round(heal), s: snack.kind, x: Math.round(snack.x * 100), y: Math.round(snack.y * 100), z: Math.round(snack.z * 100) });
     }
   }
   /** A diamond now and then, and a golden feather that lands exactly at last call. */
@@ -294,7 +323,7 @@ export class Mayhem implements Round {
     if (f && t) {
       t.score += p.v;
       t.captures++;
-      f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_SLICE * p.v);
+      f.hp = Math.min(this.world.rules.health, f.hp + HEAL_PER_COIN * p.v);
       this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
     }
     this.prize = null;
@@ -453,6 +482,8 @@ export class Mayhem implements Round {
       snap.l = this.loot.map((l): LootRow => (l.z > 0.05 ? [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v, Math.round(l.z * 100)] : [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]));
       if (!full) this.lootDirty = false;
     }
+    const food = this.larder.rows(full);
+    if (food) snap.f = food;
     if (this.prize) snap.w = this.prize.row();
     return snap;
   }

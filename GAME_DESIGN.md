@@ -21,6 +21,9 @@ A **gold token** is worth 1 and a **purple casino chip** 3. Walk over them. A
 dropped fortune lands as up to eight piles that show what they are worth. Code
 and file names still say `lastSlice`.
 
+You have **300 health**. Pizza gives it back. Knocked out is ten seconds, and you watch how it happened. A round is **two minutes** unless
+the host says otherwise (COMBAT.md, "Staying alive, and not").
+
 ### The ring
 
 The best loot has to be **captured**: a **diamond** worth 5, and at last call a
@@ -201,7 +204,7 @@ proof.
 | Auto picks it for | 1 to 4 | 5 or more |
 | Places | Club, pizza, karaoke, arcade | All of The Corner, a casino, a diner, a cinema, a park with a fountain, a car park full of cars |
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
-| Knock-outs a minute (4 / 8 bots) | 17 / 47 | 11 / 29 |
+| Knock-outs a minute (4 / 8 bots) | 4 / 12 | not measured / 5 |
 
 **The Yard (test)** is a third, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
 

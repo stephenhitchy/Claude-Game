@@ -16,6 +16,7 @@ import type { Look } from '../../shared/looks.ts';
 import type { Quality } from '../stageTypes.ts';
 import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
+import { Food } from './food.ts';
 import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
@@ -105,6 +106,7 @@ export class Street {
   private readonly vip: Vip;
   /** What has been done to it all: balloons, eyes, beams, holes. */
   readonly extras: Extras;
+  private readonly food: Food;
   private readonly flights: Flight[] = [];
   private readonly gather = new Heaps();
   /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
@@ -179,6 +181,7 @@ export class Street {
     }).flat(), 3));
     this.vip = new Vip(scene, lib, fx, shaft);
     this.extras = new Extras(scene, lib, fx, shaft);
+    this.food = new Food(scene, lib, fx, shaft);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
     for (const i of [...this.money.map((q) => q.mesh), this.beams, this.halos]) {
@@ -306,6 +309,7 @@ export class Street {
     }
     this.shine(dt);
     this.loot(world, dt, calm);
+    this.food.update(dt, world, calm);
     this.zones(world, dt, calm);
     this.warn(world, dt, calm);
   }

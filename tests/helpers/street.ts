@@ -1,7 +1,7 @@
 import { TICK_HZ } from '../../src/shared/constants.ts';
 import type { Fighter, Thing } from '../../src/shared/sim/chaos/world.ts';
 import type { ChaosSettings } from '../../src/shared/sim/chaos/settings.ts';
-import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
+import { CHAOS, HEALTH, MAYHEM_RULES } from '../../src/shared/sim/chaos/settings.ts';
 import type { WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { weapon } from '../../src/shared/sim/chaos/weapons.ts';
 import type { HumorId } from '../../src/shared/sim/chaos/humor.ts';
@@ -14,9 +14,11 @@ import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
 export class Street {
   readonly m: Mayhem;
   readonly events: RoundEvent[] = [];
-  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId; map?: MapId } = {}) {
+  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId; map?: MapId; real?: boolean } = {}) {
     this.m = new Mayhem({
       ...(o.map ? { map: o.map } : {}),
+      // A round number, so that a test about hitting things can say how hard. `real` has as much as people do.
+      rules: { ...MAYHEM_RULES, health: o.real ? HEALTH : 100 },
       seconds: o.seconds ?? 60, slots: o.slots ?? [0, 1], seed: o.seed ?? 7, humor: o.humor ?? 'clean',
       chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, weirdness: 0, ...o.chaos },
     });
@@ -30,12 +32,12 @@ export class Street {
   owl(slot: number): Fighter {
     return this.w.fighters.get(slot)!;
   }
-  /** On the ground, unless told how high up. */
+  /** On the ground, unless told how high up. `hp` is a percentage. */
   put(slot: number, x: number, y: number, hp = 100, z = 0): Fighter {
     const f = this.owl(slot);
     Object.assign(f.body, { x, y, vx: 0, vy: 0, z, floor: z, vz: 0, stun: 0, hop: false });
     f.peak = z;
-    f.hp = hp;
+    f.hp = (hp / 100) * this.w.rules.health;
     f.safe = 0;
     return f;
   }

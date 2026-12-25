@@ -1,6 +1,6 @@
 import type { ModeId, RoomSettings } from '../shared/protocol.ts';
 import type { MapId } from '../shared/sim/chaos/maps.ts';
-import { CHAOS } from '../shared/sim/chaos/settings.ts';
+import { CHAOS, MAYHEM_RULES } from '../shared/sim/chaos/settings.ts';
 import { LastSlice } from '../shared/sim/lastSlice.ts';
 import { Mayhem } from '../shared/sim/mayhem.ts';
 import type { Round } from '../shared/sim/round.ts';
@@ -11,10 +11,11 @@ export interface RoundOptions {
   seed: number;
   settings: RoomSettings;
   map: MapId;
+  health?: number | null;
 }
 /** Everything a room can play. Phase 2 adds Sabotage Speedway here. */
 export const MODES: Record<ModeId, (o: RoundOptions) => Round> = {
   classic: (o) => new LastSlice(o),
-  mayhem: ({ seconds, slots, seed, settings, map }) =>
-    new Mayhem({ seconds, slots, seed, map, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks } }),
+  mayhem: ({ seconds, slots, seed, settings, map, health }) =>
+    new Mayhem({ ...(health ? { rules: { ...MAYHEM_RULES, health } } : {}), seconds, slots, seed, map, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks } }),
 };

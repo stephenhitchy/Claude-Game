@@ -1,3 +1,4 @@
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { DOOR } from '../../shared/sim/chaos/doorman.ts';
 import { freeArea, strolled } from '../free.ts';
 import { colorHex, type Look } from '../../shared/looks.ts';
@@ -9,7 +10,7 @@ import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { blocks, footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { Signals } from '../signals.ts';
-import { adorn, drawAura, drawBeacon, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
+import { adorn, drawAura, drawBeacon, drawSnack, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
@@ -134,6 +135,7 @@ export class Stage implements StageLike {
   private readonly director = new Director(FLAT);
   private take = 0;
   private jump = false;
+  private filming = false;
   private target(src: StageSource, world: WorldView, dt: number): { x: number; y: number; zoom: number } {
     const f = this.free;
     const aim = (x: number, y: number, zoom: number, ax = 0.5, ay = 0.5) => ({
@@ -249,7 +251,8 @@ export class Stage implements StageLike {
       this.reset();
       this.director.cut();
       this.jump = true;
-    }
+    } else if (!!src.film !== this.filming) this.director.cut();
+    this.filming = !!src.film;
     if (src.scene !== this.scene) {
       this.measuredAt = -1;
       this.reset();
@@ -278,8 +281,8 @@ export class Stage implements StageLike {
     const t = this.target(src, world, real);
     if (!this.cam.zoom || this.jump) this.cam = { ...t };
     this.jump = false;
-    // The director has already smoothed it.
-    const rate = src.calm || src.film ? 1 : 1 - Math.exp(-real * (src.scene === 'arena' ? 5 : 3.2));
+    // The director has already smoothed it, once it is the director's.
+    const rate = src.calm || (src.film && src.take) ? 1 : 1 - Math.exp(-real * (src.scene === 'arena' ? 5 : 3.2));
     this.cam.x += (t.x - this.cam.x) * rate;
     this.cam.y += (t.y - this.cam.y) * rate;
     this.cam.zoom += (t.zoom - this.cam.zoom) * rate;
@@ -485,6 +488,7 @@ export class Stage implements StageLike {
     if (world.taxi) this.addTaxi(items, world.taxi);
     if (world.things) this.addZones(items, world);
 
+    for (const s of world.food ?? []) items.push({ key: this.depth(s.x, s.y, s.z, s.wait > 0 ? -0.4 : 0), draw: () => this.raise(s.z, () => drawSnack(c, s, this.time)) });
     for (const [id, lx, ly, v, lz = 0] of world.loot) {
       const x = lx / 100;
       const y = ly / 100;
@@ -540,7 +544,7 @@ export class Stage implements StageLike {
       const floor = o.ground ?? 0;
       const up = lifted(o);
       if (up > 0.4 && !o.hopping && !src.calm && Math.random() < dt * 26) this.fx.smoke(o.x, o.y, o.z + 0.3, '#c9d5ff');
-      if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2.5) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
+      if (o.hp !== null && o.hp < HEALTH * 0.3 && Math.random() < dt * 2.5) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
       const draw = (): void => {
           c.save();
           c.translate(isoX(o.x, o.y), isoY(o.x, o.y, floor));
@@ -886,16 +890,19 @@ export class Stage implements StageLike {
     for (const o of world.owls) {
       if (o.dead > 0) continue;
       const p = src.room?.players.find((q) => q.slot === o.slot);
-      if (p && o.hp !== null && o.hp < 100 && src.room?.phase === 'playing') {
+      if (p && o.hp !== null && o.hp < HEALTH && src.room?.phase === 'playing') {
         // Health floats overhead only once there is something to report.
-        const w = 1.1 * k;
+        const w = 1.3 * k;
+        const left = o.hp / HEALTH;
         const bx = isoX(o.x, o.y) * k + m.e - w / 2;
         const by = (isoY(o.x, o.y, o.z) - 2.28) * k + m.f;
         const bh = Math.max(4, 0.13 * k);
         c.fillStyle = INK;
         c.fillRect(bx - 2, by - 2, w + 4, bh + 4);
-        c.fillStyle = o.hp > 55 ? PAL.mint : o.hp > 25 ? PAL.lamp : PAL.rose;
-        c.fillRect(bx, by, (w * o.hp) / 100, bh);
+        c.fillStyle = left > 0.55 ? PAL.mint : left > 0.25 ? PAL.lamp : PAL.rose;
+        c.fillRect(bx, by, w * left, bh);
+        c.fillStyle = INK;
+        for (let i = 100; i < HEALTH; i += 100) c.fillRect(bx + (w * i) / HEALTH - 1, by, 2, bh);
       }
       if (!p || p.id === src.you) continue;
       // At the results only the winner is worth naming.
@@ -954,6 +961,11 @@ export class Stage implements StageLike {
           this.animator(e.p).onGrab();
           break;
         }
+        case 'ate':
+          fx.number(e.x / 100, e.y / 100, e.z / 100 + 0.4, `+${e.d}`, PAL.mint, 1);
+          fx.shockwave(e.x / 100, e.y / 100, 1.2 + e.s, PAL.mint);
+          this.animator(e.p).onGrab();
+          break;
         case 'bump':
         case 'taxi': {
           // Classic's hits. Mayhem reports its own through 'hit'.
@@ -1028,7 +1040,7 @@ export class Stage implements StageLike {
         case 'fx': {
           if (e.id === 'skid' || e.id === 'flop') for (let i = 0; i < (e.id === 'flop' ? 12 : 5); i++) fx.dust(e.x / 100, e.y / 100);
           if (e.id === 'flop') fx.shockwave(e.x / 100, e.y / 100, 2, '#c9d5ff');
-          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO' }[e.id];
+          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO', over: 'BYE' }[e.id];
           if (word) fx.number(e.x / 100, e.y / 100, 1.2, word, e.id === 'pop' ? '#ff8ab8' : '#ffd23f', 0.9);
           if (word || e.id === 'skid') break;
           for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#aab6e0');

@@ -53,7 +53,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
+  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   /** The street people are standing on. */
@@ -346,7 +346,7 @@ export class Room {
     const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
     this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length + this.regulars().length);
-    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map });
+    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map, health: this.cfg.forceHealth });
     this.newScene();
     this.roundNo++;
     this.results = null;

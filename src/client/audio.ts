@@ -297,6 +297,13 @@ export const sfx = {
     [330, 294, 247].forEach((f, i) => tone({ f, type: 'sawtooth', at: 0.42 + i * 0.13, len: 0.12, gain: 0.07, ch: 'crowd', vib: [9, 22] }));
   },
   toss: () => hiss({ from: 500, to: 1900, len: 0.16, gain: 0.3, q: 2 }),
+  /** Three bites, and better for it. */
+  munch: (big: boolean) => {
+    for (let i = 0; i < 3; i++) hiss({ from: 900, to: 380, at: i * 0.1, len: 0.06, gain: 0.42, q: 3 });
+    (big ? [392, 523, 659, 784] : [523, 784]).forEach((f, i) => tone({ f, at: 0.26 + i * 0.07, len: 0.2, gain: 0.2 }));
+  },
+  /** Off the end of the street, getting smaller. */
+  over: () => tone({ f: 900, to: 130, type: 'sine', len: 0.8, gain: 0.3 }),
   take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
 
   hit: (kind: DamageKind, amount: number, near: boolean) => {
@@ -527,6 +534,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'toss':
       sfx.toss();
       break;
+    case 'ate':
+      if (e.p === me || all) sfx.munch(e.s > 0);
+      break;
     case 'take':
       if (e.p === me) sfx.take();
       break;
@@ -592,6 +602,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       else if (e.id === 'gulp') sfx.gulp();
       else if (e.id === 'flop') sfx.flop();
       else if (e.id === 'alarm') sfx.alarm();
+      else if (e.id === 'over') sfx.over();
       break;
     case 'odd':
       sfx.odd();

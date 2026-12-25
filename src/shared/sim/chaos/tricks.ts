@@ -579,7 +579,7 @@ export class Tricks {
   }
   grow(f: Fighter): void {
     f.big = BIG.seconds;
-    f.hp = min(this.world.rules.health, f.hp + 40);
+    f.hp = min(this.world.rules.health, f.hp + 120);
     f.dance = f.float = 0;
     f.decision = 'drinking something that expired in March';
     this.world.emit({ k: 'fx', id: 'grow', x: c100(f.body.x), y: c100(f.body.y) });
