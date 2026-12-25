@@ -167,6 +167,12 @@ It takes about 11 MB of memory.
 cars are the ordinary rules. New code covers only when it falls, whom it picks, and that
 it goes through anything much lighter than itself.
 
+**41. Computer players are players with a brain where the connection goes.** They run in
+the room, on the last snapshot that everybody was sent, and use the same `Bot` as the
+tests. No second set of rules, no messages, and nothing they can see that a person could
+not. They exist because the owner opens this alone on a PC, and an empty street shows
+nothing.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

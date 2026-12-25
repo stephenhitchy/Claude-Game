@@ -3,14 +3,15 @@
 *Good friends. Bad decisions. One winner.*
 
 An online party game for 2 to 8 friends, played in a desktop browser with a
-mouse and keyboard. No install, no accounts, no cost. It all happens over one
+mouse and keyboard, or a controller. On your own, fill the street with regulars. No install, no accounts, no cost. It all happens over one
 night in a miniature city full of owls.
 
 **Playable now:** *Fowl Play*. Somebody has spilled a fortune in Hoot Loot outside
 The Roost. Hold the most when time runs out. There are frying pans, bats,
 explosive ducks and a button nobody should press. Pick from eight owls, from
 Mochi (fragile) to Pablo (definitely an owl). Everything breaks, everything
-rolls, and the physics keeps receipts. Mind the taxi.
+rolls, and the physics keeps receipts. There are two streets, a cash van to rob, and a
+very large golden duck that is not as attached to its roof as it looks. Mind the taxi.
 
 | | |
 | --- | --- |

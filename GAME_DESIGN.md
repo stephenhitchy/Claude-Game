@@ -87,6 +87,17 @@ single value; the server refuses anything outside its range.
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
+### The regulars
+
+Seven owls who are always outside The Roost (`server/regulars.ts`). The host adds as
+many as there are places, from the guest list. They are always ready, they wait and
+fight like anybody else, and they are a bit slower and worse at aiming than the bots
+everything is tuned with. They count towards Auto picking The Strip.
+
+People come first: when the room is full a regular leaves for each person who joins,
+and one who clashes with a person's name or colour is the one who changes. They cannot
+run the room or keep it open. They get what a player's screen gets and nothing more.
+
 ### The bouncer
 
 A very large owl stands in the doorway of The Roost (`sim/chaos/doorman.ts`). He has

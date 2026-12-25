@@ -87,7 +87,7 @@ export class Lobby {
           t: 'peek',
           code: room.code,
           players: room.players.size,
-          full: room.players.size >= 8,
+          full: room.full,
           host: room.host?.name ?? null,
         });
         return;

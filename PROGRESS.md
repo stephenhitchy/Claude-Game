@@ -50,9 +50,12 @@ New in PR 3:
   through everybody. Bats, blasts and taxis start it again
 - **Music**: one original tune, heard through The Roost's wall, out in the street, and
   faster at last call
+- **The regulars**: seven computer players the host can add, so it can be played alone.
+  A real person always takes a regular's place
 - **Swag bags**: your loot is on your back, bigger the richer you are, and it swings
 - **Awards** no longer repeat night after night, and three are new
 - **Controllers**: sticks, triggers, menus and rumble (Settings, Controls)
+- **Show speed** in Settings, Picture: frames a second, now and over the last round
 - Owls look up and panic when something very large is coming
 
 ## Not verified

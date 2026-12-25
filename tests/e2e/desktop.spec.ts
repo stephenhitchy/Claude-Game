@@ -222,6 +222,31 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
   });
 }
 
+test('alone is not alone: the host fills the street with regulars and plays them', async ({ browser }) => {
+  const page = await player(browser);
+  const code = await createRoom(page, 'Priya');
+  await expect(page.getByRole('button', { name: 'Practice solo' })).toBeVisible();
+  const more = page.getByRole('button', { name: 'One more regular' });
+  for (let n = 2; n <= 8; n++) {
+    await more.click();
+    await expect(page.locator('.guest')).toHaveCount(n);
+  }
+  await expect(more).toBeDisabled();
+  await page.getByRole('button', { name: 'One fewer regular' }).click();
+  await expect(page.locator('.guest')).toHaveCount(7);
+  // One in particular can be sent home, and none can be handed the room.
+  await page.getByRole('button', { name: /Regular\. Host options/ }).first().click();
+  await expect(page.getByRole('button', { name: 'Make host' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove from room' }).click();
+  await expect(page.locator('.guest')).toHaveCount(6);
+  const w = await witness(code);
+  await start(page);
+  await expect(page.locator('.receipt')).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator('.receipt ol li')).toHaveCount(6);
+  expect(w.snaps.some((s) => s.e?.some((e) => e.k === 'swing')), 'they came to fight').toBe(true);
+  w.close();
+});
+
 /** A controller made of nothing, for a browser with no hands. */
 async function plugIn(page: Page): Promise<{ press: (b: number, ms?: number) => Promise<void>; stick: (x: number, y: number, ax?: number, ay?: number) => Promise<void> }> {
   await page.addInitScript(() => {

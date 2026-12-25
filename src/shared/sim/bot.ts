@@ -6,8 +6,8 @@ import type { RoundSnapshot } from './round.ts';
 
 /**
  * A simple owl brain that sees only what a player's screen shows. Used by the
- * title-screen demo, the load test and `npm run bots`. It never runs on the
- * server and is not a computer opponent mode.
+ * title-screen demo, the load test, `npm run bots` and the regulars that a host
+ * can invite (server/regulars.ts).
  */
 export class Bot {
   private stuckFor = 0;
@@ -21,6 +21,8 @@ export class Bot {
     private readonly random: () => number = Math.random,
     /** Limits which loot interests this bot, e.g. to keep the demo on screen. */
     private readonly likes: (x: number, y: number) => boolean = () => true,
+    /** 1 is as sharp as it gets. More is slower between swings and worse at aiming. */
+    private readonly tipsy = 1,
   ) {}
 
   /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. */
@@ -64,7 +66,7 @@ export class Bot {
       if (d < near) {
         near = d;
         // Lead the target, badly.
-        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (this.random() - 0.5) * 0.35;
+        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (this.random() - 0.5) * 0.35 * this.tipsy;
       }
     }
     const w = weaponFromCode(my[4]);
@@ -74,7 +76,7 @@ export class Bot {
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
       if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
       if (this.random() < 0.002) buttons |= BUTTON.taunt;
-      if (buttons) this.cool = 6 + Math.floor(this.random() * 14);
+      if (buttons) this.cool = Math.round((6 + Math.floor(this.random() * 14)) * this.tipsy);
     }
     return { ...input, dash: input.dash && this.random() < 0.3, aim, buttons };
   }

@@ -89,6 +89,7 @@ export function Lobby({ room }: { room: RoomView }) {
               </li>
             ))}
           </ul>
+          {isHost ? <Regulars room={room} /> : null}
         </div>
       </section>
 
@@ -109,7 +110,7 @@ export function Lobby({ room }: { room: RoomView }) {
                 {waiting.length
                   ? `Waiting for ${joinNames(waiting.map((p) => p.name))}`
                   : others === 0
-                    ? 'Invite somebody, or warm up alone.'
+                    ? 'Invite somebody, or add a few regulars.'
                     : 'Everyone is ready.'}
               </p>
             </>
@@ -150,15 +151,17 @@ export function Lobby({ room }: { room: RoomView }) {
       {dialog === 'owl' && me ? <Wardrobe room={room} me={me} onClose={() => setDialog(null)} /> : null}
       {dialog && typeof dialog === 'object' ? (
         <Dialog title={dialog.name} onClose={() => setDialog(null)}>
-          <Button
-            disabled={!dialog.online}
-            onClick={() => {
-              net.makeHost(dialog.id);
-              setDialog(null);
-            }}
-          >
-            Make host
-          </Button>
+          {dialog.regular ? null : (
+            <Button
+              disabled={!dialog.online}
+              onClick={() => {
+                net.makeHost(dialog.id);
+                setDialog(null);
+              }}
+            >
+              Make host
+            </Button>
+          )}
           <Button
             kind="danger"
             onClick={() => {
@@ -295,8 +298,30 @@ function Tune({ room, isHost, onClose }: { room: RoomView; isHost: boolean; onCl
   );
 }
 
+/** For when it is just you, or nearly. */
+function Regulars({ room }: { room: RoomView }) {
+  const n = room.players.filter((p) => p.regular).length;
+  const free = MAX_PLAYERS - room.players.length;
+  if (!n && !free) return null;
+  return (
+    <div className="regulars" role="group" aria-label="Regulars">
+      <span>
+        <strong>Regulars</strong>
+        <small>Not real people. Do not tell them.</small>
+      </span>
+      <button type="button" className="step" aria-label="One fewer regular" disabled={n === 0} onClick={() => (sfx.tap(), net.regulars(n - 1))}>
+        −
+      </button>
+      <em aria-live="polite">{n}</em>
+      <button type="button" className="step" aria-label="One more regular" disabled={free === 0} onClick={() => (sfx.join(), net.regulars(n + 1))}>
+        +
+      </button>
+    </div>
+  );
+}
+
 function Guest({ p, mine, host, onClick }: { p: PlayerView; mine: boolean; host: boolean; onClick?: () => void }) {
-  const status = !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
+  const status = p.regular ? 'Regular' : !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
   const inner = (
     <>
       <Owl look={p.look} size={40} asleep={!p.online} />

@@ -185,6 +185,7 @@ export const net = {
   wear: (name: string, look: Look) => act({ t: 'profile', name, look }),
   ready: (ready: boolean) => act({ t: 'ready', ready }),
   settings: (patch: Partial<RoomSettings>) => act({ t: 'settings', ...patch }),
+  regulars: (n: number) => act({ t: 'regulars', n }),
   startRound: () => act({ t: 'start' }),
   toLobby: () => act({ t: 'lobby' }),
   makeHost: (id: string) => act({ t: 'host', id }),
