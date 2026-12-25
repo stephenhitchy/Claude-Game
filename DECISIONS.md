@@ -121,6 +121,26 @@ the hold times after a real game night.
 **29. Lean models are made in the browser.** No tool for simplifying models could be
 installed, and a second set of files would cost every player a download.
 
+**30. The lobby is a round.** `Hangout` is `Mayhem` without loot, clock or
+consequences, run by the same `Room` loop. Prediction, both renderers, sound and
+the tests came with it, and waiting teaches the controls. It costs a running
+simulation per waiting room, so one that nobody touches for two minutes stops until
+somebody does. Snapshots now carry a scene number that goes up for every round and
+every wait, not the round number.
+
+**31. Idle owls are walked home by their own browser.** It sends the same inputs a
+player would, so the server has no idea and needs no rules for it.
+
+**32. The bouncer is furniture with opinions.** He is a `THING` in `LAYOUT`, so walls,
+blasts and thrown owls meet him without special cases. Only his temper is new code.
+
+**33. The ending is theatre.** Scores are final before it starts, each screen plays it
+alone, and reduced motion gets a still picture of the line-up.
+
+**34. Shop interiors are one flat pane each.** The camera never turns, so a room seen
+through glass is a fixed slant that a small shader can draw exactly. Real rooms
+would have cost triangles, lights and holes in the walls.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

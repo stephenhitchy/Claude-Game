@@ -23,7 +23,7 @@ everything physical. COMBAT.md explains that part.
 
 **Rooms** (`src/server`). `Room` owns people, host duty, phases and timing, and
 talks to whatever `Round` it was given. Phases go lobby, countdown, playing,
-results, then back.
+results, then back. The lobby runs a `Round` too: `Hangout`, which never ends.
 
 **Presentation** (`src/client`). A renderer draws one continuous city behind every
 screen: `Stage3` in 3D (RENDERING_3D.md) or the flat `Stage`. Both implement
@@ -61,5 +61,5 @@ measurements ask for it.
 
 To go from 8 to 12 players: raise `MAX_PLAYERS`, add spawn points to
 `arena.ts`, and add owl colours. The snapshot grows by about 45 bytes per
-player. Rerun the load test. The 3D lobby has eight standing
-spots (`SPOTS` in `stage3.ts`).
+player. Rerun the load test. Add standing room to `DOORSTEP` in `sim/homes.ts`
+and `PLACES` in `render3d/finale.ts`.

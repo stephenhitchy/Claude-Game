@@ -9,8 +9,8 @@ Each phase ends playable, tested and merged.
 | 1.5 | PC first. Combat, chaos physics, deaths, comedy, destruction | Done, needs a real game night |
 | 1.6 | 3D rendering, a camera each, playable visual prototype | Built. Owner: "a big jump in the right direction" |
 | 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
-| 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | **Started**: HUD, wreckage, loot and the capture ring |
-| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | |
+| 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | Done, bar a minimap |
+| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Started**: lobby, bouncer, ending |
 | 2 | Sabotage Speedway: one full course | Not before 1.9 |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
@@ -35,14 +35,16 @@ lighter models for shadows and distance. Still to do:
 
 Done: the HUD (portrait and health bottom left, weapon and cooldowns bottom right,
 placement and loot top left, faces in the knock-out feed), wreckage that loses its
-colour, loot piles, and rings to capture (GAME_DESIGN.md). Still to do:
+colour, loot piles, rings to capture (GAME_DESIGN.md), and people inside the shop
+windows. Left over:
 
-- Rooms with depth behind the bigger shop windows
 - A minimap, if the arrows turn out not to be enough
 
 ## 1.9: the place
 
-- Lobby outside The Roost where you can move, with something for each character to do
+Done: a lobby you can walk around in, something there for each owl to do, a dressing
+room, the bouncer, and an ending outside The Roost. Still to do:
+
 - A bigger map with districts and rotating objectives (GAME_DESIGN.md), a minimap
 - Real measurements on real PCs (PERFORMANCE.md), then a real game night
 

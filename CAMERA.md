@@ -34,8 +34,10 @@ is right at every size and zoom. Shake is added after aiming, never before.
 
 ## Other shots
 
-Title and lobby frame the street beside the panel. Results close in on the
-winner. TV and spectators get `wholeMap`, which shows the entire block.
+The title frames the street beside the panel. The lobby shows the pavement outside
+The Roost and stays put while you are with everybody else; wander off and it comes
+along (`strolled` in `free.ts`). Dressing your owl brings it close. Results close in on
+the winner, then cut to the line-up at the door. TV and spectators get `wholeMap`, which shows the entire block.
 
 ## Off-screen trouble
 

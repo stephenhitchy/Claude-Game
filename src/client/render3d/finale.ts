@@ -1,4 +1,4 @@
-import { AdditiveBlending, CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { DOOR } from '../../shared/sim/chaos/doorman.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
 
@@ -176,9 +176,14 @@ export class Finale {
 /** Light out of a door that is not usually open. */
 export class Doorway {
   readonly root = new Group();
+  private readonly door = new Group();
   private readonly pane: MeshBasicMaterial;
   private readonly spill: MeshBasicMaterial;
   private readonly tint = new Color();
+  private readonly pool: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private readonly beam: Mesh<CylinderGeometry, MeshBasicMaterial>;
+  private lit = 0;
+  private readonly at = { x: DOOR.x, y: 2.4 };
 
   constructor() {
     const paint = (map: CanvasTexture | null) => new MeshBasicMaterial({ map, color: '#ff9ac4', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false });
@@ -206,12 +211,50 @@ export class Doorway {
     const spill = new Mesh(new PlaneGeometry(3.6, 4.4).rotateX(-PI / 2), (this.spill = paint(map)));
     spill.position.set(DOOR.x, 0.045, 2.45);
     spill.renderOrder = 3;
-    this.root.add(pane, spill);
-    this.root.visible = false;
+    this.door.add(pane, spill);
+    this.door.visible = false;
+
+    const round = document.createElement('canvas');
+    round.width = round.height = 96;
+    const q = round.getContext('2d')!;
+    const soft = q.createRadialGradient(48, 48, 26, 48, 48, 46);
+    soft.addColorStop(0, 'rgba(255,255,255,1)');
+    soft.addColorStop(1, 'rgba(255,255,255,0)');
+    q.fillStyle = soft;
+    q.fillRect(0, 0, 96, 96);
+    this.pool = new Mesh(new PlaneGeometry(2.7, 2.7).rotateX(-PI / 2), paint(new CanvasTexture(round)));
+    this.pool.material.color.set('#ffe3a6');
+    this.pool.renderOrder = 3;
+    // The beam comes from a long way up, and fades before it gets there.
+    const shaft = new CylinderGeometry(0.5, 1.12, 7, 40, 1, true).translate(0.0, 3.5, 0);
+    const n = shaft.attributes.position!.count;
+    const shade = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) shade.fill(shaft.attributes.position!.getY(i) > 3 ? 0 : 1, i * 3, i * 3 + 3);
+    shaft.setAttribute('color', new BufferAttribute(shade, 3));
+    this.beam = new Mesh(shaft, paint(null));
+    this.beam.material.color.set('#ffe9bd');
+    this.beam.material.vertexColors = true;
+    this.beam.renderOrder = 6;
+    this.root.add(this.door, this.pool, this.beam);
+    this.pool.visible = this.beam.visible = false;
+  }
+  /** Keep the spotlight on somebody, or put it out. */
+  follow(o: { x: number; y: number } | null, dt: number): void {
+    this.lit += ((o ? 1 : 0) - this.lit) * min(1, dt * (o ? 5 : 9));
+    if (o) {
+      const k = this.lit < 0.1 ? 1 : min(1, dt * 9);
+      this.at.x += (o.x - this.at.x) * k;
+      this.at.y += (o.y - this.at.y) * k;
+    }
+    this.pool.visible = this.beam.visible = this.lit > 0.01;
+    this.pool.position.set(this.at.x, 0.05, this.at.y);
+    this.beam.position.set(this.at.x, 0, this.at.y);
+    this.pool.material.opacity = 0.5 * this.lit;
+    this.beam.material.opacity = 0.2 * this.lit;
   }
   /** `party` runs while somebody is inside, for the colours. */
   set(k: number, party: number | null): void {
-    this.root.visible = k > 0.01;
+    this.door.visible = k > 0.01;
     if (party === null) this.tint.set('#ff9ac4');
     else this.tint.setHSL((Math.floor(party / 0.46) * 0.31) % 1, 0.9, 0.62);
     this.pane.color.copy(this.tint);

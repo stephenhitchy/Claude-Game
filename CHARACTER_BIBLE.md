@@ -54,6 +54,27 @@ The top guy is Ray. The bottom one is Lou. Nobody else needs to know.
 Windows 98's window, pointer and signs are drawn for this game. Keep it that way:
 no real logos, icons, sounds or error screens.
 
+## Outside The Roost
+
+Each owl has a place (`HOMES` in `sim/homes.ts`) and a routine (`render3d/hangs.ts`).
+
+| Owl | Where | What |
+| --- | --- | --- |
+| Mochi | On the kerb | Swings her feet, waves at traffic |
+| Greg | First in the queue, since nine | Watch. Door. Watch. Sigh |
+| Two Guys | Middle of the pavement | The coat wants to go two ways. Nearly topples, straightens up, nothing happened |
+| Big Tony | Between the pizza and the table | Eats a slice. Tells his stomach it did well |
+| Vex | One lamp post, leant on properly | Wings crossed, glances over the glasses |
+| Kevin | A wall | Winning. Turns his head all the way round to see if you are still there |
+| Windows 98 | By the bushes | A dance, eight frames at a time. Freezes, then catches up all at once |
+| Pablo | Behind the bushes, where he cannot be seen | Up, left, right, moustache, down |
+
+**The bouncer** is not playable. A barn owl shaped like the door he stands in front
+of: dinner jacket, tiny bow tie, sunglasses at night, something in one ear. Slow,
+polite, unmoved. Speaks in very short sentences and knows everybody ("Go home,
+Greg."). He is never angry; he simply has had enough. His lines are in
+`render3d/doorman.ts` and `finale.ts`, and all of them are clean.
+
 ## Later
 
 Protein Powder (all chest, no legs), Sir Hootington III (monocle, opinions),

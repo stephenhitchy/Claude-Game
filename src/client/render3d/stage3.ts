@@ -31,6 +31,7 @@ import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
 import { Doorman, DOORMAN_TALL } from './doorman.ts';
 import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './finale.ts';
+import { Interiors } from './interiors.ts';
 import { Neighbours } from './neighbours.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
@@ -68,6 +69,7 @@ export class Stage3 implements StageLike {
   private readonly street: Street;
   private readonly mood: Mood;
   private readonly neighbours: Neighbours;
+  private readonly interiors: Interiors;
   private readonly doorman: Doorman;
   private readonly doorway = new Doorway();
   /** The ending being played, while the results are up. */
@@ -150,6 +152,7 @@ export class Stage3 implements StageLike {
     this.street = new Street(scene, lib, this.fx);
     this.mood = new Mood(scene, this.fx);
     this.neighbours = new Neighbours(scene);
+    this.interiors = new Interiors(scene);
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
     scene.add(this.doorman.root, this.doorway.root);
     this.props = toyMaterial({ rim: 0.45 });
@@ -417,6 +420,7 @@ export class Stage3 implements StageLike {
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     this.mood.update(dt, this.street.dark, src.calm);
     this.neighbours.update(dt, world.owls.find((o) => o.slot === this.slotOf(src)) ?? world.owls[0] ?? null, src.calm, this.quality !== 'low');
+    this.interiors.update(dt, src.calm);
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
     this.owls(src, world, dt);
     // Classic is played on a street he has never heard of.
@@ -449,7 +453,10 @@ export class Stage3 implements StageLike {
   private ending(src: StageSource, world: WorldView, dt: number): WorldView {
     const r = src.room?.phase === 'results' && world.things ? src.room.results : null;
     if (!r) {
-      if (this.finale) this.curtain(null, dt);
+      if (this.finale) {
+        this.curtain(null, dt);
+        this.doorway.follow(null, 9);
+      }
       this.finale = null;
       return world;
     }
@@ -460,12 +467,17 @@ export class Stage3 implements StageLike {
     const { finale } = this;
     for (const c of finale.step(dt)) this.cue(c, finale, src);
     this.curtain(finale, dt);
-    return finale.view(world);
+    const staged = finale.view(world);
+    // One light, and it follows the only person in the room.
+    const star = finale.staged && finale.star !== null ? staged.owls.find((o) => o.slot === finale.star) : null;
+    this.doorway.follow(star && star.dead <= 0 ? star : null, dt);
+    return staged;
   }
   private curtain(f: Finale | null, dt: number): void {
     const party = f && f.at > BEAT.inside && f.at < BEAT.enough ? f.at : null;
     this.doorway.set(f?.glow ?? 0, party);
     this.doorman.aside = f?.aside ?? 0;
+    this.doorman.hush = f !== null;
     this.overlay.iris = f?.iris ?? 0;
     void dt;
   }
@@ -826,6 +838,7 @@ export class Stage3 implements StageLike {
           this.doorman.bang(x, y, 1);
           fx.boom(x, y, r, calm);
           this.neighbours.hear(x, y, true);
+          this.interiors.bang(x, y);
           const me = at(mine);
           const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
           fx.kick(Math.max(0.16, 1.15 - d * 0.11));

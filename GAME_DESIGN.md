@@ -69,6 +69,37 @@ single value; the server refuses anything outside its range.
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
+### The bouncer
+
+A very large owl stands in the doorway of The Roost (`sim/chaos/doorman.ts`). He has
+no health and cannot be moved. He throws everybody within reach into the road when
+
+- somebody hangs about in the doorway for about 2.8 seconds,
+- he has been hit twice in a short while, or
+- somebody hits him hard, for instance by being thrown at him.
+
+There is a 0.45 second wind-up to get out of the way. The throw does 15 damage and a
+lot of distance. **Whoever sent you there gets the credit**, because the cause
+chain runs through him like through everything else. He is in Mayhem and the lobby,
+not in Classic.
+
+## The lobby
+
+Waiting happens on the same street with the same physics (`sim/hangout.ts`): walk,
+dash, slap, throw, tease the bouncer. No loot, clock or score, health never runs
+down for good, two weapons at most, and whatever breaks is quietly put back. Left alone for
+five seconds, your owl walks to its own place and does the one thing it does there
+(CHARACTER_BIBLE.md). `Change owl` brings the camera over: every change is worn at
+once, in front of everybody.
+
+## How a round ends
+
+The picture closes on the winner and opens outside The Roost, everybody lined up by
+place. The bouncer checks the list, lets the winner in, and throws them out about five
+seconds later. Second place cries. Last place stands alone under its own
+raincloud. It is all drawn by your own screen after the scores are final
+(`render3d/finale.ts`), so *Play again* can cut it short at any moment.
+
 ## Fowl Play: Classic
 
 The Phase 1 rules, untouched: no health, no weapons, no deaths.

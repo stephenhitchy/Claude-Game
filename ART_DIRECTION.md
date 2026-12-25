@@ -74,6 +74,15 @@ street leaves empty. Top left is what you have and your place, then everybody's
 face in order; overtaking somebody slides past them. Under the clock is one line,
 and only one, about what matters right now.
 
+## The lobby screen
+
+The street is the screen. The **door list** hangs on the left under the ticket with the
+room code; your owl is in the corner it will have in the round, with what the keys do;
+bottom right is tonight's **flyer** with one big button stapled to it. Rules live in a
+drawer behind *House rules*. Nothing sits in the middle.
+
+People talk in white bubbles, one at a time. Only the bouncer does, so far.
+
 ## Things that break
 
 Props are drawn whole, dented and broken, and the broken version stays all

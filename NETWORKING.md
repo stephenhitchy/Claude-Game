@@ -9,7 +9,8 @@ JSON over one WebSocket at `/ws`. Every message is defined and validated in
 | --- | --- |
 | Server simulation | 30 per second, fixed step |
 | Snapshots to players | 15 per second |
-| Inputs from each player | 30 per second while playing |
+| Inputs from each player | 30 per second while playing or in the lobby |
+| An untouched lobby | after 2 minutes, nothing until somebody moves |
 | App ping (clock sync) | every 2 s |
 | Server heartbeat | every 10 s; a silent socket is dropped by the next one |
 

@@ -79,6 +79,8 @@ export class Doorman {
   }
   /** 0 in the doorway, 1 out of it. Results only. */
   aside = 0;
+  /** On duty for the ending: no small talk. */
+  hush = false;
   /** One wing to the ear. Somebody will know. */
   consult(): void {
     this.act = { k: 'ear', t: 0 };
@@ -118,13 +120,13 @@ export class Doorman {
     if (act.k === 'ear' && act.t > 3) act.k = null;
 
     // A word, once each, and not too often.
-    if (near && d < 2.1 && this.wait <= 0 && (this.told.get(near.slot) ?? 0) <= 0 && !act.k) {
+    if (near && d < 2.1 && !this.hush && this.wait <= 0 && (this.told.get(near.slot) ?? 0) <= 0 && !act.k) {
       this.told.set(near.slot, 16);
       this.wait = 3.2;
       this.say(pick(Math.random() < 0.6 ? KNOWN[birdOf(near.slot)] : ANYONE), 2.4);
     }
     this.earIn -= dt;
-    if (this.earIn <= 0 && !act.k && d > 2.4) {
+    if (this.earIn <= 0 && !act.k && d > 2.4 && !this.hush) {
       this.earIn = 11 + Math.random() * 14;
       this.act = { k: 'ear', t: 0 };
       if (chatty && Math.random() < 0.5 && this.wait <= 0) {
