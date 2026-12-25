@@ -13,6 +13,8 @@ export interface Library {
   props: Map<string, BufferGeometry>;
   owl(bird: BirdId): Group;
   bouncer: Group;
+  /** The rest of The Strip. Fetched the first time somebody might go there. */
+  strip(): Promise<Group>;
 }
 
 /** Models from other tools have materials and textures, not painted surfaces. Translate them. */
@@ -50,7 +52,13 @@ export function loadLibrary(): Promise<Library> {
     });
     city!.traverse((o) => void (o instanceof Mesh && painted(o)));
     [bouncer!, ...owls].forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
-    return { city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
+    let strip: Promise<Group> | null = null;
+    const more = () => {
+      strip ??= get('strip').then((g) => (g.traverse((o) => void (o instanceof Mesh && painted(o))), g));
+      strip.catch(() => (strip = null));
+      return strip;
+    };
+    return { strip: more, city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
   })();
   // A failed download may be retried; a finished one never needs to be.
   pending.catch(() => (pending = null));

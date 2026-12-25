@@ -65,6 +65,10 @@ export const THINGS = {
 
   // Technically furniture. Do not tell him.
   bouncer: { a: 'the bouncer', mass: 90, radius: 0.55, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
+  fountain: { a: 'a fountain', mass: 90, radius: 1.45, height: 0.75, bounce: 0.3, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
+  tree: { a: 'a tree', mass: 24, radius: 0.3, height: 2.9, bounce: 0.35, drag: 20, hp: 64, value: 800, hurt: 1, onBreak: 'rubble', stands: true },
+  van: { a: 'the cash van', mass: 90, radius: 1.3, height: 1.7, bounce: 0.3, drag: 30, hp: 240, value: 9000, hurt: 1, rect: { w: 3.1, d: 1.5 }, stands: true },
+  statue: { a: 'a giant golden duck', mass: 60, radius: 1.15, height: 2.3, bounce: 0.6, drag: 1.05, hp: Infinity, value: 0, hurt: 2.4, stands: true },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -147,9 +151,9 @@ export const blocks = (p: { kind: ThingKind; z?: number }, broken: boolean): boo
   p.kind !== 'window' && !(p.z && p.z > 1.2) && (!broken || !!thingSpec(p.kind).stands);
 
 /** Solids for movement, given which layout things are gone or broken. */
-export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone'): Solid[] {
+export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', layout: readonly Placed[] = LAYOUT): Solid[] {
   const out: Solid[] = [];
-  LAYOUT.forEach((p, id) => {
+  layout.forEach((p, id) => {
     if (!p.fixed) return;
     const s = state(id);
     if (s !== 'gone' && blocks(p, s === 'broken')) out.push(footprint(p));

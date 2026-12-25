@@ -33,7 +33,7 @@ The best loot has to be **captured**: a **diamond** worth 5, and at last call a
 | Empty | Drains slowly. A quick trip outside is forgiven |
 | Taking over | Knocks a tenth off, keeps the rest. The last second is the worst one to be knocked out in |
 | Does not count | Knocked out, stunned, in the air, or still protected after arriving |
-| When | First at 11 s, then 13 s after the last was won. The feather lands exactly at last call, and replaces a diamond nobody has won yet |
+| When | From 11 s, taking turns with the cash van. The feather lands exactly at last call, and replaces a diamond nobody has won yet |
 | Time runs out | The feather goes to whoever has the ring |
 
 Rules in `sim/prize.ts`, timing in `mayhem.ts`. Tuned with simulated rounds of 2,
@@ -41,6 +41,24 @@ Rules in `sim/prize.ts`, timing in `mayhem.ts`. Tuned with simulated rounds of 2
 worth a quarter to a third of all points with four or more owls. *People have not tried it.* Diamonds
 and feathers never appear anywhere else, so seeing one always means a fight.
 Classic does not have rings.
+
+### The cash van
+
+Rings reward holding still. The **Nest Egg van** rewards the opposite. It rolls in,
+breaks down in the middle of the road, and pays out for being hit.
+
+| Rule | Value |
+| --- | --- |
+| Hitting it | Every 20 damage shakes a coin loose, 12 in all, landing near whoever did it |
+| Anything counts | Wings, bats, thrown owls, ducks, other explosions, a taxi |
+| Beaten | The doors go and 5 more fall out of the back. About 7 s for a crowd |
+| Ignored | It gets going again after 15 s and takes the rest with it |
+| One owl, bare wings | Nearly manages it. A frying pan does |
+| Where | A live traffic lane. Taxis still come, do not see it, and explode |
+| When | 11 s in or 8 s after a ring, turn and turn about. The first turn is random |
+
+Rules in `sim/chaos/van.ts`. In simulated rounds about half of a full street goes for it.
+*People have not tried it.*
 
 | Rule | Value | Where |
 | --- | --- | --- |
@@ -65,9 +83,20 @@ single value; the server refuses anything outside its range.
 | Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
 | What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
 
-**Awards** come from 24 candidates measured during the round, five at most and
+**Awards** come from 27 candidates measured during the round, five at most and
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
+
+### The regulars
+
+Seven owls who are always outside The Roost (`server/regulars.ts`). The host adds as
+many as there are places, from the guest list. They are always ready, they wait and
+fight like anybody else, and they are a bit slower and worse at aiming than the bots
+everything is tuned with. They count towards Auto picking The Strip.
+
+People come first: when the room is full a regular leaves for each person who joins,
+and one who clashes with a person's name or colour is the one who changes. They cannot
+run the room or keep it open. They get what a player's screen gets and nothing more.
 
 ### The bouncer
 
@@ -152,24 +181,43 @@ are off by default, skippable, and can be hidden privately by any player. They
 never affect results, never reward speed, never stack up, and never ask for
 proof.
 
-## Bigger maps (Phase 1.9 and later)
+## Streets
 
-The street is 18 by 13 tiles, built for a camera that showed all of it. With a
-camera each, it can grow. Targets, against today's area:
+| | The Corner | The Strip |
+| --- | --- | --- |
+| Tiles | 18 x 13 | 30 x 20.4, 2.6 times the area |
+| Auto picks it for | 1 to 4 | 5 or more |
+| Places | Club, pizza, karaoke, arcade | All of The Corner, a casino, a diner, a cinema, a park with a fountain, a car park full of cars |
+| Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
+| Knock-outs a minute (4 / 8 bots) | 17 / 47 | 11 / 29 |
+
+The host can choose either. Waiting happens on the street the round will use, once
+the host has picked one. The Strip has a **small map**: you, the ring, the van, the
+taxi's lane, whoever is winning, and anybody within 8.5 tiles. It does not show
+everybody, because finding people is half of it and being found is the other half.
+
+**The duck.** The Strip has a four metre golden duck on the casino roof. Every
+explosion loosens it, near ones most. It creaks, it leans, and it comes down, usually
+between 25 and 50 seconds in. It picks somebody, rolls through lamps and hydrants,
+bounces off cars (which explode, and send it somewhere else), and stops. Then it is a
+large obstacle that bats, blasts and taxis can start again. Whoever does gets the
+credit for what it hits. Rules in `sim/chaos/mascot.ts`.
+
+Targets for later ones, against The Corner's area:
 
 | Players | 2 | 3-4 | 5-6 | 7-8 | 9-12 |
 | --- | --- | --- | --- | --- | --- |
 | Area | 1x | 1.5-2x | 2-3x | 3-4x | 4-6x |
 
 Never big and empty. A **rotating objective** pulls everyone to one place for
-twenty seconds, then lets them scatter: a cash truck drives in, the casino hits a
-jackpot, a legendary weapon lands, a nightclub opens, one district loses power,
+twenty seconds, then lets them scatter. The ring and the cash van do this now. Next in
+line: the casino hits a jackpot, a legendary weapon lands, a nightclub opens, one district loses power,
 somebody gets a bounty, a vault unlocks. Exploring, chasing, fighting, chaos, and
 round again.
 
-Ideas for places: the casino strip, the docks, the rooftops, the subway below the
-tunnel, a diner that should have closed.
+Ideas for places: the docks, the rooftops, the subway below the tunnel.
 
-What it needs: `ARENA` and `LAYOUT` become data per map, `BOUNDS` in
-`render3d/view.ts` reads from it, city models split into districts, a minimap, and
-snapshots that send only nearby things.
+A new street is one entry in `sim/chaos/maps.ts` (what stands where, and where people
+arrive), its buildings in `scripts/models`, and a flat drawing in `render/flatStrip.ts`.
+`tests/unit/maps.test.ts` checks that everything fits, nothing overlaps, every corner
+can be walked to, and a round of bots finds fights, weapons and taxis on it.

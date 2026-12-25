@@ -8,6 +8,7 @@
 | App icons `public/icon-*.png` | Rendered from this project's owl | Original |
 | 3D models `public/models/*.glb` | Sculpted in code (`scripts/models`) | Original |
 | All sounds | Synthesised in code (`src/client/audio.ts`) | Original |
+| Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |
 
 QR Code is a registered trademark of Denso Wave.

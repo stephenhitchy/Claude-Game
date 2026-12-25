@@ -91,6 +91,7 @@ export interface Subject {
   dead: number;
 }
 const DEAD_ZONE = 0.32;
+/** The corner. A bigger street says so. */
 const BOUNDS = { w: 18, d: 13 };
 
 /**
@@ -108,6 +109,8 @@ export class Follow {
   private lead = { x: new Glide(0), y: new Glide(0) };
   private away = 0;
   private started = false;
+  /** How far there is to follow somebody. */
+  size: { w: number; d: number } = BOUNDS;
 
   /** Jump there now, with no travel. */
   cut(x: number, y: number, tall: number): void {
@@ -145,8 +148,8 @@ export class Follow {
       // Near the edge, stop before the picture is mostly night sky.
       const half = (t * aspect * S) / 2;
       const m = Math.min(4.6, half * 0.56);
-      const wantX = Math.max(m, Math.min(BOUNDS.w - m, this.rest.x + this.lead.x.x));
-      const wantY = Math.max(m * 0.72, Math.min(BOUNDS.d - m * 0.72, this.rest.y + this.lead.y.x));
+      const wantX = Math.max(m, Math.min(this.size.w - m, this.rest.x + this.lead.x.x));
+      const wantY = Math.max(m * 0.72, Math.min(this.size.d - m * 0.72, this.rest.y + this.lead.y.x));
       const time = calm ? 0.12 : this.away > 0 ? 0.5 : flying ? 0.34 : 0.2;
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
@@ -157,8 +160,8 @@ export class Follow {
 }
 
 /** The whole block, for a TV or anyone who wants the old view. */
-export function wholeMap(aspect: number): Shot {
-  const wide = (BOUNDS.w + BOUNDS.d) * S + 1.6;
-  const tall = (BOUNDS.w + BOUNDS.d) * S * SIN + 4.4;
-  return { x: BOUNDS.w / 2 - 0.9, y: BOUNDS.d / 2 - 0.9, z: 0.4, tall: Math.max(tall, wide / aspect) };
+export function wholeMap(aspect: number, size: { w: number; d: number } = BOUNDS): Shot {
+  const wide = (size.w + size.d) * S + 1.6;
+  const tall = (size.w + size.d) * S * SIN + 4.4;
+  return { x: size.w / 2 - 0.9, y: size.d / 2 - 0.9, z: 0.4, tall: Math.max(tall, wide / aspect) };
 }

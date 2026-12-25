@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { ModeId, PlayerView, RoomView } from '../../shared/protocol.ts';
+import { chooseMap, CROWD, MAP_IDS, MAPS } from '../../shared/sim/chaos/maps.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { encodeQr } from '../qr.ts';
-import { type Action, keyName, keysFor } from '../input.ts';
+import { type Action, prompt } from '../input.ts';
 import { toast, useApp } from '../store.ts';
 import { Touch } from './Hud.tsx';
 import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl } from './parts.tsx';
@@ -88,6 +89,7 @@ export function Lobby({ room }: { room: RoomView }) {
               </li>
             ))}
           </ul>
+          {isHost ? <Regulars room={room} /> : null}
         </div>
       </section>
 
@@ -108,7 +110,7 @@ export function Lobby({ room }: { room: RoomView }) {
                 {waiting.length
                   ? `Waiting for ${joinNames(waiting.map((p) => p.name))}`
                   : others === 0
-                    ? 'Invite somebody, or warm up alone.'
+                    ? 'Invite somebody, or add a few regulars.'
                     : 'Everyone is ready.'}
               </p>
             </>
@@ -149,15 +151,17 @@ export function Lobby({ room }: { room: RoomView }) {
       {dialog === 'owl' && me ? <Wardrobe room={room} me={me} onClose={() => setDialog(null)} /> : null}
       {dialog && typeof dialog === 'object' ? (
         <Dialog title={dialog.name} onClose={() => setDialog(null)}>
-          <Button
-            disabled={!dialog.online}
-            onClick={() => {
-              net.makeHost(dialog.id);
-              setDialog(null);
-            }}
-          >
-            Make host
-          </Button>
+          {dialog.regular ? null : (
+            <Button
+              disabled={!dialog.online}
+              onClick={() => {
+                net.makeHost(dialog.id);
+                setDialog(null);
+              }}
+            >
+              Make host
+            </Button>
+          )}
           <Button
             kind="danger"
             onClick={() => {
@@ -175,8 +179,9 @@ export function Lobby({ room }: { room: RoomView }) {
 
 /** Your owl, in the corner it will have during the round, with what the keys do. */
 function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
-  const keys = useApp((s) => s.settings.keys);
-  const key = (a: Action) => <kbd>{keyName(keysFor(a, keys)[0])}</kbd>;
+  useApp((s) => s.settings.keys);
+  const pad = useApp((s) => s.pad);
+  const key = (a: Action) => <kbd>{prompt(a, pad)}</kbd>;
   return (
     <section className="you" data-ui="">
       <button type="button" className="you-owl" aria-label="Change your owl" onClick={onChange}>
@@ -190,7 +195,7 @@ function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
         </span>
       </button>
       <p className="you-keys">
-        <span>{key('up')}{key('left')}{key('down')}{key('right')} walk</span>
+        <span>{key('up')}{pad ? null : <>{key('left')}{key('down')}{key('right')}</>} walk</span>
         <span>{key('attack')} swing</span>
         <span>{key('dash')} dash</span>
         <span>{key('taunt')} taunt</span>
@@ -207,7 +212,7 @@ function Tonight({ room }: { room: RoomView }) {
     <p>
       <strong>Fowl Play</strong>
       <span>{s.mode === 'classic' ? 'Classic' : `Mayhem, ${CHAOS[s.chaos].name}${tuned ? ', adjusted' : ''}`}</span>
-      <span>{`${s.roundSeconds} second round`}</span>
+      <span>{`${s.roundSeconds} seconds${s.mode === 'mayhem' ? ` on ${MAPS[chooseMap(s.map, room.players.filter((p) => p.online).length)].name}` : ''}`}</span>
     </p>
   );
 }
@@ -231,6 +236,10 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
       </p>
       {mayhem ? (
         <>
+          <Choice
+            label="Street" value={s.map} disabled={!isHost} onPick={(map) => net.settings({ map })}
+            options={[{ id: 'auto', name: 'Auto', hint: `The Strip for ${CROWD} or more, The Corner for fewer` }, ...MAP_IDS.map((id) => ({ id, name: MAPS[id].name, hint: MAPS[id].blurb }))]}
+          />
           <Choice
             label="Chaos" value={s.chaos} disabled={!isHost} onPick={(chaos) => net.settings({ chaos })}
             options={CHAOS_IDS.map((id) => ({ id, name: CHAOS[id].name, hint: CHAOS[id].blurb }))}
@@ -289,8 +298,30 @@ function Tune({ room, isHost, onClose }: { room: RoomView; isHost: boolean; onCl
   );
 }
 
+/** For when it is just you, or nearly. */
+function Regulars({ room }: { room: RoomView }) {
+  const n = room.players.filter((p) => p.regular).length;
+  const free = MAX_PLAYERS - room.players.length;
+  if (!n && !free) return null;
+  return (
+    <div className="regulars" role="group" aria-label="Regulars">
+      <span>
+        <strong>Regulars</strong>
+        <small>Not real people. Do not tell them.</small>
+      </span>
+      <button type="button" className="step" aria-label="One fewer regular" disabled={n === 0} onClick={() => (sfx.tap(), net.regulars(n - 1))}>
+        −
+      </button>
+      <em aria-live="polite">{n}</em>
+      <button type="button" className="step" aria-label="One more regular" disabled={free === 0} onClick={() => (sfx.join(), net.regulars(n + 1))}>
+        +
+      </button>
+    </div>
+  );
+}
+
 function Guest({ p, mine, host, onClick }: { p: PlayerView; mine: boolean; host: boolean; onClick?: () => void }) {
-  const status = !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
+  const status = p.regular ? 'Regular' : !p.online ? 'Away' : host ? 'Host' : p.ready ? 'Ready' : 'Not ready';
   const inner = (
     <>
       <Owl look={p.look} size={40} asleep={!p.online} />

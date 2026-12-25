@@ -8,6 +8,7 @@ import { isCalm, setSettings, useApp } from '../store.ts';
 import { Hud } from './Hud.tsx';
 import { inviteLink, Lobby, Qr } from './Lobby.tsx';
 import { Button, Choice, Dialog, Icon, joinNames } from './parts.tsx';
+import { Speed } from './Speed.tsx';
 import { Results } from './Results.tsx';
 import { Title } from './Title.tsx';
 
@@ -16,6 +17,7 @@ export function App() {
   const tv = useApp((s) => s.tv);
   const link = useApp((s) => s.link);
   const toast = useApp((s) => s.toast);
+  const speed = useApp((s) => s.settings.speed);
   const [settings, openSettings] = useState(false);
   const [board, showBoard] = useState(false);
   const calm = useApp(() => isCalm());
@@ -42,6 +44,7 @@ export function App() {
           </button>
         </div>
       )}
+      {speed ? <Speed /> : null}
       {settings ? <Settings onClose={() => openSettings(false)} /> : null}
       {link === 'lost' && room ? (
         <p className="link-lost" role="status">
@@ -159,8 +162,9 @@ function SoundSettings() {
     <>
       <Toggle label="Sound" on={!s.muted} onChange={(on) => setSettings({ muted: !on })} />
       <Slider label="Volume" value={s.volume} disabled={s.muted} onChange={(volume) => set({ volume }, sfx.tap)} />
+      <Slider label="Music" hint="The band at The Roost" value={s.music} disabled={s.muted} onChange={(music) => setSettings({ music })} />
       <Slider label="Impacts" hint="Pans, explosions, taxis" value={s.effects} disabled={s.muted} onChange={(effects) => set({ effects }, sfx.tap)} />
-      <Slider label="Crowd and stings" hint="Gasps, laughter, dramatic music" value={s.crowd} disabled={s.muted} onChange={(crowd) => set({ crowd }, sfx.gasp)} />
+      <Slider label="Crowd and stings" hint="Gasps, laughter, dramatic chords" value={s.crowd} disabled={s.muted} onChange={(crowd) => set({ crowd }, sfx.gasp)} />
     </>
   );
 }
@@ -206,6 +210,7 @@ function PictureSettings() {
       {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
       <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
       <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />
+      <Toggle label="Show speed" hint="Frames a second, now and over the last round" on={s.speed} onChange={(speed) => setSettings({ speed })} />
     </>
   );
 }
@@ -246,6 +251,18 @@ function ControlSettings() {
         ))}
       </div>
       <Button onClick={() => setSettings({ keys: {} })}>Use the default keys</Button>
+      <div className="binds-pad">
+        <h3>With a controller</h3>
+        <p>Plug it in and press something. Left stick walks, right stick aims.</p>
+        <dl>
+          {([['RT or X', 'Attack'], ['LT or Y', 'Throw'], ['A', 'Dash'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
+            <div key={k}>
+              <dt><kbd>{k}</kbd></dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
       <Toggle label="Left-handed touch controls" hint="Steer with the right thumb" on={s.leftHanded} onChange={(leftHanded) => setSettings({ leftHanded })} />
     </>
   );

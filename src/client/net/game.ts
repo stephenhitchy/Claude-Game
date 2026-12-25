@@ -1,8 +1,9 @@
+import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../shared/constants.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, makeBody, stepBody, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
-import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type VanRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
 
@@ -36,6 +37,8 @@ export interface OwlView {
   ticking: boolean;
 }
 export interface WorldView {
+  /** Mayhem only. Classic has always been played on the corner. */
+  map?: StreetMap;
   owls: OwlView[];
   loot: LootRow[];
   taxi: TaxiRow | null;
@@ -45,6 +48,8 @@ export interface WorldView {
   gravity: number;
   /** The ring, while there is one. Left out of small test worlds. */
   prize?: PrizeRow | null;
+  /** The cash van, while it is about. */
+  van?: VanRow | null;
 }
 
 const TICK_MS = TICK_DT * 1000;
@@ -66,11 +71,14 @@ export class GameClient {
   /** Rows from the newest snapshot, for the scoreboard. */
   latest: PlayerRow[] = [];
   prize: PrizeRow | null = null;
+  van: VanRow | null = null;
   combat: CombatRow[] = [];
   zones: ZoneRow[] = [];
   /** [slot, eliminations, deaths] */
   tallies: Array<[number, number, number]> = [];
   readonly things = new ThingStore();
+  /** Which street this is. The room says so before the first look at it. */
+  map: StreetMap = MAPS.corner;
   /** Set by the app: may this device move an owl right now? */
   playing = false;
   readInput: () => Input = () => ({ x: 0, y: 0, dash: false });
@@ -103,7 +111,7 @@ export class GameClient {
     this.body = this.prev = null;
     this.loot = [];
     this.latest = [];
-    this.prize = null;
+    this.prize = this.van = null;
     this.combat = [];
     this.zones = [];
     this.tallies = [];
@@ -112,7 +120,7 @@ export class GameClient {
     this.env = CLASSIC_ENV;
     this.gravity = 1;
     this.swingCool = 0;
-    this.things.reset();
+    this.things.reset(this.map);
     this.round = -1;
     this.seq = 0;
     this.errX = this.errY = 0;
@@ -133,6 +141,7 @@ export class GameClient {
     if (s.l) this.loot = s.l;
     this.latest = s.p;
     this.prize = s.w ?? null;
+    this.van = s.v ?? null;
     if (s.q) {
       this.mayhem = true;
       this.combat = s.q;
@@ -140,7 +149,7 @@ export class GameClient {
       if (s.z) this.zones = s.z;
       if (s.kd) this.tallies = s.kd;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
-      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true };
+      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, size: this.map };
     }
 
     // Learn how late snapshots tend to arrive, and draw others that far back.
@@ -255,7 +264,7 @@ export class GameClient {
       }
       b = s;
     }
-    const world = { loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity, prize: this.prize };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>

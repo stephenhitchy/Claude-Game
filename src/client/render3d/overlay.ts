@@ -1,3 +1,4 @@
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
@@ -43,7 +44,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop' | 'prize';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize' | 'van' | 'duck';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -76,16 +77,20 @@ export function warnings(world: WorldView, me: { x: number; y: number } | null, 
   for (const t of world.things ?? []) {
     const d = Math.hypot(t.x - me.x, t.y - me.y);
     const v = Math.hypot(t.vx, t.vy);
-    if (t.kind === 'taxi' && v > 3 && !lens.sees(t.x, t.y, 0.5, -10)) {
+    if ((t.kind === 'taxi' || t.kind === 'van') && v > 3 && !lens.sees(t.x, t.y, 0.5, -10)) {
       const along = ((me.x - t.x) * t.vx + (me.y - t.y) * t.vy) / v;
       if (along > 0 && Math.abs(me.y - t.y) < 3.2) out.push({ x: t.x, y: t.y, z: 0.6, icon: 'taxi', eta: along / v });
+    } else if (t.kind === 'statue' && v > 3 && d < 13 && !lens.sees(t.x, t.y, 1, 20)) {
+      const along = ((me.x - t.x) * t.vx + (me.y - t.y) * t.vy) / v;
+      // Only if it is coming this way.
+      if (along > 0 && Math.abs((me.x - t.x) * t.vy - (me.y - t.y) * t.vx) / v < 3) out.push({ x: t.x, y: t.y, z: 1, icon: 'duck', eta: along / v });
     } else if (t.fuse > 0 && d < 9 && !lens.sees(t.x, t.y, 0.3, -10)) out.push({ x: t.x, y: t.y, z: 0.3, icon: 'bomb', eta: t.fuse });
     else if (t.z > 2.4 && !t.fixed && thingSpec(t.kind).mass > 2 && d < 2.4 && !lens.sees(t.x, t.y, t.z, 0)) out.push({ x: t.x, y: t.y, z: t.z, icon: 'drop', eta: Math.sqrt(t.z / 11) });
   }
   if (world.taxi?.[0] === 1) {
     const [, lane, dir] = world.taxi;
     const y = ARENA.lanes[lane]!;
-    const x = dir === 1 ? 0 : ARENA.w;
+    const x = dir === 1 ? 0 : (world.map?.w ?? ARENA.w);
     if (Math.abs(me.y - y) < 3.2 && !lens.sees(x, y, 0.5, -10)) out.push({ x, y, z: 0.6, icon: 'taxi', eta: 1.4 });
   }
   return out.sort((a, b) => a.eta - b.eta).slice(0, 3);
@@ -211,6 +216,8 @@ export class Overlay {
       c.restore();
     }
 
+    if (o.playing) this.vault(dt, lens, world, o.calm);
+
     // Damage totals, nudged apart so they can all be read.
     const placed: Array<{ x: number; y: number }> = [];
     for (const t of this.tally.totals) {
@@ -254,8 +261,50 @@ export class Overlay {
     }
     if (me.dead > 0) return;
     for (const w of warnings(world, me, lens)) this.point(lens, w, o.calm);
+    const van = world.van;
+    if (van && van[0] < VAN_PHASE.cracked && !lens.sees(van[1] / 100, van[2] / 100, 0.8, 0)) this.point(lens, { x: van[1] / 100, y: van[2] / 100, z: 0.8, icon: 'van', eta: 2 }, o.calm);
     const ring = world.prize;
     if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
+  }
+
+  private vaultWas = { full: 100, bump: 0, since: 0 };
+  /** How much is left in the van, over the van, while hitting it does any good. */
+  private vault(dt: number, lens: Lens, world: WorldView, calm: boolean): void {
+    const v = world.van;
+    const was = this.vaultWas;
+    if (!v || v[0] !== VAN_PHASE.stopped) {
+      Object.assign(was, { full: 100, bump: 0, since: 0 });
+      return;
+    }
+    was.since += dt;
+    if (v[3] < was.full) was.bump = 1;
+    was.full = v[3];
+    was.bump = Math.max(0, was.bump - dt * 5);
+    const [x, y] = [v[1] / 100, v[2] / 100];
+    if (!lens.sees(x, y, 2.7, 40)) return;
+    const { c } = this;
+    const at = lens.project(x, y, 2.75);
+    const k = lens.scale;
+    const [w, h] = [Math.max(76, k * 1.7), Math.max(13, k * 0.21)];
+    const pop = calm ? 1 : Math.min(1, was.since * 5) * (1 + was.bump * 0.16);
+    c.save();
+    c.translate(at.x, at.y);
+    c.scale(pop, pop);
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, h);
+    c.fill();
+    c.fillStyle = was.bump > 0.5 ? '#ffffff' : '#ffd23f';
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, Math.max(h, w * (v[3] / 100)), h, h / 2);
+    c.fill();
+    // Until somebody works it out.
+    if (v[3] > 90) {
+      const size = Math.max(18, Math.min(34, k * 0.34));
+      c.font = `${size}px Anton, Impact, sans-serif`;
+      this.text('HIT IT', 0, -h - size * (0.7 + (calm ? 0 : Math.abs(Math.sin(this.time * 5)) * 0.18)), size, '#ffd23f', INK);
+    }
+    c.restore();
   }
 
   private bubble(dt: number, lens: Lens, calm: boolean): void {
@@ -323,7 +372,7 @@ export class Overlay {
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'van' ? '#7ff0c4' : w.icon === 'duck' ? '#ffd23f' : w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -353,6 +402,23 @@ export class Overlay {
         c.moveTo(-11, -2);
         c.lineTo(11, -2);
       }
+      c.stroke();
+    } else if (w.icon === 'duck') {
+      c.beginPath();
+      c.ellipse(-1, 4, 10, 6.5, 0, 0, 7);
+      c.arc(4, -5, 5.6, 0, 7);
+      c.moveTo(9, -6);
+      c.lineTo(14, -3.5);
+      c.lineTo(9, -2);
+      c.fill();
+    } else if (w.icon === 'van') {
+      // An egg, in a nest.
+      c.beginPath();
+      c.ellipse(0, -2, 6.5, 9, 0, 0, 7);
+      c.fill();
+      c.lineWidth = 3.4;
+      c.beginPath();
+      c.arc(0, 0, 10.5, 0.35, Math.PI - 0.35);
       c.stroke();
     } else if (w.icon === 'taxi') {
       c.beginPath();

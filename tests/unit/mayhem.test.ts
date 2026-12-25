@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CauseLog } from '../../src/shared/sim/chaos/causes.ts';
+import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { AWARDS } from '../../src/shared/sim/chaos/awards.ts';
 import { DEATHS, pickDeath, type DeathScene } from '../../src/shared/sim/chaos/deaths.ts';
 import { Announcer, HEADLINES, HUMOR_IDS, LINES, TAGS } from '../../src/shared/sim/chaos/humor.ts';
@@ -417,4 +418,19 @@ describe('comedy', () => {
   test('the wire format of weapons is append-only', () => {
     assert.deepEqual(WEAPON_IDS, ['wing', 'pan', 'bat', 'duck', 'button']);
   });
+});
+
+test('the ceremony changes from night to night', () => {
+  // Eight owls who all did a bit of everything, twelve nights running.
+  const seen = new Map<string, number>();
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = new Mayhem({ seconds: 60, slots: [0, 1, 2, 3, 4, 5, 6, 7], seed });
+    for (const [i, f] of [...m.world.fighters.values()].entries()) Object.assign(f.stats, { property: 9000 + i * 2500, kills: 3 + (i % 4), deaths: 3 + (i % 3), assists: 4 + (i % 3), taunts: i, presses: i % 5, slips: 2, taxis: i % 3, robbed: i + 2, swings: 30, hits: 10, airTicks: 240 + i * 20, blasts: 2, suicides: i % 3 });
+    const given = m.awards();
+    assert.equal(given.length, 5);
+    assert.equal(new Set(given.map((a) => a.slot)).size, 5, 'one each');
+    for (const a of given) seen.set(a.title, (seen.get(a.title) ?? 0) + 1);
+  }
+  assert.ok(seen.size >= 9, `only ${seen.size} different awards in twelve nights`);
+  assert.ok(Math.max(...seen.values()) <= 11, 'something wins every single time');
 });

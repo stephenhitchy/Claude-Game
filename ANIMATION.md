@@ -135,3 +135,12 @@ Impact freezes and shake happen **on one screen only**. The server never waits.
 `deaths:regret,cliff,soul` film one thing at a time. Choose who with `@`:
 `slip@tony,vex,kevin`. `round --seed=7 --you=2` films a match as one player sees it.
 `npm run sheet -- faces` shows every expression.
+
+## The bag
+
+What you are worth hangs on your back from 3 Hoot Loot up (`render3d/swag.ts`). Its size is
+the square root of your score, so the first few coins show and the fiftieth does not need
+its own postcode. It is a pendulum: it trails when you run, overtakes you when you stop,
+flails when you are thrown, pops when it fills and sags when you are robbed. It has an
+owl's face on it, facing whoever is chasing you. Cosmetic, like everything here.
+`npm run film -- rich` shows it from empty to unbearable.

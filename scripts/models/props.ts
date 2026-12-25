@@ -23,7 +23,8 @@ function wheel(k: Kit, x: number, z: number, r: number, side: 1 | -1): void {
 /** A stubby three-box car, all bumper and optimism. Nose toward +x. */
 function car(k: Kit, body: string, dark: string, taxi: boolean): void {
   const paint: Col = (_x, y) => tint(body, dark, 1 - smooth(0.2, 0.62, y));
-  const S: [number, number, number, number] = [0.22, 0.12, 0, 0];
+  // Parked cars are built in primer and painted by the game. The taxi is always the taxi.
+  const S: [number, number, number, number] = [0.22, 0.12, 0, taxi ? 0 : 1];
   k.box(0, 0.19, 0, 2.4, 0.43, 1.12, { col: paint, r: 0.14, div: 0.3, surf: S });
   k.clay(both(egg([-0.1, 0.6, 0], [0.82, 0.52, 0.56]), (_x, y) => max(0.55 - y, y - 0.99)), [[-1, 0.5, -0.62], [0.8, 1.05, 0.62]], 0.05, { col: (_x, y) => tint('#20274f', '#5a72c4', smooth(0.6, 1, y)), surf: [0.08, 0.1, 0, 0] });
   // A roof like a biscuit lid: one clean edge, sat on the glass.
@@ -149,7 +150,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 4; i++) plank(0.42, 0.27 - i * 0.17, 0.03, i);
     for (let i = 0; i < 3; i++) plank(0.52 + i * 0.15, -0.27 - i * 0.045, PI / 2 - 0.3, i + 5);
   },
-  car: (k) => car(k, '#a83a5c', '#5c2145', false),
+  car: (k) => car(k, '#f4f0f6', '#8d86a8', false),
   taxi: (k) => car(k, '#ffbe2e', '#c4761c', true),
   vending(k) {
     k.box(0, 0.04, 0, 0.94, 1.76, 0.78, { col: (_x, y) => tint('#d5305a', '#7d1c48', 0.75 * (1 - smooth(0.05, 1, y))), r: 0.06, div: 0.28, surf: [0.32, 0, 0, 0] });
@@ -175,6 +176,27 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (const s of [-1, 1]) k.at([s * 0.15, 0.36, 0], () => k.turned(0, 0, 0, [[0.085, 0], [0.085, 0.08], [0.1, 0.09], [0.1, 0.13], [0.05, 0.15], [0, 0.15]], { ...S, col: s > 0 ? '#ffd27a' : red }), { rz: (-s * PI) / 2 });
     k.at([0, 0.34, 0.14], () => k.turned(0, 0, 0, [[0.11, 0], [0.11, 0.07], [0.125, 0.08], [0.125, 0.12], [0, 0.14]], S), { rx: PI / 2 });
     k.tube([[0.12, 0.38, 0.17], [0.17, 0.3, 0.2], [0.18, 0.2, 0.2]], 0.012, { col: '#c9d2f2', surf: METAL });
+  },
+  /** Three bowls and a bronze owl who has been moulting since it was put up. */
+  fountain(k) {
+    const marble = (x: number, y: number, z: number) => tint('#c9c2dc', '#8f8ab4', 0.55 * speck(x, y, z, 9) + 0.3 * (1 - smooth(0, 0.5, y)));
+    k.turned(0, 0, 0, [[1.42, 0], [1.46, 0.06], [1.4, 0.12], [1.36, 0.4], [1.46, 0.48], [1.44, 0.56], [1.24, 0.56], [1.2, 0.4], [0, 0.38]], { col: marble, seg: 40, surf: [0.5, 0, 0, 0] });
+    k.turned(0, 0.4, 0, [[1.21, 0], [0, 0.012]], { col: '#3f78c8', seg: 34, surf: [0.04, 0.25, 0.12, 0] });
+    k.turned(0, 0.38, 0, [[0.34, 0], [0.24, 0.12], [0.2, 0.5], [0.3, 0.6], [0.72, 0.74], [0.76, 0.82], [0.66, 0.82], [0.6, 0.76], [0, 0.75]], { col: marble, seg: 28, surf: [0.5, 0, 0, 0] });
+    k.turned(0, 1.13, 0, [[0.62, 0], [0, 0.012]], { col: '#5b96e0', seg: 26, surf: [0.04, 0.25, 0.14, 0] });
+    const bronze = (x: number, y: number, z: number) => tint('#6b4a2e', '#4fa890', smooth(0.42, 0.8, speck(x, y, z, 7) * 0.6 + 0.35 * smooth(1.5, 2.2, y)));
+    k.clay(blend(0.05, egg([0, 1.5, 0], [0.27, 0.36, 0.24]), egg([0, 1.92, 0.03], [0.22, 0.18, 0.19]), ...[-1, 1].flatMap((s) => [limb([s * 0.12, 2.02, 0], [s * 0.2, 2.16, -0.02], 0.05, 0.012), limb([s * 0.2, 1.62, 0], [s * 0.52, 1.98, 0.02], 0.09, 0.03)])), [[-0.6, 1.1, -0.32], [0.6, 2.24, 0.34]], 0.055, { col: bronze, surf: [0.42, 0.6, 0, 0] });
+    for (const s of [-1, 1]) k.clay(ball([s * 0.085, 1.95, 0.19], 0.05), [[s * 0.085 - 0.07, 1.88, 0.12], [s * 0.085 + 0.07, 2.02, 0.26]], 0.03, { col: '#d9e8d2', surf: [0.4, 0.3, 0, 0] });
+  },
+  /** One round tree, from a book about trees. */
+  tree(k) {
+    k.turned(0, 0, 0, [[0.62, 0.02], [0.6, 0.07], [0.46, 0.08], [0.44, 0.03]], { col: '#8f86b0', seg: 20 });
+    k.clay(blend(0.06, limb([0, 0, 0], [0.04, 0.9, 0.02], 0.17, 0.11), limb([0.04, 0.9, 0.02], [-0.04, 1.6, 0], 0.11, 0.08), limb([0.03, 1.05, 0], [0.34, 1.5, 0.1], 0.07, 0.04), limb([0, 1.15, 0], [-0.3, 1.6, -0.08], 0.06, 0.035), limb([0, 0.05, 0], [0.26, 0, 0.12], 0.08, 0.03), limb([0, 0.05, 0], [-0.22, 0, 0.16], 0.08, 0.03)), [[-0.45, -0.02, -0.3], [0.5, 1.75, 0.35]], 0.062, { col: (x, y, z) => tint('#6b4636', '#4a2e36', speck(floor(x * 9), floor(y * 4), floor(z * 9), 1)) });
+    const leaf = (x: number, y: number, z: number, r: number, c: string): void => void k.clay(relief(egg([x, y, z], [r, r * 0.86, r * 0.95]), (a, b, d) => 0.07 * abs(sin(a * 9 + b * 4) * sin(b * 10) * sin(d * 9 + a * 3))), [[x - r - 0.1, y - r, z - r - 0.1], [x + r + 0.1, y + r + 0.06, z + r + 0.1]], 0.085, { col: (a, b, d, _nx, ny) => tint(tint(c, '#17314a', 0.5 * smooth(0.1, -0.7, ny)), '#d2ff9a', 0.3 * smooth(0.1, 1, ny) + 0.14 * speck(a, b, d, 11)), surf: [0.82, 0, 0, 0] });
+    leaf(0.02, 2.12, 0, 0.66, '#2f8a63');
+    leaf(0.46, 1.78, 0.2, 0.42, '#3a9a68');
+    leaf(-0.44, 1.84, 0.12, 0.44, '#2c7d62');
+    leaf(0.05, 1.7, 0.42, 0.38, '#43a86e');
   },
   hydrant_x(k) {
     k.turned(0, 0, 0, [[0, 0.06], [0.1, 0.06], [0.14, 0.1], [0.19, 0.16], [0.21, 0.08], [0.26, 0.04], [0.26, 0]].toReversed() as Array<[number, number]>, { col: '#94243a', seg: 14 });
@@ -405,6 +427,20 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (let i = 0; i < 6; i++) k.clay(egg([0.085 * sin(i * 1.047), 0.32, 0.02 + 0.085 * cos(i * 1.047)], [0.05, 0.02, 0.05]), [[0.085 * sin(i * 1.047) - 0.06, 0.29, 0.085 * cos(i * 1.047) - 0.05], [0.085 * sin(i * 1.047) + 0.06, 0.35, 0.085 * cos(i * 1.047) + 0.09]], 0.03, { col: '#ffffff' });
     k.clay(ball([0, 0.335, 0.02], 0.045), [[-0.06, 0.28, -0.04], [0.06, 0.39, 0.08]], 0.026, { col: '#ffc857' });
   },
+  /**
+   * Everything you own, over your shoulder. Hangs from its knot, which is the
+   * origin, with the picture facing backwards so the person chasing you can see it.
+   */
+  swag(k) {
+    const sack: Sdf = relief(blend(0.16, egg([0, -0.46, 0], [0.37, 0.36, 0.34]), limb([0, -0.2, 0], [0, 0.0, 0], 0.17, 0.07), egg([0, 0.1, 0], [0.13, 0.05, 0.13])), (x, y, z) => 0.02 * sin(atan2(x, z) * 9 + y * 3) * smooth(-0.6, -0.02, y) + 0.008 * speck(x, y, z, 14));
+    k.clay(sack, [[-0.46, -0.9, -0.44], [0.46, 0.2, 0.44]], 0.036, { col: (x, y, z) => tint(tint('#cf9f62', '#ffeec2', smooth(-0.85, -0.3, y)), '#a3713f', 0.2 * speck(x, y, z, 9)), surf: [0.88, 0, 0, 0] });
+    k.tube(Array.from({ length: 19 }, (_, i) => [0.092 * sin((i / 9) * PI), -0.005 + (i > 9 ? 0.026 : 0), 0.092 * cos((i / 9) * PI)] as V3), 0.026, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 7 });
+    for (const s of [-1, 1]) k.tube([[0, 0, -0.09], [s * 0.07, -0.06, -0.13], [s * 0.1, -0.17, -0.19]], 0.018, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 6 });
+    // An owl on it, so nobody can say they did not know whose money it was.
+    k.at([0, -0.46, -0.335], () => k.clay(both(owlFace(0.27), (_x, _y, z) => abs(z) - 0.026), [[-0.3, -0.3, -0.06], [0.3, 0.3, 0.06]], 0.017, { col: '#5a3018', surf: [0.85, 0, 0, 0] }), { ry: PI });
+    // A patch. It has been a long career.
+    k.at([0.27, -0.6, -0.17], () => k.box(0, 0, 0, 0.17, 0.15, 0.03, { col: '#7f9ad0', r: 0.012 }), { ry: 2.1, rz: 0.2 });
+  },
   crown(k) {
     k.turned(0, 0, 0, [[0.17, 0], [0.175, 0.01], [0.18, 0.07], [0.165, 0.07], [0.16, 0]], { col: '#ffcf4a', surf: GOLD, seg: 24 });
     for (let i = 0; i < 5; i++) k.at([0.172 * sin(i * 1.2566), 0.06, 0.172 * cos(i * 1.2566)], () => {
@@ -468,6 +504,78 @@ function lampPost(k: Kit, broken: boolean): void {
   k.turned(0, 2.84, 0, [[0.27, 0], [0.28, 0.03], [0.12, 0.16], [0.05, 0.2], [0.04, 0.26], [0, 0.28]], { ...S, seg: 8 });
 }
 
+/**
+ * The Nest Egg bank's van. Nose toward +x. It has a golden egg on the roof,
+ * in a nest, because somebody in marketing was not going to be talked out of it.
+ */
+function cashVan(k: Kit, open: boolean): void {
+  const S: [number, number, number, number] = [0.32, 0.1, 0, 0];
+  const mint: Col = (x, y, z) => tint(tint('#4fbf9f', '#b4f7da', smooth(0.3, 1.3, y)), '#ffffff', 0.06 * speck(x, y, z, 5));
+  const green = '#12503f';
+  k.box(-0.44, 0.3, 0, 2.12, 1.3, 1.44, { col: mint, r: 0.13, div: 0.3, surf: S });
+  k.box(-0.44, 0.27, 0, 2.18, 0.24, 1.5, { col: green, r: 0.06, div: 0.4, surf: S });
+  // A pale lid with a dark edge: it is mostly seen from above.
+  k.box(-0.44, 1.5, 0, 2.18, 0.09, 1.5, { col: green, r: 0.04, div: 0.4, surf: S });
+  k.box(-0.44, 1.56, 0, 1.98, 0.08, 1.3, { col: '#c4fbe4', r: 0.04, div: 0.3, surf: S });
+  for (const s of [-1, 1]) k.box(-0.44, 1.6, s * 0.56, 1.8, 0.05, 0.07, { col: '#f0b93a', r: 0.02, surf: GOLD });
+  k.box(-0.44, 0.62, 0, 2.15, 0.07, 1.475, { col: '#f0b93a', r: 0.02, div: 0.4, surf: GOLD });
+  // Cab, with armour where most vans have optimism.
+  k.box(1.04, 0.3, 0, 1.02, 0.66, 1.4, { col: mint, r: 0.13, div: 0.3, surf: S });
+  k.box(1.04, 0.27, 0, 1.08, 0.22, 1.46, { col: green, r: 0.06, div: 0.4, surf: S });
+  k.clay(both(egg([0.78, 0.86, 0], [0.62, 0.64, 0.74]), (_x, y) => max(0.84 - y, y - 1.34)), [[0.4, 0.78, -0.78], [1.45, 1.4, 0.78]], 0.05, { col: (_x, y) => tint('#141a3c', '#5a72c4', smooth(0.9, 1.35, y)), surf: [0.08, 0.1, 0, 0] });
+  k.box(0.84, 1.28, 0, 0.98, 0.16, 1.22, { col: mint, r: 0.07, div: 0.3, surf: S });
+  // Heavy brows over the windscreen. It has had a long week.
+  for (const s of [-1, 1]) {
+    k.at([1.33, 1.2, s * 0.32], () => k.box(0, 0, 0, 0.16, 0.13, 0.56, { col: green, r: 0.05 }), { rx: s * 0.2 });
+    k.at([1.56, 0.66, s * 0.47], () => k.turned(0, 0, 0, [[0, 0.05], [0.12, 0.035], [0.14, 0]], { col: '#fff3cf', surf: lit(0.75), seg: 14 }), { rz: -PI / 2 });
+    k.tube([[1.62, 0.34, s * 0.3], [1.7, 0.5, s * 0.3], [1.66, 0.82, s * 0.3]], 0.035, { col: '#dfe6ff', surf: METAL });
+    for (const x of [-1.05, 1.02]) wheel(k, x, s * 0.66, 0.32, s as 1 | -1);
+    k.box(1.0, 0.86, s * 0.705, 0.2, 0.05, 0.03, { col: '#f0b93a', r: 0.012, surf: GOLD });
+  }
+  k.box(1.64, 0.28, 0, 0.14, 0.16, 1.42, { col: '#dfe6ff', r: 0.05, surf: METAL });
+  k.tube([[1.69, 0.56, -0.42], [1.69, 0.56, 0.42]], 0.035, { col: '#dfe6ff', surf: METAL });
+  // Rivets, evenly spaced, all of them load-bearing.
+  for (const s of [-1, 1]) for (let i = 0; i < 8; i++) for (const y of [0.76, 1.42]) k.at([-1.36 + i * 0.265, y, s * 0.722], () => k.turned(0, 0, 0, [[0.032, 0], [0.024, 0.018], [0, 0.024]], { col: '#e6fff4', seg: 7, surf: METAL }), { rx: (s * PI) / 2 });
+  // The name on both sides, the right way round on both.
+  const w = k.width('NEST EGG', 0.27);
+  for (const s of [-1, 1]) k.box(-0.44, 0.84, s * 0.71, 1.94, 0.46, 0.05, { col: green, r: 0.03, div: 0.4, surf: S });
+  for (const s of [-1, 1]) k.at([-0.44, 0, s * 0.72], () => k.neon('NEST EGG', -w / 2, 0.935, 0.035, 0.27, '#ffe08a', 0.026, 0.5), { ry: s > 0 ? 0 : PI });
+  // Lights on the cab roof. They have been flashing since Tuesday.
+  k.box(0.98, 1.43, 0, 0.2, 0.05, 0.74, { col: '#1a1f3d', r: 0.02 });
+  for (const s of [-1, 1]) k.box(0.98, 1.46, s * 0.2, 0.17, 0.12, 0.28, { col: '#ffae2b', r: 0.05, surf: lit(0.85) });
+
+  // The egg.
+  const twig: Sdf = (x, y, z) => hypot(hypot(x + 0.44, z) - 0.4, (y - 1.7) * 1.15) - 0.13;
+  k.clay(relief(twig, (x, y, z) => 0.035 * sin(atan2(x + 0.44, z) * 23 + y * 30) + 0.02 * speck(x, y, z, 26)), [[-1.06, 1.52, -0.62], [0.18, 1.92, 0.62]], 0.045, { col: (x, y, z) => tint('#8a5b34', '#d9a85c', speck(x, y, z, 14)), surf: [0.85, 0, 0, 0] });
+  const gold: Col = (_x, y) => tint('#e0961c', '#ffdf62', smooth(1.7, 2.35, y));
+  const jag = (x: number, z: number) => 2.06 + 0.07 * abs((((atan2(x + 0.44, z) / PI) * 5.5 + 20) % 1) * 2 - 1);
+  const shell = egg([-0.44, 2.0, 0], [0.35, 0.47, 0.35]);
+  k.clay(open ? both(shell, (x, y, z) => y - jag(x, z)) : shell, [[-0.86, 1.48, -0.42], [-0.02, 2.54, 0.42]], 0.045, { col: gold, surf: GOLD });
+
+  // Round the back.
+  const doors = '#7fd6bb';
+  if (!open) {
+    for (const s of [-1, 1]) {
+      k.box(-1.51, 0.5, s * 0.335, 0.07, 0.98, 0.62, { col: doors, r: 0.03, surf: S });
+      for (const y of [0.66, 1.3]) k.box(-1.55, y, s * 0.6, 0.05, 0.09, 0.12, { col: '#dfe6ff', r: 0.015, surf: METAL });
+    }
+    k.at([-1.56, 0.98, 0], () => {
+      k.tube(Array.from({ length: 17 }, (_, i) => [0, 0.2 * sin((i / 8) * PI), 0.2 * cos((i / 8) * PI)] as V3), 0.028, { col: '#f0b93a', surf: GOLD });
+      for (let i = 0; i < 3; i++) k.tube([[0, 0.2 * sin((i / 3) * PI), 0.2 * cos((i / 3) * PI)], [0, -0.2 * sin((i / 3) * PI), -0.2 * cos((i / 3) * PI)]], 0.018, { col: '#f0b93a', surf: GOLD });
+    });
+  } else {
+    // Whatever was in there has places to be.
+    k.box(-1.5, 0.52, 0, 0.05, 0.94, 1.18, { col: (_x, y) => tint('#ffcf5a', '#3a2410', smooth(0.55, 1.35, y)), r: 0, surf: lit(0.35) });
+    for (const s of [-1, 1]) k.at([-1.5, 0, s * 0.66], () => {
+      k.box(-0.3, 0.5, 0, 0.62, 0.98, 0.07, { col: doors, r: 0.03, surf: S });
+      k.tube([[-0.5, 0.86, s * 0.05], [-0.5, 1.14, s * 0.05]], 0.022, { col: '#f0b93a', surf: GOLD });
+    }, { ry: s * 0.62 });
+    const q = (i: number, j: number) => speck(i * 1.9 + 3, j * 2.1, 4, 1);
+    for (let i = 0; i < 26; i++) k.at([-1.56 - 0.24 * q(i, 1), 0.5 + 0.34 * q(i, 2) * (1 - q(i, 1)), (q(i, 3) - 0.5) * 1.0], () => k.turned(0, 0, 0, [[0, 0], [0.1, 0], [0.11, 0.015], [0.1, 0.035], [0, 0.035]], { col: '#ffcb45', seg: 10, surf: GOLD }), { rx: (q(i, 4) - 0.5) * 2, rz: (q(i, 5) - 0.5) * 2 });
+    for (let i = 0; i < 9; i++) k.at([-0.44 + (q(i, 6) - 0.5) * 0.34, 2.0 + 0.1 * q(i, 7), (q(i, 8) - 0.5) * 0.34], () => k.turned(0, 0, 0, [[0, 0], [0.1, 0], [0.11, 0.015], [0.1, 0.035], [0, 0.035]], { col: '#ffcb45', seg: 10, surf: GOLD }), { rx: (q(i, 4) - 0.5) * 1.6, rz: (q(i, 5) - 0.5) * 1.6 });
+  }
+}
+
 /** What is left of something wooden, brick or paper. */
 function heap(k: Kit, w: number, d: number, cols: string[], n: number, seed: number): void {
   const q = (i: number, j: number) => speck(i * 1.7 + seed, j * 2.3, seed, 1);
@@ -493,12 +601,20 @@ export function props(): Part[] {
   add('taxi_x', wreck(make(PIECES.taxi!), { seed: 7, sag: 0.34, dent: 0.14, burn: 0.92 }));
   add('vending_x', wreck(make(PIECES.vending!), { seed: 5, sag: 0.1, dent: 0.11, burn: 0.42 }));
   add('truck_x', make(PIECES.truck!));
+  add('van', make((k) => cashVan(k, false)));
+  add('van_x', make((k) => cashVan(k, true)));
   add('dumpster_x', make(PIECES.dumpster!));
   add('planter_x', make((k) => {
     heap(k, 2, 0.9, ['#a86a48', '#7a4738', '#3b2434', '#3b2434'], 22, 2);
     for (const [x, z] of [[-0.6, 0.1], [0.1, 0.35], [0.7, -0.2]] as const) k.clay(relief(egg([x, 0.12, z], [0.24, 0.15, 0.2]), (a, b, c) => 0.04 * abs(sin(a * 16) * sin(b * 15) * sin(c * 16))), [[x - 0.3, 0, z - 0.3], [x + 0.3, 0.34, z + 0.3]], 0.06, { col: '#2f7a5c' });
   }));
   add('newsstand_x', make((k) => heap(k, 1.5, 1.5, ['#2b7f74', '#e8a83a', '#fff1dc', '#1c4c56', '#e2483d', '#f3ead7'], 34, 5)));
+  // Snapped halfway, and still standing about.
+  add('tree_x', make((k) => {
+    k.turned(0, 0, 0, [[0.62, 0.02], [0.6, 0.07], [0.46, 0.08], [0.44, 0.03]], { col: '#8f86b0', seg: 20 });
+    k.clay(blend(0.05, limb([0, 0, 0], [0.04, 0.7, 0.02], 0.17, 0.12), limb([0.02, 0.6, 0], [0.1, 0.98, 0.03], 0.06, 0.012), limb([0.04, 0.6, 0.04], [-0.06, 0.9, 0.06], 0.05, 0.012)), [[-0.3, -0.02, -0.26], [0.34, 1.04, 0.3]], 0.05, { col: (x, y, z) => tint(y > 0.66 ? '#d9a878' : '#6b4636', '#4a2e36', 0.7 * speck(floor(x * 9), floor(y * 5), floor(z * 9), 1)) });
+    for (const [x, z, r] of [[0.7, 0.3, 0.3], [-0.6, 0.5, 0.26], [0.2, 0.8, 0.22]] as const) k.clay(relief(egg([x, r * 0.5, z], [r, r * 0.6, r]), (a, b, c) => 0.06 * abs(sin(a * 12) * sin(b * 11) * sin(c * 12))), [[x - r - 0.1, 0, z - r - 0.1], [x + r + 0.1, r * 1.2 + 0.1, z + r + 0.1]], 0.075, { col: '#2f7a5c' });
+  }));
   add('bench_x', make((k) => heap(k, 2.2, 0.9, ['#c98a50', '#9a5f3c', '#333b70'], 18, 8)));
   add('trash_x', make((k) => heap(k, 0.7, 0.7, ['#a5afdb', '#f3ead7', '#c98a50'], 8, 3)));
   add('window_x', make((k) => {

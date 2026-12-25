@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { TICK_DT, TICK_HZ } from '../../src/shared/constants.ts';
+import { BIRD_IDS } from '../../src/shared/looks.ts';
+import { ARENA, isFree } from '../../src/shared/sim/arena.ts';
+import { Bot } from '../../src/shared/sim/bot.ts';
+import { chooseMap, MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { blocks, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import { HOMES } from '../../src/shared/sim/homes.ts';
+import { Mayhem } from '../../src/shared/sim/mayhem.ts';
+import { makeRng } from '../../src/shared/sim/rng.ts';
+
+/** Everywhere an owl can walk to from the front of the queue. */
+function reachable(id: (typeof MAP_IDS)[number]): Set<string> {
+  const map = MAPS[id];
+  const solids = map.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
+  const seen = new Set<string>();
+  const q: Array<[number, number]> = [[12, 12]];
+  while (q.length) {
+    const [i, j] = q.pop()!;
+    const k = `${i},${j}`;
+    if (seen.has(k) || !isFree(i / 4, j / 4, 0.42, solids, map)) continue;
+    seen.add(k);
+    q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+  }
+  return seen;
+}
+
+for (const id of MAP_IDS) describe(MAPS[id].name, () => {
+  const map = MAPS[id];
+  const solids = map.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
+
+  test('everything fits inside it, apart from everything else, and off the road', () => {
+    assert.ok(map.layout.length < FIRST_LOOSE_ID, 'ids for new things start after the last of these');
+    for (const [i, a] of map.layout.entries()) {
+      const what = `${a.kind} at ${a.x}, ${a.y}`;
+      if (a.wall) continue;
+      const s = thingSpec(a.kind);
+      const [w, d] = s.rect ? [s.rect.w / 2, s.rect.d / 2] : [s.radius, s.radius];
+      assert.ok(a.x - w > -0.05 && a.y - d > -0.05 && a.x + w <= map.w && a.y + d <= map.d, what);
+      assert.ok(a.y + d < ARENA.road.y0 + 0.05 || a.y - d > ARENA.road.y1 - 0.05, `${what} is in the road`);
+      for (const b of map.layout.slice(i + 1)) {
+        // Two things that roll can lean on each other.
+        if (b.wall || (!a.fixed && !b.fixed)) continue;
+        const t = thingSpec(b.kind);
+        const [bw, bd] = t.rect ? [t.rect.w / 2, t.rect.d / 2] : [t.radius, t.radius];
+        assert.ok(Math.abs(a.x - b.x) > w + bw || Math.abs(a.y - b.y) > d + bd, `${what} overlaps ${b.kind} at ${b.x}, ${b.y}`);
+      }
+    }
+  });
+
+  test('every arrival point is clear, and every corner can be walked to', () => {
+    const go = reachable(id);
+    for (const [x, y] of map.spawns) {
+      assert.ok(isFree(x, y, 0.42, solids, map), `${x}, ${y}`);
+      assert.ok(go.has(`${Math.round(x * 4)},${Math.round(y * 4)}`) || go.has(`${Math.floor(x * 4)},${Math.floor(y * 4)}`), `${x}, ${y} is walled in`);
+    }
+    let open = 0;
+    for (let i = 2; i < map.w * 4 - 2; i++) for (let j = 2; j < map.d * 4 - 2; j++) if (isFree(i / 4, j / 4, 0.42, solids, map)) open++;
+    assert.ok(go.size > open * 0.97, `${open - go.size} of ${open} spots cannot be reached`);
+  });
+
+  test('eight bots play a whole round on it: fights, rings, taxis, and nobody outside the walls', () => {
+    const m = new Mayhem({ seconds: 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
+    const bots = BIRD_IDS.map((_, i) => new Bot(i, makeRng(i + 5)));
+    let snap = m.snapshot(true);
+    let loot = snap.l ?? [];
+    const seen = new Set<string>();
+    const count: Record<string, number> = {};
+    const turned = new Set<string>();
+    while (!m.over) {
+      const gear = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < 0.6).map((t) => [t.x, t.y] as const);
+      m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear)])));
+      snap = m.snapshot(false);
+      if (snap.l) loot = snap.l;
+      for (const e of snap.e ?? []) count[e.k] = (count[e.k] ?? 0) + 1;
+      for (const t of m.world.things.values()) if (t.id >= FIRST_LOOSE_ID) turned.add(t.kind);
+      for (const f of m.world.fighters.values()) {
+        assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 5 && f.body.y < map.d + 5);
+        if (m.tickCount % TICK_HZ === 0 && f.dead <= 0) seen.add(`${Math.floor(f.body.x / 3)},${Math.floor(f.body.y / 3)}`);
+      }
+      for (const [, x, y] of loot) assert.ok(x / 100 < map.w && y / 100 < map.d);
+    }
+    assert.ok((count.hit ?? 0) > 40, `${count.hit} hits`);
+    assert.ok((count.kill ?? 0) >= 5, `${count.kill} knock-outs`);
+    assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
+    // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
+    assert.ok((count.horn ?? 0) >= 3, 'horns');
+    for (const k of ['taxi', 'pan', 'bat', 'duck', 'can', 'van']) assert.ok(turned.has(k), `no ${k} all round`);
+    assert.ok(seen.size > (map.w * map.d) / 9 / 3, `they saw ${seen.size} parts of it`);
+  });
+});
+
+test('The Strip is The Corner with more round it: nothing that was there has moved', () => {
+  assert.deepEqual(MAPS.strip.layout.slice(0, LAYOUT.length), LAYOUT);
+  assert.ok(MAPS.strip.w * MAPS.strip.d > ARENA.w * ARENA.d * 2.4);
+  for (const h of Object.values(HOMES)) assert.ok(h.x < ARENA.w && h.y < ARENA.d);
+});
+
+test('auto picks by how many came', () => {
+  assert.deepEqual([1, 2, 4, 5, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip']);
+  assert.equal(chooseMap('strip', 2), 'strip');
+  assert.equal(chooseMap('corner', 8), 'corner');
+});

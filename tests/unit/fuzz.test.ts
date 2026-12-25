@@ -46,7 +46,7 @@ function night(seed: number, chaos: ChaosSettings, o: { seconds: number; owls: n
     m.tick(held);
     worstMs = Math.max(worstMs, performance.now() - t0);
 
-    assert.ok(w.things.size <= LIMITS.things, `${w.things.size} things`);
+    assert.ok(w.things.size <= w.map.layout.length + LIMITS.extras, `${w.things.size} things`);
     assert.ok(w.zones.length <= LIMITS.zones);
     assert.ok(w.causes.size <= LIMITS.causes);
     for (const t of w.things.values()) {

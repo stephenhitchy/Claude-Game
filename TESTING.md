@@ -31,6 +31,11 @@ block nothing.
 | 3D models: bones, budgets, silhouettes that differ, a model for every object | Unit |
 | 3D animation: no broken skeletons, ragdoll handover, every death for every character | Unit |
 | Damage totals merge; warnings never mention other players | Unit |
+| Both streets: everything fits, every corner can be walked to, a round finds fights, weapons and taxis | Unit |
+| The cash van and the duck: arriving, paying, blocking, leaving, and meeting taxis | Unit |
+| The music: five loops of one length, no clicks at the join, notes that fit the chords, what plays where | Unit |
+| Awards change from night to night | Unit |
+| Controllers: dead zones, which button is next, and a whole lobby played with a pretend pad | Unit, browser |
 | Humor levels, no repeats, no missing names | Unit |
 | Mayhem with 2, 4 and 8 players: identical street, events and results | Real sockets |
 | Joining late and returning to a wrecked street | Real sockets |
@@ -62,11 +67,11 @@ been seen in Firefox.**
 ## Measured
 
 On a 2-core cloud machine, production build, bots fighting constantly in
-Mayhem. Classic uses about half of each.
+Mayhem. The five rooms were measured again on The Strip, with the same result. Classic uses about half of each.
 
 | | 1 room, 8 players | 5 rooms, 40 players |
 | --- | --- | --- |
-| Server CPU | 8.9% of one core | 19.6% of one core |
+| Server CPU | 8.9% of one core | 16-20% of one core |
 | Memory | 84 MB | 105 MB |
 | Download per player | 12.9 KB/s | 14.4 KB/s |
 | Gap between snapshots | 65 ms median, 82 ms p99 | 65 ms median, 82 ms p99 |

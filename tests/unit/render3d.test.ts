@@ -1,3 +1,4 @@
+import { SwagBag, swagSize } from '../../src/client/render3d/swag.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
@@ -63,7 +64,7 @@ describe('3D models', () => {
     }
   });
   test('there is a model for everything the simulation can put in the street', () => {
-    for (const k of THING_KINDS) assert.ok(k === 'window' || k === 'sign' || k === 'bouncer' || lib.props.has(k), k);
+    for (const k of THING_KINDS) assert.ok(k === 'window' || k === 'sign' || k === 'bouncer' || k === 'statue' || lib.props.has(k), k);
     const him = new Rig(lib.bouncer);
     for (const b of ['hips', 'spine', 'chest', 'head', 'wingL', 'wingL2', 'wingR', 'wingR2', 'legL', 'legR', 'shades']) assert.ok(him.has(b), `the bouncer's ${b}`);
     for (const k of ['window_x', 'sign0', 'sign1', 'sign2', 'token', 'chip', 'feather', 'puff', 'chunk', 'shard', 'crown']) assert.ok(lib.props.has(k), k);
@@ -74,6 +75,36 @@ describe('3D models', () => {
 describe('3D animation', () => {
   before(async () => {
     lib = await library();
+  });
+  test('the swag bag: none for the poor, bigger with money, never bigger than its owner, and it settles', () => {
+    assert.equal(swagSize(0), 0);
+    let was = 0;
+    for (let n = 3; n < 90; n++) {
+      assert.ok(swagSize(n) >= was);
+      was = swagSize(n);
+    }
+    assert.ok(was < 1.2);
+    for (const bird of BIRD_IDS) {
+      const bag = new SwagBag(lib.props.get('swag')!, toyMaterial(), PERSONAS[bird]);
+      const still = { run: 0, step: 0, push: 0, side: 0, wild: false, t: 0, calm: false };
+      const go = (score: number, secs: number, how: Partial<typeof still> = {}) => {
+        for (let i = 0; i < secs * 60; i++) {
+          bag.update(1 / 60, score, { ...still, t: i / 60, step: i * 0.3, ...how });
+          const { x, y, z } = bag.hold.scale;
+          assert.ok([x, y, z, bag.hold.rotation.x, bag.hold.rotation.z].every((v) => Number.isFinite(v) && Math.abs(v) < 2), bird);
+        }
+      };
+      go(2, 1);
+      assert.equal(bag.hold.visible, false, 'that fits in a pocket');
+      go(30, 2, { run: 1, push: 60 });
+      go(30, 0.5, { wild: true, side: -90 });
+      go(30, 3);
+      const full = bag.hold.scale.y;
+      assert.ok(Math.abs(bag.hold.rotation.z) < 0.02, `${bird}'s is still swinging`);
+      assert.ok(bag.hold.position.y - 0.84 * full > -0.12, `${bird}'s drags on the ground`);
+      go(6, 2);
+      assert.ok(bag.hold.scale.y < full * 0.75, 'robbed, and it shows');
+    }
   });
   test('running, hitting, flying and dying never break a skeleton, at 30 or 144 frames a second', () => {
     for (const bird of BIRD_IDS) for (const fps of [30, 144]) {

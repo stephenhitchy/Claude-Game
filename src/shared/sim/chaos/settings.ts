@@ -68,7 +68,8 @@ export const CHAOS_KEYS = Object.keys(CHAOS_RANGES) as Array<keyof ChaosSettings
 
 /** Hard ceilings. No setting can raise these, so no reaction can run forever. */
 export const LIMITS = {
-  things: 72,
+  /** Things that can turn up during a round, on top of whatever the street starts with. */
+  extras: 38,
   zones: 14,
   /** Tiles per second, for anything. */
   speed: 30,

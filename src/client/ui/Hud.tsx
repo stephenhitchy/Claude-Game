@@ -5,12 +5,14 @@ import type { KillEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
 import { weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
-import { clearInput, keyName, keysFor, queueDash, setTouchAttack, stick } from '../input.ts';
+import { type Action, clearInput, prompt, queueDash, setTouchAttack, stick } from '../input.ts';
 import type { OwlView } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { useApp } from '../store.ts';
+import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
 
 const STICK_RADIUS = 52;
@@ -42,6 +44,8 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       </div>
       {tv ? null : <Purse room={room} />}
       <Scores room={room} tv={tv} />
+      {/* The Corner fits on one screen, more or less. The Strip does not. */}
+      {!tv && room.map === 'strip' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
       {mayhem && !tv ? <Kit room={room} feed={feed} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
@@ -184,7 +188,8 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
   const dash = useRef<HTMLDivElement | null>(null);
   const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; item: WeaponId | null; itemCharges: number; dead: number }>({ weapon: null, charges: 0, item: null, itemCharges: 0, dead: 0 });
   const [last, setLast] = useState<FeedItem | null>(null);
-  const keys = useApp((s) => s.settings.keys);
+  useApp((s) => s.settings.keys);
+  const pad = useApp((s) => s.pad);
   useEffect(() => {
     const mine = feed.findLast((f) => f.e.p === game.slot);
     if (mine) setLast(mine);
@@ -246,11 +251,11 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
           <div className="arms-name">
             <strong>{hand === 'wing' ? 'Bare wing' : w.name}</strong>
             <span>
-              <kbd>{keyName(keysFor('attack', keys)[0])}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
+              <kbd>{prompt('attack', pad)}</kbd> {w.primary === 'lob' ? 'throw' : 'swing'}
               {w.secondary ? (
                 <>
                   {' '}
-                  <kbd>{keyName(keysFor('alt', keys)[0])}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
+                  <kbd>{prompt('alt', pad)}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
                 </>
               ) : null}
             </span>
@@ -258,13 +263,13 @@ function Kit({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
           {kit.item ? (
             <div className="disc disc-odd">
               <Gear id={kit.item} size={54} />
-              <kbd>{keyName(keysFor('item', keys)[0])}</kbd>
+              <kbd>{prompt('item', pad)}</kbd>
               {kit.itemCharges > 1 ? <em>{kit.itemCharges}</em> : null}
             </div>
           ) : null}
           <div ref={dash} className="disc disc-dash">
             <Dash />
-            <kbd>{keyName(keysFor('dash', keys)[0])}</kbd>
+            <kbd>{prompt('dash', pad)}</kbd>
           </div>
           <div className="disc disc-hand">
             <Pips n={hand === 'wing' ? 0 : kit.charges} of={w.charges ?? kit.charges} />
@@ -369,6 +374,7 @@ function Aim({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
   const rows = useRows(room);
   const ring = useLive(() => (game.prize ? [game.prize[3], game.prize[6], game.prize[4]] as const : null), 90);
+  const van = useLive(() => game.van?.[0] ?? -1, 90);
   useFrame(() => {
     const r = game.prize;
     const o = me();
@@ -387,6 +393,8 @@ function Aim({ room }: { room: RoomView }) {
     else if (ring[1] === PRIZE_STATE.contested) [text, tone] = ['Contested. Clear the ring', ' aim-fight'];
     else if (ring[1] === PRIZE_STATE.held) text = ring[2] === game.slot ? 'Hold it' : `${nameOf(room, ring[2])} is taking the ${what}`;
     else text = `Stand in the ring for the ${what}`;
+  } else if (van === VAN_PHASE.coming || van === VAN_PHASE.stopped || van === VAN_PHASE.cracked) {
+    [text, tone] = [van === VAN_PHASE.coming ? 'The cash van is coming' : van === VAN_PHASE.stopped ? 'Hit the cash van' : 'It is open. Grab it', ' aim-van'];
   } else if (first && first.score > 0 && rows.length > 1) {
     if (first.p.id === you) text = first.score === second!.score ? `Tied with ${second!.p.name}` : `You lead by ${first.score - second!.score}`;
     else text = first.score === mine ? `Tied with ${first.p.name}` : `${first.score - mine} behind ${first.p.name}`;
@@ -437,7 +445,8 @@ function Board({ room }: { room: RoomView }) {
 function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: boolean }) {
   const [n, set] = useState(3);
   const seen = useRef(0);
-  const k = useApp((s) => s.settings.keys);
+  useApp((s) => s.settings.keys);
+  const pad = useApp((s) => s.pad);
   useFrame(() => {
     const left = Math.min(3, Math.max(1, Math.ceil(((room.startsAt ?? 0) - game.clock.now()) / 1000)));
     if (left !== seen.current) {
@@ -446,7 +455,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       sfx.tick();
     }
   });
-  const key = (a: Parameters<typeof keysFor>[0]) => <kbd>{keyName(keysFor(a, k)[0])}</kbd>;
+  const key = (a: Action) => <kbd>{prompt(a, pad)}</kbd>;
   return (
     <div className="countdown">
       <strong key={n} aria-live="assertive">

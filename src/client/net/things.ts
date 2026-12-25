@@ -1,4 +1,5 @@
-import { LAYOUT, layoutSolids, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { blocks, footprint, layoutSolids, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import type { Solid } from '../../shared/sim/arena.ts';
 import { THING_STATE, type ThingRow } from '../../shared/sim/round.ts';
 
@@ -44,32 +45,36 @@ const SNAP_MS = 1000 / 15;
  */
 export class ThingStore {
   private readonly tracks = new Map<number, Track>();
+  map: StreetMap = MAPS.corner;
   solids: Solid[] = layoutSolids(() => 'ok');
 
-  reset(): void {
+  reset(map: StreetMap = this.map): void {
+    this.map = map;
     this.tracks.clear();
-    LAYOUT.forEach((p, id) => {
+    map.layout.forEach((p, id) => {
       const s = { n: 0, x: p.x, y: p.y, z: p.z ?? 0, a: 0 };
       this.tracks.set(id, { id, kind: p.kind, samples: [s], state: p.fixed ? THING_STATE.fixed : 0, fuse: 0, fuseAt: 0, goneAt: Infinity });
     });
-    this.solids = layoutSolids(() => 'ok');
+    this.solids = layoutSolids(() => 'ok', map.layout);
   }
 
   apply(rows: readonly ThingRow[], gone: readonly number[], n: number, full: boolean): void {
     if (full) {
-      for (const [id] of this.tracks) if (id >= LAYOUT.length && !rows.some((r) => r[0] === id)) this.tracks.delete(id);
+      for (const [id] of this.tracks) if (id >= this.map.layout.length && !rows.some((r) => r[0] === id)) this.tracks.delete(id);
     }
     let street = full;
     for (const [id, kind, x, y, z, a, state, fuse] of rows) {
       let t = this.tracks.get(id);
       const s: Sample = { n, x: x / 100, y: y / 100, z: z / 100, a: a / 100 };
+      if (!t && state & THING_STATE.fixed) street = true;
       if (!t) this.tracks.set(id, (t = { id, kind: THING_KINDS[kind]!, samples: [], state, fuse: 0, fuseAt: 0, goneAt: Infinity }));
       const last = t.samples.at(-1);
       // It sat still for a while: start the move from just now, not from then.
       if (last && n - last.n > SNAP_MS * 1.6) t.samples = [{ ...last, n: n - SNAP_MS }];
       t.samples.push(s);
       if (t.samples.length > 9) t.samples.shift();
-      if (id < LAYOUT.length && t.state !== state) street = true;
+      // The cash van is not part of the street until it stops in the middle of it.
+      if (t.state !== state && (id < this.map.layout.length || (t.state ^ state) & THING_STATE.fixed)) street = true;
       t.state = state;
       t.goneAt = Infinity;
       t.fuse = fuse / 1000;
@@ -78,14 +83,19 @@ export class ThingStore {
     for (const id of gone) {
       const t = this.tracks.get(id);
       if (t) t.goneAt = full ? 0 : n;
-      if (id < LAYOUT.length) street = true;
+      if (id < this.map.layout.length || (t && t.state & THING_STATE.fixed)) street = true;
     }
     if (street) {
       this.solids = layoutSolids((id) => {
         const t = this.tracks.get(id);
         if (!t || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) return 'gone';
         return t.state & THING_STATE.broken ? 'broken' : 'ok';
-      });
+      }, this.map.layout);
+      for (const t of this.tracks.values()) {
+        if (t.id < this.map.layout.length || t.goneAt < Infinity || !(t.state & THING_STATE.fixed)) continue;
+        const { x, y } = t.samples.at(-1)!;
+        if (blocks({ kind: t.kind }, (t.state & THING_STATE.broken) !== 0)) this.solids.push(footprint({ kind: t.kind, x, y }));
+      }
     }
   }
 

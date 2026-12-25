@@ -1,11 +1,13 @@
 import { TICK_DT, TICK_HZ } from '../constants.ts';
-import { ARENA, isFree } from './arena.ts';
+import { isFree } from './arena.ts';
 import { chooseAwards, type Sheet } from './chaos/awards.ts';
 import { certify, mostNotable } from './chaos/certificates.ts';
 import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
+import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
 import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
+import { VAN_PHASE } from './chaos/van.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
 import { GRAB_RADIUS, LAST_CALL_SECONDS } from './lastSlice.ts';
 import type { Input } from './movement.ts';
@@ -16,6 +18,10 @@ import type { Certificate, LootRow, Round, RoundSnapshot, SlotAward, SlotScore }
 /** Seconds before the first ring, and between one being won and the next. */
 const FIRST_PRIZE = 11;
 const PRIZE_GAP = 13;
+/** Not worth the drive with less than this on the clock. */
+const VAN_NEEDS = 16;
+/** The van is less patient than a ring: seconds between one being won and it turning up. */
+const VAN_GAP = 8;
 /** About one coin in this many is a chip worth three. */
 const CHIP_ODDS = 14;
 const HEAL_PER_SLICE = 6;
@@ -54,6 +60,7 @@ export interface MayhemOptions {
   chaos?: ChaosSettings;
   humor?: HumorId;
   rules?: CombatRules;
+  map?: MapId;
   area?: { x: number; y: number; w: number; d: number };
 }
 
@@ -72,6 +79,7 @@ export class Mayhem implements Round {
   private readonly flair: Rng;
   private readonly humor: HumorId;
   private readonly chaos: ChaosSettings;
+  private readonly map: StreetMap;
   private readonly area: { x: number; y: number; w: number; d: number };
   private readonly tally = new Map<number, Tally>();
   private readonly deaths: Certificate[] = [];
@@ -81,6 +89,8 @@ export class Mayhem implements Round {
   private spawnIn = 0;
   private prizeIn = FIRST_PRIZE;
   private prize: Prize | null = null;
+  /** Rings and vans take turns being the thing everybody runs towards. */
+  private vanNext: boolean | null = null;
   private finale = false;
   private lastCall = false;
   private headlineAt = -999;
@@ -89,7 +99,9 @@ export class Mayhem implements Round {
     this.totalTicks = Math.round(o.seconds * TICK_HZ);
     this.chaos = o.chaos ?? CHAOS.party.settings;
     this.humor = o.humor ?? 'unfiltered';
-    this.area = o.area ?? { x: 0.8, y: 0.8, w: ARENA.w - 1.6, d: ARENA.d - 1.6 };
+    const map = MAPS[o.map ?? 'corner'];
+    this.map = map;
+    this.area = o.area ?? { x: 0.8, y: 0.8, w: map.w - 1.6, d: map.d - 1.6 };
     this.rng = makeRng(o.seed ^ 0x51ce);
     this.flair = makeRng(o.seed ^ 0xf1a1);
     this.announcer = new Announcer(this.flair, this.humor);
@@ -104,7 +116,7 @@ export class Mayhem implements Round {
         return 1;
       },
       spill: (x, y, n, by) => this.scatter(x, y, n, NOBODY, by),
-    });
+    }, map);
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
   }
@@ -145,6 +157,11 @@ export class Mayhem implements Round {
     if (!t) return;
     const what = this.world.causes.get(blow.cause)?.what;
     if (what && !['wing', 'shoulder', 'wall', 'pavement', 'fire', 'sparks', 'live puddle'].includes(what) && blow.key.startsWith('t')) t.struck++;
+    if (what === 'statue') {
+      f.stats.ducked++;
+      const bowler = this.world.fighters.get(by);
+      if (bowler && bowler !== f) bowler.stats.bowled++;
+    }
     const shoved = blow.key.startsWith('b');
     this.lose(f, amount >= 45 ? 2 : amount >= 12 || shoved ? 1 : 0, by);
   }
@@ -164,12 +181,12 @@ export class Mayhem implements Round {
     const pieces = Math.min(n, 8);
     for (let i = 0; i < pieces; i++) {
       const v = Math.floor(n / pieces) + (i < n % pieces ? 1 : 0);
-      let px = Math.max(0.6, Math.min(ARENA.w - 0.6, x));
-      let py = Math.max(0.6, Math.min(ARENA.d - 0.6, y));
+      let px = Math.max(0.6, Math.min(this.map.w - 0.6, x));
+      let py = Math.max(0.6, Math.min(this.map.d - 0.6, y));
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
         const r = 0.9 + this.rng() * 1.5;
-        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
+        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35, this.map.solids, this.map) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
         px += Math.cos(a) * r;
         py += Math.sin(a) * r;
         break;
@@ -219,10 +236,30 @@ export class Mayhem implements Round {
       // Somebody was already fighting over a ring? The stakes just went up.
       this.drop(FEATHER, this.prize ?? undefined);
     }
+    const { van } = this.world;
+    if (van.news) {
+      this.world.emit({ k: 'say', line: this.announcer.headline(({ here: 'vanHere', cracked: 'vanCracked', gone: 'vanGone' } as const)[van.news]) });
+      van.news = null;
+    }
+    const { mascot } = this.world;
+    if (mascot.news) {
+      this.world.emit({ k: 'say', line: this.announcer.headline(mascot.news === 'fell' ? 'duckFell' : 'duckLean') });
+      mascot.news = null;
+    }
     const p = this.prize;
     if (!p) {
+      // One at a time. Two good reasons to be somewhere is one too many.
+      if (van.thing && van.phase !== VAN_PHASE.leaving) return;
       this.prizeIn -= TICK_DT;
-      if (this.prizeIn <= 0 && !this.finale) this.drop(DIAMOND);
+      if (this.prizeIn > 0 || this.finale) return;
+      // Nobody should be able to plan their evening round it.
+      this.vanNext ??= this.rng() < 0.5;
+      if (this.vanNext && left >= VAN_NEEDS) {
+        const { w } = this.map;
+        van.call(this.rng() < 0.5 ? 0 : 1, w * 0.36 + this.rng() * w * 0.3);
+        this.prizeIn = VAN_GAP;
+      } else this.drop(DIAMOND);
+      this.vanNext = !this.vanNext;
       return;
     }
     const inside: number[] = [];
@@ -241,7 +278,7 @@ export class Mayhem implements Round {
       this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
     }
     this.prize = null;
-    this.prizeIn = PRIZE_GAP;
+    this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number }): void {
     let spot = at;
@@ -250,7 +287,7 @@ export class Mayhem implements Round {
       const m = RING + 0.35;
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
       const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
-      if (x > ARENA.w - m || y > ARENA.d - m || !isFree(x, y, 1)) continue;
+      if (x > this.map.w - m || y > this.map.d - m || !isFree(x, y, 1, this.map.solids, this.map)) continue;
       // Nobody should be standing on it already, and nobody should be miles away.
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
       // Furniture in the ring is cover at best and a bug at worst.
@@ -269,7 +306,7 @@ export class Mayhem implements Round {
     for (let i = 0; i < 24; i++) {
       const x = this.area.x + this.rng() * this.area.w;
       const y = this.area.y + this.rng() * this.area.d;
-      if (!isFree(x, y, 0.45) || !this.world.clear(x, y, 0.45)) continue;
+      if (!isFree(x, y, 0.45, this.map.solids, this.map) || !this.world.clear(x, y, 0.45)) continue;
       let near = 4;
       for (const f of this.world.fighters.values()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const l of this.loot) near = Math.min(near, Math.hypot(l.x - x, l.y - y) * 1.5);
@@ -327,7 +364,7 @@ export class Mayhem implements Round {
     if (world.tick - f.bornAt < secs(4.5) && t.lastDeath > 0) story.push('quick');
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
-      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     const thing: Tag = by[d.what] ?? 'thing';

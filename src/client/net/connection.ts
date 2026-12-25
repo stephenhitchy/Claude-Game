@@ -1,3 +1,4 @@
+import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import type { Look } from '../../shared/looks.ts';
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
 import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
@@ -135,6 +136,7 @@ function onError(code: string, msg: string): void {
 function syncGame(): void {
   const { room, you } = app.get();
   game.slot = room?.players.find((p) => p.id === you)?.slot ?? null;
+  game.map = MAPS[room?.map ?? 'corner'];
   // The lobby is the same street, so waiting is practice.
   game.playing = (room?.phase === 'playing' || room?.phase === 'lobby') && game.slot !== null;
 }
@@ -183,6 +185,7 @@ export const net = {
   wear: (name: string, look: Look) => act({ t: 'profile', name, look }),
   ready: (ready: boolean) => act({ t: 'ready', ready }),
   settings: (patch: Partial<RoomSettings>) => act({ t: 'settings', ...patch }),
+  regulars: (n: number) => act({ t: 'regulars', n }),
   startRound: () => act({ t: 'start' }),
   toLobby: () => act({ t: 'lobby' }),
   makeHost: (id: string) => act({ t: 'host', id }),

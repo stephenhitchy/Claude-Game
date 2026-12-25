@@ -1,8 +1,9 @@
 # Progress
 
-Last updated 25 December 2026. Phase 1.8 done bar a minimap; 1.9 started. The owner
-likes the look and the animation, asked for loot that has to be fought over, and
-asked for work to continue overnight.
+Last updated 25 December 2026. Everything in Phase 1.9 is built except measuring it on
+a real PC and playing it with people. PR 3 (`feat/phase-1.9-map`) sits on top of PR 2.
+The owner likes the look and the animation, asked for loot that has to be fought over,
+and asked for work to continue overnight.
 
 ## Works now
 
@@ -39,25 +40,44 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
 - **An ending**: the winner is let into The Roost for about five seconds
 - **People in three shop windows**, who duck when something explodes
 
+New in PR 3:
+
+- **The Strip**, a second street 2.6 times the size: casino, diner, cinema, park, car
+  park. The host picks, or Auto uses it for five or more. A small map comes with it
+- **The cash van** breaks down in live traffic and pays out for being hit. It takes turns
+  with the ring
+- **The golden duck** on the casino comes loose as things explode, falls, and rolls
+  through everybody. Bats, blasts and taxis start it again
+- **Music**: one original tune, heard through The Roost's wall, out in the street, and
+  faster at last call
+- **The regulars**: seven computer players the host can add, so it can be played alone.
+  A real person always takes a regular's place
+- **Swag bags**: your loot is on your back, bigger the richer you are, and it swings
+- **Awards** no longer repeat night after night, and three are new
+- **Controllers**: sticks, triggers, menus and rumble (Settings, Controls)
+- **Show speed** in Settings, Picture: frames a second, now and over the last round
+- Owls look up and panic when something very large is coming
+
 ## Not verified
 
 - **No real graphics card has run the 3D view.** Speed is unknown. PERFORMANCE.md
   says how to check in five minutes.
 - 3D in Firefox and Safari. Tests there use the flat view.
 - **No person has played it.** Fun, balance and sound need eyes, ears and hands.
-  The new thuds and slide whistle have never been heard by anyone.
+  The thuds, the music and the rumble have never been heard or felt by anyone.
+- A real controller. Tested with a pretend one that follows the browser's standard.
 - Replacing a model with one from Blender. The path exists, untested.
 - Not deployed.
 
 ## Known limitations
 
 - The flat view draws the same owl for all eight characters.
-- The street is small for this camera; you see more of it than the brief wanted.
+- The Strip is thin with two or three people. That is what Auto is for.
 - The flat view has the lobby and the bouncer, but not the routines or the ending.
 - Falls are performed, not simulated: there is no true ragdoll (DECISIONS.md 25).
 - Touch still works, untested in 3D.
 - A server restart or a sleeping free server closes every room.
-- No music, no controller support.
+- One tune. No typing a name or a code with a controller.
 
 ## Open bugs
 
@@ -65,10 +85,13 @@ None known.
 
 ## Next
 
-1. Owner: play a round on a real PC. Check the frame rate, whether holding a ring feels
+1. Owner: play a round on a real PC with Settings, Picture, **Show speed** on, and pass on
+   the two numbers it shows afterwards. While there: whether holding a ring feels
    too long or too short (`HOLD` in `sim/prize.ts`), and whether the bouncer is funny
    or in the way (`PATIENCE` and `GRASP` in `sim/chaos/doorman.ts`).
-2. Merge Phase 1.5 (PR 1), then PR 2.
-3. Phase 1.9: a bigger map with somewhere to go. It is being built on its own branch,
-   `feat/phase-1.9-map`, and changes nothing here until it is ready.
-4. A minimap, once there is a map that needs one.
+2. Owner: merge PR 1, then PR 2, then PR 3, once each looks right.
+3. A game night on The Strip with five or more. Watch for: people who cannot find a
+   fight, whether the van dies too fast (`hp` of `van` in `things.ts`), whether the duck
+   comes down often enough to be a treat and rarely enough to be a surprise
+   (`mascot.ts`), and whether anybody turns the music off.
+4. Then Phase 2, when the owner says so.

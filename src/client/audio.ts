@@ -1,15 +1,17 @@
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
+import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
 
 /**
  * Every sound is synthesised here, so there are no audio files to license or
  * download. Browsers keep audio locked until a click; `unlock` handles that.
  *
- * Two channels: `fx` for things you can see, `crowd` for reactions and stings.
+ * Three channels: `fx` for things you can see, `crowd` for reactions and stings,
+ * and `music`, which lives in music/.
  */
-type Channel = 'fx' | 'crowd';
+type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -24,7 +26,7 @@ export function unlock(): void {
     limiter.threshold.value = -14;
     limiter.ratio.value = 8;
     master.connect(limiter).connect(ctx.destination);
-    for (const ch of ['fx', 'crowd'] as const) {
+    for (const ch of ['fx', 'crowd', 'music'] as const) {
       bus[ch] = ctx.createGain();
       bus[ch]!.connect(master);
     }
@@ -36,11 +38,14 @@ export function unlock(): void {
 }
 function applyVolume(): void {
   if (!ctx || !master) return;
-  const { volume, muted, effects, crowd } = app.get().settings;
+  const { volume, muted, effects, crowd, music } = app.get().settings;
   master.gain.setTargetAtTime(muted ? 0 : volume * 0.6, ctx.currentTime, 0.02);
   bus.fx!.gain.setTargetAtTime(effects, ctx.currentTime, 0.02);
   bus.crowd!.gain.setTargetAtTime(crowd, ctx.currentTime, 0.02);
+  bus.music!.gain.setTargetAtTime(music, ctx.currentTime, 0.02);
 }
+/** Somewhere to plug a band in, once a click has unlocked the sound. */
+export const deck = (): { ctx: AudioContext; out: AudioNode } | null => (ctx ? { ctx, out: bus.music! } : null);
 const ready = () => ctx !== null && ctx.state === 'running';
 /** A few percent either way, so nothing sounds copied and pasted. */
 const vary = (n: number, by = 0.07) => n * (1 + (Math.random() * 2 - 1) * by);
@@ -178,10 +183,57 @@ export const sfx = {
     // And the hands, afterwards.
     [1.18, 1.38, 1.58].forEach((at) => hiss({ from: 2600, to: 1500, len: 0.07, gain: 0.14 * k, at }));
   },
+  /** The cash van: a diesel with a cough, brakes, a boiling radiator, and a getaway. */
+  van: (phase: number) => {
+    if (phase === 0) {
+      tone({ f: 46, to: 72, type: 'sawtooth', len: 1.9, gain: 0.3, attack: 0.5, vib: [23, 7] });
+      return hiss({ from: 160, to: 520, len: 1.9, gain: 0.2, attack: 0.6, type: 'lowpass' });
+    }
+    if (phase === 1) {
+      tone({ f: 1500, to: 820, type: 'sawtooth', len: 0.42, gain: 0.07, vib: [38, 60] });
+      hiss({ from: 3200, to: 900, len: 0.5, gain: 0.32 });
+      [0.5, 0.74, 1.06].forEach((at, i) => tone({ f: 88 - i * 14, to: 38, type: 'sawtooth', at, len: 0.15, gain: 0.26 }));
+      hiss({ from: 5200, to: 2600, len: 1.5, gain: 0.13, at: 1.2, attack: 0.2 });
+      return [0, 0.5, 1, 1.5].forEach((at) => [660, 550].forEach((f, i) => tone({ f, type: 'square', at: 1 + at + i * 0.22, len: 0.16, gain: 0.045 })));
+    }
+    if (phase === 3) {
+      tone({ f: 60, to: 190, type: 'sawtooth', len: 1.3, gain: 0.3, attack: 0.05, vib: [27, 10] });
+      tone({ f: 1100, to: 1700, type: 'sawtooth', len: 0.5, gain: 0.06, vib: [41, 70] });
+      hiss({ from: 900, to: 3000, len: 0.6, gain: 0.26 });
+      tone({ f: 120, to: 40, type: 'square', at: 1.05, len: 0.1, gain: 0.4 });
+    }
+  },
+  /** The duck on the casino: bolts, then a pause, then no more pause. */
+  duck: (phase: number) => {
+    if (phase === 1 || phase === 2) {
+      tone({ f: phase === 1 ? 150 : 110, to: phase === 1 ? 210 : 260, type: 'sawtooth', len: 0.8, gain: 0.12, vib: [21, 22], attack: 0.1 });
+      for (let i = 0; i < phase * 2; i++) tone({ f: vary(2300, 0.2), type: 'triangle', at: 0.5 + i * 0.13, len: 0.08, gain: 0.12 });
+      return;
+    }
+    if (phase === 3) {
+      clang(180, 0.6, 1);
+      return tone({ f: 1250, to: 190, type: 'sine', len: 1, gain: 0.2, vib: [9, 40] });
+    }
+    tone({ f: 74, to: 24, type: 'sine', len: 0.9, gain: 1, attack: 0.002 });
+    hiss({ from: 900, to: 90, len: 0.7, gain: 0.8, type: 'lowpass' });
+    clang(96, 0.9, 1.8);
+    // It is, after all, a rubber duck at heart.
+    tone({ f: 210, to: 400, type: 'square', at: 0.16, len: 0.2, gain: 0.2 });
+    tone({ f: 390, to: 170, type: 'square', at: 0.38, len: 0.34, gain: 0.18 });
+  },
+  /** The doors go. Then everything that was behind them. */
+  vault: () => {
+    clang(210, 0.7, 0.9);
+    clang(330, 0.4, 0.7);
+    tone({ f: 120, to: 32, type: 'sine', len: 0.5, gain: 0.9, attack: 0.002 });
+    for (let i = 0; i < 26; i++) tone({ f: vary(2900, 0.3), type: 'triangle', at: 0.1 + (i / 26) ** 1.6 * 1.2, len: 0.06, gain: 0.11 });
+  },
   /** The door of The Roost, which wants oil, and what is behind it. */
-  doorOpen: () => {
+  doorOpen: (band = false) => {
     tone({ f: 190, to: 320, type: 'sawtooth', len: 0.5, gain: 0.07, vib: [19, 16], attack: 0.05 });
     hiss({ from: 300, to: 2400, len: 1.6, gain: 0.22, attack: 0.3 });
+    // The real thing is louder than an impression of it.
+    if (band) return;
     [0.15, 0.61, 1.07, 1.53].forEach((at) => tone({ f: 118, to: 44, type: 'sine', at, len: 0.24, gain: 0.7, attack: 0.002 }));
     [262, 330, 392, 494].forEach((f, i) => tone({ f, at: 0.15 + i * 0.23, type: 'square', len: 0.16, gain: 0.05 }));
   },
@@ -290,6 +342,11 @@ export const sfx = {
     else if (what === 'trash') clang(vary(240, 0.2), 0.4 * k, 0.3);
     else if (what === 'tire') tone({ f: vary(150), to: 80, type: 'sine', len: 0.14, gain: 0.5 * k });
     else if (what === 'duck') squeak(760, 0.14 * k);
+    else if (what === 'statue') {
+      clang(vary(118, 0.1), 0.7 * k, 1.1);
+      tone({ f: 82, to: 30, type: 'sine', len: 0.3, gain: 0.9 * k, attack: 0.002 });
+      tone({ f: vary(230), to: 380, type: 'square', at: 0.05, len: 0.13, gain: 0.12 * k });
+    }
     else {
       tone({ f: vary(170), to: 70, type: 'sine', len: 0.12, gain: 0.45 * k });
       hiss({ from: 900, to: 300, len: 0.07, gain: 0.25 * k });
@@ -439,6 +496,12 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'hit':
       sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
       break;
+    case 'duck':
+      sfx.duck(e.s);
+      break;
+    case 'van':
+      sfx.van(e.s);
+      break;
     case 'door':
       sfx.door(e.s === 1, e.p === me || all);
       break;
@@ -452,7 +515,8 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
       break;
     case 'break':
-      sfx.smash(THING_KINDS[e.t] ?? '');
+      if (THING_KINDS[e.t] === 'van') sfx.vault();
+      else sfx.smash(THING_KINDS[e.t] ?? '');
       break;
     case 'spray':
       sfx.spray();
@@ -478,5 +542,6 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
 
 /** Android only; iPhone Safari has no vibration support. */
 export function buzz(ms: number): void {
+  rumble(ms / 100, 60 + ms * 1.6);
   if (!app.get().settings.muted) navigator.vibrate?.(ms);
 }

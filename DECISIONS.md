@@ -141,6 +141,38 @@ alone, and reduced motion gets a still picture of the line-up.
 through glass is a fixed slant that a small shader can draw exactly. Real rooms
 would have cost triangles, lights and holes in the walls.
 
+**35. A street is data.** `maps.ts` says what stands where. The server, prediction, both
+renderers and the tests read the same entry. The Strip keeps everything on The Corner at
+the same coordinates, so the lobby, the bouncer and everybody's waiting place work on both.
+
+**36. The Strip's scenery is a second file, fetched when needed.** The Corner downloads
+nothing extra. If it has not arrived when a round starts, the buildings turn up a moment
+later; what you bump into is right from the first frame.
+
+**37. The limit on objects counts extras, not everything.** It used to be 72 in total. The
+Strip starts with 75, so for a day it had no taxis and no weapons, and a test that only
+listened for the horn did not notice. Tests now look for the thing itself.
+
+**38. The van is driven, not pushed.** It ignores physics while it moves and becomes part of
+the street when it stops, so browsers predict walking into it like any wall. Its strength
+ignores the toughness setting, or the wildest preset would open it in two seconds.
+
+**39. The tune is worked out on the player's computer.** Five loops of the same length,
+about 0.8 seconds of sums done in 5 ms bites after the first click, then five looping
+buffers and a filter. Nothing to download or license, and a layer can fade without the
+beat moving. The alternative, scheduling notes live, costs work every second of play.
+It takes about 11 MB of memory.
+
+**40. The duck is one more thing with mass.** Falling, rolling, flattening and setting off
+cars are the ordinary rules. New code covers only when it falls, whom it picks, and that
+it goes through anything much lighter than itself.
+
+**41. Computer players are players with a brain where the connection goes.** They run in
+the room, on the last snapshot that everybody was sent, and use the same `Bot` as the
+tests. No second set of rules, no messages, and nothing they can see that a person could
+not. They exist because the owner opens this alone on a PC, and an empty street shows
+nothing.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
@@ -154,7 +186,7 @@ anyway; that is noted where it mattered.
 | Three.js | **In use.** See 18 |
 | Matter.js, Rapier | No. See 13, and 23 for ragdolls |
 | GSAP, Motion | No. Owls use springs driven by game state, and menus use CSS |
-| Howler | No. It plays sound files, and we have none. Reconsider with music |
+| Howler | No. It plays sound files, and we have none. See 39 |
 | Blender, glTF Transform | The long-term asset pipeline. See 20 and ASSET_PIPELINE.md |
 | Lemo-Opuscar | A Claude skill that renders videos in many styles from code. Nothing for live play; possibly good for a trailer. It has its own license, so read that first |
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |

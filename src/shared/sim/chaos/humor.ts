@@ -19,14 +19,14 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
-  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
+  'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
 
 export const LINES: Record<Tag, readonly Line[]> = {
-  loop: ['{v} finished what {v} started.', 'Technically, that was your fault, {v}.', 'Instant karma. Free delivery.', '{v} got a taste of their own {v}.', ['unfiltered', '{v} started this shit and {v} ended it.']],
+  loop: ['{v} finished what {v} started.', 'Technically, that was your fault, {v}.', 'Instant karma. Free delivery.', '{v} got a taste of their own medicine, in public.', ['unfiltered', '{v} started this shit and {v} ended it.']],
   multi: ['That was a group activity.', '{k} hosted a clearance event.', 'Everyone involved has regrets.', ['unfiltered', '{k} just did that to several people at once. Damn.'], ['dark', 'A group finish, courtesy of {k}.']],
   chainLong: ['One thing led to several others.', 'Nobody could have predicted that.', 'That escalated considerably.', 'Physics has entered the chat.', 'Investigators are calling {v} a loose end.', ['unfiltered', 'How the hell did that kill {v}?']],
   selfDuck: ['{v} blew up. Nobody was surprised.', '{v} hugged the duck.', 'Task failed successfully, {v}.', 'The duck was never on your side, {v}.', ['unfiltered', '{v} fucked around with a duck and found out.'], ['dark', '{v} went off early. It happens.']],
@@ -45,6 +45,8 @@ export const LINES: Record<Tag, readonly Line[]> = {
   broke: ['{k} robbed {v}, who had nothing.', '{v} died poor.', ['unfiltered', '{v} had no loot. {k} is just an asshole.']],
   act: ['An act of God. Not covered.', 'The street chose {v}.', 'Nobody ordered that.'],
   fridge: ['{v} discovered that refrigerators have gravity.', 'Kitchen appliances: 1. {v}: 0.', '{v} has been put on ice.', ['dark', '{v} went down under something heavy and cold. No judgement.']],
+  van: ['{v} was run over by money.', 'The van had right of way, {v}.', '{v} tried to stop it by standing there.', ['unfiltered', '{v} just got their ass repossessed.']],
+  statue: ['Get lucky, {v}.', '{v} always said that duck was watching.', 'Four metres of duck. One {v}.', 'The house always wins, {v}.', ['unfiltered', '{v} got absolutely ducked.']],
   taxi: ['{v} successfully hailed a taxi.', '{v} did not look both ways.', 'The meter is still running, {v}.', ['unfiltered', '{v} got their ass handed to them by public transport.'], ['dark', '{v} took all of it. The whole taxi.']],
   sign: ['{v} should have seen the sign.', 'Signs point to no, {v}.', 'It was a sign. It is now on {v}.'],
   can: ['{v} was killed by refreshments.', 'Exact change only, {v}.', 'Shaken, not surviving.'],
@@ -73,6 +75,11 @@ export const HEADLINES = {
   chain: ['One thing led to several others', 'That escalated considerably', 'Physics has entered the chat', 'Nobody could have predicted that'],
   loop: ['Technically, that was your fault', 'Instant karma', 'Task failed successfully'],
   property: ['Nobody is getting their deposit back', 'The insurance company has hung up'],
+  vanHere: ['The cash van has broken down', 'Unattended money in the road', 'The bank is closed. The van is not'],
+  vanCracked: ['That was somebody\'s pension', 'Withdrawal complete', 'Security has left the building'],
+  vanGone: ['The van got away with it', 'Everybody froze. The van did not'],
+  duckLean: ['That duck just moved', 'Has the duck always leaned like that'],
+  duckFell: ['The duck has left the building', 'Lucky Duck is under new management', 'Nobody bolt anything down ever again'],
   streak: ['Somebody stop this owl', 'This is getting personal'],
 } as const;
 

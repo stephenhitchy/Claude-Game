@@ -47,6 +47,8 @@ export interface MoveEnv {
   gravity: number;
   /** Flying owls leave the block over the railings. Off in Classic. */
   open?: boolean;
+  /** How big the street is. The corner, unless told otherwise. */
+  size?: { w: number; d: number };
   /** Told when a body is stopped by something, with the speed it lost. */
   onImpact?: (speed: number, nx: number, ny: number) => void;
 }
@@ -178,8 +180,9 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
     }
   }
   const flying = env.open && b.z > RAILING;
-  const x = Math.max(r, Math.min(flying ? ARENA.w + 4 : ARENA.w - r, b.x));
-  const y = Math.max(r, Math.min(flying ? ARENA.d + 4 : ARENA.d - r, b.y));
+  const { w, d } = env.size ?? ARENA;
+  const x = Math.max(r, Math.min(flying ? w + 4 : w - r, b.x));
+  const y = Math.max(r, Math.min(flying ? d + 4 : d - r, b.y));
   if (x !== b.x) {
     env.onImpact?.(Math.abs(b.vx), Math.sign(x - b.x), 0);
     b.vx *= -spring;

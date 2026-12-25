@@ -102,13 +102,32 @@ confetti, and makes camera moves instant.
 ## Sound
 
 Synthesised in `audio.ts`. Short, dry, slightly toy-like. Pickups climb in
-pitch with your score. There is no music yet: that is Phase 11.
+pitch with your score. The music is below.
 
 Every kind of hit has its own sound, varied a few percent each time and
 limited, so a pile-up does not turn into noise. **Effects** are things you can
 see. **Crowd** is everyone watching: gasps, laughter, stings. For the biggest
 moments the effects duck to near silence just before the news arrives. Silence
 is the funniest sound we have; use it rarely.
+
+### Music
+
+One original tune, "Two Drink Minimum": eight bars of slow noir funk in D minor,
+worked out in code when the first click unlocks the sound (`music/compose.ts`). It
+is what The Roost is playing, so what you hear depends on where you are.
+
+| Where | What |
+| --- | --- |
+| Title, lobby | Through a wall. Walk up to the door and you can nearly make out the tune |
+| Countdown | Everybody breathes in |
+| A round | The band, out in the street. The hooting joins after 17 seconds |
+| A ring being held, a van to hit | Clockwork, cowbell, brass |
+| Last call | Two semitones up and that much faster |
+| Flattened | Muffled until you are back |
+| The ending | Quiet outside. The door opens and it is all there, for the winner |
+
+It never plays over a hidden tab, and has its own slider. `npm run film` includes it
+(`--music=0` leaves it out).
 
 ## Wording
 

@@ -2,10 +2,12 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT } from '../shared/constants.ts';
 import { COLOR_IDS, type Look } from '../shared/looks.ts';
 import type { ClientMessage, ErrorCode, Phase, RoomSettings, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
+import { chooseMap, type MapId } from '../shared/sim/chaos/maps.ts';
 import { Hangout } from '../shared/sim/hangout.ts';
 import { busy, type Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
 import type { ServerConfig } from './config.ts';
+import { Regular, REGULARS, sightOf } from './regulars.ts';
 import type { Conn } from './conn.ts';
 import { MODES } from './modes.ts';
 import { cleanName, uniqueName } from './names.ts';
@@ -33,6 +35,8 @@ export interface Player {
   heldFor: number;
   lastSeq: number;
   ack: number;
+  /** One of the regulars has this where everybody else has a connection. */
+  brain: Regular | null;
 }
 
 export class RoomError extends Error {
@@ -49,9 +53,11 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
+  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
+  /** The street people are standing on. */
+  private map: MapId = 'corner';
   private roundNo = 0;
   /** Counts every round and every wait between rounds, so late packets can be told apart. */
   private sceneNo = 1;
@@ -60,6 +66,9 @@ export class Room {
   private resultsAt = 0;
   private results: RoundResults | null = null;
   private nextTickAt = 0;
+  /** The last snapshot sent, and the loot in the last one that mentioned any. */
+  private seen: Snapshot | null = null;
+  private loot: NonNullable<Snapshot['l']> = [];
   private emptySince: number | null;
 
   constructor(
@@ -79,9 +88,27 @@ export class Room {
   private online(): Player[] {
     return [...this.players.values()].filter((p) => p.conn);
   }
+  private regulars(): Player[] {
+    return [...this.players.values()].filter((p) => p.brain);
+  }
+  /** No room for another person, even if a regular went home. */
+  get full(): boolean {
+    return this.players.size - this.regulars().length >= MAX_PLAYERS;
+  }
 
   join(conn: Conn, rawName: string, look: Look): Player {
-    if (this.players.size >= MAX_PLAYERS) throw new RoomError('room_full', 'That room already has 8 owls in it.');
+    if (this.full) throw new RoomError('room_full', 'That room already has 8 owls in it.');
+    // The regulars know when they are not wanted.
+    if (this.players.size >= MAX_PLAYERS) this.remove(this.regulars().at(-1)!);
+    const player = this.seat(rawName, look);
+    this.hostId ??= player.id;
+    this.makeWay();
+    this.settle();
+    this.attach(conn, player);
+    return player;
+  }
+
+  private seat(rawName: string, look: Look, brain: Regular | null = null): Player {
     const used = new Set([...this.players.values()].map((p) => p.slot));
     let slot = 0;
     while (used.has(slot)) slot++;
@@ -89,9 +116,9 @@ export class Room {
       id: randomBytes(6).toString('base64url'),
       token: randomBytes(24).toString('base64url'),
       slot,
-      name: uniqueName(cleanName(rawName), [...this.players.values()].map((p) => p.name)),
-      look: this.freeLook(look, null),
-      ready: false,
+      name: uniqueName(cleanName(rawName), this.names(null, brain !== null)),
+      look: this.freeLook(look, null, brain !== null),
+      ready: brain !== null,
       wins: 0,
       conn: null,
       offlineSince: null,
@@ -100,12 +127,29 @@ export class Room {
       heldFor: 0,
       lastSeq: -1,
       ack: -1,
+      brain,
     };
     this.players.set(player.id, player);
-    this.hostId ??= player.id;
     this.round.addPlayer(slot);
-    this.attach(conn, player);
     return player;
+  }
+
+  /** Invite some regulars over, or let them go home. */
+  private invite(n: number): void {
+    const here = this.regulars();
+    for (const p of here.slice(n)) this.remove(p);
+    for (const r of REGULARS) {
+      if (this.regulars().length >= n || this.players.size >= MAX_PLAYERS) break;
+      if (this.regulars().some((p) => p.look.bird === r.look.bird)) continue;
+      this.seat(r.name, r.look, new Regular());
+    }
+    this.settle();
+  }
+  /** Tell the regulars where they are and what everybody is doing. */
+  private settle(): void {
+    const all = [...this.players.values()];
+    for (const p of this.regulars()) p.brain!.settle(p.slot, this.round, all);
+    if (this.round instanceof Hangout) this.round.regulars = new Set(this.regulars().map((p) => p.slot));
   }
 
   /** Reclaim an existing owl. Returns null if the token matches nobody here. */
@@ -181,11 +225,12 @@ export class Room {
       p.conn = null;
     }
     if (this.hostId === p.id) this.passHost();
+    if (this.regulars().length) this.settle();
     this.checkEmpty(Date.now());
   }
 
   private passHost(): void {
-    const next = this.online()[0] ?? [...this.players.values()][0];
+    const next = this.online()[0] ?? [...this.players.values()].find((p) => !p.brain);
     this.hostId = next?.id ?? null;
     if (next) next.ready = false;
   }
@@ -195,8 +240,20 @@ export class Room {
     this.emptySince = anyone ? null : (this.emptySince ?? now);
   }
 
-  private freeLook(want: Look, self: Player | null): Look {
-    const taken = new Set([...this.players.values()].filter((p) => p !== self).map((p) => p.look.color));
+  /** Names in use. A person only has to be told apart from other people. */
+  private names(self: Player | null, regular = false): string[] {
+    return [...this.players.values()].filter((p) => p !== self && (regular || !p.brain)).map((p) => p.name);
+  }
+  /** People have first pick of names and colours. A regular who clashes with one changes. */
+  private makeWay(): void {
+    for (const r of this.regulars()) {
+      const people = [...this.players.values()].filter((p) => !p.brain);
+      if (people.some((p) => p.name === r.name)) r.name = uniqueName(`Other ${r.name}`, this.names(r, true));
+      if (people.some((p) => p.look.color === r.look.color)) r.look = this.freeLook(r.look, r, true);
+    }
+  }
+  private freeLook(want: Look, self: Player | null, regular = false): Look {
+    const taken = new Set([...this.players.values()].filter((p) => p !== self && (regular || !p.brain)).map((p) => p.look.color));
     if (!taken.has(want.color)) return { ...want };
     return { ...want, color: COLOR_IDS.find((c) => !taken.has(c)) ?? want.color };
   }
@@ -212,9 +269,9 @@ export class Room {
         this.onInput(p, msg);
         return;
       case 'profile': {
-        const others = [...this.players.values()].filter((o) => o !== p).map((o) => o.name);
-        p.name = uniqueName(cleanName(msg.name), others);
+        p.name = uniqueName(cleanName(msg.name), this.names(p));
         p.look = this.freeLook(msg.look, p);
+        this.makeWay();
         break;
       }
       case 'ready':
@@ -228,7 +285,16 @@ export class Room {
           // Picking a preset clears the fine-tuning made on top of the last one.
           if (patch.chaos && !patch.tweaks) patch.tweaks = {};
           this.settings = { ...this.settings, ...patch };
+          // Everyone waits on the street the round will use, so they can look round it first.
+          if (this.outside() !== this.map) {
+            this.hangAbout();
+            return;
+          }
         }
+        break;
+      case 'regulars':
+        if (!isHost || this.phase !== 'lobby') return;
+        this.invite(msg.n);
         break;
       case 'start':
         if (!isHost) return;
@@ -279,7 +345,8 @@ export class Room {
     }
     const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
-    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings });
+    this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length + this.regulars().length);
+    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map });
     this.newScene();
     this.roundNo++;
     this.results = null;
@@ -299,19 +366,30 @@ export class Room {
       p.held = { x: 0, y: 0, dash: false };
       p.lastSeq = -1;
       p.ack = -1;
-      if (!p.conn) this.round.setAway(p.slot, true);
+      if (!p.conn && !p.brain) this.round.setAway(p.slot, true);
     }
+    this.loot = [];
+    this.settle();
   }
 
   private toLobby(now = Date.now()): void {
     this.phase = 'lobby';
-    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31) });
-    this.newScene();
-    this.nextTickAt = now + TICK_MS;
     this.results = null;
     this.startsAt = null;
     this.endsAt = null;
-    for (const p of this.players.values()) p.ready = false;
+    for (const p of this.players.values()) p.ready = p.brain !== null;
+    this.hangAbout(now);
+  }
+  /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner. */
+  private outside(): MapId {
+    return this.settings.mode === 'mayhem' && this.settings.map === 'strip' ? 'strip' : 'corner';
+  }
+  /** Put everybody outside, on a fresh street. */
+  private hangAbout(now = Date.now()): void {
+    this.map = this.outside();
+    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map });
+    this.newScene();
+    this.nextTickAt = now + TICK_MS;
     // Players must hear about the lobby before the first look at it.
     this.broadcast();
     for (const c of this.conns()) this.sendFull(c);
@@ -387,7 +465,13 @@ export class Room {
   /** At most one input per player per tick, so sending faster gains nothing. */
   private takeInputs(): Map<number, Input> {
     const out = new Map<number, Input>();
+    const see = this.seen && this.regulars().length ? sightOf(this.round, this.seen, this.loot) : null;
     for (const p of this.players.values()) {
+      if (p.brain) {
+        const i = see && p.brain.think(see);
+        if (i) out.set(p.slot, i);
+        continue;
+      }
       let next = p.queue.shift();
       if (next && p.queue.length > QUEUE_TARGET) {
         const { dash, buttons } = next.input;
@@ -451,12 +535,14 @@ export class Room {
         name: p.name,
         look: p.look,
         ready: p.ready,
-        online: p.conn !== null,
+        online: p.conn !== null || p.brain !== null,
         wins: p.wins,
+        ...(p.brain ? { regular: true as const } : {}),
       })),
       watchers: this.watchers.size,
       round: this.roundNo,
       settings: this.settings,
+      map: this.map,
       startsAt: this.startsAt,
       endsAt: this.endsAt,
       results: this.results,
@@ -473,6 +559,9 @@ export class Room {
     const snap: Snapshot = { t: 'snap', r: this.sceneNo, k: round.tickCount, n: now, ...round.snapshot(full) };
     snap.a = [...this.players.values()].filter((p) => p.ack >= 0).map((p) => [p.slot, p.ack]);
     if (full) snap.full = 1;
+    // What the regulars go by: the same thing that was sent to everybody else, and no sooner.
+    if (snap.l) this.loot = snap.l;
+    this.seen = snap;
     return snap;
   }
 

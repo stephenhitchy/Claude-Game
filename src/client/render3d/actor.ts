@@ -8,6 +8,7 @@ import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, skinOf } from './library.ts';
 import { type Motion, type Persona, PERSONAS } from './personas.ts';
 import { HANGS, hold, slice } from './hangs.ts';
+import { SwagBag } from './swag.ts';
 import { Limp } from './limp.ts';
 import { Rig } from './rig.ts';
 import { seg } from './ease.ts';
@@ -135,6 +136,7 @@ export class Actor {
   private settled = 0;
   private hangK = 0;
   private snack: Mesh | null = null;
+  private readonly bag: SwagBag;
 
   constructor(
     private readonly lib: Library,
@@ -195,6 +197,8 @@ export class Actor {
       this.hat.scale.setScalar(size);
       b.add(this.hat);
     }
+    this.bag = new SwagBag(lib.props.get('swag')!, propToy, this.persona);
+    this.body.add(this.bag.hold);
     if (look.bird === 'tony') {
       hold(this.rig.get('wingR2')!, (this.snack = slice()));
       this.snack.visible = false;
@@ -489,6 +493,8 @@ export class Actor {
     this.body.position.set(e.left, mid * sy + e.lift + (pose.hop ?? 0) * 1.1 - drop, e.ahead).sub(this.w);
     this.stretch(frame, speed, vx * fc - vy * fs, vz, vx * fs + vy * fc, flying || o.dash, mid, around.calm);
     if (!p.frames) this.limp.step(dt, Math.min(1, e.limp + this.rig.loose));
+
+    this.bag.update(dt, o.score, { run, step: this.step, push, side, wild: flying || !!this.stunt, t, calm: around.calm });
 
     /* Skin. */
     this.flash = Math.max(0, this.flash - frame * 7.5);

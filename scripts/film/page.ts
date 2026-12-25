@@ -1,4 +1,5 @@
 import { playEvent, unlock } from '../../src/client/audio.ts';
+import { conduct, rehearse } from '../../src/client/music/index.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
 import { LocalRound, type Think } from '../../src/client/net/local.ts';
 import { Stage } from '../../src/client/render/stage.ts';
@@ -9,9 +10,11 @@ import { TICK_DT } from '../../src/shared/constants.ts';
 import { BIRD_IDS, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
 import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
+import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
+import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
 import { homeOf } from '../../src/shared/sim/homes.ts';
 import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
@@ -44,6 +47,13 @@ export interface Shot {
   /** No words over the picture. */
   bare?: boolean;
   room?: 'title' | 'lobby' | 'results';
+  /** The Strip only: the duck comes off the casino at this second. */
+  duck?: number;
+  /** Send the cash van at this second, whoever's turn it is. */
+  van?: number;
+  map?: MapId;
+  /** 0 to 1. 0 leaves only what happens on the street. */
+  music?: number;
   /** Results only: who won. */
   win?: number;
 }
@@ -51,6 +61,7 @@ const NAMES = ['Stephen', 'Jake', 'Priya', 'Mabel', 'Turbo', 'Pickles', 'Gus', '
 const RATE = 48_000;
 
 let now = 0;
+let lastCall = false;
 /** Both renderers can be waiting for a frame at once. */
 let pending: FrameRequestCallback[] = [];
 performance.now = () => now;
@@ -69,8 +80,9 @@ async function open(shot: Shot): Promise<unknown> {
     return sound;
   } as unknown as typeof AudioContext;
   const { settings } = app.get();
-  app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8 } });
+  app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8, music: shot.music ?? 0.6 } });
   unlock();
+  if (shot.music !== 0) rehearse(true);
 
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
@@ -94,12 +106,16 @@ async function open(shot: Shot): Promise<unknown> {
       const seed = shot.seed ?? 1;
       if (shot.room === 'lobby') {
         const idlers = slots.map((i) => new Loiterer(i, homeOf(i, slots.map((slot) => ({ slot, look: lookOf(slot) }))), makeRng(seed * 31 + i)));
-        round = new Hangout({ slots, seed });
+        round = new Hangout({ slots, seed, map: shot.map });
         think = (view) => new Map(idlers.map((b, i) => [i, b.think(view, TICK_DT)]));
       } else {
-        round = new Mayhem({ seconds: 60, slots, seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
+        round = new Mayhem({ seconds: 60, slots, seed, map: shot.map, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
         const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
-        think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+        think = (view, loot, gear, tick) => {
+          if (shot.van !== undefined && tick === Math.round(shot.van * 30)) round.world.van.call(0, round.world.map.w * 0.45);
+          if (shot.duck !== undefined && tick === Math.round(shot.duck * 30)) round.world.mascot.fall();
+          return new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
+        };
       }
     }
     play = new LocalRound(round, think);
@@ -108,7 +124,8 @@ async function open(shot: Shot): Promise<unknown> {
     code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
     // The winner is whoever `--win` says, and the rest follow in order.
     results: shot.room === 'results' ? { winners: [`p${shot.win ?? 1}`], rows: [shot.win ?? 1, ...slots.filter((x) => x !== (shot.win ?? 1))].map((x) => ({ id: `p${x}` })), awards: [], certificates: [] } : null,
-    settings: { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'clean' },
+    map: shot.map ?? 'corner',
+    settings: { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'clean' },
     players: slots.map((slot) => ({ id: `p${slot}`, slot, name: studio ? '' : NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
   } as unknown as RoomView;
 
@@ -140,6 +157,8 @@ async function open(shot: Shot): Promise<unknown> {
     const canvas = make();
     const deep = await Stage3.open(canvas, source, () => {});
     deep.steady = true;
+    // A film cannot start before the scenery has arrived.
+    if (shot.map === 'strip') await deep.ready('strip');
     if (shot.at) deep.hold = shot.at;
     stages.push(deep);
     const words = canvas.nextElementSibling as HTMLCanvasElement;
@@ -156,6 +175,7 @@ async function open(shot: Shot): Promise<unknown> {
 
   const hear = (e: RoundEvent) => {
     playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
+    if (e.k === 'lastcall') lastCall = true;
     if (e.k === 'say') headline = { at: now, text: e.line };
     if (e.k !== 'kill' || !e.line) return;
     const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
@@ -180,6 +200,11 @@ async function open(shot: Shot): Promise<unknown> {
       for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);
     }
+    const mine = view.world.owls.find((o) => o.slot === shot.you);
+    conduct({
+      scene: shot.room ?? 'playing', since: now / 1000, lastCall, inside: false, dead: (mine?.dead ?? 0) > 0,
+      door: mine ? Math.hypot(mine.x - DOOR.x, mine.y - DOOR.y) : 6, heat: (view.world.prize?.[6] ?? 0) >= 2 || view.world.van?.[0] === 1,
+    });
     const run = pending;
     pending = [];
     for (const f of run) f(now);

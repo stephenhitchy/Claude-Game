@@ -10,11 +10,15 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
-import { ARENA } from '../../shared/sim/arena.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
+import { CROWD, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { THING_KINDS } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { doorOpen } from '../music/cue.ts';
+import { playing } from '../music/index.ts';
+import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
+import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
 import { makeDemo } from '../net/demo.ts';
@@ -287,6 +291,44 @@ export class Stage3 implements StageLike {
     const spread = Math.max(...world.owls.map((o) => Math.hypot(o.x - x, o.y - y)));
     return this.frameOn(x, y, 0.9, Math.max(10.8, spread * 2 + 4), Math.max(7.1, spread * 1.5 + 3.6));
   }
+  /** Somebody else's street is drawn from the next frame on. */
+  private settle(src: StageSource, world: WorldView): void {
+    const map = world.map ?? MAPS.corner;
+    if (map !== this.map) {
+      this.map = map;
+      this.follow.size = map;
+      this.street.setMap(map);
+      this.mood.setMap(map);
+      this.neighbours.setMap(map);
+    }
+    // In a room, the rest of the city could be needed at any moment.
+    // Ahead of time, but only for a room that could end up there.
+    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (src.room.settings.map === 'strip' || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
+  }
+  private map: StreetMap = MAPS.corner;
+  /** For films: resolves once that street can be drawn. */
+  async ready(id: MapId): Promise<void> {
+    if (id === 'corner') return;
+    this.street.fetch();
+    await this.lib.strip();
+    await Promise.resolve();
+  }
+  /** For a TV: the whole corner, or as much of The Strip as has anybody on it. */
+  private everybody(world: WorldView): Shot {
+    const all = wholeMap(this.w / this.h, this.map);
+    const up = world.owls.filter((o) => o.dead <= 0);
+    if (this.map.id === 'corner' || !up.length) return all;
+    const [x0, x1] = [Math.min(...up.map((o) => o.x)), Math.max(...up.map((o) => o.x))];
+    const [y0, y1] = [Math.min(...up.map((o) => o.y)), Math.max(...up.map((o) => o.y))];
+    const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    let wide = 0;
+    let tall = 0;
+    for (const o of up) {
+      wide = Math.max(wide, Math.abs(o.x - x - (o.y - y)) * Math.SQRT1_2);
+      tall = Math.max(tall, Math.abs(o.x - x + o.y - y) * Math.SQRT1_2 * Math.sin(ELEVATION));
+    }
+    return { x, y, z: 0.4, tall: Math.min(all.tall, Math.max(13, tall * 2 + 5, ((wide * 2 + 5) * this.h) / this.w)) };
+  }
   private aimCamera(src: StageSource, world: WorldView, dt: number): void {
     const { lens } = this;
     lens.w = this.w;
@@ -304,7 +346,7 @@ export class Stage3 implements StageLike {
     else if (src.scene === 'lobby') want = this.outside(src, world, me);
     else if (this.finale?.staged) want = this.frameOn(2.85, 2.75, 0.95, 7.8, 6);
     else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
-    else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
+    else if (src.scene === 'tv' || !me) want = this.everybody(world);
     else {
       const p = pointer.at;
       const cap = (v: number) => Math.max(-1, Math.min(1, v));
@@ -406,7 +448,10 @@ export class Stage3 implements StageLike {
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
     } else world = this.ending(src, src.world(), dt);
 
+    this.settle(src, world);
     this.aimCamera(src, world, dt);
+    this.street.focus.x = this.lens.shot.x;
+    this.street.focus.y = this.lens.shot.y;
     this.springs(dt);
     this.fx.step(dt, src.calm);
     for (const b of this.fx.blasts.splice(0)) {
@@ -502,13 +547,14 @@ export class Stage3 implements StageLike {
         say(ending('fine'), 1.7);
         break;
       case 'open':
-        sfx.doorOpen();
+        sfx.doorOpen(playing());
+        doorOpen(true);
         break;
       case 'in':
         fx.kick(0.15);
         break;
       case 'beat':
-        sfx.bass();
+        if (!playing()) sfx.bass();
         if (!src.calm) fx.kick(0.07);
         break;
       case 'enough':
@@ -516,6 +562,7 @@ export class Stage3 implements StageLike {
         sfx.door(false, true);
         break;
       case 'out':
+        doorOpen(false);
         doorman.door(1, ending('out'));
         sfx.door(true, true);
         fx.slam(DOOR_AT.x, DOOR_AT.y + 0.5, 0.6, src.calm);
@@ -567,7 +614,7 @@ export class Stage3 implements StageLike {
     if (src.scene !== 'arena') return;
     // Drop in from above on whoever you are.
     const me = src.world().owls.find((o) => o.slot === this.slotOf(src));
-    const at = me ?? { x: ARENA.w / 2, y: ARENA.d / 2 };
+    const at = me ?? { x: this.map.w / 2, y: this.map.d / 2 };
     this.follow.cut(at.x, at.y, src.calm || from === null ? src.zoom : src.zoom * 1.7);
   }
   private slotOf(src: StageSource): number {
@@ -847,8 +894,42 @@ export class Stage3 implements StageLike {
           if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 1.2, 1.9);
           break;
         }
+        case 'van': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          if (e.s === VAN_PHASE.stopped) {
+            fx.dust(x + 1.6, y, 8);
+            fx.dust(x - 1.6, y, 8);
+            fx.smoke(x, y, 1.4, '#c9c4e6', 0.7);
+            fx.kick(0.22);
+          } else if (e.s === VAN_PHASE.leaving) fx.dust(x, y, 14, '#c9c4e6');
+          break;
+        }
+        case 'duck': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          this.street.mascot?.stir(e.s);
+          if (e.s !== DUCK_PHASE.land) {
+            fx.sparks(x, 0.1, 4.2, e.s === DUCK_PHASE.creak ? 8 : 26, '#ffdf8a', 5);
+            if (e.s === DUCK_PHASE.fall) fx.kick(0.3);
+            break;
+          }
+          // Four metres of duck, from the third floor.
+          fx.slam(x, y, 1.7, calm);
+          fx.ring(x, y, 5.4, '#ffe2b0', 0.5);
+          fx.pow(x, y, 0.8, 1.7, '#ffd23f');
+          if (!calm) for (let i = 0; i < 26; i++) fx.debris(x + Math.cos(i) * 0.9, y + Math.sin(i) * 0.9, 0.2, ['#8f88b8', '#6a6496', '#ffcb45'], 8, 0.9);
+          this.neighbours.hear(x, y, true);
+          fx.kick(1.1);
+          break;
+        }
         case 'clank': {
           const kind = THING_KINDS[e.t];
+          if (kind === 'statue' && e.f > 300) {
+            const o = at(mine);
+            fx.dust(e.x / 100, e.y / 100, 7);
+            fx.ring(e.x / 100, e.y / 100, 1.2 + e.f / 700, '#ffe9b8', 0.3);
+            fx.kick(Math.max(0, Math.min(0.6, e.f / 1500) - (o ? Math.hypot(o.x - e.x / 100, o.y - e.y / 100) * 0.03 : 0.1)));
+            break;
+          }
           if (calm || e.f <= 600) break;
           for (let i = 0; i < Math.min(4, Math.round(e.f / 500)); i++) {
             if (kind === 'pan') fx.sparks(e.x / 100, e.y / 100, e.z / 100 + 0.3, 2, '#fff6cf', 3);
@@ -858,7 +939,8 @@ export class Stage3 implements StageLike {
         }
         case 'break':
           this.street.smash(THING_KINDS[e.t]!, e.x / 100, e.y / 100, e.z / 100, e.a / 100);
-          fx.kick(0.2);
+          fx.kick(THING_KINDS[e.t] === 'van' ? 0.65 : 0.2);
+          if (THING_KINDS[e.t] === 'van') overlay.say('CRACKED IT', e.x / 100, e.y / 100, 2.4, '#ffd23f', 0.8);
           break;
         case 'spray':
           fx.drops(e.x / 100, e.y / 100, 0.4, 16, 4);
@@ -896,8 +978,8 @@ export class Stage3 implements StageLike {
 
   private die(e: KillEvent, look: Look, me: boolean, calm: boolean): void {
     const a = e.a / 100;
-    const x = Math.max(-0.5, Math.min(ARENA.w + 0.8, e.x / 100));
-    const y = Math.max(-0.5, Math.min(ARENA.d + 0.8, e.y / 100));
+    const x = Math.max(-0.5, Math.min(this.map.w + 0.8, e.x / 100));
+    const y = Math.max(-0.5, Math.min(this.map.d + 0.8, e.y / 100));
     const z = Math.max(0, e.z / 100);
     // Marked out of ten for distance and for how many things had to go wrong.
     const merit = 3.4 + Math.min(4, e.n * 0.95) + Math.min(3, e.f / 800);
