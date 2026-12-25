@@ -362,6 +362,8 @@ test('alone is not alone: the host fills the street with regulars and plays them
   await expect(page.getByRole('button', { name: 'Make host' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove from room' }).click();
   await expect(page.locator('.guest')).toHaveCount(6);
+  // Somewhere small, so that they find each other in thirteen seconds.
+  await houseRule(page, 'The Corner');
   const w = await witness(code);
   await start(page);
   await expect(page.locator('.receipt')).toBeVisible({ timeout: 40_000 });

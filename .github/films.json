@@ -1,3 +1,3 @@
 [
-  {"name": "district", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html films"}
+  {"name": "game", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html films"}
 ]

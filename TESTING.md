@@ -33,6 +33,7 @@ block nothing.
 | Every death film, in every hat, start to finish | Unit |
 | Camera: aiming both ways, framing in every corner at four screen sizes, smoothing at 30, 60 and 144 fps, on your own screen the moment you are back, stairs and jumps and launches | Unit |
 | Jumping, gliding, ceilings, edges, slopes, lifts, floors that stop hits, scaffolding, nobody stuck anywhere on any map | Unit (`terrain`) |
+| The Roost District: every ramp taken away in turn, nobody far from anybody, a floor that goes mends its routes | Unit (`maps`) |
 | The owner's ten demo actions, each doing what it is called | Unit (`demo`) |
 | The same on two screens, up to 170 ms away, with dropouts in mid-air and on a lift | Simulated clock (`sync`) |
 | What is drawn is what is walked on: every floor, looked at from above | Unit (`landing`, `terrain3d`) |
