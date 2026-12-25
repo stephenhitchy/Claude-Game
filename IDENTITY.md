@@ -62,7 +62,7 @@ has approved the whole phase.** Nothing is merged or deployed without him.
 | E | Two optional rule sets: **The Guest List** (bank loot at The Roost, in front of everybody) and **Act Natural** (do not let the bouncer see). Together, apart or neither | The Guest List is approved, and postponed until the terrain has been reviewed (GUEST_LIST.md) |
 | F | Paper from a night out: clipboard, ticket, stamp, incident report, security camera | |
 | G | Comedy that knows what just happened, from local templates. No paid AI | |
-| H | **The Incident Report**: the worst moment of the round, played back, skippable, reusable | |
+| H | **The Incident Report**: the worst moment of the round, played back, skippable, reusable | The playback is built, for three awards (COMBAT.md, Highlights). Following a whole chain is not |
 
 The existing scoring, modes, characters, reconnecting, controllers and the flat view all
 stay. New rules are options beside the old ones, not replacements.

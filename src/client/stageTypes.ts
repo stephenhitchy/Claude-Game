@@ -21,6 +21,12 @@ export interface StageSource {
   you: string | null;
   /** The camera is on your owl while you dress it, turned this far round. */
   dressing?: number | null;
+  /** Goes up whenever the picture jumps to another time or place, so that nothing is left over from the last one. */
+  take?: number;
+  /** How fast time passes on this screen. 1 unless something is being played back slowly. */
+  pace?: number;
+  /** Something is being played back: whoever it is happening to, and whoever is doing it if they fit. -1 for nobody. */
+  film?: { who: readonly [number, number] };
   /** The live round. Unused on the title screen, which plays its own demo. */
   world: () => WorldView;
 }

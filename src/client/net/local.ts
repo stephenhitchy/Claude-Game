@@ -51,6 +51,9 @@ export class LocalRound {
     return this.round.over;
   }
 
+  /** Everything a server would have sent, for anybody keeping a record. */
+  onTick: ((s: Snap) => void) | null = null;
+
   step(dt: number): { world: WorldView; events: RoundEvent[] } {
     this.acc = Math.min(this.acc + dt, 0.2);
     const events: RoundEvent[] = [];
@@ -61,6 +64,7 @@ export class LocalRound {
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
       this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}) }, this.loot, gear, this.round.tickCount, this.round.world.ways));
       const s = this.round.snapshot(false);
+      this.onTick?.(s);
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;
       this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);

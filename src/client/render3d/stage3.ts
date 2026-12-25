@@ -46,7 +46,7 @@ import { Neighbours } from './neighbours.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { crowd, cutaway, footholds, parting, type ToyMaterial, toyMaterial } from './toy.ts';
-import { ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from './view.ts';
+import { Director, ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from './view.ts';
 
 const DISTANCE = 60;
 const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
@@ -323,6 +323,8 @@ export class Stage3 implements StageLike {
     if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (src.room.settings.map === 'strip' || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
   }
   private map: StreetMap = MAPS.corner;
+  private readonly director = new Director();
+  private take = 0;
   /** For films: resolves once that street can be drawn. */
   async ready(id: MapId): Promise<void> {
     if (id === 'corner') return;
@@ -359,6 +361,11 @@ export class Stage3 implements StageLike {
     if (this.hold) {
       want = this.hold;
       ease = 1e3;
+    } else if (src.film) {
+      const at = (slot: number) => world.owls.find((o) => o.slot === slot) ?? null;
+      lens.offX = lens.offY = 0;
+      lens.shot = this.shot = this.director.update(dt, at(src.film.who[0]), at(src.film.who[1]), this.w / this.h) ?? lens.shot;
+      return;
     } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
     else if (src.scene === 'lobby') want = this.outside(src, world, me);
     else if (this.finale?.staged) want = this.frameOn(2.85, 2.75, 0.95, 7.8, 6);
@@ -440,9 +447,17 @@ export class Stage3 implements StageLike {
     this.stats.cpu += (performance.now() - began - this.stats.cpu) * 0.05;
   };
 
-  private draw(dt: number): void {
-    this.time += dt;
+  /** `real` is how long it has been. How long it has been in the picture is another matter. */
+  private draw(real: number): void {
     const src = this.source();
+    const dt = real * (src.pace ?? 1);
+    this.time += dt;
+    if ((src.take ?? 0) !== this.take) {
+      this.take = src.take ?? 0;
+      this.reset();
+      this.director.cut();
+      this.follow.cut(this.lens.shot.x, this.lens.shot.y, src.zoom);
+    }
     if (src.scene !== this.id) {
       this.measuredAt = -1;
       const from = this.id;
@@ -467,7 +482,7 @@ export class Stage3 implements StageLike {
     } else world = this.ending(src, src.world(), dt);
 
     this.settle(src, world);
-    this.aimCamera(src, world, dt);
+    this.aimCamera(src, world, src.film ? real : dt);
     this.street.focus.x = this.lens.shot.x;
     this.street.focus.y = this.lens.shot.y;
     this.springs(dt);

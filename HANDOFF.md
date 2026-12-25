@@ -5,9 +5,9 @@ project. Read this, then AGENTS.md, then IDENTITY.md. Open the rest when you nee
 
 ## Before anything else
 
-**`main` contains only a README. The newest game is on `feat/phase-1.95-terrain`.**
+**`main` contains only a README. The newest game is on `feat/phase-1.95-highlights`.**
 
-    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-terrain
+    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-highlights
     npm ci && npm run check && npm run dev     # http://localhost:3000
 
 Node 24 is what CI uses; 22 works. If `npm ci` is refused, the owner has to allow package
@@ -22,7 +22,7 @@ React menus. No accounts, no database, no paid services, no secrets.
 
 ## Where it stands
 
-Six pull requests, stacked. All open, **none merged, nothing deployed**.
+Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 
 | PR | Branch | Holds |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ Six pull requests, stacked. All open, **none merged, nothing deployed**.
 | 4 | `feat/phase-1.95-identity` into 3 | Audit, finding yourself, danger rings, closer camera, less clutter |
 | 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
 | 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
+| 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
 On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and
@@ -47,6 +48,9 @@ TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest usef
 
 After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D
 footage** (never the flat view passed off as it), measurements and tests, known limits, what to do next.
+
+He liked the yard and said **the bat is perfect: do not change how far it sends people**. He has no PC to test on yet, and looks at things on
+his phone, so send him files he can open there (`npm run portable`).
 
 He also said, the same day: over-emphasise everything that knocks people about. More random, funnier, and creative freedom with both. Rare,
 epic and legendary weapons often, with some drama.
@@ -104,8 +108,8 @@ Small, and worth doing before or alongside the next checkpoint.
    fun comes from bots. One evening will teach more than another month of building.
 2. **Real speed is unknown.** It has only been drawn in software, at about a second a frame. If a PC
    struggles, look first at antialiasing plus glow, then triangles (PERFORMANCE.md).
-3. **Six unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
-   1 to 6, once he has looked.
+3. **Seven unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
+   1 to 7, once he has looked.
 4. **Clutter will come back.** Checkpoints D and G add things to a screen that was only just calmed
    down. Run `npm run baseline` before and after, and keep "You clear" from falling.
 5. **Jokes wear out.** HUMOR.md has the rules against repeating. Things players cause age better than lines.

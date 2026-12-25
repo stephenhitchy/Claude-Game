@@ -50,7 +50,7 @@ The last column is still more settled than today with four or more. Look at it a
 ## Build order, each step playable and pushed
 
 1. **Rules, bots, tests.** `sim/guestList.ts` for the counting; `mayhem.ts` splits pockets from the list;
-   `bot.ts` learns to pay; a strict on/off field in `settings` (`protocol.ts`, `modes.ts`), `PROTOCOL_VERSION` 9 to 10.
+   `bot.ts` learns to pay; a strict on/off field in `settings` (`protocol.ts`, `modes.ts`), `PROTOCOL_VERSION` 10 to 11.
    Tests: interrupting, last call, half pockets, leaving, reconnecting mid-payment, host change, refused
    settings, and **the same seed gives the same round as today when it is off**.
 2. **The street.** A rope and a small counter by the bouncer, a meter while you pay, arrow and small map to the

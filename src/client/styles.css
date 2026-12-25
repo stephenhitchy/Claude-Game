@@ -410,6 +410,36 @@ kbd {
   .purse-n { font-size: 26px; }
 }
 
+/* ---------- highlights ---------- */
+.reel { pointer-events: none; overflow: hidden; }
+/* Bars, and the corners a security camera draws so that you know it is one. */
+.reel::before, .reel::after { content: ''; position: absolute; left: 0; right: 0; height: 7vh; background: var(--ink); }
+.reel::before { top: 0; }
+.reel::after { bottom: 0; }
+.reel-cam {
+  position: absolute; inset: 9vh 3vw; display: flex; justify-content: space-between; align-items: start; padding: 14px 18px; font-weight: 700; text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink);
+  --l: linear-gradient(var(--paper), var(--paper)); --a: 34px; --b: 4px;
+  background: var(--l) left top / var(--a) var(--b), var(--l) left top / var(--b) var(--a), var(--l) right top / var(--a) var(--b), var(--l) right top / var(--b) var(--a), var(--l) left bottom / var(--a) var(--b), var(--l) left bottom / var(--b) var(--a), var(--l) right bottom / var(--a) var(--b), var(--l) right bottom / var(--b) var(--a);
+  background-repeat: no-repeat;
+}
+.reel-cam i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--rose); vertical-align: -1px; }
+.reel.rolling .reel-cam i { animation: rec 1s steps(2) infinite; }
+.reel-card { position: absolute; left: 50%; bottom: 10vh; z-index: 1; width: min(94%, 560px); transform: translateX(-50%) rotate(-1deg); animation: reel-in var(--settle); color: var(--ink); }
+.reel-card h2 { display: table; margin: 0 auto -10px; position: relative; padding: 8px 20px 7px; font-size: clamp(30px, 5.2vw, 46px); background: var(--ticket); border: 4px solid var(--ink); transform: rotate(-1.5deg); }
+.reel-who { display: flex; align-items: center; gap: 12px; padding: 18px 16px 12px; background: var(--paper); border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); }
+.reel-who p { flex: 1; min-width: 0; }
+.reel-who strong { display: block; font: 400 28px/1.1 var(--display); overflow: hidden; text-overflow: ellipsis; }
+.reel-who span { display: block; }
+.reel-bonus { flex: none; padding: 4px 12px 2px; font: 400 40px/1.1 var(--display); background: var(--mint); border: 4px solid var(--ink); transform: rotate(7deg); animation: stamp var(--settle); }
+.reel-skip { position: absolute; right: max(14px, var(--right)); bottom: calc(7vh + 14px); z-index: 2; display: flex; align-items: center; gap: 8px; pointer-events: auto; font-weight: 700; text-shadow: 0 1px 0 var(--ink), 0 0 6px var(--ink); }
+.reel-tv .reel-card { zoom: clamp(1, 100vw / 1150px, 2); }
+@keyframes rec { to { opacity: 0; } }
+@keyframes reel-in { from { transform: translate(-50%, 130%) rotate(6deg); } }
+/* No room beside the card: above it instead. */
+@media (max-width: 1080px) {
+  .reel-skip { top: calc(9vh + 44px); bottom: auto; right: calc(3vw + 14px); }
+}
+
 /* ---------- the receipt ---------- */
 .results { display: grid; justify-items: center; align-items: end; pointer-events: none; }
 .receipt {
@@ -431,6 +461,8 @@ kbd {
 .receipt .who small { display: block; font-weight: 500; font-size: 14px; color: var(--mute); }
 .receipt .lead { flex: 1; border-bottom: 2px dotted #a9b2d3; margin-top: 10px; }
 .receipt ol strong { font: 400 23px/1 var(--display); }
+.receipt .who .won { color: var(--rose-2); font-weight: 700; }
+.receipt .bonus { padding: 2px 7px 1px; font: 400 16px/1.2 var(--display); background: var(--mint); border: 2px solid var(--ink); transform: rotate(-4deg); }
 .awards { border-top: 2px dashed #a9b2d3; padding: 10px 0; display: grid; gap: 8px; }
 .awards strong, .awards span { display: block; }
 .awards strong { font: 400 18px/1.15 var(--display); color: var(--rose-2); }

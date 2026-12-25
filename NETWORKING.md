@@ -50,6 +50,9 @@ player's messages and require the same street, down to the last can.
 Something carried is sent like any other object, but drawn over the head of whoever has it, or your own would trail
 behind you (`carryAlong` in `net/game.ts`). Things that have been moved and bolted down again are solid where they are now.
 
+**Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the
+round (`Tape`), a few megabytes at most, thrown away when the next one starts.
+
 **Height** (protocol 9). An owl's row carries its height and one packed number with what its next jump depends on: how long since it
 left the ground, a jump pressed early, how much glide is left. Without it a replay would allow a jump the server did not. Lifts and
 other moving floors are **not sent**: `along(path, tick)` gives the same answer everywhere. Your own owl is predicted against

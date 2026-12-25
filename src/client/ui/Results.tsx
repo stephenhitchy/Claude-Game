@@ -4,6 +4,7 @@ import type { Certificate } from '../../shared/sim/round.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { useApp } from '../store.ts';
+import { TITLES } from './Highlights.tsx';
 import { Button, Dialog, Icon, joinNames, Owl } from './parts.tsx';
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -44,8 +45,10 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
               <span className="who">
                 {x.name}
                 {r.mode === 'mayhem' ? <small>{`${plural(x.kills ?? 0, 'knockout')}, ${plural(x.deaths ?? 0, 'death')}, ${money(x.property ?? 0)} broken`}</small> : null}
+                {x.bonus ? <small className="won">{r.highlights.filter((h) => h.slot === x.slot).map((h) => TITLES[h.id]).join(', ')}</small> : null}
               </span>
               <span className="lead" />
+              {x.bonus ? <em className="bonus">{`+${x.bonus}`}</em> : null}
               <strong>{x.score}</strong>
             </li>
           ))}

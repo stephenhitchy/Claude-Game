@@ -84,7 +84,8 @@ describe('the ring in a round', () => {
     assert.ok(won.every((e) => e.k === 'capture' && e.p === 0));
     const grabbed = events.reduce((n, e) => n + ((e.k === 'grab' || e.k === 'capture') && e.p === 0 ? e.v : 0), 0);
     const lost = m.sheets().find((s) => s.slot === 0)!.slicesLost;
-    assert.equal(m.scores().find((s) => s.slot === 0)!.score, grabbed - lost);
+    const { score, bonus = 0 } = m.scores().find((s) => s.slot === 0)!;
+    assert.equal(score - bonus, grabbed - lost);
   });
   test('the feather lands at last call, and time running out settles it', () => {
     const m = new Mayhem({ seconds: 45, slots: [0, 1], seed: 9 });

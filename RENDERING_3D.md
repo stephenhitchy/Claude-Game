@@ -50,6 +50,11 @@ straight down on each and find the floor where feet would be. `terrain.ts` hands
 `ground` is the floor beneath it, and shadows, rings, puddles and beams are drawn there and not at zero. The cut-away hole round
 you leaves the floor you stand on alone (`uHoleFloor` in `toy.ts`).
 
+## Playing things back
+
+A source can hand a stage a `take` (a new number means a cut: forget everything), a `pace` (how fast time passes in the picture) and a `film`
+(who to look at). Effects, skeletons and debris all slow down together because they share one clock. The flat view does the same.
+
 ## One material
 
 `toyMaterial()` extends `MeshStandardMaterial`. Colour, roughness, metal, glow

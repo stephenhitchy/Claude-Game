@@ -2,6 +2,7 @@ import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import type { Look } from '../../shared/looks.ts';
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
 import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
+import { Tape } from '../replay.ts';
 import { app, storage, toast } from '../store.ts';
 import { GameClient } from './game.ts';
 
@@ -14,6 +15,8 @@ const SEAT = 'ah:seat';
 const SILENCE_MS = 7000;
 
 export const game = new GameClient();
+/** This round so far, for the highlights. */
+export const tape = new Tape();
 
 let ws: WebSocket | null = null;
 let hello: ClientMessage | null = null;
@@ -84,6 +87,7 @@ function receive(m: ServerMessage): void {
   switch (m.t) {
     case 'snap':
       game.onSnapshot(m);
+      if (app.get().room?.phase !== 'lobby') tape.add(m);
       return;
     case 'pong':
       game.clock.sample(m.c, m.now);

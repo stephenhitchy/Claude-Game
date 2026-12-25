@@ -217,6 +217,64 @@ export class Follow {
   }
 }
 
+/** How a view draws the street: tiles across for each of x minus y, down for each of x plus y, and up for each of height. */
+export interface Slant {
+  across: number;
+  down: number;
+  up: number;
+  /** As near as a highlight gets, in tiles from top to bottom. The flat view's words grow with it, so it stays back. */
+  close: number;
+}
+export const DEEP: Slant = { across: S, down: S * SIN, up: COS, close: 6.4 };
+export const FLAT: Slant = { across: 1, down: 0.5, up: 1.2, close: 9 };
+/** What a highlight has to itself: the bar above it, and the card along the bottom. Shares of the screen's height. */
+const [ABOVE, BELOW] = [0.1, 0.3];
+/** Any wider and nobody is anybody. */
+const FAR = 13;
+
+/**
+ * For playback: the person it is happening to, and whoever is doing it if
+ * there is room for both. Somebody who has gone is still where they went.
+ */
+export class Director {
+  private shot: Shot | null = null;
+  private a: Subject | null = null;
+  private b: Subject | null = null;
+  private both = false;
+
+  constructor(private readonly slant: Slant = DEEP) {}
+
+  cut(): void {
+    this.shot = this.a = this.b = null;
+    this.both = false;
+  }
+  update(dt: number, a: Subject | null, b: Subject | null, aspect: number): Shot | null {
+    // Coming back to life across the street is not part of the story.
+    const near = (was: Subject | null, is: Subject | null) => (is && is.dead <= 0 && (!was || Math.hypot(is.x - was.x, is.y - was.y) < 4) ? { ...is } : was);
+    this.a = near(this.a, a);
+    this.b = near(this.b, b);
+    const one = this.a ?? this.b;
+    if (!one) return this.shot;
+    const { across, down, up, close } = this.slant;
+    const free = 1 - ABOVE - BELOW;
+    const need = (two: Subject) => {
+      const [dx, dy, dz] = [two.x - one.x, two.y - one.y, two.z - one.z];
+      return Math.max((Math.abs(dx - dy) * across + 3.2) / aspect, (Math.abs((dx + dy) * down - dz * up) + 2.8) / free);
+    };
+    // Letting go of somebody is easier than finding them again, so it takes more.
+    this.both = !!this.b && need(this.b) < (this.both ? FAR * 1.15 : FAR);
+    const two = this.both ? this.b! : one;
+    const tall = Math.max(close, Math.min(FAR, need(two)));
+    // The middle of what is left of the screen, and not of the screen.
+    const drop = ((BELOW - ABOVE) / 2) * tall / (2 * down);
+    const want: Shot = { x: (one.x + two.x) / 2 + drop, y: (one.y + two.y) / 2 + drop, z: (one.z + two.z) / 2 + 0.5, tall };
+    if (!this.shot) return (this.shot = want);
+    const [k, zoom] = [1 - Math.exp(-dt * 7), 1 - Math.exp(-dt * (want.tall > this.shot.tall ? 6 : 1.8))];
+    const s = this.shot;
+    return (this.shot = { x: s.x + (want.x - s.x) * k, y: s.y + (want.y - s.y) * k, z: s.z + (want.z - s.z) * k, tall: s.tall + (want.tall - s.tall) * zoom });
+  }
+}
+
 /** The whole block, for a TV or anyone who wants the old view. */
 export function wholeMap(aspect: number, size: { w: number; d: number } = BOUNDS): Shot {
   const wide = (size.w + size.d) * S + 1.6;

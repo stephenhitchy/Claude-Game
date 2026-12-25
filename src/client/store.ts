@@ -1,3 +1,4 @@
+import type { ReelCard } from './reel.ts';
 import { useSyncExternalStore } from 'react';
 import type { Look } from '../shared/looks.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
@@ -58,10 +59,14 @@ export interface Settings {
   leftHanded: boolean;
   /** Frames a second, in the corner. */
   speed: boolean;
+  /** Watch the three awards before the results. */
+  highlights: boolean;
 }
 export type Link = 'idle' | 'connecting' | 'online' | 'lost' | 'replaced';
 
 export interface AppState {
+  /** The awards being shown right now, between the round and its results. */
+  reel: ReelCard | null;
   link: Link;
   room: RoomView | null;
   you: string | null;
@@ -128,11 +133,12 @@ export const app = createStore<AppState>({
   busy: false,
   flat: false,
   dressing: null,
+  reel: null,
   portraits: 'wait',
   pad: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, highlights: true, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

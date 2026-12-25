@@ -224,6 +224,32 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
   });
 }
 
+test('the round ends with three awards, played back, and the points are on the receipt', async ({ browser }) => {
+  test.slow();
+  const page = await player(browser, { settings: { highlights: true } });
+  await page.goto('/');
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  for (let i = 0; i < 7; i++) await page.getByRole('button', { name: 'One more regular' }).click();
+  await start(page);
+  await expect(page.locator('.reel')).toBeVisible({ timeout: 40_000 });
+  const { highlights, rows } = w.room!.results!;
+  expect(highlights.length).toBeGreaterThan(0);
+  const titles = { deaths: 'Most Killed', damage: 'Most Damage Done', kills: 'Top Killer' };
+  for (const [i, h] of highlights.entries()) {
+    const card = page.locator('.reel-card');
+    await expect(card.getByRole('heading')).toHaveText(titles[h.id], { timeout: 20_000 });
+    await expect(card).toContainText(rows.find((r) => r.slot === h.slot)!.name);
+    // The first one is watched. After that she has places to be.
+    if (i === 0) await expect(card.locator('.reel-bonus')).toHaveText('+2', { timeout: 20_000 });
+    else if (i < highlights.length - 1) await page.keyboard.press('Space');
+    else await page.getByRole('button', { name: 'Skip all' }).click();
+  }
+  await expect(page.locator('.reel')).toHaveCount(0);
+  await expect(page.locator('.receipt .bonus')).toHaveCount(new Set(highlights.map((h) => h.slot)).size);
+  w.close();
+});
+
 test('Space jumps, and the yard has something to jump on', async ({ browser }) => {
   const page = await player(browser);
   await page.goto('/');

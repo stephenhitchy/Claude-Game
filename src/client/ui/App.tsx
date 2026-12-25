@@ -9,6 +9,7 @@ import { Hud } from './Hud.tsx';
 import { inviteLink, Lobby, Qr } from './Lobby.tsx';
 import { Button, Choice, Dialog, Icon, joinNames } from './parts.tsx';
 import { Speed } from './Speed.tsx';
+import { Highlights } from './Highlights.tsx';
 import { Results } from './Results.tsx';
 import { Title } from './Title.tsx';
 
@@ -69,7 +70,9 @@ export function App() {
 }
 
 function InRoom({ room, tv, board }: { room: RoomView; tv: boolean; board: boolean }) {
+  const reel = useApp((s) => s.reel);
   if (room.phase === 'lobby') return tv ? <TvLobby room={room} /> : <Lobby room={room} />;
+  if (reel) return <Highlights room={room} card={reel} tv={tv} />;
   if (room.phase === 'results') return <Results room={room} tv={tv} />;
   return <Hud room={room} tv={tv} board={board} />;
 }
@@ -216,6 +219,7 @@ function PictureSettings() {
       {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
       <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
       <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />
+      <Toggle label="Highlights" hint="Three awards, played back before the results" on={s.highlights} onChange={(highlights) => setSettings({ highlights })} />
       <Toggle label="Show speed" hint="Frames a second, now and over the last round" on={s.speed} onChange={(speed) => setSettings({ speed })} />
     </>
   );
