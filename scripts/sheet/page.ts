@@ -11,7 +11,7 @@ import { type BirdId, BIRDS, type Look } from '../../src/shared/looks.ts';
 
 /** Character sheets, made from the shipped models by the game's own rig and lighting. */
 export type Sheet = 'cast' | 'turns' | 'silhouettes' | 'faces';
-const COLORS: Look['color'][] = ['rose', 'mint', 'amber', 'sky', 'violet', 'lime', 'tomato', 'bone'];
+const COLORS: Look['color'][] = ['rose', 'mint', 'amber', 'sky', 'lime', 'tomato', 'amber', 'mint'];
 const MOODS: Array<[Mood, string]> = [['normal', 'Everyday'], ['angry', 'Angry'], ['scared', 'Scared'], ['happy', 'Pleased'], ['ouch', 'Hit'], ['dizzy', 'Dizzy']];
 const owl = (more: Partial<OwlView> = {}): OwlView => ({
   slot: 0, x: 0, y: 0, vx: 0, vy: 0, a: 0, dash: false, stun: false, safe: false, away: false, score: 0, cool: 0, combat: false, z: 0, hp: 100, dead: 0, weapon: null, charges: 0, giant: false,
@@ -63,13 +63,16 @@ async function draw(kind: Sheet, width: number, height: number): Promise<string>
   let tilt = 0.16;
   const labels: Array<{ x: number; y: number; text: string; size: number; font?: string }> = [];
   if (kind === 'cast') {
-    const gap = 2.25;
+    // Four to a row, so names stay readable on a small screen.
+    const [gx, gy] = [2.25, 3.05];
+    const rows = Math.ceil(n / 4);
     BIRDS.forEach((b, i) => {
-      const x = (i - (n - 1) / 2) * gap;
-      cast(b.id, x, 0, 0.12 - x * 0.05);
-      labels.push({ x, y: -0.36, text: b.name, size: 0.3 }, { x, y: -0.62, text: b.tag, size: 0.16, font: '700 %px "Fira Sans"' });
+      const [x, y] = [((i % 4) - 1.5) * gx, -Math.floor(i / 4) * gy];
+      cast(b.id, x, y, 0.12 - x * 0.05);
+      labels.push({ x, y: y - 0.36, text: b.name, size: 0.3 }, { x, y: y - 0.62, text: b.tag, size: 0.17, font: '700 %px "Fira Sans"' });
     });
-    [tall, mid] = [(n * gap + 0.2) * (height / width) * 0.86, 0.72];
+    scene.traverse((o) => void (o instanceof Mesh && o.geometry instanceof PlaneGeometry && (o.visible = false)));
+    [tall, mid] = [rows * gy + 0.25, -((rows - 1) * gy) / 2 + 0.78];
   } else if (kind === 'faces') {
     // One frame per cell, so nobody stands in front of anybody else's face.
     const left = 150;
@@ -78,7 +81,8 @@ async function draw(kind: Sheet, width: number, height: number): Promise<string>
     gl.setScissorTest(true);
     BIRDS.forEach((b, i) => MOODS.forEach(([m], j) => {
       const a = cast(b.id, 0, 0, 0.12, m);
-      const [y, half] = b.id === 'mochi' ? [0.56, 0.66] : b.id === 'greg' ? [1.2, 0.42] : [1.62, 0.5];
+      const own: Partial<Record<BirdId, [number, number]>> = { mochi: [0.56, 0.66], greg: [1.2, 0.42], twoguys: [1.62, 0.5], tony: [1.4, 0.5], vex: [1.62, 0.52], kevin: [1.62, 0.56], win98: [1.42, 0.62], pablo: [1.26, 0.6] };
+      const [y, half] = own[b.id] ?? [1.2, 0.6];
       Object.assign(camera, { left: (-half * cw) / ch, right: (half * cw) / ch, top: half, bottom: -half });
       camera.updateProjectionMatrix();
       camera.position.set(0, y + 3, 40);

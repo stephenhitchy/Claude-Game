@@ -56,8 +56,12 @@ test('a match with other people plays in 3D, from the title to the results', asy
   await page.keyboard.down('KeyD');
   await w.until(() => Math.hypot(mine()[1] - from[0]!, mine()[2] - from[1]!) > 60 || w.snaps.at(-1)!.e?.some((e) => e.k === 'kill'), 'running');
   await page.keyboard.up('KeyD');
-  await page.mouse.click(900, 300);
-  await w.until(() => w.snaps.some((s) => s.e?.some((e) => e.k === 'swing' && e.p === slot)), 'a swing');
+  // Somebody may have flattened Priya while she was running, and the flattened cannot swing. Ask again.
+  const swung = () => w.snaps.some((s) => s.e?.some((e) => e.k === 'swing' && e.p === slot));
+  await expect(async () => {
+    await page.mouse.click(900, 300);
+    await expect.poll(swung, { timeout: 2500 }).toBe(true);
+  }).toPass({ timeout: 25_000 });
   expect(await colours(page), 'the round is drawn').toBeGreaterThan(60);
   const s = await stats(page);
   expect(s.calls, 'draw calls').toBeLessThan(400);
@@ -108,6 +112,8 @@ test('the wheel zooms your own camera, and the choice is kept', async ({ browser
 });
 
 test('picture settings change the picture without a restart', async ({ browser }) => {
+  // Five changes of picture, on a machine that draws one a second.
+  test.slow();
   const page = await player(browser, { deep: 'high' });
   await page.goto('/');
   await ready(page);

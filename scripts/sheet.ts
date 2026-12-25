@@ -3,7 +3,7 @@
  * side, as cut-out shapes, and what their faces can do.
  *   npm run sheet                 all four, into ./sheets
  *   npm run sheet -- silhouettes --out=/tmp
- * The three black shapes must be recognisable with no labels. That is the test
+ * The black shapes must be recognisable with no labels. That is the test
  * a new bird has to pass before anybody paints it.
  */
 import { once } from 'node:events';
@@ -14,7 +14,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import type { Sheet } from './sheet/page.ts';
 
-const SIZES: Record<Sheet, [number, number]> = { cast: [1600, 900], turns: [1500, 1200], silhouettes: [1500, 1200], faces: [1600, 940] };
+const SIZES: Record<Sheet, [number, number]> = { cast: [1500, 1060], turns: [1500, 2700], silhouettes: [1500, 2700], faces: [1600, 2300] };
 const args = process.argv.slice(2);
 const out = args.find((a) => a.startsWith('--out='))?.slice(6) ?? 'sheets';
 const wanted = (Object.keys(SIZES) as Sheet[]).filter((k) => args.includes(k) || !args.some((a) => a in SIZES));

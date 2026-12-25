@@ -15,8 +15,14 @@ const owl = (slot: number, x: number, y: number, more: Partial<OwlView> = {}): O
   slot, x, y, vx: 0, vy: 0, a: Math.PI / 4, dash: false, stun: false, safe: false, away: false, score: 0, cool: 0, combat: true, z: 0, hp: 100, dead: 0, weapon: null, charges: 0, giant: false,
   item: null, itemCharges: 0, aim: Math.PI / 4, taunting: false, ticking: false, ...more,
 });
-const COLORS: Record<BirdId, string> = { mochi: 'rose', greg: 'mint', twoguys: 'amber' };
-const cast = (hat = 'none') => BIRD_IDS.map((bird) => ({ bird, color: COLORS[bird], hat }));
+const COLORS: Record<BirdId, string> = { mochi: 'rose', greg: 'mint', twoguys: 'amber', tony: 'sky', vex: 'lime', kevin: 'tomato', win98: 'amber', pablo: 'mint' };
+/** Who is on. `slip@tony,vex,kevin` asks for three in particular. */
+let CAST: readonly BirdId[] = ['mochi', 'greg', 'twoguys'];
+export function hire(names?: string): void {
+  const asked = (names ?? '').split(',').filter((n): n is BirdId => (BIRD_IDS as readonly string[]).includes(n));
+  if (asked.length) CAST = asked;
+}
+const cast = (hat = 'none') => CAST.map((bird) => ({ bird, color: COLORS[bird], hat }));
 /** Side by side across the screen, `i` from the left. */
 const across = (i: number, n: number, gap = 1.9, cx = 9.2, cy = 7) => ({ x: cx + ((i - (n - 1) / 2) * gap) / Math.SQRT2, y: cy - ((i - (n - 1) / 2) * gap) / Math.SQRT2 });
 const world = (owls: OwlView[], more: Partial<WorldView> = {}): WorldView => ({ owls, loot: [], taxi: null, things: [], zones: [], gravity: 1, ...more });
@@ -26,7 +32,7 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
   /** Standing about, being themselves. */
   /** `idle:shades` puts a hat on everyone. */
   idle(arg) {
-    return { owls: cast(arg || 'none'), step: () => ({ world: world(BIRD_IDS.map((_b, i) => owl(i, across(i, 3).x, across(i, 3).y, { combat: false }))), events: [] }) };
+    return { owls: cast(arg || 'none'), step: () => ({ world: world(CAST.map((_b, i) => owl(i, across(i, CAST.length).x, across(i, CAST.length).y, { combat: false }))), events: [] }) };
   },
   /** Round and round, so every angle and the turns can be seen. */
   walk() {
@@ -36,7 +42,7 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
       step(dt) {
         t += dt;
         return {
-          world: world(BIRD_IDS.map((_b, i) => {
+          world: world(CAST.map((_b, i) => {
             const c = across(i, 3, 3.6);
             const r = 1.15;
             const w = 4.3 / r;
@@ -58,7 +64,7 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
         const events: RoundEvent[] = [];
         for (const i of [0, 1, 2]) if (Math.floor((t - i * 0.25) / 1.1) !== Math.floor((t + dt - i * 0.25) / 1.1)) events.push({ k: 'swing', p: i, w: weaponCode(gear), a: 0 });
         t += dt;
-        return { world: world(BIRD_IDS.map((_b, i) => owl(i, across(i, 3, 2.3).x, across(i, 3, 2.3).y, { weapon: gear === 'wing' ? null : gear, charges: 5, aim: Math.PI / 4 - 0.5 }))), events };
+        return { world: world(CAST.map((_b, i) => owl(i, across(i, 3, 2.3).x, across(i, 3, 2.3).y, { weapon: gear === 'wing' ? null : gear, charges: 5, aim: Math.PI / 4 - 0.5 }))), events };
       },
     };
   },
@@ -87,7 +93,68 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
           b.y += b.vy * dt;
         }
         const hp = t < 0.7 ? 100 : t < 1.9 ? 91 : t < 3.2 ? 61 : 13;
-        return { world: world(BIRD_IDS.map((_b, i) => owl(i, across(i, 3, 2.3).x + body[i]!.x, across(i, 3, 2.3).y + body[i]!.y, { z: body[i]!.z, hp, stun: body[i]!.z > 0 }))), events };
+        return { world: world(CAST.map((_b, i) => owl(i, across(i, 3, 2.3).x + body[i]!.x, across(i, 3, 2.3).y + body[i]!.y, { z: body[i]!.z, hp, stun: body[i]!.z > 0 }))), events };
+      },
+    };
+  },
+  /** A banana peel each. */
+  slip() {
+    let t = 0;
+    return {
+      owls: cast(),
+      step(dt) {
+        const events: RoundEvent[] = [];
+        const at = [0.7, 0.95, 1.2];
+        for (const i of [0, 1, 2]) if (t < at[i]! && t + dt >= at[i]!) events.push({ k: 'slip', p: i });
+        t += dt;
+        return {
+          world: world(CAST.map((_b, i) => {
+            const c = across(i, 3, 2.8);
+            const q = t - at[i]!;
+            // Arrives at a run, leaves on its back.
+            const d = q < 0 ? q * 4.6 : 1.1 * (1 - Math.exp(-q * 3.4));
+            const v = q < 0 ? 4.6 : 3.7 * Math.exp(-q * 3.4);
+            return owl(i, c.x + d * 0.78, c.y + d * 0.62, { vx: v * 0.78, vy: v * 0.62, a: 0.67, aim: 0.67, stun: q > 0 && q < 1.15, combat: false });
+          })),
+          events,
+        };
+      },
+    };
+  },
+  /** Batted into the air, and back down. */
+  launch() {
+    let t = 0;
+    const at = 0.7;
+    return {
+      owls: cast(),
+      step(dt) {
+        const events: RoundEvent[] = [];
+        if (t < at && t + dt >= at) for (const i of [0, 1, 2]) events.push({ k: 'hit', p: i, by: -1, d: 34, m: 'crack', x: across(i, 3, 2.9).x * 100, y: across(i, 3, 2.9).y * 100, z: 0, a: 30, f: 1400 });
+        t += dt;
+        const q = Math.max(0, t - at);
+        const z = Math.max(0, 9.5 * q - 11 * q * q);
+        return {
+          world: world(CAST.map((_b, i) => {
+            const c = across(i, 3, 2.9);
+            const d = 2.6 * (1 - Math.exp(-q * 1.7)) - 1;
+            const v = q > 0 ? 4.4 * Math.exp(-q * 1.7) : 0;
+            return owl(i, c.x + d * 0.72, c.y + d * 0.69, { vx: v * 0.72, vy: v * 0.69, z, stun: q > 0 && q < 1.7, hp: q > 0 ? 66 : 100, combat: false });
+          })),
+          events,
+        };
+      },
+    };
+  },
+  /** One duck. */
+  boom() {
+    let t = 0;
+    return {
+      owls: cast(),
+      step(dt) {
+        const events: RoundEvent[] = [];
+        if (t < 0.6 && t + dt >= 0.6) events.push({ k: 'boom', x: 920, y: 700, r: 270, t: 27 });
+        t += dt;
+        return { world: world([owl(0, 5.2, 6.6, { combat: false }), owl(1, 9, 11, { combat: false }), owl(2, 13.4, 7.2, { combat: false })]), events };
       },
     };
   },
@@ -104,7 +171,7 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
           if (t < at[i]! && t + dt >= at[i]!) events.push(kill(i, across(i, 3, 2.6), anim, -Math.PI / 4 + 0.6, 1 + i));
         });
         t += dt;
-        return { world: world(BIRD_IDS.map((_b, i) => owl(i, across(i, 3, 2.6).x, across(i, 3, 2.6).y, { dead: t > at[i]! ? 2 : 0, combat: false }))), events };
+        return { world: world(CAST.map((_b, i) => owl(i, across(i, 3, 2.6).x, across(i, 3, 2.6).y, { dead: t > at[i]! ? 2 : 0, combat: false }))), events };
       },
     };
   },

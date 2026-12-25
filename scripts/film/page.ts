@@ -15,7 +15,7 @@ import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
-import { STUDIO } from './studio.ts';
+import { hire, STUDIO } from './studio.ts';
 
 /** Runs in a headless browser. scripts/film.ts drives it one frame at a time. */
 export interface Shot {
@@ -67,7 +67,9 @@ async function open(shot: Shot): Promise<unknown> {
   app.set({ settings: { ...settings, muted: false, volume: 1, effects: 1, crowd: 0.8 } });
   unlock();
 
-  const [name, arg = ''] = shot.scene.split(':');
+  const [head = '', arg = ''] = shot.scene.split(':');
+  const [name, birds] = head.split('@');
+  hire(birds);
   const recipe = CHAINS[shot.scene]?.stage?.(shot.params!);
   const studio = STUDIO[name!]?.(arg);
   let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };
