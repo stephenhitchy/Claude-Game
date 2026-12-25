@@ -33,11 +33,13 @@ interface Win {
   on?: boolean;
   frame?: string;
   col?: string;
-  /** 0 empty, 1 curtains, 2 blinds, 3 somebody watching. */
+  /** 0 empty, 1 curtains, 2 blinds, 3 somebody lives there. */
   life?: number;
   cols?: number;
   rows?: number;
 }
+/** Lit windows with somebody behind them: x, middle height, z, width, height, wall. */
+export const PANES: Array<[number, number, number, number, number, 0 | 1]> = [];
 /** A window you could reach into. Local axes: x along the wall, z out of it. */
 function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): void {
   const frame = o.frame ?? '#e9e2f2';
@@ -52,12 +54,14 @@ function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): v
   for (let i = 1; i < (o.rows ?? 2); i++) k.box(x, y + (h * i) / (o.rows ?? 2), 0.03, w, 0.022, 0.04, { col: frame, r: 0 });
   k.box(x, y - t - 0.035, 0.06, w + 0.18, 0.04, 0.14, { col: tint(frame, '#7a6fa8', 0.35), r: 0.012 });
   if (!on) return;
+  // Empty ones, and ones somebody lives behind. Who lives there is drawn by the game (neighbours.ts), so they can move.
+  if (life !== 2) {
+    const { at, out } = k.where([x, y + h / 2, 0.029]);
+    const n = (v: number) => Number(v.toFixed(3));
+    PANES.push([n(at[0]), n(at[1]), n(at[2]), w, h, Math.abs(out[0]) > 0.5 ? 1 : 0]);
+  }
   if (life === 1) for (const s of [-1, 1]) k.box(x + s * w * 0.36, y + 0.01, 0.03, w * 0.24, h - 0.02, 0.012, { col: pick(['#c2476a', '#8b5fc0', '#3d8a8a']), r: 0, surf: [0.9, 0, 0.06, 0] });
   if (life === 2) for (let i = 0; i < 5; i++) k.box(x, y + h * (0.52 + i * 0.095), 0.032, w - 0.03, 0.016, 0.012, { col: '#8a6f5a', r: 0 });
-  if (life === 3) {
-    // A neighbour. They have seen everything and will say nothing.
-    k.clay(blend(0.03, egg([x + w * 0.1, y + h * 0.2, 0.03], [w * 0.2, h * 0.24, 0.012]), egg([x + w * 0.1, y + h * 0.42, 0.03], [w * 0.14, h * 0.13, 0.012]), limb([x + w * 0.02, y + h * 0.5, 0.03], [x - w * 0.01, y + h * 0.6, 0.03], 0.016, 0.006), limb([x + w * 0.18, y + h * 0.5, 0.03], [x + w * 0.21, y + h * 0.6, 0.03], 0.016, 0.006)), [[x - w / 2, y, 0], [x + w / 2, y + h * 0.7, 0.06]], 0.02, { col: '#2b1a3c' });
-  }
 }
 function awning(k: Kit, x: number, y: number, w: number, reach: number, a: string, b: string): void {
   const n = Math.round(w / 0.26);

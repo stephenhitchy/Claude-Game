@@ -189,7 +189,7 @@ export class Fx {
   private readonly blaze: Blaze;
   private readonly pows: Pow[] = [];
   private readonly comets: Comet[] = [];
-  private readonly cracks: Array<{ mesh: Mesh; t: number }> = [];
+  private readonly cracks: Array<{ mesh: Mesh; t: number; life: number }> = [];
   private crackAt = 0;
   private readonly stars: InstancedMesh;
   private starAt = 0;
@@ -200,7 +200,7 @@ export class Fx {
   private readonly pools: Record<Kind, Pool>;
   private readonly rings: Array<{ mesh: Mesh; t: number; life: number; r: number }> = [];
   private readonly balls: Array<{ mesh: Mesh; t: number; life: number; r: number }> = [];
-  private readonly marks: Mesh[] = [];
+  private readonly marks: Array<{ mesh: Mesh; t: number; r: number; k: number }> = [];
   private markAt = 0;
   private readonly flashLight = new PointLight('#ffb35c', 0, 11, 1.4);
   private flash = 0;
@@ -235,7 +235,7 @@ export class Fx {
       const m = new Mesh(flat, new MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       m.visible = false;
       m.renderOrder = 1;
-      this.marks.push(m);
+      this.marks.push({ mesh: m, t: 0, r: 0, k: 0 });
       scene.add(m);
     }
     const hoop = this.hoop();
@@ -260,7 +260,7 @@ export class Fx {
       const m = new Mesh(flat, new MeshBasicMaterial({ map: broken, color: '#0b0820', transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
       m.visible = false;
       m.renderOrder = 1;
-      this.cracks.push({ mesh: m, t: 99 });
+      this.cracks.push({ mesh: m, t: 99, life: 9 });
       scene.add(m);
     }
     const loud = (color: string) => new MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, fog: false, side: DoubleSide });
@@ -377,7 +377,12 @@ export class Fx {
     (s.mesh.material as MeshBasicMaterial).color.set(color);
   }
   mark(x: number, y: number, r: number, color: string, opacity: number): void {
-    const m = this.marks[this.markAt++ % DECALS]!;
+    // Burning the same spot twice does not make it blacker than black.
+    const old = this.marks.find((q) => q.mesh.visible && Math.hypot(q.mesh.position.x - x, q.mesh.position.z - y) < Math.min(q.r, r) * 0.75);
+    const slot = old ?? this.marks[this.markAt++ % DECALS]!;
+    Object.assign(slot, { t: 0, r: Math.max(r, old?.r ?? 0), k: opacity });
+    r = slot.r;
+    const m = slot.mesh;
     m.position.set(x, 0.012 + (this.markAt % 9) * 0.0015, y);
     m.rotation.y = rand(0, 6.28);
     m.scale.set(r * rand(0.9, 1.15), 1, r * rand(0.8, 1.05));
@@ -401,9 +406,10 @@ export class Fx {
     (p.root.material as MeshBasicMaterial).color.set(color);
   }
   /** The paving did not enjoy that either. */
-  crack(x: number, y: number, r: number): void {
+  crack(x: number, y: number, r: number, life = 8): void {
     const c = this.cracks[this.crackAt++ % CRACKS]!;
     c.t = 0;
+    c.life = life;
     c.mesh.position.set(x, 0.015 + (this.crackAt % 5) * 0.001, y);
     c.mesh.rotation.y = rand(0, 6.28);
     c.mesh.scale.set(r, 1, r);
@@ -419,7 +425,7 @@ export class Fx {
     }
     this.ring(x, y, 0.8 + k * 1.1, '#fff0d8', 0.3);
     if (k > 0.75) {
-      this.crack(x, y, 0.55 + k * 0.5);
+      this.crack(x, y, 0.55 + k * 0.5, 4);
       for (let i = 0; i < 5; i++) this.debris(x, y, 0.1, ['#8f88b8', '#6a6496'], 2.4 + k * 1.6, 0.45);
     }
   }
@@ -461,7 +467,7 @@ export class Fx {
     this.ring(x, y, r * 1.75, '#ffe2b0', 0.34);
     this.ring(x, y, r * 1.15, '#ff9a4a', 0.55);
     if (!calm) this.pow(x, y, 1.1, r * 0.95, '#ff7a1f');
-    this.mark(x, y, r * 0.95, '#0a0616', 0.85);
+    this.mark(x, y, r * 0.95, '#0a0616', 0.78);
     this.crack(x, y, r * 0.85);
 
     // The ball itself, already bigger than it should be.
@@ -576,12 +582,18 @@ export class Fx {
       (p.core.material as MeshBasicMaterial).opacity = Math.min(1, (1 - k) * 3);
       (p.lines.material as MeshBasicMaterial).opacity = Math.min(1, (1 - k) * 1.8);
     }
+    for (const q of this.marks) {
+      if (!q.mesh.visible) continue;
+      // Always there, never the darkest thing on the street for long.
+      q.t += dt;
+      (q.mesh.material as MeshBasicMaterial).opacity = q.k * Math.max(0.42, 1 - Math.max(0, q.t - 2) * 0.12);
+    }
     for (const c of this.cracks) {
-      if ((c.t += dt) > 9) {
+      if ((c.t += dt) > c.life) {
         c.mesh.visible = false;
         continue;
       }
-      (c.mesh.material as MeshBasicMaterial).opacity = 0.8 * Math.min(1, (9 - c.t) / 3);
+      (c.mesh.material as MeshBasicMaterial).opacity = 0.72 * Math.min(1, (c.life - c.t) / 2.5);
     }
     for (let i = this.comets.length - 1; i >= 0; i--) {
       const c = this.comets[i]!;
@@ -624,7 +636,7 @@ export class Fx {
   }
   clear(): void {
     for (const p of Object.values(this.pools)) p.bits.length = 0;
-    for (const m of this.marks) m.visible = false;
+    for (const m of this.marks) m.mesh.visible = false;
     for (const c of this.cracks) c.t = 99;
     this.blaze.clear();
     this.comets.length = this.embers.length = this.blasts.length = 0;

@@ -55,6 +55,10 @@ export class Kit {
     this.m = was;
     return this;
   }
+  /** Where a point in the current corner is in the finished model, and which way that corner faces. */
+  where(p: V3): { at: V3; out: V3 } {
+    return { at: apply(this.m, p), out: rot(this.m, [0, 0, 1]) };
+  }
   /** Low-level: one painted vertex in the current corner. */
   put(p: V3, n: V3, f: Finish): number {
     const g = this.geo;

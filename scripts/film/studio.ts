@@ -1,6 +1,6 @@
 import { type BirdId, BIRD_IDS } from '../../src/shared/looks.ts';
 import { type WeaponId, weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
-import type { RoundEvent } from '../../src/shared/sim/round.ts';
+import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 
 /**
@@ -188,6 +188,21 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
           world: world([one, two, three].map((o, i) => owl(i, o.x, o.y, { a: face(o), aim: face(o), combat: false })), { prize: t < 6 ? [1, cx * 100, cy * 100, v, t > 2 ? 0 : -1, p, state, Math.max(0, 1.4 - t) * 1000] : null }),
           events,
         };
+      },
+    };
+  },
+  /** Look up: a duck, some worried neighbours, and then something worth marking out of ten. */
+  judges() {
+    let t = 0;
+    return {
+      owls: cast(),
+      step(dt) {
+        const events: RoundEvent[] = [];
+        const at = (when: number) => t < when && t + dt >= when;
+        if (at(1.2)) events.push({ k: 'boom', x: 1080, y: 330, r: 200, t: 27 });
+        if (at(4)) events.push({ ...(kill(0, { x: 10.6, y: 3 }, 'horizon', -0.6, 3) as KillEvent), n: 6, f: 3000 });
+        t += dt;
+        return { world: world([owl(0, 10.6, 3, { combat: false, dead: t > 4 ? 2 : 0 }), owl(1, 12.4, 3.6, { combat: false })]), events };
       },
     };
   },

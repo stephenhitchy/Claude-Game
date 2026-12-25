@@ -26,6 +26,7 @@ pointing?" and "which way is up?".
 | `mood.ts` | Wet neon on the ground, lamp cones, moths, string lights, televisions, steam, and the final colour grade |
 | `overlay.ts` | Names, health, damage numbers and warnings, on a flat canvas |
 | `vip.ts` | The capture ring |
+| `neighbours.ts` | People in the windows: they duck, stare, and mark good knock-outs out of ten. `panes.ts` says which windows, written by `npm run models` |
 | `outline.ts` | A character's shape as a line, for chalk and for stars |
 | `lean.ts` | Cheaper copies of models, made in the browser |
 | `toy.ts` | The one material everything is made of |

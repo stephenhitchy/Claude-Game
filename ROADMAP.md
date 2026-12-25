@@ -37,8 +37,7 @@ Done: the HUD (portrait and health bottom left, weapon and cooldowns bottom righ
 placement and loot top left, faces in the knock-out feed), wreckage that loses its
 colour, loot piles, and rings to capture (GAME_DESIGN.md). Still to do:
 
-- Interiors through windows, people in them (steam, wet neon and lamp light are in)
-- Water quietens down with time
+- Rooms with depth behind the bigger shop windows
 - A minimap, if the arrows turn out not to be enough
 
 ## 1.9: the place

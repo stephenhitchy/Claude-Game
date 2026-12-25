@@ -27,6 +27,7 @@ import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
+import { Neighbours } from './neighbours.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { cutaway, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -63,6 +64,7 @@ export class Stage3 implements StageLike {
   private readonly fx: Fx;
   private readonly street: Street;
   private readonly mood: Mood;
+  private readonly neighbours: Neighbours;
   private readonly grade: ShaderPass;
   private readonly overlay: Overlay;
   private readonly follow = new Follow();
@@ -137,6 +139,7 @@ export class Stage3 implements StageLike {
     this.fx = new Fx(scene, lib);
     this.street = new Street(scene, lib, this.fx);
     this.mood = new Mood(scene, this.fx);
+    this.neighbours = new Neighbours(scene);
     this.props = toyMaterial({ rim: 0.45 });
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
@@ -316,6 +319,7 @@ export class Stage3 implements StageLike {
     camera.rotateZ(punch.r * on);
     camera.updateMatrixWorld();
     const reach = (shot.tall * Math.hypot(1, this.w / this.h)) / 2 + 2.5;
+    this.night.dusk(this.street.dark.size, 1 / 60);
     this.night.follow(shot.x, shot.y, Math.min(20, Math.ceil(reach)));
   }
 
@@ -388,6 +392,8 @@ export class Stage3 implements StageLike {
     this.street.update(dt, src.scene === 'lobby' ? null : world, src.calm, src.scene === 'lobby');
     this.street.ring(src.scene === 'lobby' ? null : world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     this.mood.update(dt, this.street.dark, src.calm);
+    const crowd = src.scene === 'lobby' ? this.lineup.owls : world.owls;
+    this.neighbours.update(dt, crowd.find((o) => o.slot === this.slotOf(src)) ?? crowd[0] ?? null, src.calm, this.quality !== 'low');
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
     if (src.scene === 'lobby' && src.room) this.crowd(src.room, dt, src.calm);
     else if (src.scene !== 'lobby') this.owls(src, world, dt);
@@ -701,6 +707,7 @@ export class Stage3 implements StageLike {
         case 'boom': {
           const [x, y, r] = [e.x / 100, e.y / 100, e.r / 100];
           fx.boom(x, y, r, calm);
+          this.neighbours.hear(x, y, true);
           const me = at(mine);
           const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
           fx.kick(Math.max(0.16, 1.15 - d * 0.11));
@@ -761,6 +768,10 @@ export class Stage3 implements StageLike {
     const x = Math.max(-0.5, Math.min(ARENA.w + 0.8, e.x / 100));
     const y = Math.max(-0.5, Math.min(ARENA.d + 0.8, e.y / 100));
     const z = Math.max(0, e.z / 100);
+    // Marked out of ten for distance and for how many things had to go wrong.
+    const merit = 3.4 + Math.min(4, e.n * 0.95) + Math.min(3, e.f / 800);
+    if (merit > 7.6 && !calm) this.neighbours.judge(x, y, merit, (nx, ny, nz) => this.lens.sees(nx, ny, nz, -40));
+    else this.neighbours.hear(x, y, false);
     // Hitting the camera is only funny to the person who did it. Everyone else sees a window.
     const anim = e.anim !== 'lens' ? e.anim : calm ? 'horizon' : me ? 'lens' : 'pane';
     this.fx.feathers(x, y, z, colorHex(look.color), calm ? 4 : me ? 14 : 9, a, e.f / 100);

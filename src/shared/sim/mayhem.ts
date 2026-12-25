@@ -251,7 +251,10 @@ export class Mayhem implements Round {
       if (x > ARENA.w - m || y > ARENA.d - m || !isFree(x, y, 1)) continue;
       // Nobody should be standing on it already, and nobody should be miles away.
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
-      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 + 10;
+      // Furniture in the ring is cover at best and a bug at worst.
+      let clutter = 0;
+      for (const t of this.world.things.values()) if (t.fixed && !t.broken && Math.hypot(t.x - x, t.y - y) < RING + 0.55) clutter++;
+      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
       if (score > bestScore) [bestScore, spot] = [score, { x, y }];
     }
     if (!spot) return;

@@ -470,6 +470,17 @@ p.again { display: block; text-align: center; }
   .clock { font-size: 44px; min-width: 122px; }
   .banner { font-size: 38px; top: calc(var(--top) + 98px); }
 }
+/* The bigger the monitor, the bigger the numbers. A face should take the same share of any screen. */
+@media (min-width: 1700px) and (min-height: 930px) {
+  .hud:not(.hud-tv) > .purse, .hud:not(.hud-tv) > .scores, .hud:not(.hud-tv) > .middle, .hud:not(.hud-tv) > .feed, .hud:not(.hud-tv) > .kit, .hud:not(.hud-tv) > .board { zoom: 1.28; }
+  .banner { font-size: 48px; top: calc(var(--top) + 124px); }
+  .banner.odd, .banner.gem { font-size: 46px; }
+}
+@media (min-width: 2300px) and (min-height: 1250px) {
+  .hud:not(.hud-tv) > .purse, .hud:not(.hud-tv) > .scores, .hud:not(.hud-tv) > .middle, .hud:not(.hud-tv) > .feed, .hud:not(.hud-tv) > .kit, .hud:not(.hud-tv) > .board { zoom: 1.7; }
+  .banner { font-size: 62px; top: calc(var(--top) + 164px); }
+  .banner.odd, .banner.gem { font-size: 58px; }
+}
 /* A phone on its side has very little height, so tighten everything. */
 @media (min-width: 560px) and (max-height: 480px) {
   .ticket:not(.tv-ticket) { width: min(372px, 56vw); padding: 9px 16px 10px; gap: 6px; right: var(--right); }

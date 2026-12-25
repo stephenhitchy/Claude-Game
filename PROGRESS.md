@@ -23,6 +23,9 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
 - **New display**: your face and health bottom left, weapon and cooldowns bottom right,
   loot and place top left with everybody's face sliding past each other, one line
   under the clock saying what matters now, faces in the knock-out feed
+- **Neighbours** in the windows duck when something explodes, peek back up, and hold
+  up scores for spectacular knock-outs. One of the three is never impressed
+- The display grows with the monitor. Broken lamps no longer leave the street black
 - Loot piles show what they are worth. Wreckage loses its colour
 - About 40% fewer triangles in a busy round
 - Lobby line-up with room for the large; picker for eight
@@ -56,5 +59,5 @@ None known.
 1. Owner: play a round on a real PC. Check the frame rate, and whether holding a
    ring feels too long or too short (`HOLD` in `sim/prize.ts`).
 2. Merge Phase 1.5 (PR 1), then PR 2.
-3. Finish 1.8: interiors through windows, calmer water, a minimap if needed.
+3. Finish 1.8: depth behind the shop windows, a minimap if needed.
 4. Phase 1.9: a lobby you can walk around in, and a bigger map.

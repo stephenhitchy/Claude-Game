@@ -90,6 +90,7 @@ export class Street {
   private readonly where = new Map<number, [number, number, number]>();
   private readonly water: Mesh[] = [];
   private readonly spouts: Mesh[] = [];
+  private readonly wetFor = new Map<number, number>();
   private readonly lane: Mesh;
   private readonly arrows: InstancedMesh;
   private readonly taxi: { mesh: Mesh; own: ToyMaterial };
@@ -490,7 +491,8 @@ export class Street {
   private zones(world: WorldView | null, dt: number, calm: boolean): void {
     let [w, s] = [0, 0];
     let hot: { x: number; y: number } | null = null;
-    for (const [, kind, xx, yy, rr, live] of world?.zones ?? []) {
+    if (!world?.zones.length) this.wetFor.clear();
+    for (const [id, kind, xx, yy, rr, live] of world?.zones ?? []) {
       const [x, y, r] = [xx / 100, yy / 100, rr / 100];
       const k = ZONE_KINDS[kind];
       if (k === 'puddle') {
@@ -514,8 +516,13 @@ export class Street {
           m.position.set(x, 0, y);
           m.scale.set(1 + Math.sin(this.time * 21) * 0.08, 1 + Math.sin(this.time * 13) * 0.06, 1 + Math.cos(this.time * 19) * 0.08);
         }
-        this.fx.drops(x, y, 2.4, Math.random() < dt * 60 ? 2 : 0, 2.6);
-        if (Math.random() < dt * 22) this.fx.emit('puff', x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), 2.3, { vx: rand(-1, 1), vy: rand(-1, 1), vz: rand(0.6, 1.6), g: 5, life: 0.6, size: rand(0.3, 0.55), color: '#e6f4ff' });
+        // Spectacular for a moment, then just a leak. It still throws you just as far.
+        const age = (this.wetFor.get(id) ?? 0) + dt;
+        this.wetFor.set(id, age);
+        const fuss = Math.max(0.3, 1 - Math.max(0, age - 1.5) * 0.22);
+        if (m) m.scale.multiplyScalar(0.72 + 0.28 * fuss);
+        this.fx.drops(x, y, 2.4, Math.random() < dt * 60 * fuss ? 2 : 0, 2.6);
+        if (Math.random() < dt * 22 * fuss) this.fx.emit('puff', x + rand(-0.2, 0.2), y + rand(-0.2, 0.2), 2.3, { vx: rand(-1, 1), vy: rand(-1, 1), vz: rand(0.6, 1.6), g: 5, life: 0.6, size: rand(0.3, 0.55), color: '#e6f4ff' });
         if (!calm && Math.random() < dt * 10) this.fx.dust(x, y, 1, '#d5ecff');
       } else if (k === 'fire') {
         hot ??= { x, y };

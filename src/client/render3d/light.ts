@@ -58,6 +58,12 @@ export class Night {
     renderer.shadowMap.type = PCFShadowMap;
     this.setShadows(renderer, quality);
   }
+  /** The moon picks up the slack when the street lamps go. `out` is how many are broken. */
+  dusk(out: number, dt: number): void {
+    const k = Math.min(1, dt * 1.5);
+    this.moon.intensity += (2.5 + Math.min(5, out) * 0.2 - this.moon.intensity) * k;
+    this.fill.intensity += (1.2 + Math.min(5, out) * 0.17 - this.fill.intensity) * k;
+  }
   setShadows(renderer: WebGLRenderer, quality: ShadowQuality): void {
     renderer.shadowMap.enabled = quality !== 'off';
     this.moon.castShadow = quality !== 'off';

@@ -4,7 +4,7 @@
  *   npm run models -- mochi     just one
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { city } from './city.ts';
+import { city, PANES } from './city.ts';
 import { type Part, writeGlb } from './glb.ts';
 import type { Sculpture } from './owl.ts';
 import { greg } from './owls/greg.ts';
@@ -33,6 +33,10 @@ for (const [name, make] of Object.entries(MODELS)) {
   const t = performance.now();
   const b = make();
   writeFileSync(new URL(`${name}.glb`, OUT), b);
+  if (name === 'city') {
+    const rows = PANES.map((p) => `  [${p.join(', ')}],`).join('\n');
+    writeFileSync(new URL('../../src/client/render3d/panes.ts', import.meta.url), `/** Written by \`npm run models\`. Lit, empty windows: x, middle height, z, width, height, and 1 on the left-hand wall. */\nexport const PANES: ReadonlyArray<readonly [number, number, number, number, number, 0 | 1]> = [\n${rows}\n];\n`);
+  }
   const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { accessors: Array<{ count: number; type: string }> };
   const tris = json.accessors.filter((a) => a.type === 'SCALAR').reduce((n, a) => n + a.count / 3, 0);
   console.log(`${name.padEnd(9)} ${(b.length / 1024).toFixed(0).padStart(5)} KB  ${tris} triangles  ${((performance.now() - t) / 1000).toFixed(1)} s`);
