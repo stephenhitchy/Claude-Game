@@ -26,7 +26,15 @@ export interface ThingSpec {
   ttl?: number;
   /** Footprint when it cannot be walked through. Circles use `radius`. */
   rect?: { w: number; d: number };
-  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food';
+  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food' | 'gear';
+  /** Carries current. Stand it in something live and it is live too. */
+  metal?: boolean;
+  /** Catches fire, and passes it on. */
+  burns?: boolean;
+  /** Something falls out when it is hit hard enough. See block.ts. */
+  holds?: 'snacks' | 'rubbish';
+  /** Complains, loudly, about being touched. */
+  alarm?: boolean;
   /** Still in the way after breaking. */
   stands?: boolean;
   weapon?: WeaponId;
@@ -34,27 +42,27 @@ export interface ThingSpec {
 }
 
 export const THINGS = {
-  truck: { a: 'a pizza truck', mass: 60, radius: 1.5, height: 2.1, bounce: 0.3, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 4.2, d: 1.8 }, stands: true },
-  dumpster: { a: 'a dumpster', mass: 40, radius: 1, height: 1.1, bounce: 0.35, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 2, d: 1.2 }, stands: true },
-  planter: { a: 'a planter', mass: 14, radius: 0.8, height: 1, bounce: 0.2, drag: 20, hp: 80, value: 260, hurt: 1, rect: { w: 2, d: 0.9 }, onBreak: 'rubble' },
-  newsstand: { a: 'a newsstand', mass: 12, radius: 0.8, height: 1.6, bounce: 0.2, drag: 20, hp: 60, value: 900, hurt: 1, rect: { w: 1.3, d: 1.3 }, onBreak: 'rubble' },
-  bench: { a: 'a park bench', mass: 6, radius: 0.7, height: 0.8, bounce: 0.3, drag: 16, hp: 45, value: 340, hurt: 1, rect: { w: 2.2, d: 0.8 }, onBreak: 'rubble' },
-  car: { a: 'an illegally parked car', mass: 30, radius: 1, height: 1.1, bounce: 0.3, drag: 20, hp: 70, value: 8400, hurt: 1, rect: { w: 2.4, d: 1.1 }, onBreak: 'wreck', stands: true, explosive: true },
-  vending: { a: 'a vending machine', mass: 16, radius: 0.5, height: 1.8, bounce: 0.2, drag: 20, hp: 42, value: 3200, hurt: 1.2, rect: { w: 0.95, d: 0.8 }, onBreak: 'cans', stands: true },
-  lamp: { a: 'a street light', mass: 20, radius: 0.22, height: 3, bounce: 0.5, drag: 20, hp: 48, value: 1900, hurt: 1, onBreak: 'sparks', stands: true },
-  hydrant: { a: 'a fire hydrant', mass: 20, radius: 0.28, height: 0.8, bounce: 0.4, drag: 20, hp: 38, value: 1400, hurt: 1, onBreak: 'geyser' },
+  truck: { a: 'a pizza truck', mass: 60, radius: 1.5, height: 2.1, bounce: 0.3, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 4.2, d: 1.8 }, stands: true, metal: true },
+  dumpster: { a: 'a dumpster', mass: 40, radius: 1, height: 1.1, bounce: 0.35, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 2, d: 1.2 }, stands: true, metal: true, holds: 'rubbish' },
+  planter: { a: 'a planter', mass: 14, radius: 0.8, height: 1, bounce: 0.2, drag: 20, hp: 80, value: 260, hurt: 1, rect: { w: 2, d: 0.9 }, onBreak: 'rubble', burns: true },
+  newsstand: { a: 'a newsstand', mass: 12, radius: 0.8, height: 1.6, bounce: 0.2, drag: 20, hp: 60, value: 900, hurt: 1, rect: { w: 1.3, d: 1.3 }, onBreak: 'rubble', burns: true },
+  bench: { a: 'a park bench', mass: 6, radius: 0.7, height: 0.8, bounce: 0.3, drag: 16, hp: 45, value: 340, hurt: 1, rect: { w: 2.2, d: 0.8 }, onBreak: 'rubble', burns: true },
+  car: { a: 'an illegally parked car', mass: 30, radius: 1, height: 1.1, bounce: 0.3, drag: 20, hp: 70, value: 8400, hurt: 1, rect: { w: 2.4, d: 1.1 }, onBreak: 'wreck', stands: true, explosive: true, metal: true, alarm: true },
+  vending: { a: 'a vending machine', mass: 16, radius: 0.5, height: 1.8, bounce: 0.2, drag: 20, hp: 42, value: 3200, hurt: 1.2, rect: { w: 0.95, d: 0.8 }, onBreak: 'cans', stands: true, metal: true, holds: 'snacks' },
+  lamp: { a: 'a street light', mass: 20, radius: 0.22, height: 3, bounce: 0.5, drag: 20, hp: 48, value: 1900, hurt: 1, onBreak: 'sparks', stands: true, metal: true },
+  hydrant: { a: 'a fire hydrant', mass: 20, radius: 0.28, height: 0.8, bounce: 0.4, drag: 20, hp: 38, value: 1400, hurt: 1, onBreak: 'geyser', metal: true },
   sign: { a: 'a hanging sign', mass: 8, radius: 0.75, height: 0.6, bounce: 0.15, drag: 14, hp: 60, value: 700, hurt: 2.4, onBreak: 'rubble', ttl: 9 },
   window: { a: 'a shop window', mass: 2, radius: 0.75, height: 1.6, bounce: 0, drag: 10, hp: 8, value: 450, hurt: 1, onBreak: 'glass' },
 
-  trash: { a: 'a trash can', mass: 1.3, radius: 0.34, height: 0.8, bounce: 0.45, drag: 4.5, hp: 22, value: 60, hurt: 1.5, onBreak: 'garbage' },
-  mailbox: { a: 'a mailbox', mass: 2.2, radius: 0.36, height: 1, bounce: 0.3, drag: 7, hp: 46, value: 380, hurt: 1.7, onBreak: 'rubble' },
-  table: { a: 'a restaurant table', mass: 1.6, radius: 0.5, height: 0.8, bounce: 0.3, drag: 6, hp: 20, value: 210, hurt: 1.4, onBreak: 'rubble' },
+  trash: { a: 'a trash can', mass: 1.3, radius: 0.34, height: 0.8, bounce: 0.45, drag: 4.5, hp: 22, value: 60, hurt: 1.5, onBreak: 'garbage', burns: true },
+  mailbox: { a: 'a mailbox', mass: 2.2, radius: 0.36, height: 1, bounce: 0.3, drag: 7, hp: 46, value: 380, hurt: 1.7, onBreak: 'rubble', metal: true },
+  table: { a: 'a restaurant table', mass: 1.6, radius: 0.5, height: 0.8, bounce: 0.3, drag: 6, hp: 20, value: 210, hurt: 1.4, onBreak: 'rubble', burns: true },
   cone: { a: 'a traffic cone', mass: 0.4, radius: 0.24, height: 0.6, bounce: 0.6, drag: 5, hp: 40, value: 25, hurt: 1.1 },
 
-  taxi: { a: 'a taxi', mass: 26, radius: 0.95, height: 1.2, bounce: 0.45, drag: 6.5, hp: 95, value: 12_000, hurt: 1.5, ttl: 6, onBreak: 'wreck', explosive: true },
+  taxi: { a: 'a taxi', mass: 26, radius: 0.95, height: 1.2, bounce: 0.45, drag: 6.5, hp: 95, value: 12_000, hurt: 1.5, ttl: 6, onBreak: 'wreck', explosive: true, metal: true },
   tire: { a: 'a loose tire', mass: 1.8, radius: 0.34, height: 0.7, bounce: 0.82, drag: 0.7, hp: Infinity, value: 0, hurt: 2.3, ttl: 11 },
   can: { a: 'a can of soda', mass: 0.35, radius: 0.15, height: 0.3, bounce: 0.6, drag: 3, hp: Infinity, value: 0, hurt: 2.2, ttl: 7 },
-  fridge: { a: 'a refrigerator', mass: 11, radius: 0.6, height: 1.7, bounce: 0.18, drag: 12, hp: 60, value: 1100, hurt: 1.7, ttl: 14, onBreak: 'food' },
+  fridge: { a: 'a refrigerator', mass: 11, radius: 0.6, height: 1.7, bounce: 0.18, drag: 12, hp: 60, value: 1100, hurt: 1.7, ttl: 14, onBreak: 'food', metal: true },
   peel: { a: 'a banana peel', mass: 0.1, radius: 0.3, height: 0.1, bounce: 0.1, drag: 6, hp: Infinity, value: 0, hurt: 0, ttl: 25 },
   raccoon: { a: 'a raccoon', mass: 0.9, radius: 0.32, height: 0.6, bounce: 0.4, drag: 9, hp: 24, value: 0, hurt: 1, ttl: 10 },
 
@@ -66,9 +74,25 @@ export const THINGS = {
   // Technically furniture. Do not tell him.
   bouncer: { a: 'the bouncer', mass: 90, radius: 0.55, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
   fountain: { a: 'a fountain', mass: 90, radius: 1.45, height: 0.75, bounce: 0.3, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
-  tree: { a: 'a tree', mass: 24, radius: 0.3, height: 2.9, bounce: 0.35, drag: 20, hp: 64, value: 800, hurt: 1, onBreak: 'rubble', stands: true },
-  van: { a: 'the cash van', mass: 90, radius: 1.3, height: 1.7, bounce: 0.3, drag: 30, hp: 240, value: 9000, hurt: 1, rect: { w: 3.1, d: 1.5 }, stands: true },
+  tree: { a: 'a tree', mass: 24, radius: 0.3, height: 2.9, bounce: 0.35, drag: 20, hp: 64, value: 800, hurt: 1, onBreak: 'rubble', stands: true, burns: true },
+  van: { a: 'the cash van', mass: 90, radius: 1.3, height: 1.7, bounce: 0.3, drag: 30, hp: 240, value: 9000, hurt: 1, rect: { w: 3.1, d: 1.5 }, stands: true, metal: true },
   statue: { a: 'a giant golden duck', mass: 60, radius: 1.15, height: 2.3, bounce: 0.6, drag: 1.05, hp: Infinity, value: 0, hurt: 2.4, stands: true },
+
+  // Deliveries, and what the neighbours had to hand.
+  crate: { a: 'a delivery', mass: 5, radius: 0.5, height: 0.9, bounce: 0.2, drag: 12, hp: 12, value: 90, hurt: 0.6, onBreak: 'gear', burns: true, ttl: 40 },
+  lid: { a: 'a manhole cover', mass: 3, radius: 0.42, height: 0.16, bounce: 0.72, drag: 3.4, hp: Infinity, value: 0, hurt: 2, metal: true, ttl: 14 },
+  boot: { a: 'a boot', mass: 0.7, radius: 0.26, height: 0.4, bounce: 0.55, drag: 6, hp: Infinity, value: 0, hurt: 1.9, burns: true, ttl: 12 },
+  pot: { a: 'a flowerpot', mass: 1.4, radius: 0.3, height: 0.6, bounce: 0.1, drag: 9, hp: 7, value: 45, hurt: 1.6, onBreak: 'rubble', ttl: 12 },
+  toaster: { a: 'a toaster', mass: 1.1, radius: 0.28, height: 0.4, bounce: 0.3, drag: 7, hp: 9, value: 70, hurt: 1.7, onBreak: 'sparks', metal: true, ttl: 12 },
+  piano: { a: 'a piano', mass: 18, radius: 0.8, height: 1.2, bounce: 0.1, drag: 14, hp: 50, value: 14_000, hurt: 1.5, onBreak: 'rubble', burns: true, ttl: 16 },
+
+  plunger: { a: 'a plunger on a rope', mass: 0.8, radius: 0.3, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'plunger' },
+  soda: { a: 'a shaken bottle of soda', mass: 0.7, radius: 0.24, height: 0.4, bounce: 0.9, drag: 5, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'soda' },
+  mic: { a: 'a karaoke mic', mass: 0.5, radius: 0.26, height: 0.3, bounce: 0.5, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'mic' },
+  disco: { a: 'a disco grenade', mass: 0.8, radius: 0.3, height: 0.5, bounce: 0.55, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 24, weapon: 'disco' },
+  balloons: { a: 'a bunch of party balloons', mass: 0.3, radius: 0.3, height: 0.9, bounce: 0.5, drag: 9, hp: Infinity, value: 0, hurt: 0.2, ttl: 24, weapon: 'balloons' },
+  eyes: { a: 'a pair of googly eyes', mass: 0.4, radius: 0.28, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 0.5, ttl: 30, weapon: 'eyes' },
+  drink: { a: 'an expired energy drink', mass: 0.4, radius: 0.24, height: 0.4, bounce: 0.6, drag: 6, hp: Infinity, value: 0, hurt: 0.5, ttl: 30, weapon: 'drink' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -95,6 +119,9 @@ export interface Placed {
 
 const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
 const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
+
+/** Heavy, and only attached to the street because nobody has been rude enough yet. */
+export const ROOTED: ReadonlySet<ThingKind> = new Set<ThingKind>(['dumpster', 'planter', 'newsstand', 'bench', 'car', 'vending', 'lamp', 'hydrant', 'tree']);
 
 /** How far a bang reaches when one of these goes off, before the house rules stretch it. 0 if it does not. */
 export function blastOf(kind: ThingKind, giant: boolean): number {

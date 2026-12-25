@@ -416,7 +416,7 @@ describe('comedy', () => {
     for (const a of AWARDS) assert.ok(!RUDE.test(a.title.clean) && !dark.includes(a.title.clean), a.id);
   });
   test('the wire format of weapons is append-only', () => {
-    assert.deepEqual(WEAPON_IDS, ['wing', 'pan', 'bat', 'duck', 'button']);
+    assert.deepEqual(WEAPON_IDS, ['wing', 'pan', 'bat', 'duck', 'button', 'plunger', 'soda', 'mic', 'disco', 'balloons', 'eyes', 'drink']);
   });
 });
 

@@ -176,7 +176,7 @@ export class Mayhem implements Round {
     return lost;
   }
 
-  private scatter(x: number, y: number, n: number, from: number, by: number): void {
+  protected scatter(x: number, y: number, n: number, from: number, by: number): void {
     // A big pile lands as fewer, richer pickups so the street stays readable.
     const pieces = Math.min(n, 8);
     for (let i = 0; i < pieces; i++) {
@@ -365,9 +365,12 @@ export class Mayhem implements Round {
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
+      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
-    const thing: Tag = by[d.what] ?? 'thing';
+    // Bitten by something that has no business biting.
+    const awake = world.causes.get(d.cause)?.kind === 'bite' && d.what !== 'raccoon';
+    const thing: Tag = awake ? 'alive' : (by[d.what] ?? 'thing');
     // The object and the story take turns, so the feed is not all one joke.
     tags.push(...(this.flair() < 0.55 ? [thing, ...story] : [...story, thing]));
 

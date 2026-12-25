@@ -1,5 +1,5 @@
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
-import { weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
+import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
@@ -255,9 +255,46 @@ export const sfx = {
   /* ---------- Mayhem ---------- */
 
   swing: (id: string) => {
-    if (id === 'bat') hiss({ from: 260, to: 1500, len: 0.3, gain: 0.5, q: 1.6, at: 0.14, attack: 0.09 });
+    // These make their own arrangements.
+    if (id === 'mic' || id === 'plunger') return;
+    if (id === 'eyes' || id === 'balloons') [500, 740].forEach((f, i) => tone({ f, to: f * 1.4, type: 'sine', at: i * 0.05, len: 0.09, gain: 0.2 }));
+    else if (id === 'bat') hiss({ from: 260, to: 1500, len: 0.3, gain: 0.5, q: 1.6, at: 0.14, attack: 0.09 });
     else if (id === 'pan') hiss({ from: 700, to: 2100, len: 0.14, gain: 0.32, q: 1.4, at: 0.04 });
     else hiss({ from: 1100, to: 2600, len: 0.09, gain: 0.22 });
+  },
+  /** Something is on its way down. The better it is, the longer the whistle and the more of a chord there is under it. */
+  delivery: (tier: number, seconds: number) => {
+    tone({ f: 2100 - tier * 160, to: 420, type: 'sine', len: seconds + 0.5, gain: 0.05 + tier * 0.022, vib: [7, 14] });
+    if (tier < 2) return;
+    [523, 659, 784, 1047, 1319].slice(0, tier + 1).forEach((f, i) => tone({ f, type: tier > 3 ? 'square' : 'triangle', at: i * 0.075, len: 0.34, gain: tier > 3 ? 0.075 : 0.09 }));
+    if (tier > 3) [262, 392, 523].forEach((f) => tone({ f, type: 'sawtooth', at: 0.42, len: 0.9, gain: 0.06, attack: 0.04, vib: [5, 4] }));
+  },
+  /** One held note. Not a good one. */
+  sing: () => {
+    [466, 587, 703].forEach((f) => tone({ f: vary(f, 0.03), to: f * 1.12, type: 'sawtooth', len: 0.75, gain: 0.13, vib: [7, 26], attack: 0.03 }));
+    hiss({ from: 1800, to: 3600, len: 0.6, gain: 0.25, q: 3, attack: 0.05 });
+  },
+  plunge: () => {
+    hiss({ from: 900, to: 2400, len: 0.12, gain: 0.3 });
+    tone({ f: 170, to: 540, type: 'sine', at: 0.1, len: 0.11, gain: 0.5 });
+  },
+  pop: () => {
+    hiss({ from: 5200, to: 900, len: 0.05, gain: 0.8, attack: 0.001 });
+    tone({ f: 900, to: 240, type: 'square', at: 0.02, len: 0.09, gain: 0.1 });
+  },
+  grow: () => tone({ f: 70, to: 330, type: 'sawtooth', len: 0.8, gain: 0.22, vib: [16, 14], attack: 0.05 }),
+  shrink: () => tone({ f: 700, to: 90, type: 'sawtooth', len: 0.7, gain: 0.14, vib: [21, 60] }),
+  gulp: () => [260, 180, 340].forEach((f, i) => tone({ f, to: f * 0.5, type: 'sine', at: i * 0.09, len: 0.12, gain: 0.5 })),
+  flop: () => {
+    tone({ f: 120, to: 30, type: 'sine', len: 0.32, gain: 1, attack: 0.002 });
+    hiss({ from: 1500, to: 200, len: 0.16, gain: 0.9, type: 'lowpass', attack: 0.002 });
+  },
+  alarm: () => every('alarm', 260) && [880, 660].forEach((f, i) => tone({ f, type: 'square', at: i * 0.13, len: 0.12, gain: 0.045 })),
+  /** A sash window, going up. */
+  sash: () => {
+    hiss({ from: 300, to: 1100, len: 0.3, gain: 0.4, q: 3 });
+    tone({ f: 130, to: 90, type: 'square', at: 0.3, len: 0.07, gain: 0.25 });
+    [330, 294, 247].forEach((f, i) => tone({ f, type: 'sawtooth', at: 0.42 + i * 0.13, len: 0.12, gain: 0.07, ch: 'crowd', vib: [9, 22] }));
   },
   toss: () => hiss({ from: 500, to: 1900, len: 0.16, gain: 0.3, q: 2 }),
   take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
@@ -532,6 +569,29 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'say':
       sfx.sting();
+      break;
+    case 'drop': {
+      const id = weaponFromCode(e.w);
+      if (id) sfx.delivery(RARITIES.indexOf(weapon(id).rarity), e.ms / 1000);
+      break;
+    }
+    case 'blare':
+      sfx.sing();
+      break;
+    case 'rope':
+      sfx.plunge();
+      break;
+    case 'window':
+      if (!e.s) sfx.sash();
+      break;
+    case 'fx':
+      if (e.id === 'clash') clang(vary(520, 0.1), 0.9, 0.7);
+      else if (e.id === 'pop') sfx.pop();
+      else if (e.id === 'grow') sfx.grow();
+      else if (e.id === 'shrink') sfx.shrink();
+      else if (e.id === 'gulp') sfx.gulp();
+      else if (e.id === 'flop') sfx.flop();
+      else if (e.id === 'alarm') sfx.alarm();
       break;
     case 'odd':
       sfx.odd();

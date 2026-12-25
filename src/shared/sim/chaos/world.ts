@@ -13,8 +13,11 @@ import { Doorman } from './doorman.ts';
 import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type StreetMap } from './maps.ts';
-import { blastOf, blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
-import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
+import { Block } from './block.ts';
+import { Supply } from './supply.ts';
+import { BIG, Tricks, type Hook } from './tricks.ts';
+import { weapon, weaponCode, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -55,6 +58,12 @@ export interface FighterStats {
   /** Met by the duck, and introduced to it by you. */
   ducked: number;
   bowled: number;
+  /** Bits of the street thrown, landings on purpose, songs danced to, trips through the sewer, and noise complaints. */
+  hurled: number;
+  flops: number;
+  danced: number;
+  sewers: number;
+  complaints: number;
   /** Damage and kills against each other slot. */
   against: Map<number, { damage: number; kills: number }>;
 }
@@ -96,6 +105,17 @@ export interface Fighter {
   grudge: Map<number, { times: number; tick: number }>;
   lastHurt: Map<string, number>;
   trail: Array<{ x: number; y: number }>;
+  /** What is over their head: a thing's id, or -1. */
+  carry: number;
+  /** Seconds left of balloons, of a song, of being sick of songs, and of being enormous. */
+  float: number;
+  dance: number;
+  sweaty: number;
+  big: number;
+  /** The cause of the belly flop in progress, or -1. */
+  flop: number;
+  hook: Hook | null;
+  clashed: number;
   stats: FighterStats;
 }
 
@@ -130,6 +150,24 @@ export interface Thing {
   legs: number;
   loot: number;
   cool: number;
+  /** Whose wings it is in, or -1. */
+  held: number;
+  float: number;
+  /** Seconds it can still see, and whose idea that was. */
+  alive: number;
+  master: number;
+  /** Seconds of fizz left. */
+  rocket: number;
+  burn: number;
+  scorch: number;
+  live: boolean;
+  jolt: number;
+  alarm: number;
+  offended: number;
+  /** Nothing more falls out of it before this tick. */
+  emptied: number;
+  /** What a delivery is a delivery of. */
+  inside: { id: WeaponId; mut: Mutation } | null;
   dirty: boolean;
   tireLost: boolean;
 }
@@ -189,7 +227,8 @@ interface Blast {
 
 const newStats = (): FighterStats => ({
   dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
-  topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0, against: new Map(),
+  topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0,
+  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, against: new Map(),
 });
 
 /**
@@ -216,6 +255,9 @@ export class ChaosWorld {
   readonly doorman = new Doorman(this);
   readonly van = new CashVan(this);
   readonly mascot = new Mascot(this);
+  readonly tricks = new Tricks(this);
+  readonly block = new Block(this);
+  readonly supply = new Supply(this);
   private solids: Solid[] = [];
   private readonly env: MoveEnv;
   private gone: number[] = [];
@@ -225,7 +267,6 @@ export class ChaosWorld {
   private nextZone = 1;
   private blasts: Blast[] = [];
   private hits = 0;
-  private gearIn = 1.2;
   private eventIn: number;
 
   constructor(
@@ -258,13 +299,15 @@ export class ChaosWorld {
       slot, body: makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), hp: this.rules.health, away: false, dead: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
-      bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [], stats: newStats(),
+      bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
     const f = this.fighters.get(slot);
     if (!f) return;
     this.dropHeld(f);
+    this.tricks.release(f);
     this.fighters.delete(slot);
   }
   setAway(slot: number, away: boolean): void {
@@ -273,6 +316,8 @@ export class ChaosWorld {
     f.away = away;
     f.swing = null;
     f.press = 0;
+    f.hook = null;
+    if (away) this.tricks.release(f);
     if (!away) f.safe = Math.max(f.safe, this.rules.spawnShield);
   }
   /** Can take part right now: hit, be hit, pick things up. */
@@ -306,9 +351,11 @@ export class ChaosWorld {
     this.doorman.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
     this.stepZones();
+    this.tricks.groove();
+    this.block.step();
     this.flushBlasts();
     this.capSpeeds();
-    this.spawnGear();
+    this.supply.step();
     this.streetEvents();
   }
 
@@ -327,6 +374,7 @@ export class ChaosWorld {
     f.lag = Math.max(0, Math.min(250, input.lag ?? 0));
 
     const b = f.body;
+    this.tricks.before(f, input);
     const wasUp = b.z > 0;
     const fall = b.vz;
     const flung = b.stun > 0 || (wasUp && f.thrown !== NOBODY);
@@ -346,7 +394,8 @@ export class ChaosWorld {
       if (f.thrown !== NOBODY && b.z > 0.5) this.hitHanging(f);
       if (f.dead > 0) return;
     } else {
-      if (wasUp && fall < -15 && !f.away) this.pavement(f, -fall);
+      if (f.flop !== NOBODY) this.tricks.splash(f);
+      else if (wasUp && fall < -15 && !f.away) this.pavement(f, -fall);
       if (f.dead > 0) return;
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
@@ -373,8 +422,15 @@ export class ChaosWorld {
     if (f.body.stun > 0) {
       f.swing = null;
       f.press = 0;
+      if (f.carry >= 0) this.tricks.release(f);
       return;
     }
+    if (f.carry >= 0 && this.tricks.carried(f)) {
+      if (buttons & BUTTON.attack && f.cool <= 0) this.tricks.hurl(f);
+      else if (pressed & BUTTON.interact) this.tricks.release(f);
+      return;
+    }
+    if (f.body.z > 0.9 && f.cool <= 0 && f.flop === NOBODY && !f.hook && pressed & BUTTON.attack) return this.tricks.flop(f);
     if (f.swing) {
       f.swing.left -= DT;
       if (f.swing.left <= 0) {
@@ -408,7 +464,8 @@ export class ChaosWorld {
       f.decision = 'taunting in the middle of a fight';
       this.emit({ k: 'taunt', p: f.slot });
     }
-    this.pickup(f, (pressed & BUTTON.interact) !== 0);
+    const reached = (pressed & BUTTON.interact) !== 0;
+    if (!this.pickup(f, reached) && reached) this.tricks.lift(f);
   }
 
   wielded(f: Fighter): WeaponSpec {
@@ -419,13 +476,20 @@ export class ChaosWorld {
     const w = this.wielded(f);
     if (alt) return w.secondary === 'waddle' ? this.toss(f, true) : this.toss(f, false);
     if (w.primary === 'lob') this.toss(f, false);
-    else this.melee(f, w);
+    else if (w.primary === 'stick') {
+      if (this.tricks.stick(f, w)) this.useUp(f);
+    } else if (w.primary === 'hook') {
+      this.tricks.hook(f, w);
+      this.useUp(f);
+    } else if (w.primary === 'blare') {
+      if (this.tricks.blare(f, w)) this.useUp(f);
+    } else this.melee(f, w);
   }
 
   /* ---------- weapons ---------- */
 
   /** Is (x, y) inside the swing, now or where the attacker saw it? */
-  private inArc(f: Fighter, x: number, y: number, r: number, range: number, arc: number): boolean {
+  inArc(f: Fighter, x: number, y: number, r: number, range: number, arc: number): boolean {
     const dx = x - f.body.x;
     const dy = y - f.body.y;
     const d = Math.hypot(dx, dy);
@@ -436,7 +500,7 @@ export class ChaosWorld {
   }
 
   private melee(f: Fighter, w: WeaponSpec): void {
-    const giant = f.hand?.mut === 'giant' ? 1.4 : 1;
+    const giant = (f.hand?.mut === 'giant' ? 1.4 : 1) * (f.big > 0 ? BIG.scale : 1);
     const range = w.range * giant;
     const act = this.causes.add('swing', w.id, f.slot, NOBODY, this.tick);
     f.stats.swings++;
@@ -447,6 +511,7 @@ export class ChaosWorld {
       if (t === f || !this.active(t) || Math.abs(t.body.z - f.body.z) > 1.7) continue;
       const seen = t.trail[t.trail.length - 1 - back] ?? t.body;
       if (!this.inArc(f, t.body.x, t.body.y, BODY_RADIUS, range, w.arc) && !this.inArc(f, seen.x, seen.y, BODY_RADIUS, range, w.arc)) continue;
+      if (this.tricks.clash(f, t)) return;
       const d = Math.hypot(t.body.x - f.body.x, t.body.y - f.body.y) || 1;
       const dx = Math.cos(f.aim) * 0.65 + ((t.body.x - f.body.x) / d) * 0.35;
       const dy = Math.sin(f.aim) * 0.65 + ((t.body.y - f.body.y) / d) * 0.35;
@@ -460,9 +525,12 @@ export class ChaosWorld {
       if (did) landed = true;
     }
     for (const t of [...this.things.values()]) {
-      if (t.z > 2.6 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
+      if (t.held >= 0 || t.z > 2.6 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
       if (this.causes.spent(t.cause)) continue;
       const cause = this.causes.add('hit', w.id, NOBODY, act, this.tick, t.kind);
+      if (t.live) this.block.zap(f, t);
+      // It was somebody else's idea a moment ago. It is yours now.
+      if (t.alive > 0) t.master = f.slot;
       if (t.fixed) {
         this.clank(t, w.shove);
         this.punish(t, w.damage * giant * 0.85, cause);
@@ -490,7 +558,7 @@ export class ChaosWorld {
     }
   }
 
-  private inArcThing(f: Fighter, t: Thing, range: number, arc: number): boolean {
+  inArcThing(f: Fighter, t: Thing, range: number, arc: number): boolean {
     if (t.spec.rect && t.fixed) {
       const { w, d } = t.spec.rect;
       const x = Math.max(t.x - w / 2, Math.min(f.body.x + Math.cos(f.aim) * range * 0.6, t.x + w / 2));
@@ -526,7 +594,14 @@ export class ChaosWorld {
       t.mut = f.hand.mut === 'giant' ? 'giant' : 'none';
       t.graceSlot = f.slot;
       t.grace = 0.3;
-      if (w.primary === 'lob') {
+      if (w.id === 'soda') {
+        t.rocket = 3;
+        t.flight = 0.3;
+        t.grace = 0.5;
+      } else if (w.id === 'disco') {
+        t.fuse = 1.05;
+        t.vz = 4.2;
+      } else if (w.primary === 'lob') {
         t.fuse = walk ? 3 : 2.1;
         t.legs = walk ? 1 : 0;
         t.vz = walk ? 0 : 4.6;
@@ -546,6 +621,10 @@ export class ChaosWorld {
   private pressButton(f: Fighter): void {
     f.press = 0;
     if (!f.item) return;
+    if (this.tricks.use(f, f.item.id)) {
+      if (--f.item.charges <= 0) f.item = null;
+      return;
+    }
     f.stats.presses++;
     f.decision = 'pressing the button';
     const cause = this.causes.add('press', 'button', f.slot, NOBODY, this.tick);
@@ -557,18 +636,18 @@ export class ChaosWorld {
     ODDITIES[id].run(this, slot, cause);
   }
 
-  private pickup(f: Fighter, swap: boolean): void {
-    if (f.body.z > 0.3) return;
+  private pickup(f: Fighter, swap: boolean): boolean {
+    if (f.body.z > 0.3) return false;
     let best: Thing | null = null;
     let near = 0.95;
     for (const t of this.things.values()) {
-      if (!t.spec.weapon || t.fuse > 0 || t.flight > 0 || t.z > 0.5 || Math.hypot(t.vx, t.vy) > 3) continue;
+      if (!t.spec.weapon || t.held >= 0 || t.fuse > 0 || t.flight > 0 || t.z > 0.5 || Math.hypot(t.vx, t.vy) > 3) continue;
       const item = weapon(t.spec.weapon).slot === 'item';
       if (!swap && (item ? f.item : f.hand)) continue;
       const d = Math.hypot(t.x - f.body.x, t.y - f.body.y);
       if (d < near) [near, best] = [d, t];
     }
-    if (!best) return;
+    if (!best) return false;
     const w = best.spec.weapon!;
     const held: Held = { id: w, charges: best.charges, mut: best.mut };
     if (weapon(w).slot === 'item') {
@@ -583,6 +662,7 @@ export class ChaosWorld {
     f.decision = `picking up ${weapon(w).a}`;
     this.remove(best);
     this.emit({ k: 'take', p: f.slot, w: weaponCode(w) });
+    return true;
   }
   private dropGear(f: Fighter, h: Held): void {
     const a = this.rng() * Math.PI * 2;
@@ -615,9 +695,13 @@ export class ChaosWorld {
     // Picking on the same owl over and over stops paying.
     const g = by >= 0 ? t.grudge.get(by) : undefined;
     if (g && g.times >= 2 && by !== t.slot && this.tick - g.tick < secs(25)) amount *= 0.6;
+    // There is a great deal of them to get through.
+    const vast = t.big > 0;
+    if (vast) amount *= 0.65;
     amount = Math.max(1, Math.round(amount));
 
-    const kb = this.chaos.knockback;
+    const kb = this.chaos.knockback * (vast ? 0.35 : 1);
+    t.dance = 0;
     const len = Math.hypot(h.dx, h.dy) || 1;
     const b = t.body;
     if (h.knock > 0) {
@@ -625,6 +709,8 @@ export class ChaosWorld {
       b.vx = (h.dx / len) * v;
       b.vy = (h.dy / len) * v;
       b.dash = 0;
+      t.flop = NOBODY;
+      t.hook = null;
       t.thrown = h.cause;
       t.thrownFrom = { x: b.x, y: b.y, tick: this.tick };
       t.stats.topSpeed = Math.max(t.stats.topSpeed, v);
@@ -710,6 +796,10 @@ export class ChaosWorld {
     if (what === 'taxi') t.stats.taxis++;
     this.causes.incident(how.cause)?.victims.add(t.slot);
     this.dropHeld(t);
+    this.tricks.release(t);
+    t.float = t.dance = t.big = 0;
+    t.flop = NOBODY;
+    t.hook = null;
     t.swing = null;
     t.press = 0;
     t.ticking = 0;
@@ -733,6 +823,8 @@ export class ChaosWorld {
     f.safe = this.rules.spawnShield;
     f.grit = f.cool = f.itemCool = f.ticking = 0;
     f.thrown = NOBODY;
+    f.carry = -1;
+    f.sweaty = 0;
     f.airTicks = f.lifeDamage = 0;
     f.bornAt = this.tick;
     f.decision = 'coming back for more';
@@ -857,7 +949,8 @@ export class ChaosWorld {
     const t: Thing = {
       id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
       ttl: spec.ttl ?? Infinity, fuse: 0, flight: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
-      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, dirty: false, tireLost: false,
+      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
+      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false,
     };
     this.things.set(id, t);
     return t;
@@ -867,7 +960,7 @@ export class ChaosWorld {
   spawn(kind: ThingKind, x: number, y: number, z: number, cause: number): Thing | null {
     if (this.things.size >= this.map.layout.length + LIMITS.extras) {
       // Make room by tidying away the oldest bit of litter.
-      const old = [...this.things.values()].find((t) => t.id >= FIRST_LOOSE_ID && (t.kind === 'can' || t.kind === 'peel' || t.kind === 'tire'));
+      const old = [...this.things.values()].find((t) => t.id >= FIRST_LOOSE_ID && t.held < 0 && (t.kind === 'can' || t.kind === 'peel' || t.kind === 'tire' || t.kind === 'boot'));
       if (!old) return null;
       this.remove(old);
     }
@@ -889,7 +982,7 @@ export class ChaosWorld {
         t.hp = t.spec.hp * this.chaos.toughness;
         continue;
       }
-      if (t && Math.hypot(t.vx, t.vy) > 0.05) continue;
+      if (t && (Math.hypot(t.vx, t.vy) > 0.05 || t.z > (p.z ?? 0) + 0.1 || t.held >= 0 || t.alive > 0)) continue;
       const room = t?.spec.rect ? Math.hypot(t.spec.rect.w, t.spec.rect.d) / 2 : (t?.spec.radius ?? 0.5);
       if (this.living().some((f) => Math.hypot(f.body.x - p.x, f.body.y - p.y) < room + 1.2)) continue;
       this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed).dirty = true;
@@ -917,7 +1010,7 @@ export class ChaosWorld {
   private girth(t: Thing, most: number): number {
     return t.kind === 'statue' ? t.spec.radius : Math.min(t.spec.radius, most);
   }
-  private near(t: Thing, x: number, y: number, r: number): boolean {
+  near(t: Thing, x: number, y: number, r: number): boolean {
     if (t.fixed && t.spec.rect) {
       const { w, d } = t.spec.rect;
       return Math.hypot(x - Math.max(t.x - w / 2, Math.min(x, t.x + w / 2)), y - Math.max(t.y - d / 2, Math.min(y, t.y + d / 2))) < r;
@@ -927,13 +1020,15 @@ export class ChaosWorld {
 
   private stepThing(t: Thing): void {
     if (!this.things.has(t.id)) return;
+    if (t.alarm > 0) this.block.wail(t);
+    if (t.held >= 0) this.tricks.ride(t);
     if (t.fuse > 0) {
       const beat = Math.floor(t.fuse * 3);
       t.fuse -= DT;
       if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
       if (t.fuse <= 0) return this.detonate(t);
     }
-    if (t.fixed || t.kind === 'van') return;
+    if (t.fixed || t.kind === 'van' || t.held >= 0) return;
     t.grace = Math.max(0, t.grace - DT);
     t.cool = Math.max(0, t.cool - DT);
     if (t.drive) return this.driveTaxi(t);
@@ -941,14 +1036,20 @@ export class ChaosWorld {
       t.ttl -= DT;
       if (t.ttl <= 0) return this.retire(t);
     }
-    if (t.kind === 'raccoon') this.scurry(t);
+    if (t.rocket > 0) {
+      this.tricks.fizz(t);
+      if (!this.things.has(t.id)) return;
+    }
+    if (t.alive > 0) this.tricks.prowl(t);
+    else if (t.kind === 'raccoon') this.scurry(t);
     else if (t.legs > 0) this.waddle(t);
 
     let speed = Math.hypot(t.vx, t.vy);
-    if (speed < 0.05 && t.z <= 0 && t.vz <= 0) {
+    if (speed < 0.05 && t.z <= 0 && t.vz <= 0 && t.float <= 0 && t.alive <= 0) {
       if (t.vx || t.vy) t.dirty = true;
       t.vx = t.vy = 0;
-      this.touchOwls(t);
+      this.tricks.settle(t);
+      if (!t.fixed) this.touchOwls(t);
       return;
     }
     if (speed > LIMITS.speed) {
@@ -957,7 +1058,11 @@ export class ChaosWorld {
       speed = LIMITS.speed;
     }
     t.dirty = true;
-    if (t.flight > 0) {
+    if (t.float > 0) {
+      t.float -= DT;
+      t.vz = Math.max(-1.5, Math.min(3.8, (4.7 - t.z) * 2.2));
+      if (t.float <= 0) this.emit({ k: 'fx', id: 'pop', x: c100(t.x), y: c100(t.y) });
+    } else if (t.flight > 0) {
       t.flight -= DT;
       t.vz = 0;
       if (t.flight <= 0) t.bounces = 0;
@@ -975,7 +1080,7 @@ export class ChaosWorld {
       if (!this.things.has(t.id)) return;
     }
     // Spin follows speed, so a slow roll looks slow.
-    t.a += (t.vx - t.vy) * DT * (t.spec.radius < 0.5 ? 1.6 : 0.5);
+    if (!ROOTED.has(t.kind) && t.rocket <= 0) t.a += (t.vx - t.vy) * DT * (t.spec.radius < 0.5 ? 1.6 : 0.5);
     if (t.z <= 0 && !this.overEdge(t)) {
       const wet = this.zones.some((z) => z.kind === 'puddle' && Math.hypot(z.x - t.x, z.y - t.y) < z.r);
       const v = Math.hypot(t.vx, t.vy);
@@ -1066,7 +1171,7 @@ export class ChaosWorld {
   private hitThings(t: Thing): boolean {
     if (t.kind === 'peel') return false;
     for (const o of [...this.things.values()]) {
-      if (o === t || !this.things.has(o.id) || (o.broken && !o.spec.stands)) continue;
+      if (o === t || o.held >= 0 || !this.things.has(o.id) || (o.broken && !o.spec.stands)) continue;
       if (t.z > o.z + o.spec.height || o.z > t.z + t.spec.height) continue;
       // Some things you go round. Some go over you.
       const over = t.kind === 'statue' && o.spec.mass < t.spec.mass * 0.4;
@@ -1220,6 +1325,10 @@ export class ChaosWorld {
     if (t.kind === 'bouncer') return this.doorman.annoy(dmg, cause);
     if (t.kind === 'van') return this.van.hit(dmg, cause);
     if (t.kind === 'statue') return this.mascot.hit(dmg, cause);
+    if (dmg >= 7 && !t.broken) {
+      if (t.spec.holds) this.block.shake(t, cause);
+      if (t.spec.alarm && dmg >= 12) this.block.offend(t, cause);
+    }
     if (!Number.isFinite(t.hp) || t.broken || this.causes.spent(cause)) return;
     if (t.kind === 'sign' && t.fixed) {
       if (dmg < 6) return;
@@ -1296,6 +1405,15 @@ export class ChaosWorld {
         for (let i = 0; i < 3; i++) this.fling('can', t, node, 7, 4);
         this.hooks.spill(t.x, t.y, 2, NOBODY);
         break;
+      case 'gear': {
+        const w = t.inside && this.supply.unpack(t.inside.id, t.inside.mut, t.x, t.y, 0.3);
+        if (w) w.vz = 5;
+        t.inside = null;
+        break;
+      }
+      case 'glass':
+        this.block.noise(t.x, t.y, 1.2, node);
+        break;
       default:
     }
     if (t.fixed) this.rebuildSolids();
@@ -1333,6 +1451,11 @@ export class ChaosWorld {
       this.remove(t);
       return;
     }
+    if (t.kind === 'disco') {
+      this.tricks.party(t.x, t.y, weapon('disco').range * (t.mut === 'giant' ? 1.35 : 1), t.cause);
+      this.remove(t);
+      return;
+    }
     // Cars and taxis: a bigger bang, a fire, and tires with places to be.
     this.addBlast(t.x, t.y, blastOf(t.kind, false), 78, t.cause, t.kind);
     this.addZone('fire', t.x, t.y, 1.2, 6, t.cause);
@@ -1352,6 +1475,8 @@ export class ChaosWorld {
     for (const b of this.blasts.splice(0, LIMITS.blastsPerTick)) {
       const node = this.causes.add('blast', b.what, NOBODY, b.cause, this.tick);
       this.mascot.shake(b.x, b.y, b.power, node);
+      this.block.noise(b.x, b.y, 3, node);
+      this.block.jolt(b.x, b.y, b.r * 0.7, node);
       this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what) });
       const w = weapon('duck');
       const starter = this.fighters.get(this.causes.credit(b.cause));
@@ -1370,7 +1495,7 @@ export class ChaosWorld {
         if (caught) starter.stats.hits++;
       }
       for (const t of [...this.things.values()]) {
-        if (!this.near(t, b.x, b.y, b.r)) continue;
+        if (t.held >= 0 || !this.near(t, b.x, b.y, b.r)) continue;
         const dx = t.x - b.x;
         const dy = t.y - b.y;
         const d = Math.hypot(dx, dy) || 0.01;
@@ -1397,6 +1522,7 @@ export class ChaosWorld {
           t.grace = 0;
           t.dirty = true;
           // Ducks take each other's explosions personally.
+          t.float = 0;
           if (t.kind === 'duck') t.fuse = t.fuse > 0 ? Math.min(t.fuse, 0.2) : 0.25;
         }
         this.punish(t, b.power * k * 0.85, node);
@@ -1516,7 +1642,7 @@ export class ChaosWorld {
 
   /* ---------- small animals ---------- */
 
-  private closest(x: number, y: number, want: (f: Fighter) => boolean = () => true): Fighter | null {
+  closest(x: number, y: number, want: (f: Fighter) => boolean = () => true): Fighter | null {
     let best: Fighter | null = null;
     let near = Infinity;
     for (const f of this.living()) {
@@ -1558,7 +1684,7 @@ export class ChaosWorld {
       return;
     }
     for (const t of this.things.values()) {
-      if (t.fixed || t.drive || t.spec.mass > 12 || t.kind === 'peel') continue;
+      if (t.fixed || t.drive || t.held >= 0 || t.spec.mass > 12 || t.kind === 'peel') continue;
       const dx = f.body.x - t.x;
       const dy = f.body.y - t.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -1575,11 +1701,15 @@ export class ChaosWorld {
   /* ---------- hazards ---------- */
 
   addZone(kind: ZoneKind, x: number, y: number, r: number, ttl: number, cause: number): void {
-    if (this.zones.length >= LIMITS.zones) this.zones.shift();
+    // The oldest makes room, unless it is a hole. Holes do not heal.
+    if (this.zones.length >= LIMITS.zones) this.zones.splice(Math.max(0, this.zones.findIndex((z) => z.kind !== 'hole')), 1);
     this.zones.push({ id: this.nextZone++, kind, x, y, r, ttl, cause, live: kind === 'sparks' });
     this.zonesDirty = true;
   }
 
+  zonesChanged(): void {
+    this.zonesDirty = true;
+  }
   private stepZones(): void {
     for (const z of this.zones) z.ttl -= DT;
     if (this.zones.some((z) => z.ttl <= 0)) {
@@ -1588,6 +1718,7 @@ export class ChaosWorld {
     }
     if (this.tick % 5 === 0) this.mixZones();
     for (const z of this.zones) {
+      if (z.kind === 'party' || z.kind === 'hole') continue;
       for (const f of this.living()) {
         const b = f.body;
         if (b.z > 0.35 || Math.hypot(b.x - z.x, b.y - z.y) > z.r + 0.15) continue;
@@ -1608,7 +1739,7 @@ export class ChaosWorld {
       }
       if (z.kind !== 'geyser' && z.kind !== 'fire') continue;
       for (const t of this.things.values()) {
-        if (t.fixed || t.drive || t.z > 0.3 || Math.hypot(t.x - z.x, t.y - z.y) > z.r + 0.1) continue;
+        if (t.fixed || t.drive || t.held >= 0 || t.z > 0.3 || Math.hypot(t.x - z.x, t.y - z.y) > z.r + 0.1) continue;
         if (z.kind === 'geyser' && t.spec.mass < 9) {
           const a = this.rng() * Math.PI * 2;
           t.vz = 11 / Math.max(1, Math.sqrt(t.spec.mass) * 0.7);
@@ -1662,26 +1793,6 @@ export class ChaosWorld {
     return best;
   }
 
-  private spawnGear(): void {
-    this.gearIn -= DT;
-    if (this.gearIn > 0) return;
-    this.gearIn = 2.4;
-    const lying = [...this.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0).length;
-    if (lying >= (this.rules.weapons ?? 3 + Math.ceil(this.fighters.size * 0.75))) return;
-    const spot = this.freeSpot(0.5, 2.5);
-    if (!spot) return;
-    let id: WeaponId = 'button';
-    if (this.rng() >= this.chaos.weirdness) {
-      const pool = WEAPON_IDS.filter((w) => weapon(w).weight > 0);
-      let roll = this.rng() * pool.reduce((n, w) => n + weapon(w).weight, 0);
-      id = pool.find((w) => (roll -= weapon(w).weight) < 0) ?? pool[0]!;
-    }
-    const t = this.spawn(id as ThingKind, spot[0], spot[1], 5, NOBODY);
-    if (!t) return;
-    t.ttl = 30;
-    if (id !== 'button' && this.rng() < this.chaos.weirdness * 0.6) t.mut = this.rng() < 0.5 ? 'giant' : 'triplets';
-  }
-
   private nextEvent(): number {
     return this.chaos.events > 0 ? (60 / this.chaos.events) * (0.6 + this.rng() * 0.8) : Infinity;
   }
@@ -1699,11 +1810,11 @@ export class ChaosWorld {
     const noise = e.k === 'clank' || e.k === 'squeak' || e.k === 'fx';
     if (this.events.length < (noise ? LIMITS.eventsPerSnapshot * 0.6 : LIMITS.eventsPerSnapshot * 3)) this.events.push(e);
   }
-  private clank(t: Thing, force: number): void {
+  clank(t: Thing, force: number): void {
     if (force > 2.5) this.emit({ k: 'clank', t: kindCode(t.kind), x: c100(t.x), y: c100(t.y), z: c100(t.z), f: c100(Math.min(30, force)) });
   }
-  note(kind: CauseKind, what: string, by: number, parent: number): number {
-    return this.causes.add(kind, what, by, parent, this.tick);
+  note(kind: CauseKind, what: string, by: number, parent: number, to = '', owl: number = NOBODY): number {
+    return this.causes.add(kind, what, by, parent, this.tick, to, owl);
   }
 
   snapshot(full: boolean, score: (slot: number) => number): RoundSnapshot {
@@ -1717,11 +1828,12 @@ export class ChaosWorld {
       ]);
       const status =
         (f.ticking > 0 ? STATUS.ticking : 0) | (f.taunt > 0 ? STATUS.taunting : 0) | (f.grit > 0 ? STATUS.grit : 0) |
-        (f.swing || f.press > 0 ? STATUS.swinging : 0) | (f.hand?.mut === 'giant' ? STATUS.giant : 0) | (f.hand?.mut === 'triplets' ? STATUS.triplets : 0);
+        (f.swing || f.press > 0 ? STATUS.swinging : 0) | (f.hand?.mut === 'giant' ? STATUS.giant : 0) | (f.hand?.mut === 'triplets' ? STATUS.triplets : 0) |
+        (f.float > 0 ? STATUS.floating : 0) | (f.dance > 0 ? STATUS.dancing : 0) | (f.big > 0 ? STATUS.big : 0);
       const n = f.hand?.charges ?? 0;
       q.push([
         f.slot, c100(b.z), c100(b.vz), Math.max(0, Math.round(f.hp)), weaponCode(f.hand?.id), Number.isFinite(n) ? n : 0, f.item ? weaponCode(f.item.id) * 10 + f.item.charges : 0,
-        c100(f.aim), status, Math.round(f.dead * 1000),
+        c100(f.aim), status, Math.round(f.dead * 1000), f.carry,
       ]);
     }
     const snap: RoundSnapshot = { p, q };
@@ -1762,7 +1874,8 @@ export class ChaosWorld {
   private row(t: Thing): ThingRow {
     const state =
       (t.broken ? THING_STATE.broken : 0) | (t.fixed ? THING_STATE.fixed : 0) | (t.flight > 0 ? THING_STATE.thrown : 0) |
-      (t.hp <= (t.spec.hp * (t.kind === 'van' ? 1 : this.chaos.toughness)) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0);
+      (t.hp <= (t.spec.hp * (t.kind === 'van' ? 1 : this.chaos.toughness)) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0) |
+      (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0);
     // The taxi's angle is the way it is heading; everything else spins.
     const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
     return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];

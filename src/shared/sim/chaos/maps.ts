@@ -15,6 +15,8 @@ export interface StreetMap {
   spawns: ReadonlyArray<readonly [number, number]>;
   /** Places coins may not land besides wherever something is standing. */
   solids: readonly Solid[];
+  /** Manholes. Whatever goes down one comes up another. */
+  holes: ReadonlyArray<readonly [number, number]>;
 }
 export const MAP_IDS = ['corner', 'strip'] as const;
 export type MapId = (typeof MAP_IDS)[number];
@@ -80,10 +82,10 @@ const STRIP: readonly Placed[] = [
 
 export const MAPS: Record<MapId, StreetMap> = {
   corner: {
-    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: LAYOUT, spawns: MAYHEM_SPAWNS, solids: ARENA.solids,
+    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: LAYOUT, spawns: MAYHEM_SPAWNS, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
   },
   strip: {
-    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, solids: [],
+    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
     spawns: [
       [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [24, 15], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
     ],

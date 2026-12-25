@@ -1,6 +1,6 @@
 import { ARENA } from './arena.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
-import { weaponFromCode } from './chaos/weapons.ts';
+import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
 import type { RoundSnapshot } from './round.ts';
 
@@ -72,13 +72,37 @@ export class Bot {
     const w = weaponFromCode(my[4]);
     let buttons = 0;
     if (this.cool <= 0) {
-      if (w === 'duck' ? near > 2.5 && near < 8 : near < (w === 'bat' ? 2 : 1.7)) buttons |= BUTTON.attack;
+      const full = (my[10] ?? -1) >= 0;
+      if (full ? near < 7.5 : my[1] > 110 ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
+      // Nothing to hand. Something will be.
+      else if (!full && !w && this.random() < 0.05) buttons |= BUTTON.interact;
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
       if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
       if (this.random() < 0.002) buttons |= BUTTON.taunt;
       if (buttons) this.cool = Math.round((6 + Math.floor(this.random() * 14)) * this.tipsy);
     }
     return { ...input, dash: input.dash && this.random() < 0.3, aim, buttons };
+  }
+
+  /** Is anybody the right distance away for this? */
+  private tempted(w: WeaponId | null, near: number): boolean {
+    switch (w) {
+      case 'duck':
+      case 'soda':
+        return near > 2.5 && near < 8;
+      case 'disco':
+        return near > 1.5 && near < 6;
+      case 'plunger':
+        return near > 2 && near < 7.5;
+      case 'mic':
+        return near < 4.4;
+      case 'eyes':
+        return near < 9 && this.random() < 0.12;
+      case 'bat':
+        return near < 2;
+      default:
+        return near < 1.7;
+    }
   }
 
   private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: ReadonlyArray<readonly [number, number]>): Input {

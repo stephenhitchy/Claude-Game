@@ -1,5 +1,8 @@
 import type { Rng } from '../rng.ts';
-import type { DamageKind, Rarity } from './weapons.ts';
+import type { DamageKind } from './weapons.ts';
+
+/** How often a way to go comes up. Weapons have tiers of their own. */
+type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'mythical';
 
 /** Percent. Change these to taste; they do not need to add up to 100. */
 export const DEATH_RARITY: Record<Rarity, number> = { common: 70, uncommon: 20, rare: 8, legendary: 1.9, mythical: 0.1 };

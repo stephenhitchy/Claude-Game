@@ -82,9 +82,11 @@ export const ODDITIES = {
     street: true,
     run(w, _slot, cause) {
       for (const t of [...w.things.values()]) if (t.kind === 'hydrant' && !t.broken) w.punish(t, 999, cause);
-      // There is a manhole too.
-      w.addZone('geyser', 12.6, 7.9, 0.8, 6, cause);
-      w.addZone('puddle', 12.6, 7.9, 1.5, 14, cause);
+      // And every manhole, which is where most of it goes.
+      w.block.unplug(cause);
+      const [x, y] = w.map.holes[0]!;
+      w.addZone('geyser', x, y, 0.8, 6, cause);
+      w.addZone('puddle', x, y, 1.5, 14, cause);
     },
   },
   raccoons: {

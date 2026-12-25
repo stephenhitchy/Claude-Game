@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { thingSpec } from '../../shared/sim/chaos/things.ts';
+import { RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { colorHex } from '../../shared/looks.ts';
@@ -144,6 +146,22 @@ export function Minimap({ room }: { room: RoomView }) {
         c.lineWidth = 2;
         c.beginPath();
         c.roundRect(px - 7, py - 5 - (calm ? 0 : Math.abs(Math.sin(now / 170)) * 2.5), 14, 9, 2.5);
+        c.stroke();
+        c.fill();
+      }
+      // Only what is worth crossing the street for.
+      for (const t of world.things ?? []) {
+        const w = thingSpec(t.kind).weapon;
+        const rarity = w ? weapon(w).rarity : t.kind === 'crate' ? 'epic' : 'common';
+        if ((rarity !== 'epic' && rarity !== 'legendary') || t.thrown || t.fuse > 0) continue;
+        const [px, py] = at(t.x, t.y);
+        const r = calm ? 5 : 4.5 + Math.sin(now / 220 + t.id) * 0.9;
+        c.fillStyle = RARITY[rarity].color;
+        c.strokeStyle = '#131c38';
+        c.lineWidth = 2;
+        c.beginPath();
+        for (let i = 0; i < 10; i++) c.lineTo(px + Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.5 : r), py - Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.5 : r));
+        c.closePath();
         c.stroke();
         c.fill();
       }

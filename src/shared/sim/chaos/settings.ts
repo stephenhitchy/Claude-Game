@@ -12,7 +12,7 @@ export interface ChaosSettings {
   /** How much punishment props take before they break. */
   toughness: number;
   blastRadius: number;
-  /** 0-1: how often spawns are Questionable Decisions or mutated weapons. */
+  /** 0-1: better deliveries, more Questionable Decisions, more mutated weapons. */
   weirdness: number;
   /** 0-1: how often a questionable weapon turns on its owner. */
   malfunction: number;
@@ -94,5 +94,7 @@ export interface CombatRules {
   spawns?: ReadonlyArray<readonly [number, number]>;
   /** The most weapons lying about at once, if not decided by the crowd. */
   weapons?: number;
+  /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */
+  luck?: number;
 }
 export const MAYHEM_RULES: CombatRules = { health: 100, respawn: 2.5, spawnShield: 1.6, damage: 1 };

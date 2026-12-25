@@ -1,4 +1,5 @@
 import { type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { drawDuck, drawWeapon } from './gear.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { Rig } from './rig.ts';
@@ -396,6 +397,107 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       drawDuck(c, 0, 0, s, t, live ? Math.max(0.12, 1 - l.fuse / 2.1) : 0);
       break;
     }
+    case 'crate':
+      c.translate(0, -0.45);
+      if (l.z > 0.3) c.rotate(Math.sin(t * 6) * 0.1);
+      c.fillStyle = '#c98a50';
+      c.beginPath();
+      c.roundRect(-0.52, -0.5, 1.04, 1, 0.06);
+      c.fill();
+      c.stroke();
+      c.strokeStyle = '#8a5a30';
+      c.lineWidth = 0.1;
+      c.strokeRect(-0.42, -0.4, 0.84, 0.8);
+      c.beginPath();
+      c.moveTo(-0.42, -0.4);
+      c.lineTo(0.42, 0.4);
+      c.stroke();
+      c.fillStyle = '#ff5d98';
+      c.fillRect(-0.09, -0.5, 0.18, 1);
+      c.font = '700 .42px "Fira Sans", sans-serif';
+      c.textAlign = 'center';
+      c.fillStyle = '#fff';
+      c.fillText('!', 0, 0.16);
+      break;
+    case 'lid':
+      c.translate(0, -0.06);
+      c.scale(1, l.z > 0.1 ? 0.35 + 0.5 * Math.abs(Math.sin(l.a + t * 9)) : 0.5);
+      blob(c, 0, 0.06, 0.46, 0.46, '#2b3353');
+      blob(c, 0, 0, 0.46, 0.46, '#7f8aa8');
+      c.strokeStyle = '#4a5684';
+      c.lineWidth = 0.05;
+      for (const r of [0.14, 0.28]) {
+        c.beginPath();
+        c.arc(0, 0, r, 0, TAU);
+        c.stroke();
+      }
+      break;
+    case 'boot':
+      c.translate(0, -0.22);
+      if (spin) c.rotate(l.a);
+      c.fillStyle = '#7a4738';
+      c.beginPath();
+      c.moveTo(-0.2, -0.24);
+      c.lineTo(0.04, -0.24);
+      c.lineTo(0.06, 0.02);
+      c.quadraticCurveTo(0.34, 0.04, 0.33, 0.2);
+      c.lineTo(-0.2, 0.2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.fillRect(-0.21, 0.16, 0.55, 0.07);
+      break;
+    case 'pot':
+      c.translate(0, -0.24);
+      if (spin) c.rotate(l.a);
+      c.fillStyle = '#2f9a6c';
+      for (const x of [-0.13, 0, 0.13]) blob(c, x, -0.3 - Math.abs(x) * -0.4, 0.12, 0.17, '#3fb980');
+      blob(c, 0, -0.44, 0.1, 0.1, '#ff5d98');
+      c.fillStyle = '#d9693a';
+      c.beginPath();
+      c.moveTo(-0.24, -0.14);
+      c.lineTo(0.24, -0.14);
+      c.lineTo(0.16, 0.22);
+      c.lineTo(-0.16, 0.22);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      break;
+    case 'toaster':
+      c.translate(0, -0.2);
+      if (spin) c.rotate(l.a);
+      c.fillStyle = '#e8a83a';
+      c.fillRect(-0.15, -0.3, 0.3, 0.16);
+      c.strokeRect(-0.15, -0.3, 0.3, 0.16);
+      c.fillStyle = '#cfd8f5';
+      c.beginPath();
+      c.roundRect(-0.3, -0.19, 0.6, 0.38, 0.1);
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.fillRect(0.2, -0.08, 0.05, 0.14);
+      break;
+    case 'piano':
+      c.translate(0, -0.6);
+      if (l.z > 0.1) c.rotate(Math.sin(t * 4) * 0.14);
+      c.fillStyle = '#3a2434';
+      c.beginPath();
+      c.roundRect(-0.85, -0.65, 1.7, 1.2, 0.06);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fff';
+      c.fillRect(-0.74, 0, 1.48, 0.17);
+      c.fillStyle = INK;
+      for (let i = 0; i < 12; i++) if (i % 7 !== 2 && i % 7 !== 6) c.fillRect(-0.68 + i * 0.12, 0, 0.055, 0.1);
+      break;
+    case 'plunger':
+    case 'soda':
+    case 'mic':
+    case 'disco':
+    case 'balloons':
+    case 'eyes':
+    case 'drink':
     case 'pan':
     case 'bat':
     case 'button': {
@@ -407,7 +509,8 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
         c.rotate(l.a);
         c.translate(-0.4, 0);
       } else {
-        lift(c, t, kind === 'button' ? 0.36 : 0.45, kind === 'button');
+        const odd = weapon(kind).category === 'questionable';
+        lift(c, t, odd ? 0.36 : 0.45, odd);
         c.translate(-0.42, -0.42 - Math.sin(t * 3) * 0.05);
         c.rotate(-0.35);
       }

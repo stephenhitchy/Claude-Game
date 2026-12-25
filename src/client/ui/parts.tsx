@@ -266,6 +266,8 @@ export function Cap({ color }: { color: string }) {
   );
 }
 
+/** Some things are not improved by being held at an angle. */
+const UPRIGHT = new Set<WeaponId>(['duck', 'button', 'soda', 'disco', 'balloons', 'eyes', 'drink']);
 /** A weapon on its own small canvas. */
 export function Gear({ id, size, charges }: { id: WeaponId; size: number; charges?: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -276,8 +278,8 @@ export function Gear({ id, size, charges }: { id: WeaponId; size: number; charge
     const c = cv.getContext('2d')!;
     const u = (size * dpr) / 1.45;
     c.setTransform(u, 0, 0, u, cv.width / 2, cv.height / 2);
-    c.rotate(id === 'duck' || id === 'button' ? 0 : -0.7);
-    c.translate(id === 'button' ? -0.3 : id === 'duck' ? -0.35 : -0.45, 0);
+    c.rotate(UPRIGHT.has(id) ? 0 : -0.7);
+    c.translate(id === 'button' ? -0.3 : UPRIGHT.has(id) ? -0.35 : -0.45, 0);
     drawWeapon(c, id, 0.4, charges);
   }, [id, size, charges]);
   return <canvas ref={ref} style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;

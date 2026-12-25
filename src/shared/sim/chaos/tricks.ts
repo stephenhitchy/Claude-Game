@@ -1,0 +1,643 @@
+import { TICK_DT, TICK_HZ } from '../../constants.ts';
+import { BODY_RADIUS, type Input } from '../movement.ts';
+import { NOBODY } from './causes.ts';
+import { ROOTED } from './things.ts';
+import { weapon, type WeaponId, type WeaponSpec } from './weapons.ts';
+import type { ChaosWorld, Fighter, Thing } from './world.ts';
+
+const DT = TICK_DT;
+const { cos, sin, hypot, max, min, atan2, sqrt } = Math;
+const c100 = (n: number) => Math.round(n * 100);
+
+/** Heavier than this needs an energy drink. */
+const LIFT = 2.4;
+const LIFT_BIG = 42;
+const ARMS = 1.15;
+/** How high things are carried, and how high things float. */
+const OVERHEAD = 1.5;
+const CEILING = { owl: 3.1, thing: 4.7 };
+export const FLOAT = { owl: 3.2, thing: 3.8 };
+export const BIG = { seconds: 7, scale: 1.45 };
+const WATCHING = 9;
+const FLOP = 2.1;
+/** One bar of the song. */
+export const BEAT = 0.5;
+const DANCE = 1.6;
+const SWEATY = 4;
+
+export interface Hook {
+  left: number;
+  cause: number;
+  /** Which owl, or which thing, or neither: then it is a wall at x, y. */
+  owl: number;
+  thing: number;
+  x: number;
+  y: number;
+}
+
+/**
+ * Everything an owl can do to the street besides hitting it. No trick knows
+ * what it is being done to. Balloons lift whatever they are tied to; what a car
+ * does when it comes down again is up to the car.
+ */
+export class Tricks {
+  constructor(private readonly world: ChaosWorld) {}
+
+  /* ---------- picking things up ---------- */
+
+  /** Can this be ripped out of the ground? */
+  private rooted(t: Thing): boolean {
+    return t.fixed && !t.broken && ROOTED.has(t.kind);
+  }
+  uproot(t: Thing, cause: number): void {
+    const { world } = this;
+    if (t.drive) world.derail(t, cause);
+    if (t.kind === 'sign' && t.fixed) return world.punish(t, 99, cause);
+    t.cause = cause;
+    t.dirty = true;
+    if (!t.fixed) return;
+    t.fixed = false;
+    t.a = 0;
+    world.rebuildSolids();
+    world.clank(t, 12);
+  }
+  /** Something that used to be bolted down has stopped moving. It lives here now. */
+  settle(t: Thing): void {
+    if (t.fixed || t.broken || !ROOTED.has(t.kind) || t.alive > 0 || t.float > 0 || t.held >= 0) return;
+    const { map } = this.world;
+    if (t.x > map.w || t.y > map.d) return;
+    t.fixed = true;
+    t.a = 0;
+    t.dirty = true;
+    this.world.rebuildSolids();
+  }
+
+  lift(f: Fighter): boolean {
+    const { world } = this;
+    let best: Thing | null = null;
+    let near = ARMS + (f.big > 0 ? 0.6 : 0);
+    const strong = f.big > 0 ? LIFT_BIG : LIFT;
+    for (const t of world.things.values()) {
+      if (t.held >= 0 || t.drive || t.z > 1 || t.spec.mass > strong || t.flight > 0 || t.kind === 'statue' || t.kind === 'van' || t.kind === 'bouncer') continue;
+      if (t.fixed && !(f.big > 0 && this.rooted(t))) continue;
+      if (t.broken && t.fixed) continue;
+      const half = t.fixed && t.spec.rect ? max(t.spec.rect.w, t.spec.rect.d) / 2 : t.spec.radius * 0.5;
+      const d = hypot(t.x - f.body.x, t.y - f.body.y) - half;
+      if (d < near) [near, best] = [d, t];
+    }
+    if (!best) return false;
+    this.uproot(best, world.note('kick', best.kind, f.slot, world.causes.get(best.cause) ? best.cause : NOBODY));
+    this.take(f, best);
+    f.decision = `carrying ${best.spec.a} about`;
+    return true;
+  }
+  private take(f: Fighter, t: Thing): void {
+    f.carry = t.id;
+    f.swing = null;
+    t.held = f.slot;
+    t.alive = 0;
+    t.vx = t.vy = t.vz = 0;
+    t.dirty = true;
+    t.cool = 1.3;
+    f.cool = max(f.cool, 0.2);
+  }
+  carried(f: Fighter): Thing | null {
+    if (f.carry < 0) return null;
+    const t = this.world.things.get(f.carry);
+    if (t && t.held === f.slot) return t;
+    f.carry = -1;
+    return null;
+  }
+  /** Let go, without meaning anything by it. */
+  release(f: Fighter): void {
+    const t = this.carried(f);
+    f.carry = -1;
+    if (!t) return;
+    t.held = -1;
+    t.vx = f.body.vx * 0.5;
+    t.vy = f.body.vy * 0.5;
+    t.vz = 1.5;
+    t.grace = 0.3;
+    t.graceSlot = f.slot;
+    t.dirty = true;
+  }
+  hurl(f: Fighter): void {
+    const { world } = this;
+    const t = this.carried(f);
+    if (!t) return;
+    f.carry = -1;
+    const m = t.spec.mass;
+    const v = min(24, min(21, 15.5 / m ** 0.32) * (f.big > 0 ? 3 : 1)) * world.chaos.projectileSpeed;
+    t.held = -1;
+    t.x = f.body.x + cos(f.aim) * 0.6;
+    t.y = f.body.y + sin(f.aim) * 0.6;
+    t.z = f.body.z + 1;
+    t.vx = cos(f.aim) * v + f.body.vx * 0.25;
+    t.vy = sin(f.aim) * v + f.body.vy * 0.25;
+    t.vz = 2.6;
+    t.grace = 0.35;
+    t.graceSlot = f.slot;
+    t.cause = world.note('throw', t.kind, f.slot, world.causes.get(t.cause) && t.fuse > 0 ? t.cause : NOBODY);
+    t.dirty = true;
+    f.cool = 0.45;
+    f.safe = 0;
+    f.stats.hurled++;
+    f.decision = `throwing ${t.spec.a} at somebody`;
+    world.emit({ k: 'toss', p: f.slot, w: 0, id: t.id });
+  }
+
+  /** A thing over somebody's head, for one tick. */
+  ride(t: Thing): void {
+    const { world } = this;
+    const f = world.fighters.get(t.held);
+    if (!f || !world.active(f) || f.carry !== t.id) {
+      t.held = -1;
+      t.dirty = true;
+      return;
+    }
+    t.x = f.body.x;
+    t.y = f.body.y;
+    t.z = f.body.z + OVERHEAD * (f.big > 0 ? BIG.scale : 1);
+    t.vx = t.vy = t.vz = 0;
+    t.dirty = true;
+    t.cool = max(0, t.cool - DT);
+    if (t.kind === 'raccoon' && t.cool <= 0) {
+      // It has thought about it.
+      const cause = world.note('bite', 'raccoon', NOBODY, t.cause);
+      this.release(f);
+      world.hurt(f, { amount: 14, kind: 'bite', cause, dx: 0.1, dy: 0, knock: 2, lift: 4, stun: 0.3, key: `r${t.id}` });
+    }
+  }
+
+  /* ---------- weapons ---------- */
+
+  /** Whatever is in front of `f`, best first: somebody, then something. */
+  private inFront(f: Fighter, w: WeaponSpec, alive: boolean): { owl: Fighter | null; thing: Thing | null } {
+    const { world } = this;
+    let owl: Fighter | null = null;
+    let thing: Thing | null = null;
+    let [no, nt] = [Infinity, Infinity];
+    if (!alive) for (const o of world.living()) {
+      if (o === f || o.safe > 0 || Math.abs(o.body.z - f.body.z) > 1.7 || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
+      const d = hypot(o.body.x - f.body.x, o.body.y - f.body.y);
+      if (d < no) [no, owl] = [d, o];
+    }
+    for (const t of world.things.values()) {
+      if (t.held >= 0 || t.broken || t.z > 2.6 || t.spec.weapon || t.kind === 'window' || t.kind === 'peel' || t.kind === 'raccoon' || t.alive > 0) continue;
+      if (t.fixed ? !this.rooted(t) && t.kind !== 'sign' && t.kind !== 'bouncer' : t.kind === 'statue' || t.kind === 'van') continue;
+      if (!world.inArcThing(f, t, w.range, w.arc)) continue;
+      const d = hypot(t.x - f.body.x, t.y - f.body.y);
+      if (d < nt) [nt, thing] = [d, t];
+    }
+    return { owl, thing };
+  }
+
+  /** Put something on whatever is in front. Returns whether anything was. */
+  stick(f: Fighter, w: WeaponSpec): boolean {
+    const { world } = this;
+    const { owl, thing } = this.inFront(f, w, w.id === 'eyes');
+    const act = world.note('swing', w.id, f.slot, NOBODY);
+    f.stats.swings++;
+    if (!owl && !thing) return false;
+    f.stats.hits++;
+    if (thing?.kind === 'bouncer' && !owl) {
+      // He is not a party person.
+      world.punish(thing, 30, act);
+      return true;
+    }
+    if (w.id === 'eyes') this.wake(thing!, f.slot, act);
+    else if (owl) this.floatOwl(owl, act, w);
+    else this.floatThing(thing!, act, f.aim);
+    f.decision = w.id === 'eyes' ? `putting eyes on ${thing!.spec.a}` : 'tying balloons to things';
+    return true;
+  }
+
+  private floatOwl(o: Fighter, act: number, w: WeaponSpec): void {
+    const { world } = this;
+    const cause = world.note('hit', 'balloons', NOBODY, act, 'owl', o.slot);
+    if (!world.hurt(o, { amount: w.damage, kind: w.kind, cause, dx: 1, dy: 0, knock: 0, lift: 6, stun: 0, key: `f${o.slot}` })) return;
+    if (o.dead > 0) return;
+    this.release(o);
+    o.float = FLOAT.owl;
+    o.thrown = cause;
+  }
+  floatThing(t: Thing, act: number, aim: number): void {
+    const cause = this.world.note('hit', 'balloons', NOBODY, act, t.kind);
+    this.uproot(t, cause);
+    t.float = FLOAT.thing;
+    // Whichever way the wind was blowing, which is the way you were facing.
+    t.vx = cos(aim) * 1.1;
+    t.vy = sin(aim) * 1.1;
+  }
+
+  /** It has eyes. Nothing good follows. */
+  wake(t: Thing, owner: number, act: number): void {
+    this.uproot(t, act);
+    t.alive = WATCHING;
+    t.master = owner;
+    t.cool = 0.5;
+    if (Number.isFinite(t.ttl)) t.ttl = max(t.ttl, WATCHING + 3);
+  }
+  /** One tick in the life of a vending machine. */
+  prowl(t: Thing): void {
+    const { world } = this;
+    t.alive -= DT;
+    t.dirty = true;
+    t.graceSlot = t.master;
+    t.grace = 0.2;
+    if (t.alive <= 0) {
+      t.alive = 0;
+      return;
+    }
+    const f = world.closest(t.x, t.y, (o) => o.slot !== t.master);
+    if (t.z > 0.05 || !f) return;
+    const m = t.spec.mass;
+    const speed = m > 8 ? 4.4 : 5.6;
+    const a = atan2(f.body.y - t.y, f.body.x - t.x);
+    t.vx = cos(a) * speed;
+    t.vy = sin(a) * speed;
+    // They have no legs. They manage.
+    t.vz = m > 8 ? 4 : 5;
+    const reach = min(t.spec.radius, 1.1) + BODY_RADIUS + 0.45;
+    if (t.cool > 0 || hypot(f.body.x - t.x, f.body.y - t.y) > reach || f.body.z > 1) return;
+    t.cool = 0.95;
+    const cause = world.note('bite', t.kind, NOBODY, t.cause);
+    world.hurt(f, { amount: min(32, 13 + m * 0.45), kind: m > 8 ? 'crush' : 'bite', cause, dx: cos(a), dy: sin(a), knock: 10, lift: 6, stun: 0.35, key: `t${t.id}` });
+    if (t.spec.holds) world.block.shake(t, cause);
+  }
+
+  /** The plunger flies straight. What it stops at decides who is going where. */
+  hook(f: Fighter, w: WeaponSpec): void {
+    const { world } = this;
+    const act = world.note('throw', w.id, f.slot, NOBODY);
+    const [dx, dy] = [cos(f.aim), sin(f.aim)];
+    let [x, y] = [f.body.x, f.body.y];
+    let owl = -1;
+    let thing: Thing | null = null;
+    f.stats.swings++;
+    f.decision = 'fishing';
+    let hit = false;
+    for (let d = 0.7; d <= w.range && !hit; d += 0.2) {
+      [x, y] = [f.body.x + dx * d, f.body.y + dy * d];
+      for (const o of world.living()) if (o !== f && o.safe <= 0 && Math.abs(o.body.z - f.body.z) < 2 && hypot(o.body.x - x, o.body.y - y) < 0.62) [owl, hit] = [o.slot, true];
+      if (!hit) for (const t of world.things.values()) {
+        if (t.held >= 0 || t.kind === 'window' || t.kind === 'peel' || t.z > 1.8 || (t.broken && !t.spec.stands) || !world.near(t, x, y, 0.12)) continue;
+        [thing, hit] = [t, true];
+        break;
+      }
+      if (x < 0.2 || y < 0.2) hit = true;
+    }
+    world.emit({ k: 'rope', p: f.slot, o: owl, t: thing?.id ?? -1, x: c100(x), y: c100(y), ms: hit ? 520 : 260 });
+    if (!hit) return;
+    f.stats.hits++;
+    const h: Hook = { left: thing?.drive ? 1.7 : 0.75, cause: act, owl, thing: thing?.id ?? -1, x, y };
+    f.hook = h;
+    if (thing?.kind === 'bouncer') world.punish(thing, 30, act);
+    const o = world.fighters.get(owl);
+    if (!o) return;
+    h.cause = world.note('hit', w.id, NOBODY, act, 'owl', owl);
+    if (!world.hurt(o, { amount: w.damage, kind: w.kind, cause: h.cause, dx: -dx, dy: -dy, knock: 11, lift: 3.4, stun: w.stun, key: `h${f.slot}` })) f.hook = null;
+  }
+  /** Somebody is on one end of a rope. */
+  private reel(f: Fighter, h: Hook): void {
+    const { world } = this;
+    const b = f.body;
+    h.left -= DT;
+    const o = world.fighters.get(h.owl);
+    const t = world.things.get(h.thing);
+    if (o) [h.x, h.y] = [o.body.x, o.body.y];
+    else if (t && !t.fixed) [h.x, h.y] = [t.x, t.y];
+    const dx = h.x - b.x;
+    const dy = h.y - b.y;
+    const d = hypot(dx, dy) || 1;
+    const end = () => (f.hook = null);
+    if (h.left <= 0 || (h.owl >= 0 && (!o || !world.active(o))) || (h.thing >= 0 && !t)) {
+      if (t?.drive) {
+        // Let go of a moving taxi, and find out how fast it was.
+        [b.vx, b.vy, b.vz, b.stun] = [t.vx, -3 + world.rng() * 6, 6, 0.4];
+        f.thrown = h.cause;
+      }
+      return void end();
+    }
+    if (o) {
+      if (d < 1.15) return void end();
+      o.body.vx = (-dx / d) * 13;
+      o.body.vy = (-dy / d) * 13;
+      o.thrown = h.cause;
+      return;
+    }
+    if (t && !t.fixed && !t.drive && t.spec.mass <= 6) {
+      // Yours now. If your wings are free, it lands in them.
+      t.cause = world.note('kick', t.kind, f.slot, NOBODY);
+      t.dirty = true;
+      t.grace = 0.2;
+      t.graceSlot = f.slot;
+      if (d < 1.1) {
+        if (f.carry < 0 && t.spec.mass <= LIFT) this.take(f, t);
+        else t.vx = t.vy = 0;
+        return void end();
+      }
+      t.vx = (-dx / d) * 15;
+      t.vy = (-dy / d) * 15;
+      if (t.z < 0.5) t.vz = 2;
+      return;
+    }
+    if (t?.drive) {
+      const back = t.x - t.drive.dir * 2.5;
+      b.vx = max(-22, min(22, (back - b.x) * 9 + t.vx * 0.5));
+      b.vy = (t.y - b.y) * 7;
+      b.z = max(b.z, 0.12);
+      b.vz = 0.8;
+      b.stun = max(b.stun, 0.07);
+      return;
+    }
+    if (d < (t ? min(t.spec.radius, 1.2) + 0.9 : 0.85)) {
+      b.vx *= 0.35;
+      b.vy *= 0.35;
+      return void end();
+    }
+    b.vx = (dx / d) * 15.5;
+    b.vy = (dy / d) * 15.5;
+    // Over the tops of things, not through them.
+    b.vz = max(b.vz, 2.4);
+    if (b.z <= 0) b.z = 0.02;
+  }
+
+  /** One held note. */
+  blare(f: Fighter, w: WeaponSpec): boolean {
+    const { world } = this;
+    const act = world.note('swing', w.id, f.slot, NOBODY);
+    f.stats.swings++;
+    f.decision = 'singing in public';
+    world.emit({ k: 'blare', p: f.slot, a: c100(f.aim) });
+    world.block.noise(f.body.x, f.body.y, 5, act);
+    const [dx, dy] = [cos(f.aim), sin(f.aim)];
+    let heard = false;
+    for (const o of world.living()) {
+      if (o === f || o.body.z > 3.6 || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
+      const k = 1 - 0.6 * min(1, hypot(o.body.x - f.body.x, o.body.y - f.body.y) / w.range);
+      const cause = world.note('hit', w.id, NOBODY, act, 'owl', o.slot);
+      if (world.hurt(o, { amount: w.damage, kind: 'wall', cause, dx, dy, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, key: `v${f.slot}` })) heard = true;
+    }
+    for (const t of [...world.things.values()]) {
+      if (t.held >= 0 || !world.inArcThing(f, t, w.range, w.arc)) continue;
+      const cause = world.note('hit', w.id, NOBODY, act, t.kind);
+      if (t.spec.onBreak === 'glass') world.punish(t, 99, cause);
+      else if (t.fixed) world.punish(t, 9, cause);
+      else {
+        if (t.drive) world.derail(t, cause, dx, dy);
+        const v = w.shove / sqrt(t.spec.mass);
+        t.vx += dx * v;
+        t.vy += dy * v;
+        t.vz = max(t.vz, 2);
+        t.cause = cause;
+        t.graceSlot = f.slot;
+        t.grace = 0.4;
+        t.dirty = true;
+      }
+    }
+    // Fire goes where it is told, like everybody else.
+    for (const z of world.zones) {
+      if (z.kind !== 'fire' || !world.inArc(f, z.x, z.y, z.r, w.range, w.arc)) continue;
+      z.x = max(0.5, min(world.map.w - 0.5, z.x + dx * 2.6));
+      z.y = max(0.5, min(world.map.d - 0.5, z.y + dy * 2.6));
+      z.cause = world.note('hit', w.id, NOBODY, act);
+      world.zonesChanged();
+    }
+    if (heard) f.stats.hits++;
+    return true;
+  }
+
+  /** The cap is off. It has no plan. */
+  fizz(t: Thing): void {
+    const { world } = this;
+    t.rocket -= DT;
+    t.flight = max(t.flight, 0.2);
+    if (t.rocket <= 0) {
+      t.flight = 0;
+      const cause = t.cause;
+      world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
+      world.addZone('puddle', t.x, t.y, 1.2, 9, cause);
+      for (const f of world.living()) {
+        const d = hypot(f.body.x - t.x, f.body.y - t.y);
+        if (d > weapon('soda').range) continue;
+        world.hurt(f, { amount: 8, kind: 'object', cause: world.note('spray', 'soda', NOBODY, cause, 'owl', f.slot), dx: f.body.x - t.x || 0.01, dy: f.body.y - t.y, knock: 8, lift: 8, stun: 0.35, key: `z${t.id}` });
+      }
+      world.remove(t);
+      return;
+    }
+    const a = atan2(t.vy, t.vx) + (world.rng() - 0.5) * 0.95;
+    const v = min(17, hypot(t.vx, t.vy) + 14 * DT + 0.2);
+    t.vx = cos(a) * v;
+    t.vy = sin(a) * v;
+    t.a = a;
+    t.bounces = max(t.bounces, 2);
+    if (t.z > 0.7) t.z -= 2 * DT;
+    if (Math.floor(t.rocket * 10) % 5 === 0 && world.rng() < 0.4) world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
+  }
+
+  /* ---------- the dance floor ---------- */
+
+  party(x: number, y: number, r: number, cause: number): void {
+    this.world.addZone('party', x, y, r * this.world.chaos.blastRadius, 3.6, cause);
+  }
+  /** Is this the tick the beat lands on? Everybody everywhere hears the same one. */
+  private get beat(): boolean {
+    return this.world.tick % Math.round(BEAT * TICK_HZ) === 0;
+  }
+  groove(): void {
+    const { world, beat } = this;
+    for (const z of world.zones) {
+      if (z.kind !== 'party') continue;
+      for (const f of world.living()) {
+        if (f.safe > 0 || f.sweaty > 0 || f.body.z > 0.4 || hypot(f.body.x - z.x, f.body.y - z.y) > z.r) continue;
+        f.dance = DANCE;
+        f.sweaty = SWEATY;
+        f.swing = null;
+        f.press = 0;
+        f.stats.danced++;
+        f.thrown = world.note('hit', 'disco', NOBODY, z.cause, 'owl', f.slot);
+        f.decision = 'dancing';
+        this.release(f);
+      }
+      if (!beat) continue;
+      for (const t of world.things.values()) {
+        if (t.fixed || t.drive || t.held >= 0 || t.z > 0.3 || t.kind === 'van' || t.kind === 'statue' || hypot(t.x - z.x, t.y - z.y) > z.r) continue;
+        const a = world.rng() * Math.PI * 2;
+        t.vz = 4.6 / max(1, sqrt(t.spec.mass) * 0.5);
+        t.vx += cos(a) * 2.2;
+        t.vy += sin(a) * 2.2;
+        t.cause = z.cause;
+        t.dirty = true;
+      }
+    }
+  }
+
+  /* ---------- being an owl about it ---------- */
+
+  /** Before the legs get a say. Returns the input that is left. */
+  before(f: Fighter, input: Input): Input {
+    const { world } = this;
+    const b = f.body;
+    f.sweaty = max(0, f.sweaty - DT);
+    if (f.hook) this.reel(f, f.hook);
+    if (f.dance > 0) {
+      f.dance -= DT;
+      b.stun = max(b.stun, 0.07);
+      b.a += (Math.floor(world.tick / Math.round(BEAT * TICK_HZ)) % 2 ? 1 : -1) * 7 * DT;
+      if (this.beat && b.z <= 0) {
+        b.vz = 4;
+        b.vx = (world.rng() - 0.5) * 5;
+        b.vy = (world.rng() - 0.5) * 5;
+      }
+      if (f.dance <= 0) f.dance = 0;
+    }
+    if (f.float > 0) {
+      f.float -= DT;
+      // stepBody takes gravity off again, so the balloons put it back first.
+      b.vz = max(-1.5, min(4.2, (CEILING.owl - b.z) * 2.4)) + world.gravity * DT;
+      if (b.stun <= 0) {
+        b.vx = b.vx * 0.96 + (Number.isFinite(input.x) ? input.x : 0) * 9 * DT;
+        b.vy = b.vy * 0.96 + (Number.isFinite(input.y) ? input.y : 0) * 9 * DT;
+      }
+      if (f.float <= 0) this.pop(f);
+    }
+    if (f.big > 0) this.stomp(f, input);
+    return input;
+  }
+  private pop(f: Fighter): void {
+    f.float = 0;
+    this.world.emit({ k: 'fx', id: 'pop', x: c100(f.body.x), y: c100(f.body.y) });
+  }
+
+  /** Being enormous: small furniture is a suggestion. */
+  private stomp(f: Fighter, input: Input): void {
+    const { world } = this;
+    const b = f.body;
+    f.big -= DT;
+    if (f.big <= 0) {
+      // All at once, as it says on the can.
+      f.big = 0;
+      b.stun = max(b.stun, 0.75);
+      b.vz = max(b.vz, 3);
+      if (b.z <= 0) b.z = 0.01;
+      const t = this.carried(f);
+      if (t && t.spec.mass > LIFT) {
+        // It is still over your head. You are not under it any more. You are, actually.
+        this.release(f);
+        t.grace = 0;
+        t.vx = t.vy = 0;
+        t.vz = -5;
+      }
+      world.emit({ k: 'fx', id: 'shrink', x: c100(b.x), y: c100(b.y) });
+      return;
+    }
+    // Pushing counts. The lamp has already stopped the rest of you.
+    if (b.z > 0.2 || !(hypot(input.x, input.y) > 0.5) || world.tick % 6 !== 0) return;
+    const cause = world.note('kick', 'drink', f.slot, NOBODY);
+    for (const t of [...world.things.values()]) {
+      if (!t.fixed || t.broken || t.z > 1 || !Number.isFinite(t.hp) || !world.near(t, b.x, b.y, BODY_RADIUS + 0.35)) continue;
+      world.punish(t, 40, cause);
+      world.clank(t, 14);
+    }
+  }
+  grow(f: Fighter): void {
+    f.big = BIG.seconds;
+    f.hp = min(this.world.rules.health, f.hp + 40);
+    f.dance = f.float = 0;
+    f.decision = 'drinking something that expired in March';
+    this.world.emit({ k: 'fx', id: 'grow', x: c100(f.body.x), y: c100(f.body.y) });
+  }
+
+  /** In the air and in charge of it: come down on somebody. */
+  flop(f: Fighter): void {
+    const b = f.body;
+    if (f.float > 0) this.pop(f);
+    f.flop = this.world.note('dash', 'flop', f.slot, NOBODY);
+    b.vz = -15;
+    b.vx = b.vx * 0.3 + cos(f.aim) * 5.5;
+    b.vy = b.vy * 0.3 + sin(f.aim) * 5.5;
+    f.cool = 0.6;
+    f.safe = 0;
+    f.thrown = NOBODY;
+    f.decision = 'landing on people on purpose';
+  }
+  /** Down. Belly first. */
+  splash(f: Fighter): void {
+    const { world } = this;
+    const b = f.body;
+    const cause = f.flop;
+    const k = f.big > 0 ? 1.5 : 1;
+    f.flop = NOBODY;
+    f.stats.flops++;
+    b.vx = b.vy = 0;
+    b.vz = 0;
+    b.stun = max(b.stun, 0.22);
+    world.emit({ k: 'fx', id: 'flop', x: c100(b.x), y: c100(b.y) });
+    for (const o of world.living()) {
+      if (o === f || o.body.z > 1) continue;
+      const [dx, dy] = [o.body.x - b.x, o.body.y - b.y];
+      const d = hypot(dx, dy);
+      if (d > FLOP * k) continue;
+      const near = 1 - 0.55 * (d / (FLOP * k));
+      world.hurt(o, { amount: 30 * near * k, kind: 'crush', cause: world.note('hit', 'flop', NOBODY, cause, 'owl', o.slot), dx: dx || 0.01, dy, knock: 9 * near, lift: 6 * near, stun: 0.35, key: `p${f.slot}` });
+    }
+    for (const t of [...world.things.values()]) {
+      if (t.held >= 0 || t.z > 1 || !world.near(t, b.x, b.y, FLOP * k * 0.8)) continue;
+      if (t.fixed) world.punish(t, 18 * k, cause);
+      else if (t.kind !== 'van' && t.kind !== 'statue') {
+        const d = hypot(t.x - b.x, t.y - b.y) || 1;
+        t.vx += ((t.x - b.x) / d) * (9 / sqrt(t.spec.mass));
+        t.vy += ((t.y - b.y) / d) * (9 / sqrt(t.spec.mass));
+        t.vz = max(t.vz, 5 / max(1, sqrt(t.spec.mass) * 0.6));
+        t.cause = cause;
+        t.dirty = true;
+      }
+    }
+  }
+
+  /**
+   * Two swings meet in the middle. Nobody is hurt, everybody is surprised, and
+   * sometimes one of the weapons goes to live with somebody else.
+   */
+  clash(f: Fighter, t: Fighter): boolean {
+    const { world } = this;
+    // Both on their way through. Catch somebody still winding up and you simply win.
+    if (!t.swing || t.swing.alt || t.swing.left > 0.1 || world.tick - t.clashed < 12) return false;
+    const mine = world.wielded(f);
+    const theirs = world.wielded(t);
+    if (mine.primary !== 'swing' || theirs.primary !== 'swing') return false;
+    if (cos(f.aim - t.aim) > -0.6) return false;
+    const d = hypot(t.body.x - f.body.x, t.body.y - f.body.y) || 1;
+    const [nx, ny] = [(t.body.x - f.body.x) / d, (t.body.y - f.body.y) / d];
+    const cause = world.note('swing', mine.id, f.slot, NOBODY);
+    for (const [o, k] of [[t, 1], [f, -1]] as const) {
+      o.body.vx = nx * 10 * k;
+      o.body.vy = ny * 10 * k;
+      o.body.stun = max(o.body.stun, 0.28);
+      o.thrown = cause;
+      o.swing = null;
+      o.cool = max(o.cool, 0.4);
+      o.clashed = world.tick;
+    }
+    world.emit({ k: 'fx', id: 'clash', x: c100((f.body.x + t.body.x) / 2), y: c100((f.body.y + t.body.y) / 2) });
+    const loser = world.rng() < 0.5 ? f : t;
+    if (loser.hand && world.rng() < 0.4) {
+      const h = loser.hand;
+      loser.hand = null;
+      const g = world.spawn(h.id as Thing['kind'], loser.body.x, loser.body.y, 1, cause);
+      if (g) {
+        const a = world.rng() * Math.PI * 2;
+        Object.assign(g, { vx: cos(a) * 11, vy: sin(a) * 11, flight: 0.7, bounces: world.chaos.ricochets, charges: h.charges, mut: h.mut, grace: 0.4, graceSlot: loser.slot });
+      }
+    }
+    return true;
+  }
+
+  /** What an item does when it is not a button. */
+  use(f: Fighter, id: WeaponId): boolean {
+    if (id !== 'drink') return false;
+    this.grow(f);
+    return true;
+  }
+}

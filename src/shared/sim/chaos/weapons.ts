@@ -1,8 +1,31 @@
 /**
- * Every weapon is data. Shared behaviours (`swing`, `lob`, `press`) read these
- * numbers, so a new melee weapon usually needs an entry here and a drawing.
+ * Every weapon is data. Shared behaviours read these numbers, so a new melee
+ * weapon usually needs an entry here and a drawing. What the odd ones do to
+ * people and to furniture is in tricks.ts.
  */
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'mythical';
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export type Rarity = (typeof RARITIES)[number];
+/** `color` is the beam it comes down in. `warn` is how long the street gets to look up. */
+export const RARITY: Record<Rarity, { name: string; color: string; warn: number }> = {
+  common: { name: 'Common', color: '#cfd8f5', warn: 0.6 },
+  uncommon: { name: 'Uncommon', color: '#6ff2cf', warn: 0.8 },
+  rare: { name: 'Rare', color: '#5fb8ff', warn: 1.1 },
+  epic: { name: 'Epic', color: '#c77dff', warn: 1.6 },
+  legendary: { name: 'Legendary', color: '#ffb52e', warn: 2.3 },
+};
+/** Chances in a hundred, in the order of RARITIES, at a few settings of `weirdness`. */
+const ODDS: ReadonlyArray<readonly [number, readonly number[]]> = [
+  [0, [40, 25, 20, 11, 4]],
+  [0.14, [20, 16, 30, 22, 12]],
+  [0.5, [8, 10, 30, 30, 22]],
+];
+export function rarityOdds(weirdness: number): number[] {
+  const w = Math.max(0, Math.min(0.5, weirdness));
+  const i = w <= 0.14 ? 0 : 1;
+  const [[from, a], [to, b]] = [ODDS[i]!, ODDS[i + 1]!];
+  const k = (w - from) / (to - from);
+  return a.map((v, n) => v + (b[n]! - v) * k);
+}
 export type DamageKind =
   | 'slap' | 'clang' | 'crack' | 'blast' | 'vehicle' | 'object' | 'crush' | 'shock' | 'burn' | 'wall' | 'edge' | 'bite';
 
@@ -12,13 +35,16 @@ export interface WeaponSpec {
   /** With its article, for sentences: "a frying pan". */
   a: string;
   description: string;
+  /** What to do with it, shown the first few times somebody picks one up. */
+  hint: string;
   counterplay: string;
   rarity: Rarity;
   /** Questionable Decisions are marked on the street before anyone picks them up. */
   category: 'standard' | 'questionable';
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
-  primary: 'swing' | 'lob' | 'press';
+  /** `stick` puts something on whatever is in front of you, `hook` pulls, `blare` is a cone of noise. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'hook' | 'blare';
   secondary: 'throw' | 'waddle' | null;
   damage: number;
   /** Direct hit when thrown. */
@@ -38,7 +64,7 @@ export interface WeaponSpec {
   cooldown: number;
   charges: number;
   throwSpeed: number;
-  /** Relative chance of appearing. */
+  /** Relative chance of appearing, among others as rare. 0 never does. */
   weight: number;
   modes: readonly string[];
 }
@@ -48,6 +74,7 @@ export const WEAPONS = {
   wing: {
     id: 'wing', name: 'Wing', a: 'a bare wing',
     description: 'What you have when you have nothing.',
+    hint: 'Slap somebody.',
     counterplay: 'Anything at all.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: null,
     damage: 9, thrown: 0, kind: 'slap', knockback: 5.5, lift: 0, stun: 0.12, shove: 7,
@@ -56,6 +83,7 @@ export const WEAPONS = {
   pan: {
     id: 'pan', name: 'Frying Pan', a: 'a frying pan',
     description: 'Quick and loud. Thrown, it ricochets, and it does not remember whose side it is on.',
+    hint: 'Swing it, or throw it and mind the way back.',
     counterplay: 'Short reach. Bat it back, or stand behind something.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'throw',
     damage: 26, thrown: 30, kind: 'clang', knockback: 8, lift: 2.5, stun: 0.4, shove: 13,
@@ -64,6 +92,7 @@ export const WEAPONS = {
   bat: {
     id: 'bat', name: 'Baseball Bat', a: 'a baseball bat',
     description: 'A slow swing that sends owls, ducks and vending machines somewhere else.',
+    hint: 'Slow. Worth it.',
     counterplay: 'The wind-up is huge. Dash through it.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'throw',
     damage: 24, thrown: 18, kind: 'crack', knockback: 14, lift: 7.5, stun: 0.65, shove: 24,
@@ -72,6 +101,7 @@ export const WEAPONS = {
   duck: {
     id: 'duck', name: 'Explosive Rubber Duck', a: 'a rubber duck',
     description: 'Throw it, or set it down and let it waddle to the nearest owl. That may be you.',
+    hint: 'Throw it, or let it walk.',
     counterplay: 'It squeaks for two seconds. Kick it, bat it, or leave.',
     rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: 'waddle',
     damage: 74, thrown: 3, kind: 'blast', knockback: 13, lift: 9, stun: 0.6, shove: 22,
@@ -80,10 +110,74 @@ export const WEAPONS = {
   button: {
     id: 'button', name: 'Mystery Button', a: 'a mystery button',
     description: 'Something happens. Nobody can say what, including the manufacturer.',
+    hint: 'Press it and see.',
     counterplay: 'Watch who is holding it. Then watch the sky.',
     rarity: 'rare', category: 'questionable', slot: 'item', primary: 'press', secondary: null,
     damage: 0, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0, shove: 0,
-    range: 0, arc: 0, windup: 0.45, cooldown: 1.2, charges: 2, throwSpeed: 0, weight: 0, modes: ['mayhem'],
+    range: 0, arc: 0, windup: 0.45, cooldown: 1.2, charges: 2, throwSpeed: 0, weight: 9, modes: ['mayhem'],
+  },
+  plunger: {
+    id: 'plunger', name: 'Plunger on a Rope', a: 'a plunger on a rope',
+    description: 'Sticks to anything. Whichever of you is lighter is about to travel.',
+    hint: 'Fire it at anything. The lighter one moves.',
+    counterplay: 'It is slow to line up. Stand behind a lamp post and let them have the lamp post.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'hook', secondary: null,
+    damage: 8, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0.3, shove: 0,
+    range: 8.5, arc: 0, windup: 0.16, cooldown: 0.85, charges: 6, throwSpeed: 0, weight: 10, modes: ['mayhem'],
+  },
+  soda: {
+    id: 'soda', name: 'Shaken Soda', a: 'a shaken bottle of soda',
+    description: 'Two litres, well shaken. Take the cap off and it goes wherever it likes.',
+    hint: 'Point it away from yourself, briefly.',
+    counterplay: 'It has no idea where you are. Neither does whoever let go of it.',
+    rarity: 'rare', category: 'questionable', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 0, thrown: 17, kind: 'object', knockback: 12, lift: 6, stun: 0.4, shove: 16,
+    range: 1.9, arc: 0, windup: 0.2, cooldown: 0.8, charges: 2, throwSpeed: 12, weight: 9, modes: ['mayhem'],
+  },
+  mic: {
+    id: 'mic', name: 'Karaoke Mic', a: 'a karaoke mic',
+    description: 'One held note. Glass breaks, fire moves, everybody in front of you leaves.',
+    hint: 'Sing at people. And at windows.',
+    counterplay: 'You can hear the breath in. Get behind the singer.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'blare', secondary: null,
+    damage: 6, thrown: 0, kind: 'blast', knockback: 15, lift: 5, stun: 0.4, shove: 26,
+    range: 5.6, arc: 1.05, windup: 0.32, cooldown: 1.15, charges: 4, throwSpeed: 0, weight: 10, modes: ['mayhem'],
+  },
+  disco: {
+    id: 'disco', name: 'Disco Grenade', a: 'a disco grenade',
+    description: 'Wherever it lands is a dance floor. Dancing is not optional.',
+    hint: 'Throw it at a crowd.',
+    counterplay: 'Leave before the beat drops. A slap also ends the song.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 0, thrown: 4, kind: 'object', knockback: 3, lift: 0, stun: 0, shove: 0,
+    range: 3, arc: 0, windup: 0.1, cooldown: 0.9, charges: 1, throwSpeed: 9.5, weight: 9, modes: ['mayhem'],
+  },
+  balloons: {
+    id: 'balloons', name: 'Party Balloons', a: 'a bunch of party balloons',
+    description: 'Tie them to an owl, a car or a street light. It goes up. Then it does not.',
+    hint: 'Tie them to an owl, a car or a street light.',
+    counterplay: 'You can still steer up there. Attack to pop them and land on somebody.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'stick', secondary: null,
+    damage: 2, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 1.7, arc: 1.8, windup: 0.12, cooldown: 0.6, charges: 3, throwSpeed: 0, weight: 10, modes: ['mayhem'],
+  },
+  eyes: {
+    id: 'eyes', name: 'Googly Eyes', a: 'a pair of googly eyes',
+    description: 'Stick them on anything. It can see now, and it does not like what it sees.',
+    hint: 'Stick them on something heavy.',
+    counterplay: 'Hit it and it changes sides.',
+    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'stick', secondary: null,
+    damage: 1, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 2.2, arc: 2.2, windup: 0.15, cooldown: 0.8, charges: 3, throwSpeed: 0, weight: 10, modes: ['mayhem'],
+  },
+  drink: {
+    id: 'drink', name: 'Expired Energy Drink', a: 'an expired energy drink',
+    description: 'You become enormous. You can pick up a car. It wears off all at once.',
+    hint: 'Drink it, then pick up a car.',
+    counterplay: 'Seven seconds. Be somewhere else, then be right there.',
+    rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 0, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 0, arc: 0, windup: 0.4, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 9, modes: ['mayhem'],
   },
 } as const satisfies Record<string, WeaponSpec>;
 

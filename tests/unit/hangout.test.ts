@@ -56,6 +56,8 @@ test('a slap in the lobby moves people and never adds up', () => {
 test('what gets broken in the lobby is put back, but not on top of anybody', () => {
   const h = new Hangout({ slots: [0], seed: 9 });
   const { world } = h;
+  // Nothing to blow anybody off their spot. That is another evening.
+  world.supply.wait = world.taxiIn = Infinity;
   const me = world.fighters.get(0)!;
   const id = LAYOUT.findIndex((p) => p.kind === 'bench');
   const home = LAYOUT[id]!;

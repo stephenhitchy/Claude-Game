@@ -22,7 +22,7 @@ export class Hangout extends Mayhem {
   regulars: ReadonlySet<number> = new Set();
 
   constructor(o: { slots: number[]; seed: number; map?: MapId }) {
-    super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 2 } });
+    super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 3, luck: 0.3 } });
   }
 
   /** Nothing is happening and nobody is asking for anything. */
@@ -48,4 +48,6 @@ export class Hangout extends Mayhem {
 
   protected override tickLoot(): void {}
   protected override spawnLoot(): void {}
+  /** The machines out here are empty. */
+  protected override scatter(): void {}
 }

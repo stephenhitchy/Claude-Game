@@ -109,8 +109,221 @@ export function drawWeapon(c: Ctx, id: WeaponId, t = 0, charges = 9): void {
       c.fillText('?', 0, 0.24);
       break;
     }
+    case 'plunger': {
+      c.fillStyle = '#d99a56';
+      c.beginPath();
+      c.roundRect(-0.18, -0.055, 0.82, 0.11, 0.05);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#e2483d';
+      c.beginPath();
+      c.moveTo(0.6, -0.1);
+      c.quadraticCurveTo(0.72, -0.34, 1.0, -0.33);
+      c.quadraticCurveTo(0.9, 0, 1.0, 0.33);
+      c.quadraticCurveTo(0.72, 0.34, 0.6, 0.1);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.5)';
+      c.beginPath();
+      c.moveTo(0.76, -0.2);
+      c.quadraticCurveTo(0.8, -0.25, 0.88, -0.26);
+      c.stroke();
+      // The rope, coiled, in a manner of speaking.
+      line(c, 0.05);
+      c.strokeStyle = '#f3ead7';
+      for (const x of [0.06, 0.16, 0.26]) {
+        c.beginPath();
+        c.ellipse(x, 0, 0.05, 0.13, 0.25, 0, TAU);
+        c.stroke();
+      }
+      break;
+    }
+    case 'soda': {
+      // It is not going to stay shut for long.
+      c.translate(0.32, 0);
+      c.rotate(0.9 + Math.sin(t * 31) * 0.05);
+      const w = 1 + 0.06 * Math.sin(t * 27);
+      c.scale(w, 2 - w);
+      c.fillStyle = '#ff5d8f';
+      c.beginPath();
+      c.moveTo(-0.07, -0.46);
+      c.lineTo(0.07, -0.46);
+      c.quadraticCurveTo(0.08, -0.3, 0.2, -0.2);
+      c.lineTo(0.2, 0.34);
+      c.quadraticCurveTo(0, 0.42, -0.2, 0.34);
+      c.lineTo(-0.2, -0.2);
+      c.quadraticCurveTo(-0.08, -0.3, -0.07, -0.46);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#fff';
+      c.fillRect(-0.2, -0.06, 0.4, 0.2);
+      c.strokeRect(-0.2, -0.06, 0.4, 0.2);
+      c.fillStyle = PAL.lamp;
+      c.beginPath();
+      c.roundRect(-0.09, -0.58, 0.18, 0.13, 0.03);
+      c.fill();
+      c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < 4; i++) {
+        const k = (t * 1.3 + i * 0.27) % 1;
+        c.beginPath();
+        c.arc(-0.1 + i * 0.07, 0.3 - k * 0.5, 0.025, 0, TAU);
+        c.fill();
+      }
+      break;
+    }
+    case 'mic': {
+      c.fillStyle = '#2b3563';
+      c.beginPath();
+      c.moveTo(-0.16, -0.06);
+      c.lineTo(0.5, -0.12);
+      c.lineTo(0.5, 0.12);
+      c.lineTo(-0.16, 0.06);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ff5d98';
+      c.fillRect(0.42, -0.12, 0.09, 0.24);
+      c.fillStyle = '#cfd8f5';
+      c.beginPath();
+      c.arc(0.7, 0, 0.24, 0, TAU);
+      c.fill();
+      c.stroke();
+      c.lineWidth = 0.025;
+      for (const k of [-0.12, 0, 0.12]) {
+        c.beginPath();
+        c.moveTo(0.7 + k, -0.2);
+        c.lineTo(0.7 + k, 0.2);
+        c.moveTo(0.5, k);
+        c.lineTo(0.9, k);
+        c.stroke();
+      }
+      break;
+    }
+    case 'disco': {
+      c.translate(0.35, 0.02);
+      c.fillStyle = '#9fb2ee';
+      c.beginPath();
+      c.arc(0, 0, 0.35, 0, TAU);
+      c.fill();
+      c.save();
+      c.clip();
+      const cols = ['#ffffff', '#ff8ab8', '#8fe8ff', '#ffe08a', '#c9a6ff', '#7d8fd6'];
+      for (let y = -3; y < 4; y++) {
+        const half = Math.sqrt(Math.max(0, 0.35 * 0.35 - (y * 0.1 + 0.05) ** 2));
+        for (let x = -3; x < 4; x++) {
+          c.fillStyle = cols[Math.abs(x * 7 + y * 3 + Math.floor(t * 5)) % cols.length]!;
+          c.globalAlpha = 0.75;
+          c.fillRect(((x + ((t * 0.8) % 1)) / 3.4) * half, y * 0.1, half / 3.9, 0.085);
+        }
+      }
+      c.restore();
+      c.beginPath();
+      c.arc(0, 0, 0.35, 0, TAU);
+      c.stroke();
+      c.fillStyle = '#5a6794';
+      c.beginPath();
+      c.roundRect(-0.07, -0.5, 0.14, 0.17, 0.03);
+      c.fill();
+      c.stroke();
+      c.strokeStyle = PAL.lamp;
+      c.beginPath();
+      c.arc(0.12, -0.49, 0.08, 0, TAU);
+      c.stroke();
+      break;
+    }
+    case 'balloons':
+      c.translate(0.3, 0.34);
+      drawBalloons(c, t, 0.62);
+      break;
+    case 'eyes':
+      for (const [x, k] of [[0.12, 1], [0.6, -1]] as const) googly(c, x, 0, 0.26, t * 2.2 * k + x * 9);
+      break;
+    case 'drink': {
+      c.translate(0.32, 0);
+      c.rotate(0.25);
+      c.fillStyle = '#5ee08a';
+      c.beginPath();
+      c.roundRect(-0.18, -0.36, 0.36, 0.72, 0.07);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#cfd8f5';
+      c.fillRect(-0.15, -0.41, 0.3, 0.07);
+      c.strokeRect(-0.15, -0.41, 0.3, 0.07);
+      c.fillStyle = '#131c38';
+      c.beginPath();
+      c.moveTo(0.06, -0.26);
+      c.lineTo(-0.11, 0.03);
+      c.lineTo(0, 0.03);
+      c.lineTo(-0.05, 0.27);
+      c.lineTo(0.12, -0.05);
+      c.lineTo(0.01, -0.05);
+      c.closePath();
+      c.fill();
+      // Off, by the look of it.
+      c.fillStyle = '#b6ff5a';
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.7 + i / 3) % 1;
+        c.globalAlpha = 1 - k;
+        c.beginPath();
+        c.arc(-0.08 + i * 0.08 + Math.sin(t * 3 + i) * 0.03, -0.44 - k * 0.24, 0.045, 0, TAU);
+        c.fill();
+      }
+      break;
+    }
     default:
   }
+  c.restore();
+}
+
+/** Three of them, tied at 0,0. `s` is how big. */
+export function drawBalloons(c: Ctx, t: number, s: number): void {
+  c.save();
+  c.scale(s, s);
+  const all = [[-0.42, -1.25, '#ff5d98', 0], [0.42, -1.3, '#6fc6ff', 2], [0, -1.62, '#ffd23f', 4]] as const;
+  line(c, 0.035 / s);
+  c.strokeStyle = '#f3ead7';
+  for (const [x, y, , k] of all) {
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(x * 0.2, y * 0.5, x + Math.sin(t * 1.7 + k) * 0.06, y + 0.36);
+    c.stroke();
+  }
+  line(c, 0.05 / s);
+  for (const [x, y, col, k] of all) {
+    const dx = Math.sin(t * 1.7 + k) * 0.06;
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(x + dx, y, 0.31, 0.38, 0, 0, TAU);
+    c.moveTo(x + dx - 0.05, y + 0.44);
+    c.lineTo(x + dx, y + 0.36);
+    c.lineTo(x + dx + 0.05, y + 0.44);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    c.beginPath();
+    c.ellipse(x + dx - 0.12, y - 0.15, 0.05, 0.1, 0.5, 0, TAU);
+    c.fill();
+  }
+  c.restore();
+}
+
+/** One eye. The pupil goes where it likes. */
+export function googly(c: Ctx, x: number, y: number, r: number, roll: number): void {
+  c.save();
+  line(c, Math.max(0.03, r * 0.18));
+  c.fillStyle = '#fff';
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+  c.stroke();
+  c.fillStyle = INK;
+  c.beginPath();
+  c.arc(x + Math.cos(roll) * r * 0.42, y + Math.abs(Math.sin(roll)) * r * 0.45, r * 0.5, 0, TAU);
+  c.fill();
   c.restore();
 }
 

@@ -35,6 +35,30 @@ export interface OwlView {
   aim: number;
   taunting: boolean;
   ticking: boolean;
+  /** The id of whatever is over its head. */
+  carry?: number;
+  /** Going up, on somebody else's balloons. */
+  floating?: boolean;
+  dancing?: boolean;
+  /** Enormous, for now. */
+  big?: boolean;
+}
+
+/** What a combat row says about somebody besides where they are and how they feel. */
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big'> => ({
+  carry: r[10] ?? -1, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
+});
+/**
+ * Things overhead go where the owl under them is drawn, not where the server
+ * last said, or your own would trail behind you.
+ */
+export function carryAlong(owls: readonly OwlView[], things: ThingView[] | null): void {
+  if (!things) return;
+  for (const o of owls) {
+    if (o.carry === undefined || o.carry < 0 || o.dead > 0) continue;
+    const t = things.find((q) => q.id === o.carry);
+    if (t) Object.assign(t, { x: o.x, y: o.y, z: o.z + (o.big ? 2.2 : 1.5), vx: 0, vy: 0, a: 0, thrown: false });
+  }
 }
 export interface WorldView {
   /** Mayhem only. Classic has always been played on the corner. */
@@ -244,7 +268,8 @@ export class GameClient {
     this.swingCool = Math.max(0, this.swingCool - TICK_DT);
     this.aim = i.aim ?? this.aim;
     const q = this.combat.find((r) => r[0] === this.slot);
-    if (!q || q[9] > 0 || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
+    // Wings full, or in the air: that click is a throw or a flop, and the server's to call.
+    if (!q || q[9] > 0 || q[10] >= 0 || this.body!.z > 0.9 || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
     this.swingCool = w.windup + w.cooldown;
     this.swungAt = performance.now();
@@ -270,6 +295,7 @@ export class GameClient {
     const owls = b.p.map((r) =>
       this.owlView(a!.p.find((q) => q[0] === r[0]) ?? r, r, f, a!.q?.find((q) => q[0] === r[0]), b!.q?.find((q) => q[0] === r[0])),
     );
+    carryAlong(owls, world.things);
     let taxi: TaxiRow | null = b.c ?? a.c ?? null;
     if (a.c && b.c && a.c[1] === b.c[1]) taxi = [b.c[0], b.c[1], b.c[2], a.c[3] + (b.c[3] - a.c[3]) * f];
     return { ...world, owls, taxi };
@@ -305,6 +331,7 @@ export class GameClient {
       aim: c1 && c0 ? lerpAngle(c0[7] / 100, c1[7] / 100, f) : angle,
       taunting: !!c1 && (c1[8] & STATUS.taunting) !== 0,
       ticking: !!c1 && (c1[8] & STATUS.ticking) !== 0,
+      ...(c1 ? stateOf(c1) : {}),
     };
     if (q[0] === this.slot && this.body && this.prev) {
       const m = this.playing ? this.acc / TICK_MS : 1;
@@ -326,6 +353,7 @@ export class GameClient {
         v.charges = mine[5];
         v.item = weaponFromCode(Math.floor(mine[6] / 10));
         v.itemCharges = mine[6] % 10;
+        Object.assign(v, stateOf(mine));
         if (this.playing) v.aim = this.aim;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;

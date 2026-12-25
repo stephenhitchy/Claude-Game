@@ -34,15 +34,15 @@ export type LootRow = [number, number, number, number];
 /** [phase, lane, direction, x]; phase 1 = horn, 2 = driving. x is x100. */
 export type TaxiRow = [number, number, number, number];
 
-/** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs]; z, vz and aim are x100. */
-export type CombatRow = [number, number, number, number, number, number, number, number, number, number];
-export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32 } as const;
+/** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1]; z, vz and aim are x100. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number];
+export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256 } as const;
 /** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
 export type ThingRow = [number, number, number, number, number, number, number, number];
-export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16 } as const;
+export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
 /** [id, kind, x, y, radius, live]; x100. */
 export type ZoneRow = [number, number, number, number, number, number];
-export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire'] as const;
+export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire', 'party', 'hole'] as const;
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 
 /** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands]; x and y are x100. States are in prize.ts. */
@@ -77,6 +77,14 @@ export type RoundEvent =
   | { k: 'van'; s: number; x: number; y: number }
   /** The duck on the casino: creaking, leaning, falling, down. */
   | { k: 'duck'; s: number; x: number; y: number }
+  /** A delivery: weapon w lands here in ms. */
+  | { k: 'drop'; w: number; x: number; y: number; ms: number }
+  /** A plunger has hold of owl o, thing t or a place, for ms. */
+  | { k: 'rope'; p: number; o: number; t: number; x: number; y: number; ms: number }
+  /** One held note, from p. */
+  | { k: 'blare'; p: number; a: number }
+  /** The neighbours: s is 0 when a light goes on and 1 when something leaves the window. */
+  | { k: 'window'; s: 0 | 1; x: number; y: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number }
