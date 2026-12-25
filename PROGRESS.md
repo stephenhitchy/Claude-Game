@@ -1,7 +1,8 @@
 # Progress
 
-Last updated 24 December 2026, Phase 1.7 done, 1.8 started. The owner likes the
-look and the animation, and asked for loot that has to be fought over.
+Last updated 25 December 2026. Phase 1.8 done bar a minimap; 1.9 started. The owner
+likes the look and the animation, asked for loot that has to be fought over, and
+asked for work to continue overnight.
 
 ## Works now
 
@@ -28,7 +29,15 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
 - The display grows with the monitor. Broken lamps no longer leave the street black
 - Loot piles show what they are worth. Wreckage loses its colour
 - About 40% fewer triangles in a busy round
-- Lobby line-up with room for the large; picker for eight
+- **A lobby you can walk around in**, outside The Roost, on the real street with the real
+  controls. Nothing counts and broken things are put back
+- **A place for everyone**: left alone, each owl walks back to its own spot and does its
+  own thing there. Vex leans on the lamp post, Kevin stares at a wall
+- **The bouncer.** Loiter, hit him or get thrown at him and he throws everybody in reach
+  into the road, in rounds as well. Whoever sent you gets the credit
+- **Dressing room**: the camera comes to your owl, everyone sees each change at once
+- **An ending**: the winner is let into The Roost for about five seconds
+- **People in three shop windows**, who duck when something explodes
 
 ## Not verified
 
@@ -44,7 +53,7 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
 
 - The flat view draws the same owl for all eight characters.
 - The street is small for this camera; you see more of it than the brief wanted.
-- The walkable lobby is 1.9.
+- The flat view has the lobby and the bouncer, but not the routines or the ending.
 - Falls are performed, not simulated: there is no true ragdoll (DECISIONS.md 25).
 - Touch still works, untested in 3D.
 - A server restart or a sleeping free server closes every room.
@@ -56,8 +65,10 @@ None known.
 
 ## Next
 
-1. Owner: play a round on a real PC. Check the frame rate, and whether holding a
-   ring feels too long or too short (`HOLD` in `sim/prize.ts`).
+1. Owner: play a round on a real PC. Check the frame rate, whether holding a ring feels
+   too long or too short (`HOLD` in `sim/prize.ts`), and whether the bouncer is funny
+   or in the way (`PATIENCE` and `GRASP` in `sim/chaos/doorman.ts`).
 2. Merge Phase 1.5 (PR 1), then PR 2.
-3. Finish 1.8: depth behind the shop windows, a minimap if needed.
-4. Phase 1.9: a lobby you can walk around in, and a bigger map.
+3. Phase 1.9: a bigger map with somewhere to go. It is being built on its own branch,
+   `feat/phase-1.9-map`, and changes nothing here until it is ready.
+4. A minimap, once there is a map that needs one.
