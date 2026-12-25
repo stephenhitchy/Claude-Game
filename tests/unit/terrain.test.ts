@@ -85,7 +85,7 @@ describe('jumping', () => {
       return down / up;
     };
     const flat = world();
-    const [jumped, sent] = [flight({ vz: 12, hop: true }), flight({ vz: 12, stun: 5 })];
+    const [jumped, sent] = [flight({ vz: 20, hop: true }), flight({ vz: 20, stun: 5 })];
     assert.ok(jumped >= 1 && jumped < 1.2, `a jump: ${jumped.toFixed(2)}`);
     assert.ok(sent > jumped && sent < 1.45, `a hit: ${sent.toFixed(2)}`);
   });
