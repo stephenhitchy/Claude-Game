@@ -1,5 +1,6 @@
 import { ARENA, type Solid } from '../arena.ts';
-import { LAYOUT, MAYHEM_SPAWNS, type Placed, type ThingKind } from './things.ts';
+import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
+import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
 /** A street to fight on. The server, every client and both renderers read the same one. */
 export interface StreetMap {
@@ -10,7 +11,7 @@ export interface StreetMap {
   /** Tiles along the shops, and tiles from the shop fronts to the railing. */
   w: number;
   d: number;
-  /** Everything there at the start. The index is the thing's id. At most 100. */
+  /** Everything there at the start. The index is the thing's id, so there is a limit: `FIRST_LOOSE_ID`. */
   layout: readonly Placed[];
   /** x, y, and how high up if not on the ground. */
   spawns: ReadonlyArray<Spot>;
@@ -25,16 +26,18 @@ export interface StreetMap {
   shut?: boolean;
   /** Has more than one floor, so bots plan their way about. */
   tall?: boolean;
+  /** Goes past the corner: the casino, the diner, the cinema and the park are there too. */
+  strip?: boolean;
+  /** The casino still has its duck. */
+  duck?: boolean;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
-export const MAP_IDS = ['corner', 'strip', 'yard'] as const;
+export const MAP_IDS = ['corner', 'strip', 'yard', 'district'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 /** What a host may choose. `auto` looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
 export type MapChoice = (typeof MAP_CHOICES)[number];
 
-const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
-const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
 
 /**
  * The Strip is the corner and everything next to it, at the same coordinates:
@@ -94,8 +97,6 @@ const STRIP: readonly Placed[] = [
  * a place to try the terrain before anybody draws a proper map with it: every
  * kind of floor there is, close together, on five levels.
  */
-const slab = (kind: ThingKind, x: number, y: number, z: number, w: number, d: number, h: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, z, fixed: true, size: { w, d, h }, ...more });
-const leg = (x: number, y: number, name: string): Placed => ({ kind: 'post', x, y, fixed: true, leg: name });
 const YARD: readonly Placed[] = [
   at('bouncer', 2.9, 1),
   // The site office, its upstairs, and a tank nobody has checked.
@@ -149,13 +150,18 @@ export const MAPS: Record<MapId, StreetMap> = {
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
   },
   strip: {
-    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
+    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, strip: true, duck: true, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [28.6, 9.6], [4, 18.4], [18.4, 15.4]], feast: [14.6, 7.2],
     spawns: [
       [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [24, 15], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
     ],
   },
+  district: {
+    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops. New, and unfinished', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true,
+    holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
+  },
 };
-/** Enough people to fill the bigger one. */
-export const CROWD = 5;
-export const chooseMap = (choice: MapChoice, players: number): MapId => (choice === 'auto' ? (players >= CROWD ? 'strip' : 'corner') : choice);
+/** Enough people to fill the bigger ones. */
+export const CROWD = 4;
+export const MOB = 6;
+export const chooseMap = (choice: MapChoice, players: number): MapId => (choice !== 'auto' ? choice : players >= MOB ? 'district' : players >= CROWD ? 'strip' : 'corner');

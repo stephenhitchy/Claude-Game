@@ -321,7 +321,7 @@ export class Stage3 implements StageLike {
     }
     // In a room, the rest of the city could be needed at any moment.
     // Ahead of time, but only for a room that could end up there.
-    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (src.room.settings.map === 'strip' || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
+    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (MAPS[src.room.map]?.strip || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
   }
   private map: StreetMap = MAPS.corner;
   private readonly director = new Director();

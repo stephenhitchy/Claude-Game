@@ -2,6 +2,7 @@ import { ARENA, type Solid } from '../../shared/sim/arena.ts';
 import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
+import { BACKDROPS, DANCE, FLOOR, PATCHES } from '../plan.ts';
 import { drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
@@ -13,12 +14,14 @@ export const BLOCKS: Record<MapId, Block> = {
   corner: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
   strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
   yard: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
+  district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
   corner: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
   strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
   yard: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
+  district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
@@ -128,7 +131,7 @@ export function parapet(p: Pen, color: string, x: number, y: number, z: number, 
 
 export function bakeCity(s: number, map: StreetMap): Sprite {
   const b = BOUNDS[map.id];
-  const strip = map.id === 'strip';
+  const strip = !!map.strip;
   return sheet(s, b.left, b.top, b.right, b.bottom, (p, c) => {
     const rnd = makeRng(20);
     base(p, c, BLOCKS[map.id]);
@@ -138,6 +141,7 @@ export function bakeCity(s: number, map: StreetMap): Sprite {
     if (strip) stripLeft(p, rnd);
     rightRow(p, c, rnd);
     if (strip) stripRight(p, c, rnd);
+    if (map.id === 'district') backdrops(p, rnd);
     lights(p, map);
     if (strip) stripLights(p);
   });
@@ -231,7 +235,9 @@ function ground(p: Pen, c: Ctx, rnd: Rng, map: StreetMap): void {
     p.ground(withAlpha(rnd() < 0.5 ? '#6b7db8' : '#4a5a92', 0.55), gx, gy, 1.5, 1.5);
   }
 
-  if (map.id === 'strip') stripGround(p, c, rnd, map.w, map.d);
+  // The park and the car park are where they are, however far the street goes on.
+  if (map.strip) stripGround(p, c, rnd, 30, 20.4);
+  if (map.id === 'district') patches(p);
 
   // Road, sunk a touch below the kerbs.
   p.ground(PAL.road, x0, r0, roadEnd - x0, r1 - r0);
@@ -276,6 +282,25 @@ function ground(p: Pen, c: Ctx, rnd: Rng, map: StreetMap): void {
   // Red carpet at the club door.
   p.ground('#b2304f', 2.25, 0, 1.3, 1.5);
   p.ground('#d9476a', 2.4, 0, 1, 1.5);
+}
+
+/** The new part of town: flat colours, until somebody has said it is in the right place. */
+function patches(p: Pen): void {
+  for (const q of PATCHES) {
+    p.ground(q.color, q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+    if (!q.joints) continue;
+    for (let x = q.x0 + q.joints.every; x < q.x1; x += q.joints.every) p.ground(q.joints.color, x, q.y0, 0.05, q.y1 - q.y0);
+    for (let y = q.y0 + q.joints.every; y < q.y1; y += q.joints.every) p.ground(q.joints.color, q.x0, y, q.x1 - q.x0, 0.05);
+  }
+  for (let i = 0; i < FLOOR.cols; i++) for (let j = 0; j < Math.floor(FLOOR.rows); j++) p.ground(withAlpha(DANCE[(i * 2 + j * 3) % DANCE.length]!, 0.75), FLOOR.x + i * FLOOR.size, FLOOR.y + j * FLOOR.size, FLOOR.size - 0.06, FLOOR.size - 0.06);
+}
+function backdrops(p: Pen, rnd: Rng): void {
+  for (const b of BACKDROPS) {
+    p.box(b.color, b.x, b.y, 0, b.w, b.d, b.h);
+    parapet(p, b.color, b.x, b.y, b.h + 0.05, b.w, b.d);
+    if (b.y < 0) p.onLeft(b.x, 0, b.h, (c) => windows(c, rnd, b.w, b.h, Math.round(b.w), b.rows, 0.4, 0.2));
+    else p.onRight(0, b.y + b.d, b.h, (c) => windows(c, rnd, b.d, b.h, Math.round(b.d), b.rows, 0.4, 0.2));
+  }
 }
 
 function tower(p: Pen, rnd: Rng): void {

@@ -117,7 +117,50 @@ test('The Strip is The Corner with more round it: nothing that was there has mov
 });
 
 test('auto picks by how many came', () => {
-  assert.deepEqual([1, 2, 4, 5, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip']);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip', 'district', 'district']);
   assert.equal(chooseMap('strip', 2), 'strip');
   assert.equal(chooseMap('corner', 8), 'corner');
+});
+
+describe('The Roost District, upstairs', () => {
+  const map = MAPS.district;
+  const solids = map.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
+  const nav = new Nav(solids, map.layout, map);
+  const street = [8.4, 2.6, 0] as const;
+  /** Everywhere worth being on top of. */
+  const PLACES = {
+    'the kitchen roof': [33, 3.6, 2.4], 'the garage, first floor': [19.4, 14.4, 2.4], 'the far side of it': [27.6, 16.8, 2.4], 'the garage roof': [24.4, 12.8, 4.8], 'the Perch': [37.4, 16.4, 4.8], 'half way up it': [35.4, 13, 2.4],
+    'the market': [26, 24.8, 2.4], 'the building site': [36.4, 25.4, 2.4], 'the stage': [2, 28.4, 1.2],
+  } as const;
+  const kind = (s: (typeof solids)[number]) => map.layout.find((p) => p.size && p.x === s.x + (s.kind === 'rect' ? s.w / 2 : 0) && p.y === s.y + (s.kind === 'rect' ? s.d / 2 : 0) && (p.z ?? 0) === (s.z ?? 0))?.kind;
+
+  test('there is a second way up to everywhere, whichever ramp you take away', () => {
+    const ramps = solids.filter((s) => kind(s) === 'ramp');
+    assert.ok(ramps.length >= 9, `${ramps.length} ramps`);
+    for (const gone of ramps) {
+      const without = new Nav(solids.filter((s) => s !== gone), map.layout, map, { nav, gone: [gone] });
+      for (const [name, at] of Object.entries(PLACES)) assert.ok(without.far(street, at) < 200, `${name} without the ramp at ${gone.x}, ${gone.y}`);
+    }
+  });
+  test('nowhere is far: from any arrival, the nearest way to a fight, a floor up and The Roost', () => {
+    // Tiles on foot. An owl does about six a second.
+    const far = (to: readonly [number, number, number]) => map.spawns.map(([x, y, z = 0]) => nav.far([x, y, z], to));
+    for (const [name, at] of Object.entries(PLACES)) assert.ok(Math.max(...far(at)) < 66, `${name} is ${Math.max(...far(at)).toFixed(0)} away from somewhere`);
+    assert.ok(Math.max(...far(street)) < 62, 'The Roost');
+    for (const [x, y, z = 0] of map.spawns) {
+      const next = Math.min(...map.spawns.filter((s) => s[0] !== x || s[1] !== y).map(([a, b, c = 0]) => nav.far([x, y, z], [a, b, c])));
+      assert.ok(next < 16, `${x}, ${y} has nobody within ${next.toFixed(0)}`);
+    }
+  });
+  test('taking a floor away changes only the routes near it, and gets the same answer as starting again', () => {
+    const gone = solids.find((s) => kind(s) === 'scaffold')!;
+    const left = solids.filter((s) => s !== gone);
+    const [quick, slow] = [new Nav(left, map.layout, map, { nav, gone: [gone] }), new Nav(left, map.layout, map)];
+    assert.deepEqual(quick.spots, slow.spots);
+    const places = Object.values(PLACES).filter((p) => p !== PLACES['the building site']);
+    for (const a of places) for (const b of places) assert.equal(quick.far(a, b), slow.far(a, b));
+  });
+  test('it grew out of The Strip: the shops are where they were', () => {
+    for (const p of MAPS.strip.layout) if (p.kind === 'window' || p.kind === 'sign' || p.kind === 'fountain' || p.kind === 'bouncer') assert.ok(map.layout.some((q) => q.kind === p.kind && q.x === p.x && q.y === p.y), `${p.kind} at ${p.x}, ${p.y}`);
+  });
 });

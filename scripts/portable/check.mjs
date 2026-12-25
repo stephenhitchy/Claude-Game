@@ -22,13 +22,13 @@ async function play(page, name, keep) {
   await page.getByPlaceholder('Your name').fill('Stephen');
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Corner', exact: true }).click();
+  await page.getByRole('radio', { name: name === 'desktop' ? 'The Roost District' : 'The Corner', exact: true }).click();
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
-  const until = Date.now() + 300_000;
+  const until = Date.now() + 420_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
@@ -49,11 +49,15 @@ async function play(page, name, keep) {
 }
 
 for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600 } }], ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }]]) {
-  const page = await (await browser.newContext(options)).newPage();
+  const context = await browser.newContext(options);
+  // The plainest picture, or a round is over before it has been drawn twice.
+  if (!path.basename(file).includes('yard')) await context.addInitScript(() => localStorage.setItem('ah:settings', JSON.stringify({ quality: 'low', shadows: 'off', bloom: false })));
+  const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await page.goto(pathToFileURL(path.resolve(file)).href);
-  const keep = (what) => pictures && page.screenshot({ path: `${pictures}/${name}-${what}.jpg`, type: 'jpeg', quality: 80 });
+  // A picture can take a minute where there is no graphics card. Not getting one is worth saying and not worth stopping for.
+  const keep = (what) => pictures && page.screenshot({ path: `${pictures}/${name}-${what}.jpg`, type: 'jpeg', quality: 80, timeout: 90_000 }).catch(() => console.log(`${name}: no picture of ${what}`));
   if (!path.basename(file).includes('yard')) {
     await play(page, name, keep);
     continue;

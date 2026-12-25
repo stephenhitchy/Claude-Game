@@ -202,7 +202,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     const code = await createRoom(page, 'Priya');
     const others = await rivals(code, 7);
     await expect(page.locator('.guest')).toHaveCount(8);
-    await houseRule(page, 'What The Hell');
+    await houseRule(page, 'What The Hell', 'The Strip');
     for (const s of ['.stub .btn', '.door', '.you', '.flyer', '.go p']) await inside(s);
     if (height >= 768) {
       const spare = await page.locator('.list').evaluate((el) => el.scrollHeight - el.clientHeight);
@@ -210,7 +210,7 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
     }
     await start(page);
     others.go();
-    // Eight of them get the bigger street, and a small map of it.
+    // A street with a small map of it, where people are never far from being hit.
     for (const s of ['.clock', '.scores', '.minimap', '.kit', '.hp']) await inside(s);
     const [map, over, under] = await Promise.all(['.minimap', '.scores', '.hp'].map((s) => page.locator(s).first().boundingBox()));
     expect(map!.y, 'clear of the scores').toBeGreaterThanOrEqual(over!.y + over!.height - 1);

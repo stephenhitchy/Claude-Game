@@ -113,7 +113,7 @@ void main() {
   }
 
   setMap(map: StreetMap): void {
-    this.mesh.count = map.id === 'strip' ? this.folk.length : this.few;
+    this.mesh.count = map.strip ? this.folk.length : this.few;
   }
 
   /** Somebody made a noise at x, y. `bang` sends them under the sill first. */
