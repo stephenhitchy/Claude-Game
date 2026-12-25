@@ -1,6 +1,11 @@
 import type { BirdId } from '../../shared/looks.ts';
 import type { AnimState } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
+import { kevin } from './cast/kevin.ts';
+import { pablo } from './cast/pablo.ts';
+import { tony } from './cast/tony.ts';
+import { vex } from './cast/vex.ts';
+import { win98 } from './cast/win98.ts';
 import type { Dangle, Rig } from './rig.ts';
 
 /** What a persona may react to. Everything is already smoothed. */
@@ -32,6 +37,10 @@ export interface Motion {
 export interface Persona {
   /** Top of the head, for hats, labels and tears. Tiles. */
   tall: number;
+  /** Half its depth, so it can lie down properly. */
+  thick: number;
+  /** How much it leans into starts and stops. */
+  sway: number;
   /** Where weapons sit: height, and distance out from the middle. */
   grip: { y: number; r: number; size: number };
   /** Tiles covered by one full stride. */
@@ -39,8 +48,12 @@ export interface Persona {
   hat: { bone: string; y: number; z: number; size: number; rx?: number };
   /** Multiplies the paint. White birds need the night taken into account. */
   tone?: string;
+  /** Extra moonlight, for anyone who dresses to match the night: paint brightness, then the rim. */
+  lit?: readonly [number, number];
   /** Sunglasses: how far in front of the eyes, and any extra size. */
   shades: { z: number; size: number };
+  /** Pose changes a second, for anyone who cannot afford more. */
+  frames?: number;
   /** Everyday face. */
   face: { open: number; brow: number; tilt: number; lift?: number };
   acts: readonly string[];
@@ -55,6 +68,8 @@ const bump = (k: number) => sin(min(1, max(0, k)) * PI);
 
 const mochi: Persona = {
   tall: 1.12,
+  thick: 0.44,
+  sway: 0.75,
   grip: { y: 0.5, r: 0.72, size: 0.95 },
   stride: 0.95,
   hat: { bone: 'head', y: 1.02, z: -0.02, size: 0.92 },
@@ -124,6 +139,8 @@ const mochi: Persona = {
 
 const greg: Persona = {
   tall: 1.7,
+  thick: 0.2,
+  sway: 1,
   grip: { y: 0.86, r: 0.62, size: 1.05 },
   stride: 1.25,
   hat: { bone: 'head', y: 1.62, z: 0.08, size: 0.72 },
@@ -203,6 +220,8 @@ const greg: Persona = {
 
 const twoguys: Persona = {
   tall: 1.95,
+  thick: 0.3,
+  sway: 1.35,
   grip: { y: 1.0, r: 0.72, size: 1.1 },
   stride: 0.98,
   hat: { bone: 'hat', y: 1.95, z: 0.02, size: 0.75 },
@@ -281,4 +300,4 @@ const twoguys: Persona = {
   },
 };
 
-export const PERSONAS: Record<BirdId, Persona> = { mochi, greg, twoguys };
+export const PERSONAS: Record<BirdId, Persona> = { mochi, greg, twoguys, tony, vex, kevin, win98, pablo };

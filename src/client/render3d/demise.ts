@@ -3,6 +3,7 @@ import type { BirdId, Look } from '../../shared/looks.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { Mood } from '../render/owl.ts';
 import { Actor, FACES } from './actor.ts';
+import { FAREWELLS } from './farewells.ts';
 import type { Fx } from './fx.ts';
 import type { Library } from './library.ts';
 import type { Motion } from './personas.ts';
@@ -184,8 +185,8 @@ export const FILMS3: Record<string, Film3> = {
       a.rig.pair('wing', 0, 0, -0.05);
       s.face(t < 0.7 ? 'dizzy' : 'dead', { open: t < 0.7 ? 0.8 : 0 });
       if (t > 1.05) s.once('thud', () => {
-        fx.dust(s.x + s.dx * 0.6, s.y + s.dy * 0.6, 9);
-        fx.kick(0.12);
+        fx.slam(s.x + s.dx * 0.6, s.y + s.dy * 0.6, 1.1, s.calm);
+        fx.kick(0.25);
       });
       const grow = seg(t, 1.35, 1.7);
       if (grow > 0) {
@@ -477,8 +478,9 @@ export const FILMS3: Record<string, Film3> = {
       const fall = inn(seg(t, 1.5, 1.95));
       a.body.rotation.x = -fall * 1.52;
       if (t > 1.95) s.once('thud', () => {
-        fx.dust(s.x, s.y, 8);
-        fx.kick(0.1);
+        fx.slam(s.x, s.y, 1.1, s.calm);
+        fx.papers(s.x, s.y, 0.3, 10);
+        fx.kick(0.25);
       });
       if (t > 2.6) a.toy.toy.uFade.value = 1 - seg(t, 2.6, 3);
     },
@@ -519,6 +521,7 @@ export const FILMS3: Record<string, Film3> = {
       if (t > 2.6) a.toy.toy.uFade.value = 1 - seg(t, 2.65, 3);
     },
   },
+  ...FAREWELLS,
 };
 /** Endings that share a performance until 1.7 gives them their own. */
 const STAND_IN: Record<string, string> = { chalk: 'timber', constellation: 'horizon' };
@@ -527,6 +530,11 @@ const SIGNATURE: Record<BirdId, { film: string; for: readonly string[] }> = {
   mochi: { film: 'compress', for: ['timber', 'deflate', 'accordion', 'chalk'] },
   greg: { film: 'onTime', for: ['timber', 'soul', 'chalk', 'corkscrew'] },
   twoguys: { film: 'split', for: ['timber', 'corkscrew', 'splat', 'chalk', 'soul'] },
+  tony: { film: 'rollaway', for: ['timber', 'accordion', 'splat', 'chalk', 'deflate'] },
+  vex: { film: 'onPurpose', for: ['timber', 'soul', 'deflate', 'chalk', 'splat'] },
+  kevin: { film: 'delayed', for: ['timber', 'corkscrew', 'soul', 'chalk', 'accordion'] },
+  win98: { film: 'shutdown', for: ['timber', 'soul', 'corkscrew', 'chalk', 'deflate'] },
+  pablo: { film: 'resigned', for: ['timber', 'splat', 'soul', 'chalk', 'accordion'] },
 };
 export function filmFor(anim: string, bird: BirdId, seed: number): string {
   const own = SIGNATURE[bird];
@@ -606,6 +614,7 @@ export class Demise {
           this.extras.set('sign', m);
           actor.root.add(m);
         }
+        m.material = signFor(text);
         // Signs always face the audience.
         m.rotation.y = PI / 4 - actor.root.rotation.y;
         return m;
@@ -641,6 +650,8 @@ export class Demise {
     if (sign && s.t < this.film.length) sign.visible = this.touched(sign);
     actor.rig.settle(dt, 18);
     actor.root.position.set(s.x, s.z, s.y);
+    // Limbs only fall as far as the street when there is a street under them.
+    actor.limp.step(dt, actor.rig.loose, s.z < -0.2 ? -99 : 0.03);
     return true;
   }
   private at = new Vector3(1e9, 0, 0);

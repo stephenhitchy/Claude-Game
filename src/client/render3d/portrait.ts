@@ -1,5 +1,5 @@
 import { AmbientLight, DirectionalLight, NeutralToneMapping, OrthographicCamera, Scene, WebGLRenderer } from 'three';
-import type { Look } from '../../shared/looks.ts';
+import type { BirdId, Look } from '../../shared/looks.ts';
 import type { OwlView } from '../net/game.ts';
 import { Actor } from './actor.ts';
 import { type Library, loadLibrary } from './library.ts';
@@ -23,6 +23,9 @@ const still = (asleep: boolean): OwlView => ({
   slot: 0, x: 0, y: 0, vx: 0, vy: 0, a: 0, dash: false, stun: false, safe: false, away: asleep, score: 0, cool: 0, combat: false, z: 0, hp: null, dead: 0, weapon: null, charges: 0, giant: false,
   item: null, itemCharges: 0, aim: 0, taunting: false, ticking: false,
 });
+
+/** Where the face is, as a share of the height, and how much to leave round it. Everyone else is about average. */
+const CLOSE: Partial<Record<BirdId, readonly [number, number]>> = { mochi: [0.52, 0.62], tony: [0.83, 0.42], vex: [0.93, 0.48], kevin: [0.86, 0.48], win98: [0.86, 0.5], pablo: [0.79, 0.52] };
 
 export class Portraits {
   private readonly gl: WebGLRenderer;
@@ -55,7 +58,8 @@ export class Portraits {
     const { tall } = actor.persona;
     const hat = look.hat === 'none' ? 0 : 0.3;
     // Heads fill the frame. Whole birds keep their real proportions, so Two Guys stays suspiciously tall.
-    const [cy, half] = o.face ? [tall * (look.bird === 'mochi' ? 0.52 : 0.8) + hat * 0.35, look.bird === 'mochi' ? 0.62 : 0.4 + hat * 0.4] : [(tall + hat) / 2, (tall + hat) / 2 + 0.1];
+    const [at, near] = CLOSE[look.bird] ?? [0.8, 0.4];
+    const [cy, half] = o.face ? [tall * at + hat * 0.35, near + hat * 0.4] : [(tall + hat) / 2, (tall + hat) / 2 + 0.1];
     let raf = 0;
     let last = 0;
     let t = 0;

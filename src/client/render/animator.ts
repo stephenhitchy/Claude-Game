@@ -126,6 +126,17 @@ export class Animator {
     if (kind === 'blast' || kind === 'burn') this.soot = Math.min(1, this.soot + amount / 80);
     if (kind === 'crush' || kind === 'vehicle') this.flat = 0.4;
   }
+  /** Your own swing just landed. Hold on to that for a moment. */
+  onConnect(force: number): void {
+    this.freeze = Math.min(0.12, 0.04 + force * 0.005);
+  }
+  /** Where a swing has got to: winding up, going through, and coming back. Each 0-1. */
+  strike(): { id: WeaponId; wind: number; through: number; rest: number } | null {
+    const w = this.swing;
+    if (!w || w.id === 'button') return null;
+    const k = Math.max(0, (w.t - w.hit) / (w.total - w.hit));
+    return { id: w.id, wind: Math.min(1, w.t / w.hit), through: Math.min(1, k * 4), rest: Math.max(0, Math.min(1, (k - 0.25) / 0.75)) };
+  }
   onTaunt(): void {
     this.taunt = 1.4;
   }

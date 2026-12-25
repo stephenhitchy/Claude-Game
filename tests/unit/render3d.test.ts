@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { brotliCompressSync, constants } from 'node:zlib';
 import { before, describe, test } from 'node:test';
 import { Group, type Mesh, type Object3D } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
@@ -49,8 +50,10 @@ describe('3D models', () => {
       for (const d of PERSONAS[bird].dangles) assert.ok(rig.has(d.bone), `${bird} dangles a missing ${d.bone}`);
       assert.ok(rig.has(PERSONAS[bird].hat.bone));
     }
-    const mb = ['city', 'props', ...BIRD_IDS].reduce((n, f) => n + statSync(new URL(`../../public/models/${f}.glb`, import.meta.url)).size, 0) / 1e6;
-    assert.ok(mb < 16, `${mb.toFixed(1)} MB of models`);
+    // What a player downloads, not what sits on the disk. The real build squeezes harder than this.
+    const quick = { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } };
+    const mb = ['city', 'props', ...BIRD_IDS].reduce((n, f) => n + brotliCompressSync(readFileSync(new URL(`../../public/models/${f}.glb`, import.meta.url)), quick).length, 0) / 1e6;
+    assert.ok(mb < 5.5, `${mb.toFixed(1)} MB of models to download`);
   });
   test('no two characters share a silhouette, from the front, side, back or above', () => {
     const cut = BIRD_IDS.map((b) => [0, Math.PI / 2, Math.PI].map((yaw) => silhouette(skinOf(lib.owl(b)).geometry, yaw, ELEVATION)));
@@ -114,7 +117,7 @@ describe('3D animation', () => {
     for (const d of DEATHS) for (const bird of BIRD_IDS) for (const seed of [1, 2, 3]) assert.ok(FILMS3[filmFor(d.id, bird, seed)], `${d.id} for ${bird}`);
     assert.ok(new Set(DEATHS.map((d) => filmFor(d.id, 'mochi', 3))).size >= 14, 'and they are not all the same one');
     // Each has something nobody else does.
-    for (const [bird, own] of [['mochi', 'compress'], ['greg', 'onTime'], ['twoguys', 'split']] as const) assert.equal(filmFor('timber', bird, 1), own);
+    for (const [bird, own] of [['mochi', 'compress'], ['greg', 'onTime'], ['twoguys', 'split'], ['tony', 'rollaway'], ['vex', 'onPurpose'], ['kevin', 'delayed'], ['win98', 'shutdown'], ['pablo', 'resigned']] as const) assert.equal(filmFor('timber', bird, 1), own);
   });
   test('every performance plays to the end, in full and in reduced motion', () => {
     // Signs are painted on a canvas, which Node does not have.
@@ -149,7 +152,8 @@ describe('3D animation', () => {
     const a = new Actor(lib, { bird: 'twoguys', color: 'rose', hat: 'chef' }, 1, prop);
     a.update(1 / 60, owl({ weapon: 'pan' }), around);
     let n = 0;
-    a.root.traverse((o) => void (n += (o as Mesh).isMesh ? 1 : 0));
+    // The swing's trail is a fourth, and only while there is a swing.
+    a.root.traverseVisible((o) => void (n += (o as Mesh).isMesh ? 1 : 0));
     assert.equal(n, 3);
   });
 });

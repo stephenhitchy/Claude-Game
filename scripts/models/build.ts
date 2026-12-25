@@ -8,8 +8,13 @@ import { city } from './city.ts';
 import { type Part, writeGlb } from './glb.ts';
 import type { Sculpture } from './owl.ts';
 import { greg } from './owls/greg.ts';
+import { kevin } from './owls/kevin.ts';
 import { mochi } from './owls/mochi.ts';
+import { pablo } from './owls/pablo.ts';
+import { tony } from './owls/tony.ts';
 import { twoGuys } from './owls/twoguys.ts';
+import { vex } from './owls/vex.ts';
+import { win98 } from './owls/win98.ts';
 import { props } from './props.ts';
 
 const OUT = new URL('../../public/models/', import.meta.url);
@@ -21,7 +26,7 @@ const owl = (make: () => Sculpture) => (): Buffer => {
   const parts: Part[] = [{ name: 'body', geo: s.geo }];
   return writeGlb({ parts, bones: s.bones });
 };
-const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), city: () => writeGlb({ parts: city() }), props: () => writeGlb({ parts: props() }) };
+const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), city: () => writeGlb({ parts: city() }), props: () => writeGlb({ parts: props() }) };
 
 for (const [name, make] of Object.entries(MODELS)) {
   if (only.length && !only.includes(name)) continue;

@@ -49,10 +49,10 @@ export class BotClient {
     });
   }
   create(): Promise<RoomView> {
-    return this.open({ t: 'create', v: PROTOCOL_VERSION, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[this.name.length % BIRD_IDS.length]! } });
+    return this.open({ t: 'create', v: PROTOCOL_VERSION, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[(this.name.charCodeAt(0) + this.name.charCodeAt(1) * 3) % BIRD_IDS.length]! } });
   }
   join(code: string): Promise<RoomView> {
-    return this.open({ t: 'join', v: PROTOCOL_VERSION, code, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[this.name.length % BIRD_IDS.length]! } });
+    return this.open({ t: 'join', v: PROTOCOL_VERSION, code, name: this.name, look: { color: pick(COLOR_IDS), hat: pick(HAT_IDS), bird: BIRD_IDS[(this.name.charCodeAt(0) + this.name.charCodeAt(1) * 3) % BIRD_IDS.length]! } });
   }
   send(m: ClientMessage): void {
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));

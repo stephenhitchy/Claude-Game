@@ -1,4 +1,4 @@
-import { type AnimationAction, AnimationMixer, BackSide, type BufferGeometry, Color, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
+import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
 import { type BirdId, colorHex, type Look } from '../../shared/looks.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { OwlView } from '../net/game.ts';
@@ -6,7 +6,10 @@ import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
 import { type Library, skinOf } from './library.ts';
 import { type Motion, type Persona, PERSONAS } from './personas.ts';
+import { Limp } from './limp.ts';
 import { Rig } from './rig.ts';
+import { seg } from './ease.ts';
+import { type Body, type CueKind, type Moment, stillBody, type Strike, STUNTS, type Stunt } from './stunts.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 
 /** Simulation heading (0 along +x) to a turn about the vertical axis. */
@@ -14,6 +17,34 @@ export const facing = (a: number): number => Math.PI / 2 - a;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const DOWN = new Vector3(0, -1, 0);
+const UP = new Vector3(0, 1, 0);
+const FORWARD = new Vector3(0, 0, 1);
+const TAU = Math.PI * 2;
+
+/** A strip of air behind a swing. `u` runs from where it started to where it is now. */
+const ribbon = (() => {
+  const g = new BufferGeometry();
+  const [pos, idx]: [number[], number[]] = [[], []];
+  for (let i = 0; i <= 36; i++) for (const e of [0, 1]) pos.push(i / 36, e, 0);
+  for (let i = 0; i < 36; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+})();
+const trailMaterial = (color: string) => {
+  const m = new MeshBasicMaterial({ color: new Color(color).lerp(new Color('#ffffff'), 0.62), transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
+  const u = { uFrom: { value: 0 }, uTo: { value: 0 }, uIn: { value: 0.4 }, uOut: { value: 1 }, uTilt: { value: 0 } };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFrom, uTo, uIn, uOut, uTilt;\nvarying vec2 vSweep;').replace('#include <begin_vertex>', `float a = mix(uFrom, uTo, position.x);
+float r = mix(mix(uOut * 0.86, uIn, position.x), uOut, position.y);
+vec3 transformed = vec3(sin(a) * r, uTilt * r * sin((a - uTo) * 0.6), cos(a) * r);
+vSweep = position.xy;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSweep;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= vSweep.x * vSweep.x * smoothstep(0.0, 0.5, vSweep.y);');
+  };
+  m.customProgramCacheKey = () => 'trail';
+  return { m, u };
+};
 
 /** How open the eyes are, how high and how angry the brows, how open the beak. */
 export const FACES: Record<Mood, { open: number; brow: number; anger: number; jaw: number; squint: number }> = {
@@ -41,7 +72,10 @@ const ghostMaterial = (color: string) =>
 export class Actor {
   /** Position and heading. */
   readonly root = new Group();
-  /** Squash, tumble and recoil happen here, about the middle of the body. */
+  /** Stretch along the way it is going: scaled in one group, turned back in the next. */
+  private readonly smear = new Group();
+  private readonly counter = new Group();
+  /** Squash, tumble and stunts happen here, about the middle of the body. */
   readonly body = new Group();
   readonly model: Group;
   readonly rig: Rig;
@@ -54,10 +88,13 @@ export class Actor {
   private weapon: { id: WeaponId; mesh: Mesh } | null = null;
   private ghost: SkinnedMesh | null = null;
   private readonly mixer: AnimationMixer | null = null;
+  readonly limp: Limp;
+  private readonly trail: ReturnType<typeof trailMaterial>;
+  private readonly sweep: Mesh;
 
   private yaw = 0;
   private step = 0;
-  private last = { x: 0, y: 0, vx: 0, vy: 0, started: false };
+  private last = { x: 0, y: 0, z: 0, vx: 0, vy: 0, started: false };
   private readonly recoil = { x: 0, z: 0, vx: 0, vz: 0 };
   private flash = 0;
   private ouch = 0;
@@ -66,10 +103,29 @@ export class Actor {
   private actFor = 0;
   private actIn = 1;
   private tumble = 0;
+  /** The big moment being performed, if any. */
+  private stunt: { s: Stunt; t: number; power: number; side: number; going: number; done: Set<string> } | null = null;
+  private b: Body = stillBody();
+  private eased: Body = stillBody();
+  private air = { t: 0, peak: 0, side: 1, going: 0, done: new Set<string>() };
+  /** Everything stops on contact, on this screen only. */
+  private freeze = 0;
+  /** Where it was when it was hit. Drawn there for a few frames, then catches up. */
+  private lag: { t: number; len: number; x: number; y: number; z: number; k: number } | null = null;
+  private readonly jab = { x: 0, v: 0, hold: 0 };
+  private readonly along = new Vector3(0, 0, 1);
+  private lean = { x: 0, z: 0 };
+  private scramble = 0;
+  private tick = 0;
+  private acting: { mood: Mood; wide: number; jaw: number } | null = null;
+  /** Bangs, stars and paperwork for the stage to put on screen. Emptied by whoever reads it. */
+  readonly cues: Array<{ k: CueKind; n: number }> = [];
   private blink = 1.5;
   private time: number;
   /** Tears, feathers and dust are the stage's business; this says when. */
   crying = 0;
+  /** Seconds of stars still to see. */
+  dazed = 0;
   footfall = false;
 
   constructor(
@@ -85,6 +141,10 @@ export class Actor {
     this.skin = skinOf(this.model);
     this.toy = toyMaterial({ accent: colorHex(look.color), rim: 0.62 });
     if (this.persona.tone) this.toy.color.set(this.persona.tone);
+    if (this.persona.lit) {
+      this.toy.color.multiplyScalar(this.persona.lit[0]);
+      this.toy.toy.uRim.value = this.persona.lit[1];
+    }
     this.toy.stencilWrite = true;
     this.toy.stencilRef = 1;
     this.toy.stencilFunc = AlwaysStencilFunc;
@@ -94,9 +154,19 @@ export class Actor {
     // The bind-pose bounds are wrong once it moves; eight owls are never worth culling.
     this.skin.frustumCulled = false;
     this.rig = new Rig(this.model, this.persona.dangles);
+    this.limp = new Limp(this.rig);
+    for (const n of ['wingL', 'wingR', 'wingL2', 'wingR2', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR']) this.rig.weighted.add(n);
     this.body.add(this.model);
-    this.root.add(this.body);
+    this.counter.add(this.body);
+    this.smear.add(this.counter);
+    this.root.add(this.smear);
     this.root.add(this.hand);
+    this.trail = trailMaterial(colorHex(look.color));
+    this.sweep = new Mesh(ribbon, this.trail.m);
+    this.sweep.frustumCulled = false;
+    this.sweep.visible = false;
+    this.sweep.renderOrder = 4;
+    this.root.add(this.sweep);
     const hatGeo = look.hat !== 'none' ? lib.props.get(`hat_${look.hat}`) : undefined;
     if (hatGeo && look.hat === 'shades') {
       this.hat = this.sunglasses(hatGeo);
@@ -176,57 +246,117 @@ export class Actor {
     const k = Math.min(9, 2 + force * 0.55);
     this.recoil.vx += Math.cos(rel) * k;
     this.recoil.vz -= Math.sin(rel) * k;
-    this.rig.jolt(Math.cos(rel) * force * 0.9, Math.sin(rel) * force * 0.9);
+    this.rig.jolt(Math.cos(rel) * force * 1.5, Math.sin(rel) * force * 1.5);
+    // Squashed flat against whatever hit it, then flung out long.
+    const hard = Math.min(1.3, amount / 42 + force / 26);
+    this.jab.x = -0.62 * Math.min(1, hard);
+    this.jab.v = 0;
+    this.jab.hold = 0.16;
+    this.along.set(Math.sin(rel), 0.12, Math.cos(rel)).normalize();
+    if (amount >= 12) {
+      const len = Math.min(0.13, 0.035 + hard * 0.085);
+      this.freeze = len;
+      this.lag = { t: 0, len, x: this.last.x, y: this.last.y, z: this.last.z, k: hard };
+    }
+    if (amount >= 14 || force > 7) this.perform('reel', hard, rel);
     if (this.bird === 'mochi' && amount < 34) this.crying = 1.7;
     this.act = '';
   }
+  /** Start a big moment. `going` is the way it is thrown, seen from its own front. */
+  perform(id: 'slip' | 'land' | 'reel', power: number, going: number): void {
+    this.stunt = { s: STUNTS[this.bird][id], t: 0, power, side: Math.sin(going) >= 0 ? 1 : -1, going, done: new Set() };
+    this.eased = stillBody();
+  }
+  /** Your swing landed on somebody. Both of you feel it. */
+  onConnect(force: number): void {
+    this.brain.onConnect(force);
+    this.freeze = Math.max(this.freeze, Math.min(0.11, 0.03 + force * 0.005));
+  }
+  /** Something big went off nearby. Clothes notice. */
+  gust(x: number, y: number, k: number): void {
+    const rel = facing(Math.atan2(this.last.y - y, this.last.x - x)) - this.yaw;
+    this.rig.jolt(Math.cos(rel) * k * 12, Math.sin(rel) * k * 12);
+    this.recoil.vx += Math.cos(rel) * k * 7;
+    this.recoil.vz -= Math.sin(rel) * k * 7;
+  }
+  private moment(dt: number, t: number, o: { power: number; side: number; going: number; done: Set<string> }, calm: boolean): Moment {
+    return {
+      t, dt, r: this.rig, b: this.b, power: o.power, side: o.side, going: o.going, calm,
+      face: (mood, wide = 0, jaw = 0) => (this.acting = { mood, wide, jaw }),
+      cue: (k, n = 1) => void this.cues.push({ k, n }),
+      once: (name, fn) => {
+        if (o.done.has(name)) return;
+        o.done.add(name);
+        fn();
+      },
+    };
+  }
+
   reset(): void {
     this.last.started = false;
+    this.stunt = this.lag = null;
+    this.freeze = this.jab.x = this.jab.v = this.air.t = this.air.peak = 0;
+    this.eased = stillBody();
+    this.limp.reset();
     this.flash = this.ouch = this.crying = this.tumble = 0;
     this.recoil.x = this.recoil.z = this.recoil.vx = this.recoil.vz = 0;
   }
 
-  update(dt: number, o: OwlView, around: Surroundings, fixedYaw?: number): void {
-    const pose = this.brain.update(dt, o, around);
+  update(frame: number, o: OwlView, around: Surroundings, fixedYaw?: number): void {
+    // Contact: this owl, and only this owl, holds its breath. The world does not.
+    this.freeze = Math.max(0, this.freeze - frame);
+    const dt = this.freeze > 0 && !around.calm ? frame * 0.05 : frame;
+    const pose = this.brain.update(frame, o, around);
     const p = this.persona;
+    const rep = STUNTS[this.bird];
     const { state } = this.brain;
     this.time += dt;
     const t = this.time;
     const { last } = this;
     if (!last.started) {
-      Object.assign(last, { x: o.x, y: o.y, vx: 0, vy: 0, started: true });
+      Object.assign(last, { x: o.x, y: o.y, z: o.z, vx: 0, vy: 0, started: true });
       this.yaw = fixedYaw ?? facing(o.a);
     }
-    const inv = 1 / Math.max(dt, 0.004);
+    const inv = 1 / Math.max(frame, 0.004);
     let vx = (o.x - last.x) * inv;
     let vy = (o.y - last.y) * inv;
     // A jump of several tiles is a correction or a respawn, not a sprint.
     if (Math.hypot(vx, vy) > 40) vx = vy = 0;
+    const vz = clamp((o.z - last.z) * inv, -30, 30);
     const ax = clamp((vx - last.vx) * inv, -90, 90);
     const ay = clamp((vy - last.vy) * inv, -90, 90);
-    Object.assign(last, { x: o.x, y: o.y, vx: vx * 0.5 + last.vx * 0.5, vy: vy * 0.5 + last.vy * 0.5 });
+    const was = Math.hypot(last.vx, last.vy);
+    Object.assign(last, { x: o.x, y: o.y, z: o.z, vx: vx * 0.5 + last.vx * 0.5, vy: vy * 0.5 + last.vy * 0.5 });
     const speed = Math.hypot(vx, vy);
 
     /* Facing: the feet go where you go, the rest of you watches the cursor. */
     const busy = state === 'attacking' || state === 'throwing' || state === 'pressing';
     const goal = fixedYaw ?? (busy || (o.combat && pose.run < 0.15) ? facing(o.aim) : speed > 0.4 ? Math.atan2(vx, vy) : facing(o.a));
-    this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
+    // Nobody steers while they are upside down.
+    if (!this.stunt && o.z < 0.12) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
     const twist = o.combat && !busy && fixedYaw === undefined ? clamp(wrap(facing(o.aim) - this.yaw), -1.15, 1.15) * Math.min(1, pose.run * 2) : 0;
     this.root.position.set(o.x, o.z, o.y);
     this.root.rotation.y = this.yaw;
+    this.late(frame, o, around.calm);
 
-    /* Stride follows distance, so feet never skate. */
+    /* Stride follows distance, so feet never skate. Except on the way out of a standing start. */
     const before = this.step;
-    this.step += (speed * dt * Math.PI * 2) / p.stride;
+    this.step += (speed * dt * TAU) / p.stride;
+    if (was < 1 && speed > 1.6 && o.z < 0.05) {
+      this.scramble = 0.26;
+      this.cues.push({ k: 'skid', n: 0.8 });
+    }
+    this.scramble = Math.max(0, this.scramble - dt);
+    this.step += dt * 34 * (this.scramble / 0.26);
     this.footfall = pose.run > 0.3 && o.z < 0.05 && Math.floor(before / Math.PI) !== Math.floor(this.step / Math.PI);
     const [fs, fc] = [Math.sin(this.yaw), Math.cos(this.yaw)];
     const push = ax * fs + ay * fc;
     const side = ax * fc - ay * fs;
-    this.rig.jolt(push * dt * 0.9, side * dt * 0.9);
+    this.rig.jolt(push * dt * 1.1, side * dt * 1.1);
 
     /* Little bits of business when nothing is trying to kill you. */
     const idle = state === 'idle' || state === 'holding' || state === 'recovering' || state === 'walking';
-    if (!idle) this.act = '';
+    if (!idle || this.stunt) this.act = '';
     else if (this.act) {
       this.actT += dt;
       if (this.actT > this.actFor) {
@@ -238,55 +368,155 @@ export class Actor {
       this.actT = 0;
       this.actFor = 1.9 + Math.random() * 1.3;
     }
+    const run = Math.min(1, pose.run + this.scramble * 3);
     const m: Motion = {
-      t, dt, state, age: 0, mood: pose.mood ?? 'normal', run: pose.run, step: this.step, push, side, swing: pose.swing ?? 0, ouch: this.ouch, leading: around.leading,
+      t, dt, state, age: 0, mood: pose.mood ?? 'normal', run, step: this.step, push, side, swing: pose.swing ?? 0, ouch: this.ouch, leading: around.leading,
       act: this.act, actT: this.actT, actK: this.act ? Math.min(1, this.actT * 4, (this.actFor - this.actT) * 4) : 0, calm: around.calm,
     };
     m.age = this.stateAge(state, dt);
-    this.rig.loose += ((state === 'launched' ? 0.85 : state === 'stunned' ? 0.25 : 0) - this.rig.loose) * Math.min(1, dt * 10);
     p.pose(this.rig, m);
     this.rig.turn('spine', 0, twist * 0.35).turn('head', 0, twist * 0.45);
-    if (state === 'dashing') this.rig.turn('hips', 0.42).pair('wing', 0.9, 0, 0.7);
-    if (pose.sleepy || pose.asleep) this.rig.turn('head', 0.34 + 0.04 * Math.sin(t * 1.4));
-    this.face(dt, m, pose, o, twist);
-    this.rig.settle(dt, busy ? 24 : 15);
-    this.arm(o, pose, busy);
 
-    /* The whole body: squash, recoil, tumble. */
-    const q = clamp(pose.squash ?? 0, -0.55, 1.25);
-    const sy = q > 0 ? 1 / (1 + q * 0.95) : 1 - q * 0.42;
-    const sx = 1 / Math.sqrt(sy);
+    /* The big stuff. */
+    const b = (this.b = stillBody());
+    this.acting = null;
+    const flying = !o.taunting && (o.z > 0.12);
+    const strike = busy ? this.brain.strike() : null;
+    if (flying) {
+      if (this.air.t === 0) Object.assign(this.air, { side: Math.random() < 0.5 ? 1 : -1, done: new Set() });
+      this.air.t += dt;
+      this.air.peak = Math.max(this.air.peak, o.z);
+      if (speed > 1) this.air.going = wrap(Math.atan2(vx, vy) - this.yaw);
+      // A wallop finishes in the air. It does not start again there.
+      if (this.stunt && this.stunt.t > 0.18) this.stunt = null;
+      rep.fly(this.moment(dt, this.air.t, { power: this.air.peak, ...this.air }, around.calm));
+    } else if (this.air.t > 0) {
+      const { t: aloft, peak, going } = this.air;
+      if (aloft > 0.12 && peak > 0.35 && !around.calm) this.perform('land', Math.min(1.35, Math.sqrt(peak) * 0.72), going);
+      this.air.t = this.air.peak = 0;
+    }
+    if (this.stunt) {
+      const q = this.stunt;
+      q.t += dt;
+      // Back in control means back in control.
+      const free = !o.stun && !flying && q.t > 0.16 && (speed > 1.2 || busy || o.dash);
+      if (free || q.t > q.s.length) this.stunt = null;
+      else q.s.play(this.moment(dt, q.t, q, around.calm));
+    } else if (strike) {
+      rep.strike(this.moment(dt, 0, { power: 1, side: 1, going: 0, done: new Set() }, around.calm), strike);
+    } else if (state === 'throwing') {
+      b.pitch = 0.55 * Math.sin(Math.min(1, m.age * 7) * Math.PI);
+      b.ahead = 0.18;
+      b.tall = 1.08;
+    } else if (state === 'doomed') {
+      // It has done the maths. Long, thin, and off the ground.
+      const k = Math.min(1, m.age * 14);
+      b.tall = 1 + 0.36 * k + 0.03 * Math.sin(t * 90);
+      b.wide = 1 - 0.16 * k;
+      b.lift = 0.14 * k;
+      this.acting = { mood: 'scared', wide: 2.2 * k, jaw: 0.4 };
+    } else if (state === 'panicking') {
+      b.lift = 0.1 * Math.abs(Math.sin(t * 19));
+      b.roll = 0.14 * Math.sin(t * 19);
+    } else rep.gait?.(this.moment(dt, t, { power: 1, side: 1, going: 0, done: new Set() }, around.calm), { run, step: this.step, state, age: m.age });
+    if (around.calm) Object.assign(b, { spin: 0, roll: b.roll * 0.3, lift: b.lift * 0.3, limp: b.limp * 0.4 });
+    if (state === 'dashing') this.rig.turn('hips', 0.5).pair('wing', 1.1, 0, 0.9);
+    if (pose.sleepy || pose.asleep) this.rig.turn('head', 0.34 + 0.04 * Math.sin(t * 1.4));
+    const seen = this.acting as { mood: Mood; wide: number; jaw: number } | null;
+    if (seen) m.mood = seen.mood;
+    this.face(dt, m, seen ? { ...pose, wide: seen.wide, beak: seen.jaw } : pose, o, twist);
+    const staged = !!this.stunt || flying || !!strike;
+    // A character from a slower age moves the same and is only redrawn less often.
+    this.tick += dt;
+    if (!p.frames || this.tick >= 1 / p.frames) {
+      this.rig.settle(p.frames ? 1 : dt, staged ? 42 : busy ? 24 : 15);
+      this.tick = 0;
+    } else this.rig.forget();
+    this.arm(o, pose, busy && !this.stunt, strike);
+
+    /* The whole body. A stunt sets it outright; afterwards it eases home. */
+    const e = this.eased;
+    const k = staged ? 1 : 1 - Math.exp(-dt * 17);
+    e.pitch = staged ? b.pitch : wrap(e.pitch);
+    e.spin = staged ? b.spin : wrap(e.spin);
+    for (const n of Object.keys(e) as Array<keyof Body>) e[n] += (b[n] - e[n]) * k;
+    const q = clamp(pose.squash ?? 0, -0.6, 1.3) * (this.stunt ? 0.35 : 1);
+    const sy = (q > 0 ? 1 / (1 + q * 1.25) : 1 - q * 0.6) * e.tall;
+    const sx = (1 / Math.sqrt(q > 0 ? 1 / (1 + q * 1.25) : 1 - q * 0.6)) * e.wide;
     for (const [a, v] of [['x', 'vx'], ['z', 'vz']] as const) {
-      this.recoil[v] += (-this.recoil[a] * 150 - this.recoil[v] * 11) * dt;
-      this.recoil[a] = clamp(this.recoil[a] + this.recoil[v] * dt, -0.95, 0.95);
+      this.recoil[v] += (-this.recoil[a] * 150 - this.recoil[v] * 9) * dt;
+      this.recoil[a] = clamp(this.recoil[a] + this.recoil[v] * dt, -1.25, 1.25);
     }
-    const flying = o.z > 0.12;
-    if (flying) this.tumble += dt * (6 + Math.min(11, speed)) * (around.calm ? 0.25 : 1);
-    else this.tumble = wrap(this.tumble) * Math.exp(-dt * 14);
-    const mid = p.tall * 0.45;
+    // Leaning into the start and sitting back on the brakes.
+    const grounded = o.z < 0.05 && !this.stunt ? 1 : 0;
+    this.lean.x += (clamp(push * 0.013, -0.5, 0.42) * p.sway * grounded - this.lean.x) * Math.min(1, dt * 10);
+    this.lean.z += (clamp(-side * 0.012, -0.4, 0.4) * p.sway * grounded - this.lean.z) * Math.min(1, dt * 10);
+    if (push < -32 && was > 3.4 && grounded) this.cues.push({ k: 'skid', n: 0.5 });
+    if (flying) this.tumble += dt * (6 + Math.min(12, speed)) * rep.tumble * (around.calm ? 0.2 : 1);
+    else this.tumble = wrap(this.tumble) * Math.exp(-dt * 24);
+    const dir = this.air.going;
+    this.q.setFromAxisAngle(this.v.set(Math.cos(dir), 0, -Math.sin(dir)), this.tumble);
+    this.q2.setFromEuler(this.e.set(e.pitch + this.lean.x + this.recoil.x * 0.8, 0, e.roll + this.lean.z + this.recoil.z * 0.8));
+    this.body.quaternion.copy(this.q).multiply(this.q2).multiply(this.q2.setFromAxisAngle(UP, e.spin));
     this.body.scale.set(sx, sy, sx);
-    this.body.rotation.set(0, 0, 0);
-    this.body.position.set(0, (pose.hop ?? 0) * 0.8, 0);
-    if (Math.abs(this.tumble) > 0.01) {
-      // Head over heels, away from whatever did this.
-      const dir = speed > 0.5 ? wrap(Math.atan2(vx, vy) - this.yaw) : 0;
-      this.body.rotation.set(this.tumble * Math.cos(dir), 0, -this.tumble * Math.sin(dir));
-      this.body.position.y += mid - mid * Math.cos(this.tumble);
-      this.body.position.z -= mid * Math.sin(this.tumble) * Math.cos(dir);
-      this.body.position.x -= mid * Math.sin(this.tumble) * Math.sin(dir);
-    }
-    this.body.rotation.x += this.recoil.x * 0.7;
-    this.body.rotation.z += this.recoil.z * 0.7;
+    const mid = p.tall * 0.45;
+    this.w.set(0, mid * sy, 0).applyQuaternion(this.body.quaternion);
+    const flat = Math.sqrt(Math.max(0, 1 - (this.w.y / (mid * sy || 1)) ** 2));
+    const drop = e.lay * flat * Math.max(0, mid * sy - p.thick * sx);
+    this.body.position.set(e.left, mid * sy + e.lift + (pose.hop ?? 0) * 1.1 - drop, e.ahead).sub(this.w);
+    this.stretch(frame, speed, vx * fc - vy * fs, vz, vx * fs + vy * fc, flying || o.dash, mid, around.calm);
+    if (!p.frames) this.limp.step(dt, Math.min(1, e.limp + this.rig.loose));
 
     /* Skin. */
-    this.flash = Math.max(0, this.flash - dt * 7.5);
+    this.flash = Math.max(0, this.flash - frame * 7.5);
     this.ouch = Math.max(0, this.ouch - dt * 1.9);
     this.crying = Math.max(0, this.crying - dt);
     const u = this.toy.toy;
-    u.uFlashAmount.value = this.flash > 0.35 ? 0.75 : this.flash;
+    u.uFlashAmount.value = this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
     u.uSoot.value = (pose.soot ?? 0) * 0.85;
     u.uFade.value = o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1;
     this.mixer?.update(dt);
+  }
+  private readonly e = new Euler();
+
+  /**
+   * Hit lag. For a tenth of a second a struck owl is drawn, shaking, where it
+   * was struck, then snaps to where it has really got to. The simulation went
+   * on without waiting.
+   */
+  private late(dt: number, o: OwlView, calm: boolean): void {
+    const l = this.lag;
+    if (!l) return;
+    l.t += dt;
+    const k = seg(l.t, l.len, l.len + 0.075);
+    if (k >= 1 || calm) {
+      this.lag = null;
+      return;
+    }
+    const shake = l.t < l.len ? 0.09 * l.k * (Math.floor(l.t * 60) % 2 ? 1 : -1) : 0;
+    const c = k * k;
+    this.root.position.set(l.x + (o.x - l.x) * c + shake * this.along.z, l.z + (o.z - l.z) * c, l.y + (o.y - l.y) * c - shake * this.along.x);
+  }
+
+  /** Rubber. Longer the faster it goes, and for a moment flat against whatever hit it. */
+  private stretch(dt: number, speed: number, left: number, up: number, ahead: number, wild: boolean, mid: number, calm: boolean): void {
+    const { jab, along } = this;
+    if (this.freeze <= 0) {
+      for (let i = 0; i < 2; i++) {
+        jab.v += (-jab.x * 620 - jab.v * 15) * (dt / 2);
+        jab.x += jab.v * (dt / 2);
+      }
+    }
+    jab.hold = Math.max(0, jab.hold - dt);
+    const v = Math.hypot(speed, up);
+    if (jab.hold <= 0 && v > 3) along.lerp(this.v.set(left, up, ahead).divideScalar(v), Math.min(1, dt * 22)).normalize();
+    const long = jab.hold > 0 ? 0 : wild ? clamp((v - 5) * 0.05, 0, 0.75) : clamp((v - 4.5) * 0.035, 0, 0.2);
+    const s = calm ? 1 : clamp(1 + long + jab.x, 0.36, 2.1);
+    this.smear.position.y = mid;
+    this.smear.quaternion.setFromUnitVectors(FORWARD, along);
+    this.smear.scale.set(1 / Math.sqrt(s), 1 / Math.sqrt(s), s);
+    this.counter.quaternion.copy(this.smear.quaternion).invert();
+    this.body.position.y -= mid;
   }
 
   private stateWas = '';
@@ -335,13 +565,14 @@ export class Actor {
       const b = (own.brow + f.brow + (this.crying > 0 ? 0.03 : 0)) * (base.lift ?? 1);
       rig.shift(`${pre}browL`, 0, b, 0).shift(`${pre}browR`, 0, b, 0);
       rig.pair(`${pre}brow`, 0, 0, (this.crying > 0 ? -0.6 : 0) + f.anger * 0.75 + own.tilt * 0.4);
-      const big = 1 + wide * 0.24 + (pose.pop ?? 0) * 0.3;
+      // Eyes leave the head when the head has had enough.
+      const big = 1 + wide * 0.3 + (pose.pop ?? 0) * 0.45;
       for (const s of ['L', 'R']) {
         for (const q of ['eye', 'lid', 'bag']) rig.size(`${pre}${q}${s}`, big);
-        rig.shift(`${pre}eye${s}`, 0, 0, (pose.pop ?? 0) * 0.16);
+        for (const q of ['eye', 'lid', 'bag']) rig.shift(`${pre}${q}${s}`, 0, 0, (pose.pop ?? 0) * 0.2 + Math.max(0, wide - 0.8) * 0.06);
       }
     }
-    rig.turn('jaw', Math.max(pose.beak ?? 0, f.jaw) * 0.6).turn('low_jaw', f.jaw * 0.4);
+    rig.turn('jaw', Math.max(pose.beak ?? 0, f.jaw) * 0.95).turn('low_jaw', f.jaw * 0.4);
   }
 
   /** Put the weapon where the swing says, then make the wing reach for it. */
@@ -349,7 +580,7 @@ export class Actor {
   private readonly w = new Vector3();
   private readonly q = new Quaternion();
   private readonly q2 = new Quaternion();
-  private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean): void {
+  private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
     const id = pose.weapon ?? null;
     if ((this.weapon?.id ?? null) !== id) {
       if (this.weapon) this.hand.remove(this.weapon.mesh);
@@ -367,14 +598,33 @@ export class Actor {
     const swing = pose.swing ?? -0.35;
     const live = busy && Math.abs(swing) > 0.4;
     const yaw = busy ? aim + swing : clamp(aim, -0.7, 0.7) - 1.3;
+    if (!this.weapon && !(busy && !id)) {
+      this.hand.visible = this.sweep.visible = false;
+      return;
+    }
+    // Air, displaced.
+    const u = this.trail.u;
+    const cutting = !!strike && strike.through > 0 && strike.rest < 0.8;
+    this.sweep.visible = cutting;
+    if (cutting) {
+      const from = aim - 1.5;
+      u.uFrom.value = from + 0.5 * strike.rest;
+      u.uTo.value = Math.max(from + 0.1, yaw);
+      u.uOut.value = grip.r + (strike.id === 'bat' ? 1.15 : strike.id === 'pan' ? 0.85 : 0.6);
+      u.uIn.value = grip.r * 0.9;
+      u.uTilt.value = 0.35;
+      this.sweep.position.y = grip.y + 0.06;
+      this.trail.m.opacity = 0.85 * (1 - strike.rest) ** 1.5;
+    }
     this.hand.visible = !!this.weapon;
-    if (!this.weapon && !(busy && !id)) return;
     const r = grip.r * (live ? 1.05 : 0.9);
-    this.hand.position.set(Math.sin(yaw) * r, grip.y + (live ? 0.06 : 0) + this.body.position.y, Math.cos(yaw) * r);
+    this.hand.position.set(Math.sin(yaw) * r, grip.y + (live ? 0.06 : 0) + this.eased.lift, Math.cos(yaw) * r);
     if (this.weapon) {
       const { mesh, id: w } = this.weapon;
-      const k = (o.giant ? 1.65 : 1) * grip.size;
-      mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * 0.3);
+      // Small going back, enormous coming through.
+      const swell = strike ? (strike.through > 0 ? 1 + 0.5 * (1 - strike.rest) : 1 - 0.12 * strike.wind) : 1;
+      const k = (o.giant ? 1.65 : 1) * grip.size * swell;
+      mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * (strike?.through ? 0.7 : 0.3));
       this.hand.rotation.set(0, yaw, 0);
       if (w === 'duck' || w === 'button') {
         mesh.rotation.set(0, 0, 0);
@@ -418,6 +668,7 @@ export class Actor {
   }
   dispose(): void {
     this.toy.dispose();
+    this.trail.m.dispose();
     for (const m of [this.ghost, this.edge]) (m?.material as MeshBasicMaterial | undefined)?.dispose();
     this.skin.skeleton.dispose();
     this.root.removeFromParent();

@@ -43,6 +43,8 @@ export class Rig {
   private readonly hanging: Hanging[];
   /** 0 posed, 1 every limb hanging loose. */
   loose = 0;
+  /** Limbs that `Limp` moves, so the made-up flailing leaves them alone. */
+  readonly weighted = new Set<string>();
   private flail = 0;
   private free = false;
   /** Bones that have left. They belong to whoever took them. */
@@ -91,6 +93,15 @@ export class Rig {
     return this.turn(`${name}L`, x, y, z).turn(`${name}R`, x, -y, -z);
   }
 
+  /** Drop whatever has been asked for since the last `settle`. */
+  forget(): void {
+    for (const j of this.joints.values()) {
+      j.want.set(0, 0, 0);
+      j.move.set(0, 0, 0);
+      j.size = 1;
+    }
+  }
+
   /** Throw every loose thing about. Local acceleration: forward and to the left. */
   jolt(forward: number, left: number): void {
     for (const h of this.hanging) {
@@ -121,7 +132,7 @@ export class Rig {
     for (const j of this.joints.values()) {
       i++;
       if (this.gone.has(j)) continue;
-      if (this.loose > 0.01 && j.mass > 0 && j.mass < 3) {
+      if (this.loose > 0.01 && j.mass > 0 && j.mass < 3 && !this.weighted.has(j.bone.name)) {
         // Limbs with nothing left to do. Lighter ones flap faster and further.
         const reach = ((j.swing * Math.PI) / 180) * 0.75 * this.loose;
         j.want.x = j.want.x * (1 - this.loose) + Math.sin(this.flail * (1.3 - j.mass * 0.2) + i * 2.1) * reach;
