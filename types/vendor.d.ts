@@ -119,6 +119,9 @@ declare module 'react' {
     }
     type Plain = HTMLAttributes<HTMLElement>;
     interface IntrinsicElements {
+      i: Plain;
+      circle: SvgAttributes & Record<string, unknown>;
+      g: SvgAttributes & Record<string, unknown>;
       div: HTMLAttributes<HTMLDivElement>;
       main: Plain;
       section: Plain;

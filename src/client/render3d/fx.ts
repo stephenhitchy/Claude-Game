@@ -210,6 +210,9 @@ export class Fx {
   /** Camera shake waiting to be spent. */
   shake = 0;
 
+  /** Seconds since the last explosion. */
+  private quiet = 9;
+
   constructor(private readonly scene: Scene, lib: Library) {
     const geo = (n: string) => lib.props.get(n)!;
     const matte = toyMaterial({ rim: 0.15 });
@@ -446,11 +449,13 @@ export class Fx {
   boom(x: number, y: number, r: number, calm: boolean): void {
     const q = Math.max(0.4, this.share);
     this.blasts.push({ x, y, r });
-    // One frame of everything being white.
+    // One frame of everything being white. Only the first bang of a chain gets it, or the chain is all you see.
+    const first = this.quiet > 0.7;
+    this.quiet = 0;
     const b = this.balls.toSorted((p, v) => v.t / v.life - p.t / p.life)[0]!;
-    Object.assign(b, { t: 0, life: 0.2, r: r * 1.15 });
+    Object.assign(b, { t: 0, life: first ? 0.2 : 0.1, r: r * (first ? 1.15 : 0.6) });
     b.mesh.position.set(x, 0.5, y);
-    this.flash = calm ? 0.6 : 1;
+    this.flash = calm ? 0.6 : first ? 1 : Math.max(this.flash, 0.4);
     this.flashLight.position.set(x, 1.8, y);
     this.flashLight.distance = 9 + r * 5;
     this.ring(x, y, r * 1.75, '#ffe2b0', 0.34);
@@ -531,6 +536,7 @@ export class Fx {
   }
 
   step(dt: number, calm: boolean): void {
+    this.quiet += dt;
     let n = 0;
     for (const p of Object.values(this.pools)) {
       p.step(dt, calm);

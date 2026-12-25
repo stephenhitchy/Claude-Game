@@ -160,33 +160,59 @@ kbd {
 
 /* ---------- in the round ---------- */
 .hud { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+/* Middle of the top: how long, and what for. */
+.middle { position: absolute; top: calc(var(--top) - 4px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; }
 .clock {
-  position: absolute; top: calc(var(--top) - 4px); left: 50%; transform: translateX(-50%); min-width: 92px; text-align: center;
-  font: 400 34px/1 var(--display); padding: 7px 14px 6px; background: var(--ink); color: #fff; border-radius: 12px; font-variant-numeric: tabular-nums;
+  min-width: 92px; text-align: center; font: 400 34px/1 var(--display); padding: 7px 14px 6px; background: var(--ink); color: #fff; border-radius: 12px; font-variant-numeric: tabular-nums;
 }
 .clock.late { background: var(--rose); color: var(--ink); animation: pulse 1s infinite; }
-@keyframes pulse { 0% { transform: translateX(-50%) scale(1.14); } 30% { transform: translateX(-50%); } }
-.scores { position: absolute; top: var(--top); left: var(--left); display: grid; gap: 2px; width: 136px; }
-.scores li {
-  display: flex; align-items: center; gap: 6px; height: 23px; padding: 0 8px 0 6px; font-size: 13px; line-height: 1;
-  background: rgba(19, 28, 56, .78); border-radius: 6px;
+@keyframes pulse { 0% { transform: scale(1.14); } 30% { transform: none; } }
+.aim {
+  margin-top: -3px; padding: 6px 13px 5px; border-radius: 0 0 10px 10px; background: rgba(19, 28, 56, .86); color: #fff; font-weight: 700; font-size: 14px; line-height: 1.15;
+  white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
 }
-.scores li.mine { background: #fff; color: var(--ink); font-weight: 700; }
-.scores .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); border: 1.5px solid var(--ink); flex: none; }
-.scores .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-.scores strong { font: 400 16px/1 var(--display); }
+.aim-gem { background: #8fe8ff; color: var(--ink); }
+.aim-gold { background: var(--ticket); color: var(--ink); }
+.aim-fight { background: var(--rose); color: var(--ink); }
+
+/* Top left: what you have, and where that leaves you. */
+.purse {
+  position: absolute; top: var(--top); left: var(--left); display: flex; align-items: center; gap: 7px; height: 48px; padding: 0 0 0 5px; overflow: hidden;
+  background: var(--ink); border-radius: 12px; color: #fff;
+}
+.purse-n { font: 400 32px/1 var(--display); min-width: 1.05em; text-align: center; font-variant-numeric: tabular-nums; }
+.purse-place { align-self: stretch; display: grid; place-items: center; padding: 0 12px; margin-left: 3px; background: var(--night-2); font: 400 20px/1 var(--display); }
+.purse.leading .purse-place { background: var(--ticket); color: var(--ink); }
+.purse.up .coin { animation: coin 420ms cubic-bezier(.2, 1.4, .4, 1); }
+.purse.up .purse-n { animation: got 320ms ease-out; }
+.purse.down .purse-n { animation: ouch 380ms ease-out; }
+@keyframes coin { 0% { transform: scale(1.5) rotate(-30deg); } }
+@keyframes got { 0% { transform: scale(1.5); color: var(--ticket); } }
+@keyframes ouch { 0%, 60% { color: var(--rose); } 0% { transform: translateY(9px); } 30% { transform: translateY(-3px); } }
+
+/* Everybody's face, best first. Sliding past somebody is the whole point. */
+.scores { --w: 40px; position: absolute; top: calc(var(--top) + 53px); left: var(--left); width: calc(var(--n) * var(--w)); height: 56px; }
+.scores li {
+  position: absolute; left: 0; top: 0; width: calc(var(--w) - 3px); height: 56px; border-radius: 9px; background: rgba(19, 28, 56, .8); border-bottom: 5px solid var(--c); overflow: hidden;
+  display: grid; justify-items: center; align-content: start; transform: translateX(calc(var(--i) * var(--w))); transition: transform var(--settle);
+}
+.scores li.mine { background: #fff; color: var(--ink); }
+.scores .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.scores strong { font: 400 16px/1 var(--display); margin-top: 1px; }
+
 .countdown { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 60px 24px 30px; }
 .countdown strong { font: 400 min(36vh, 170px)/1 var(--display); color: var(--lamp); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: slam var(--settle); }
 @keyframes slam { from { transform: scale(2.4); opacity: 0; } }
 .countdown p { font-weight: 700; font-size: 17px; background: var(--ink); padding: 5px 13px; border-radius: 8px; margin-top: 6px; max-width: 34ch; text-wrap: balance; }
 .banner {
-  position: absolute; top: calc(var(--top) + 58px); left: 50%; font: 400 30px/1 var(--display); color: var(--ink); background: var(--lamp);
+  position: absolute; top: calc(var(--top) + 84px); left: 50%; font: 400 30px/1 var(--display); color: var(--ink); background: var(--lamp);
   padding: 9px 18px 8px; border-radius: 8px; white-space: nowrap; transform: translateX(-50%) rotate(-2deg); animation: banner var(--settle);
 }
 @keyframes banner { from { transform: translateX(-50%) rotate(5deg) scale(.4); opacity: 0; } }
 
 /* Something absurd happened on purpose */
 .banner.odd { background: var(--mint); font-size: 36px; }
+.banner.gem { background: #8fe8ff; font-size: 34px; }
 /* Breaking news: the full width of the street, for about two seconds */
 .banner.news {
   top: auto; bottom: 25%; font-size: clamp(22px, 2.6vw, 40px); background: var(--rose); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
@@ -194,34 +220,65 @@ kbd {
 }
 
 /* Who did what to whom */
-.feed { position: absolute; top: calc(var(--top) + 58px); right: var(--right); display: grid; justify-items: end; gap: 6px; width: min(38vw, 360px); }
-.feed li { background: rgba(19, 28, 56, .84); border-radius: 8px; padding: 6px 11px; animation: arrive 200ms ease-out; text-align: right; }
+.feed { position: absolute; top: calc(var(--top) + 58px); right: var(--right); display: grid; justify-items: end; gap: 5px; width: min(40vw, 380px); }
+.feed li { background: rgba(19, 28, 56, .84); border-radius: 9px; padding: 2px 10px 2px 5px; animation: arrive 200ms ease-out; text-align: right; }
+.feed li.won { box-shadow: inset 0 0 0 2.5px var(--mint); }
+.feed li.lost { box-shadow: inset 0 0 0 2.5px var(--rose); }
 @keyframes arrive { from { transform: translateX(30px); opacity: 0; } }
-.feed-who { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 1px 7px; font-size: 14px; line-height: 1.2; }
-.feed-who strong { border-bottom: 3px solid var(--c); }
-.feed-who span { color: #c3cdf2; }
-.feed-who em { font-style: normal; font-weight: 700; background: var(--lamp); color: var(--ink); border-radius: 4px; padding: 0 6px; }
-.feed-joke { font-size: 15px; line-height: 1.25; margin-top: 2px; text-wrap: balance; }
+.feed-who { display: flex; justify-content: flex-end; align-items: center; gap: 7px; font-size: 14px; line-height: 1.1; }
+.feed-who canvas { flex: none; }
+.who-tag { display: flex; align-items: center; gap: 4px; }
+.who-tag strong { border-bottom: 3px solid var(--c); max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-how { color: #c3cdf2; }
+.feed-who em { font: 400 17px/1 var(--display); background: var(--lamp); color: var(--ink); border-radius: 4px; padding: 2px 6px 1px; }
+.feed-joke { font-size: 14px; line-height: 1.25; padding: 0 0 5px 6px; text-wrap: balance; color: #dfe5ff; }
 
-/* Your owl: health, hands, pocket, dash */
-.kit { position: absolute; left: 50%; bottom: var(--bottom); transform: translateX(-50%); display: grid; gap: 7px; justify-items: stretch; }
+/* Your owl. Health in one corner, whatever you are holding in the other. */
+.kit { position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.vitals { --hp: 100%; position: relative; display: flex; align-items: flex-end; }
+.mugshot { position: relative; width: 112px; height: 112px; z-index: 1; }
+.cap { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mug { position: absolute; left: 4px; bottom: 13px; opacity: 0; }
+/* The face may lean out over the top of the cap, and nowhere else. */
+.mug canvas { clip-path: path('M0 -20H104V58A46 46 0 0 1 6 58H0Z'); }
+.fine, .low .worried, .hit .hurt { opacity: 1; }
+.low .fine { opacity: 0; }
+.hit .hurt { animation: flash 460ms steps(1) forwards; }
+.hit .fine, .hit .worried { animation: flash 460ms steps(1) reverse forwards; }
+.vitals:not(.low) .worried { animation: none; opacity: 0; }
+.low.hit .fine { animation: none; opacity: 0; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.hit .mugshot { animation: knock 380ms ease-out; }
+@keyframes knock { 0% { transform: translate(-9px, 5px) rotate(-11deg) scale(1.1); } 40% { transform: translate(5px, -2px) rotate(5deg); } 100% { transform: none; } }
+.out .mugshot { filter: grayscale(1) brightness(.6); }
 .hp {
-  --hp: 100%; position: relative; height: 26px; border-radius: 8px; border: 3px solid var(--ink); overflow: hidden; background: var(--ink);
-  display: grid; place-items: center; font: 400 17px/1 var(--display); color: var(--ink);
+  position: relative; width: 236px; height: 38px; margin: 0 0 17px -22px; border: 4px solid var(--ink); border-radius: 0 12px 12px 0; overflow: hidden; background: #2b0f24;
+  display: grid; place-items: center end; padding-right: 13px; font: 400 25px/1 var(--display);
 }
-.hp::before { content: ''; position: absolute; inset: 0; background: var(--mint); transform-origin: left; width: var(--hp); transition: width 160ms ease-out; }
-.hp.low::before { background: var(--rose); }
-.hp span { position: relative; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
-.slots { display: flex; gap: 7px; justify-content: center; }
-.slot { position: relative; display: flex; align-items: center; gap: 8px; height: 62px; padding: 4px 14px 4px 7px; background: var(--ink); border-radius: 10px; font-size: 13px; }
-.slot-name { white-space: nowrap; line-height: 1.5; }
-.slot-name strong { display: block; font: 400 19px/1.1 var(--display); }
-.slot em { font: 400 26px/1 var(--display); color: var(--lamp); }
-.bare { width: 52px; text-align: center; line-height: 1.05; color: #c3cdf2; }
-.slot-odd { background: var(--rose-2); }
-.slot-dash { flex-direction: column; justify-content: center; gap: 3px; padding: 4px 13px; min-width: 76px; overflow: hidden; }
-.slot-dash > * { position: relative; }
-.slot-dash::before { content: ''; position: absolute; inset: 0; background: #51608f; transform-origin: bottom; transform: scaleY(var(--cool, 0)); }
+.hp i { position: absolute; inset: 0 auto 0 0; width: calc(18px + (100% - 18px) * var(--hpn, 1)); }
+.hp-left { background: linear-gradient(#9bffe4, var(--mint) 45%, #36bd9c); transition: width 90ms ease-out; }
+/* What you had a moment ago. */
+.hp-lost { background: #fff; transition: width 520ms cubic-bezier(.6, 0, .8, .4) 160ms; }
+.low .hp-left { background: linear-gradient(#ff9dba, var(--rose) 45%, #c22f66); }
+.low .hp { animation: throb 700ms infinite; }
+@keyframes throb { 50% { border-color: var(--rose); } }
+.hp span { position: relative; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+
+.arms { display: flex; align-items: flex-end; gap: 9px; }
+.arms-name { text-align: right; padding: 0 2px 8px; font-size: 14px; font-weight: 700; line-height: 1.75; text-shadow: 0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 3px var(--ink); }
+.arms-name strong { display: block; font: 400 25px/1.1 var(--display); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: none; }
+.arms kbd { text-shadow: none; }
+.disc { position: relative; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--night); border: 4px solid var(--ink); flex: none; }
+.disc > kbd { position: absolute; bottom: -7px; white-space: nowrap; }
+.disc > canvas, .disc > svg { position: relative; }
+.disc em { position: absolute; right: -4px; top: -4px; min-width: 26px; padding: 3px 6px 2px; text-align: center; background: var(--lamp); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; font: 400 17px/1 var(--display); }
+.disc-hand { width: 112px; height: 112px; background: radial-gradient(circle at 50% 42%, #3f5299, var(--night) 68%); }
+.disc .pips { position: absolute; inset: 0; width: 100%; height: 100%; }
+.disc-odd { background: var(--rose-2); }
+/* The cooldown runs round it like a clock. */
+.disc-dash { background: conic-gradient(var(--night) calc((1 - var(--cool, 0)) * 360deg), #0d1429 0); color: #7f8fc9; }
+.disc-dash.ready { color: var(--mint); animation: ready 260ms ease-out; }
+@keyframes ready { 0% { transform: scale(1.18); } }
 .dead { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); text-align: center; width: min(80vw, 640px); }
 .dead strong { display: block; font: 400 clamp(22px, 2.3vw, 36px)/1.12 var(--display); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; text-wrap: balance; }
 .dead span { display: inline-block; margin-top: 10px; background: var(--ink); border-radius: 8px; padding: 4px 12px; font-weight: 700; }
@@ -253,7 +310,7 @@ kbd {
 }
 .dash span { position: relative; }
 .dash.hit { bottom: calc(var(--bottom) + 128px); width: 84px; height: 84px; background: var(--lamp); font-size: 21px; }
-.touch-mayhem ~ .kit .slot-dash, .touch-mayhem ~ .kit kbd { display: none; }
+.touch-mayhem ~ .kit .disc-dash, .touch-mayhem ~ .kit kbd { display: none; }
 .dash.wait::before { content: ''; position: absolute; inset: 0; background: #8e9ac4; transform-origin: top; transform: scaleY(var(--cool)); }
 .lefty .stick { --x: calc(100vw - var(--right) - 74px); }
 .lefty .dash { right: auto; left: calc(var(--left) + 14px); }
@@ -266,18 +323,25 @@ kbd {
   .keys-only, .desk-only { display: block; }
   .countdown .keys-only { max-width: 62ch; line-height: 2; }
   .round-btn.desk-only { display: grid; }
-  .touch-mayhem ~ .kit .slot-dash { display: flex; }
+  .touch-mayhem ~ .kit .disc-dash { display: grid; }
   .touch-mayhem ~ .kit kbd { display: inline-block; }
 }
 /* On a phone the thumbs need the bottom corners, so the kit shrinks to the middle. */
 @media (pointer: coarse) {
-  .kit { bottom: calc(var(--bottom) + 2px); width: 148px; }
-  .slot { height: 46px; font-size: 0; padding: 2px 8px; }
-  .slot-name strong, .bare { font-size: 13px; }
-  .slot-name strong { font-size: 14px; }
+  .kit { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--bottom) + 2px); gap: 6px; align-items: center; }
+  .mugshot, .arms-name { display: none; }
+  .hp { width: 128px; height: 28px; margin: 0; border-radius: 8px; font-size: 17px; }
+  .disc { width: 46px; height: 46px; border-width: 3px; }
+  .disc > canvas { zoom: .55; }
+  .disc > svg:not(.pips) { width: 30px; height: 30px; }
   .feed { width: 46vw; top: calc(var(--top) + 52px); }
-  .feed-joke { font-size: 13px; }
+  .feed-joke { display: none; }
   .feed-who { font-size: 12px; }
+  .feed li:not(:last-child) { display: none; }
+  .scores { --w: 30px; }
+  .scores .owl { zoom: .8; }
+  .purse { height: 40px; }
+  .purse-n { font-size: 26px; }
 }
 
 /* ---------- the receipt ---------- */
@@ -364,10 +428,11 @@ p.again { display: block; text-align: center; }
 .tv-ticket { width: min(38vw, 460px); left: auto; right: 3vw; bottom: 50%; transform: translateY(50%); border-radius: 20px; padding: 24px; text-align: center; font-size: clamp(16px, 1.5vw, 24px); font-weight: 700; }
 .tv-code { font: 400 clamp(44px, 6vw, 92px)/1 var(--display); letter-spacing: .08em; }
 .hud-tv .clock { font-size: 56px; }
-.hud-tv .scores { width: 250px; gap: 5px; }
-.hud-tv .scores li { height: 40px; font-size: 21px; }
+/* From the sofa: a proper list, with names. */
+.hud-tv .scores { top: var(--top); width: 280px; height: calc(var(--n) * 49px); }
+.hud-tv .scores li { width: 100%; height: 45px; display: flex; align-items: center; gap: 9px; padding: 0 12px 0 4px; font-size: 21px; border-bottom: 0; border-left: 8px solid var(--c); transform: translateY(calc(var(--i) * 49px)); }
+.hud-tv .scores .who { position: static; width: auto; height: auto; clip-path: none; flex: 1; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
 .hud-tv .scores strong { font-size: 27px; }
-.hud-tv .scores .dot { width: 18px; height: 18px; }
 .results-tv .receipt { zoom: clamp(1, 100vw / 1150px, 2); max-height: none; }
 .hud-tv .banner { font-size: 52px; top: 110px; }
 
@@ -394,15 +459,16 @@ p.again { display: block; text-align: center; }
   .rules .link { min-height: 32px; }
   .receipt { width: 440px; }
   .dialog { width: 460px; }
-  /* The street is a diamond, so this corner of the screen is always empty. */
-  .kit { left: max(22px, var(--left)); bottom: max(20px, var(--bottom)); transform: none; min-width: 300px; }
-  .slots { justify-content: flex-start; }
-  .scores { width: 190px; gap: 3px; }
-  .scores li { height: 30px; font-size: 16px; }
-  .scores strong { font-size: 20px; }
-  .scores .dot { width: 13px; height: 13px; }
+  .kit { left: max(20px, var(--left)); right: max(20px, var(--right)); bottom: max(18px, var(--bottom)); }
+  .scores { --w: 45px; }
+  .aim { font-size: 16px; }
+  .purse { height: 56px; }
+  .purse-n { font-size: 38px; }
+  .purse-place { font-size: 23px; }
+  .scores { top: calc(var(--top) + 62px); }
+  .hud-tv .scores { top: var(--top); }
   .clock { font-size: 44px; min-width: 122px; }
-  .banner { font-size: 38px; top: calc(var(--top) + 72px); }
+  .banner { font-size: 38px; top: calc(var(--top) + 98px); }
 }
 /* A phone on its side has very little height, so tighten everything. */
 @media (min-width: 560px) and (max-height: 480px) {

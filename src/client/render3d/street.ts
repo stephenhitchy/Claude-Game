@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, type Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
+  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, type Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
   type Scene, Shape, ShapeGeometry, type Texture, Vector3,
 } from 'three';
 import { ARENA } from '../../shared/sim/arena.ts';
@@ -8,10 +8,13 @@ import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
+import type { Look } from '../../shared/looks.ts';
 import type { Quality } from '../stageTypes.ts';
 import { type Fx, smudge } from './fx.ts';
+import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
+import { Vip } from './vip.ts';
 
 /** Tall enough to hide behind, so these open up around you. */
 const TALL = new Set<ThingKind>(['truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
@@ -21,8 +24,17 @@ const ROAD_END = 19.6;
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
 const TAU = Math.PI * 2;
-const GOLD = new Color('#ffc84a');
-const PURPLE = new Color('#b56bff');
+const GLOWS = ['#ffc84a', '#b56bff', '#5fd6ff', '#ffb52e'].map((c) => new Color(c));
+const SPARKLE = ['#fff0b0', '#e2b8ff', '#c9f4ff', '#ffe9a0'];
+/**
+ * What a pickup is made of, best first: 0 is a token, 1 a chip worth three.
+ * Diamonds (2) and feathers (3) are never lying about. Those live in a ring.
+ */
+export function change(v: number): number[] {
+  const out: number[] = [];
+  for (const [kind, worth] of [[1, 3], [0, 1]] as const) for (; v >= worth; v -= worth) out.push(kind);
+  return out.length ? out : [0];
+}
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** One object in the street: its mesh, and what it was last frame. */
@@ -35,6 +47,8 @@ interface Prop {
   /** Shaking from something nearby, dying down. */
   rattle: number;
   dust: number;
+  /** Seconds since it broke. */
+  age: number;
   shown: number;
 }
 interface Flight {
@@ -43,7 +57,8 @@ interface Flight {
   z: number;
   to: number;
   t: number;
-  big: boolean;
+  v: number;
+  prize?: boolean;
 }
 
 /** Classic's fixed scenery, described the way Mayhem describes things. */
@@ -61,13 +76,16 @@ export class Street {
   private readonly props = new Map<number, Prop>();
   private readonly near: ToyMaterial;
   private readonly tall: ToyMaterial;
-  private readonly soot: ToyMaterial;
+  /** Wreckage, from just now to a while ago. */
+  private readonly ash: ToyMaterial[];
   private readonly soft: Texture;
   private readonly lamps: Array<{ x: number; y: number; light: PointLight; pool: Mesh; on: number }> = [];
   private readonly landmark: ToyMaterial[] = [];
-  private readonly tokens: InstancedMesh;
-  private readonly chips: InstancedMesh;
+  /** One, three, five, ten. */
+  private readonly money: Array<{ v: number; mesh: InstancedMesh; n: number }>;
+  private readonly beams: InstancedMesh;
   private readonly halos: InstancedMesh;
+  private readonly vip: Vip;
   private readonly flights: Flight[] = [];
   private readonly where = new Map<number, [number, number, number]>();
   private readonly water: Mesh[] = [];
@@ -90,8 +108,12 @@ export class Street {
   ) {
     this.near = toyMaterial({ rim: 0.28 });
     this.tall = toyMaterial({ rim: 0.28, cutaway: true });
-    this.soot = toyMaterial({ rim: 0.12 });
-    this.soot.toy.uSoot.value = 0.25;
+    this.ash = [0.05, 0.3, 0.55, 0.75, 0.88].map((k) => {
+      const m = toyMaterial({ rim: 0.12 * (1 - k * 0.6) });
+      m.toy.uSoot.value = 0.18 + k * 0.12;
+      m.toy.uDrain.value = k;
+      return m;
+    });
     this.soft = smudge(0, 1.7);
     this.city(lib.city);
 
@@ -110,15 +132,30 @@ export class Street {
 
     const loot = toyMaterial({ rim: 0.7 });
     loot.toy.uGlow.value = 1;
-    this.tokens = new InstancedMesh(lib.props.get('token')!, loot, 64);
-    this.chips = new InstancedMesh(lib.props.get('chip')!, loot, 16);
+    this.money = ([[1, 'token', 110], [3, 'chip', 36], [5, 'gem', 14], [10, 'plume', 6]] as const).map(([v, name, max]) => {
+      const full = lib.props.get(name)!;
+      const mesh = new InstancedMesh(lean(full, name === 'token' ? 0.021 : 0.026, true), loot, max);
+      mesh.castShadow = true;
+      throwShadow(mesh, lean(full, 0.07));
+      return { v, mesh, n: 0 };
+    });
+    // A little light over anything worth fighting about.
+    // The camera never turns, so one soft pane each is enough.
+    const shaft = new PlaneGeometry(1.3, 3.1, 12, 8).translate(0, 1.5, 0).rotateY(Math.PI / 4);
+    const wide = new PlaneGeometry(1.3, 3.1, 12, 8).attributes.position!;
+    shaft.setAttribute('color', new Float32BufferAttribute(Array.from({ length: wide.count }, (_, i) => {
+      const [u, k] = [wide.getX(i) / 0.65, wide.getY(i) / 3.1 + 0.5];
+      const lit = Math.cos((Math.PI / 2) * Math.min(1, Math.abs(u) / (0.5 + k * 0.5))) ** 2 * (1 - k) ** 1.3;
+      return [lit, lit, lit];
+    }).flat(), 3));
+    this.vip = new Vip(scene, lib, fx, shaft);
+    this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
-    for (const i of [this.tokens, this.chips, this.halos]) {
+    for (const i of [...this.money.map((q) => q.mesh), this.beams, this.halos]) {
       i.frustumCulled = false;
       i.count = 0;
       scene.add(i);
     }
-    this.tokens.castShadow = this.chips.castShadow = true;
 
     const pond = new CircleGeometry(1, 40).rotateX(-Math.PI / 2);
     const p = pond.attributes.position!;
@@ -249,11 +286,11 @@ export class Street {
       const g = this.lib.props.get(geo);
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
-      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.soot : TALL.has(t.kind) ? this.tall : this.near));
+      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) ? this.tall : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       this.scene.add(mesh);
-      this.props.set(t.id, (q = { mesh, key, own, roll: 0, rattle: 0, dust: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
+      this.props.set(t.id, (q = { mesh, key, own, roll: 0, rattle: 0, dust: 0, age: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
     }
     const { mesh } = q;
     const placed = t.id < LAYOUT.length ? LAYOUT[t.id]! : null;
@@ -263,6 +300,11 @@ export class Street {
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
+    if (t.broken && !q.own) {
+      // It was in colour when it broke. It is scenery now.
+      q.age += dt;
+      mesh.material = this.ash[Math.min(this.ash.length - 1, Math.floor(q.age / 0.55))]!;
+    }
     if (t.fixed) this.fixture(mesh, t, placed, calm);
     else this.loose(q, t, dt, calm, size);
     if (q.rattle > 0.01 && !calm) {
@@ -361,52 +403,88 @@ export class Street {
     }
   }
 
+  ring(world: WorldView | null, dt: number, calm: boolean, look: (slot: number) => Look, kick: (k: number) => void): void {
+    this.vip.update(world?.prize ?? null, dt, calm, look, kick);
+  }
+  /** A ring was won. */
+  award(x: number, y: number, v: number, to: number): void {
+    this.flights.push({ x, y, z: 1.2, to, t: 0, v, prize: true });
+  }
   /** Something was picked up. It flies to whoever has it now. */
   collect(id: number, to: { slot: number; x: number; y: number; z: number }): void {
     const w = this.where.get(id);
-    this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: 0.5, to: to.slot, t: 0, big: (w?.[2] ?? 1) > 1 });
+    this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: 0.5, to: to.slot, t: 0, v: w?.[2] ?? 1 });
   }
   private loot(world: WorldView | null, dt: number, calm: boolean): void {
-    const { dummy, time } = this;
-    let [a, b, h] = [0, 0, 0];
+    const { dummy, time, money } = this;
+    let [h, g] = [0, 0];
     this.where.clear();
-    dummy.rotation.set(0, 0, 0);
-    const put = (x: number, y: number, z: number, size: number, spin: number, big: boolean) => {
+    for (const q of money) q.n = 0;
+    /** `flat` lies it down as part of a pile. */
+    const put = (kind: number, x: number, y: number, z: number, size: number, spin: number, flat = false) => {
+      const q = money[kind]!;
+      if (q.n >= q.mesh.instanceMatrix.count) return;
       dummy.position.set(x, z, y);
-      dummy.rotation.set(0, spin, 0);
+      dummy.rotation.set(flat ? Math.PI / 2 : 0, flat ? 0 : spin, flat ? spin : 0, 'YXZ');
       dummy.scale.setScalar(size);
       dummy.updateMatrix();
-      if (big && b < 16) this.chips.setMatrixAt(b++, dummy.matrix);
-      else if (!big && a < 64) this.tokens.setMatrixAt(a++, dummy.matrix);
+      q.mesh.setMatrixAt(q.n++, dummy.matrix);
     };
     for (const [id, lx, ly, v] of world?.loot ?? []) {
-      const [x, y, big] = [lx / 100, ly / 100, v > 1];
+      const [x, y] = [lx / 100, ly / 100];
       this.where.set(id, [x, y, v]);
-      put(x, y, 0.42 + Math.sin(time * 2.6 + id) * 0.06, big ? 1.25 : 1.05, calm ? Math.PI / 4 : time * 1.9 + id, big);
+      const [best, ...rest] = change(v);
+      const rich = best! >= 2;
+      // The best of it stands up and turns. The rest is the pile it is standing on.
+      rest.forEach((kind, i) => {
+        const a = id * 2.4 + i * 2.1;
+        const r = i < 4 ? 0.2 : 0.07;
+        put(kind, x + Math.cos(a) * r, y + Math.sin(a) * r, 0.06 + (i < 4 ? (i % 2) * 0.085 : 0.16 + (i - 4) * 0.09), 0.92, a, true);
+      });
+      const lift = rest.length ? 0.14 : 0;
+      const size = [1.05, 1.2, 1.25 + 0.05 * Math.sin(time * 5 + id), 1.3][best!]!;
+      put(best!, x, y, [0.42, 0.46, 0.62, 0.78][best!]! + lift + Math.sin(time * 2.6 + id) * 0.06, size, calm ? Math.PI / 4 : time * (rich ? 1.4 : 1.9) + id);
       if (h < 80) {
-        this.m.makeScale(big ? 0.95 : 0.55, 1, big ? 0.95 : 0.55).setPosition(x, 0.024, y);
+        const s = [0.55, 0.85, 1.1, 1.5][best!]!;
+        this.m.makeScale(s, 1, s).setPosition(x, 0.024, y);
         this.halos.setMatrixAt(h, this.m);
-        this.halos.setColorAt(h++, big ? PURPLE : GOLD);
+        this.halos.setColorAt(h++, GLOWS[best!]!);
       }
-      if (!calm && Math.random() < dt * (big ? 5 : 0.9)) this.fx.emit('spark', x + rand(-0.25, 0.25), y + rand(-0.25, 0.25), rand(0.3, 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: big ? '#e2b8ff' : '#fff0b0' });
+      if (rich && g < 12) {
+        const s = best === 3 ? 1.35 : 1;
+        this.m.makeScale(s, best === 3 ? 1.25 : 0.9, s).setPosition(x, 0.03, y);
+        this.beams.setMatrixAt(g, this.m);
+        this.beams.setColorAt(g++, GLOWS[best!]!);
+      }
+      if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]!) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });
     }
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const f = this.flights[i]!;
       f.t += dt / 0.34;
       const o = world?.owls.find((q) => q.slot === f.to);
+      const parts = f.prize ? [f.v >= 10 ? 3 : 2, 0, 0, 0, 0] : change(f.v);
       if (f.t >= 1 || !o) {
-        if (o) this.fx.sparks(o.x, o.y, o.z + 1.1, f.big ? 9 : 4, f.big ? '#d9a5ff' : '#ffe08a', 2.4);
+        if (o) this.fx.sparks(o.x, o.y, o.z + 1.1, 3 + parts.length + parts[0]! * 5, SPARKLE[parts[0]!]!, 2.4 + parts[0]! * 0.5);
         this.flights.splice(i, 1);
         continue;
       }
-      const k = f.t * f.t;
-      put(f.x + (o.x - f.x) * k, f.y + (o.y - f.y) * k, f.z + Math.sin(f.t * Math.PI) * 1.2 + (o.z + 0.9 - f.z) * k, 1.1 * (1 - k * 0.55), time * 22, f.big);
+      // A pile leaves the ground one piece after another.
+      parts.slice(0, 6).forEach((kind, n) => {
+        const t = Math.max(0, f.t - n * 0.09) / (1 - n * 0.09);
+        const k = t * t;
+        put(kind, f.x + (o.x - f.x) * k, f.y + (o.y - f.y) * k, f.z + Math.sin(t * Math.PI) * (1.2 + n * 0.18) + (o.z + 0.9 - f.z) * k, 1.1 * (1 - k * 0.55), time * 22 + n);
+      });
     }
-    this.tokens.count = a;
-    this.chips.count = b;
+    for (const q of money) {
+      q.mesh.count = q.n;
+      q.mesh.instanceMatrix.needsUpdate = true;
+    }
     this.halos.count = h;
-    for (const i of [this.tokens, this.chips, this.halos]) i.instanceMatrix.needsUpdate = true;
-    if (this.halos.instanceColor) this.halos.instanceColor.needsUpdate = true;
+    this.beams.count = g;
+    for (const i of [this.halos, this.beams]) {
+      i.instanceMatrix.needsUpdate = true;
+      if (i.instanceColor) i.instanceColor.needsUpdate = true;
+    }
   }
 
   private zones(world: WorldView | null, dt: number, calm: boolean): void {

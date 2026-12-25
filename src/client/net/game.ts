@@ -2,7 +2,7 @@ import { TICK_DT } from '../../shared/constants.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, makeBody, stepBody, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
-import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type PlayerRow, type RoundEvent, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
 
@@ -43,6 +43,8 @@ export interface WorldView {
   things: ThingView[] | null;
   zones: readonly ZoneRow[];
   gravity: number;
+  /** The ring, while there is one. Left out of small test worlds. */
+  prize?: PrizeRow | null;
 }
 
 const TICK_MS = TICK_DT * 1000;
@@ -63,6 +65,7 @@ export class GameClient {
   loot: LootRow[] = [];
   /** Rows from the newest snapshot, for the scoreboard. */
   latest: PlayerRow[] = [];
+  prize: PrizeRow | null = null;
   combat: CombatRow[] = [];
   zones: ZoneRow[] = [];
   /** [slot, eliminations, deaths] */
@@ -100,6 +103,7 @@ export class GameClient {
     this.body = this.prev = null;
     this.loot = [];
     this.latest = [];
+    this.prize = null;
     this.combat = [];
     this.zones = [];
     this.tallies = [];
@@ -128,6 +132,7 @@ export class GameClient {
     if (this.buf.length > 40) this.buf.shift();
     if (s.l) this.loot = s.l;
     this.latest = s.p;
+    this.prize = s.w ?? null;
     if (s.q) {
       this.mayhem = true;
       this.combat = s.q;
@@ -250,7 +255,7 @@ export class GameClient {
       }
       b = s;
     }
-    const world = { loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity };
+    const world = { loot: this.loot, things: this.mayhem ? this.things.view(t) : null, zones: this.zones, gravity: this.gravity, prize: this.prize };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>

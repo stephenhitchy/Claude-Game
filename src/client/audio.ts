@@ -152,6 +152,18 @@ export const sfx = {
     const f = 440 * 2 ** (Math.min(score, 19) / 12);
     tone({ f, to: f * 1.5, type: 'square', len: 0.09, gain: 0.12 });
   },
+  /** Coming down, about as long as it takes to land. */
+  drop: (big: boolean) => {
+    tone({ f: big ? 1500 : 1900, to: big ? 260 : 420, type: 'sine', len: 2.5, gain: 0.12, vib: [8, 26], attack: 0.3 });
+    tone({ f: 90, to: 30, type: 'sine', at: 2.58, len: 0.4, gain: 0.8, attack: 0.002 });
+    hiss({ from: 1600, to: 200, len: 0.2, gain: 0.5, at: 2.58, type: 'lowpass' });
+  },
+  /** Somebody held the ring. Coins, and a lot of them. */
+  jackpot: (big: boolean, mine: boolean) => {
+    const k = mine ? 1 : 0.55;
+    [523, 659, 784, 1047, 1319, ...(big ? [1568, 2093] : [])].forEach((f, i) => tone({ f, at: i * 0.07, type: 'square', len: 0.22, gain: 0.11 * k }));
+    for (let i = 0; i < (big ? 16 : 8); i++) tone({ f: vary(2700, 0.25), type: 'triangle', at: 0.3 + Math.random() * 0.8, len: 0.06, gain: 0.1 * k });
+  },
   pie: () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, at: i * 0.05, type: 'square', len: 0.12, gain: 0.1 })),
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
   bump: () => {
@@ -360,6 +372,13 @@ export const sfx = {
 };
 
 /** What one event in the round sounds like. `me` is your slot, or -1. */
+/** Called while a ring is filling or being argued over. `k` is how full it is. */
+export function playRing(k: number, state: 'fill' | 'fight'): void {
+  if (state === 'fight') {
+    if (every('ring', 300)) [196, 208].forEach((f) => tone({ f, type: 'square', len: 0.11, gain: 0.05 }));
+  } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
+}
+
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
   switch (e.k) {
     case 'grab':
@@ -373,6 +392,12 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'taxi':
       sfx.bump();
       if (e.p === me) sfx.lose();
+      break;
+    case 'prize':
+      sfx.drop(e.v >= 10);
+      break;
+    case 'capture':
+      sfx.jackpot(e.v >= 10, e.p === me || all);
       break;
     case 'horn':
       sfx.horn();

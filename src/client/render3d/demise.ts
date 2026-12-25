@@ -45,6 +45,8 @@ export interface Scene3 {
   /** Something brought in for the occasion. Removed when the film ends. */
   add(name: string, geo: string): Mesh;
   placard(text: string): Mesh;
+  /** Something made for this one death. It is thrown away with it. */
+  keep(name: string, make: () => Object3D): Object3D;
   /** Where the camera's glass is, for anyone about to hit it. `k` fills the frame nicely. */
   glass(): { x: number; y: number; z: number; k: number; w: number; h: number };
   /** Eyes, brows and beak. */
@@ -523,25 +525,24 @@ export const FILMS3: Record<string, Film3> = {
   },
   ...FAREWELLS,
 };
-/** Endings that share a performance until 1.7 gives them their own. */
-const STAND_IN: Record<string, string> = { chalk: 'timber', constellation: 'horizon' };
 /** Who would rather go their own way, and instead of what. */
 const SIGNATURE: Record<BirdId, { film: string; for: readonly string[] }> = {
-  mochi: { film: 'compress', for: ['timber', 'deflate', 'accordion', 'chalk'] },
-  greg: { film: 'onTime', for: ['timber', 'soul', 'chalk', 'corkscrew'] },
-  twoguys: { film: 'split', for: ['timber', 'corkscrew', 'splat', 'chalk', 'soul'] },
-  tony: { film: 'rollaway', for: ['timber', 'accordion', 'splat', 'chalk', 'deflate'] },
-  vex: { film: 'onPurpose', for: ['timber', 'soul', 'deflate', 'chalk', 'splat'] },
-  kevin: { film: 'delayed', for: ['timber', 'corkscrew', 'soul', 'chalk', 'accordion'] },
-  win98: { film: 'shutdown', for: ['timber', 'soul', 'corkscrew', 'chalk', 'deflate'] },
-  pablo: { film: 'resigned', for: ['timber', 'splat', 'soul', 'chalk', 'accordion'] },
+  mochi: { film: 'compress', for: ['timber', 'deflate', 'accordion'] },
+  greg: { film: 'onTime', for: ['timber', 'soul', 'corkscrew'] },
+  twoguys: { film: 'split', for: ['timber', 'corkscrew', 'splat', 'soul'] },
+  tony: { film: 'rollaway', for: ['timber', 'accordion', 'splat', 'deflate'] },
+  vex: { film: 'onPurpose', for: ['timber', 'soul', 'deflate', 'splat'] },
+  kevin: { film: 'delayed', for: ['timber', 'corkscrew', 'soul', 'accordion'] },
+  win98: { film: 'shutdown', for: ['timber', 'soul', 'corkscrew', 'deflate'] },
+  pablo: { film: 'resigned', for: ['timber', 'splat', 'soul', 'accordion'] },
 };
 export function filmFor(anim: string, bird: BirdId, seed: number): string {
   const own = SIGNATURE[bird];
   if (own.for.includes(anim) && seed % 3 !== 0) return own.film;
-  return FILMS3[anim] ? anim : (STAND_IN[anim] ?? 'timber');
+  return FILMS3[anim] ? anim : 'timber';
 }
 
+const BOARD = new PlaneGeometry(1.16, 0.58);
 const signs = new Map<string, MeshBasicMaterial>();
 function signFor(text: string): MeshBasicMaterial {
   let m = signs.get(text);
@@ -576,6 +577,7 @@ export class Demise {
   private t = 0;
   private readonly done = new Set<string>();
   private readonly extras = new Map<string, Mesh>();
+  private readonly made = new Map<string, Object3D>();
   private readonly s: Scene3;
   private readonly own: ToyMaterial;
 
@@ -609,7 +611,7 @@ export class Demise {
       placard: (text) => {
         let m = this.extras.get('sign');
         if (!m) {
-          m = new Mesh(new PlaneGeometry(1.16, 0.58), signFor(text));
+          m = new Mesh(BOARD, signFor(text));
           m.renderOrder = 4;
           this.extras.set('sign', m);
           actor.root.add(m);
@@ -617,6 +619,15 @@ export class Demise {
         m.material = signFor(text);
         // Signs always face the audience.
         m.rotation.y = PI / 4 - actor.root.rotation.y;
+        return m;
+      },
+      keep: (name, make) => {
+        let m = this.made.get(name);
+        if (!m) {
+          m = make();
+          this.made.set(name, m);
+          actor.root.add(m);
+        }
         return m;
       },
       face: (m, q = {}) => {
@@ -664,6 +675,11 @@ export class Demise {
   }
   private seen = 0;
   dispose(): void {
+    for (const o of this.made.values()) o.traverse((q) => {
+      if (!(q instanceof Mesh)) return;
+      q.geometry.dispose();
+      (q.material as MeshBasicMaterial).dispose();
+    });
     this.own.dispose();
     this.actor.dispose();
   }

@@ -318,6 +318,37 @@ const PIECES: Record<string, (k: Kit) => void> = {
       surf: [0.32, 0.12, 0.08, 0],
     });
   },
+  /** Worth five. Cut like a stone, with the house owl inside it. */
+  gem(k) {
+    const face = owlFace(0.2);
+    const cut: Sdf = (x, y, z) => {
+      let d = y - 0.25;
+      // Eight sides, a shallow crown and a deep point.
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 2 * PI + PI / 8;
+        const out = x * cos(a) + z * sin(a) * 1.35;
+        d = max(d, out * 0.62 + y * 0.78 - 0.31, out * 0.8 - (y + 0.42) * 0.6);
+      }
+      return d;
+    };
+    k.clay((x, y, z) => min(cut(x, y, z), max(face(x, y - 0.03, abs(z) - 0.24), abs(z) - 0.285)), [[-0.46, -0.48, -0.36], [0.46, 0.32, 0.36]], 0.0235, {
+      col: (x, y, z) => (cut(x, y, z) > 0.006 ? '#ffffff' : tint(cos(atan2(x, z) * 8) > 0 ? '#1277d6' : '#3fb4f2', cos(atan2(x, z) * 8) > 0 ? '#7fdcff' : '#d3f6ff', smooth(-0.02, 0.25, y))),
+      surf: [0.06, 0.2, 0.05, 0],
+    });
+  },
+  /** Worth ten. Somebody's best feather, dipped. */
+  plume(k) {
+    const leaf: Sdf = (x, y, z) => {
+      const t = clamp((y + 0.4) / 1.05);
+      const bend = 0.2 * sin(t * 2.5) - 0.06;
+      const u = abs(x - bend);
+      const wide = 0.215 * sin(PI * clamp(0.1 + t * 0.9)) ** 0.7 * (1 - 0.12 * max(0, sin(y * 34 + u * 30)));
+      const barb = 0.007 * sin(y * 62 - u * 70);
+      return max(max(u - wide, -y - 0.3, y - 0.65), abs(z + u * u * 1.6) - 0.028 - barb * smooth(0.02, 0.05, u)) * 0.7;
+    };
+    const quill = vine([[0.02, -0.52, 0], [-0.05, -0.32, 0], [0.07, 0.1, 0.01], [0.09, 0.4, 0.01], [0.02, 0.62, 0]], [0.02, 0.032, 0.028, 0.02, 0.008], 0.01);
+    k.clay(join(leaf, quill), [[-0.32, -0.56, -0.16], [0.4, 0.7, 0.1]], 0.0165, { col: (x, y, z) => (quill(x, y, z) < 0.004 ? '#fff0b8' : tint('#d98a1f', '#ffe07a', smooth(-0.3, 0.45, y))), surf: [0.2, 0.9, 0.14, 0] });
+  },
   feather(k) {
     // A folded leaf with a quill. Flat enough to flutter, simple enough to throw two hundred.
     const n = 7;
@@ -493,7 +524,7 @@ export function props(): Part[] {
   }
   // Baked against itself and an imaginary floor, except things too small to matter.
   for (const p of out) {
-    if (/token|chip|feather|shard|puff|chunk|window|halo|crown|flower|ufo/.test(p.name)) continue;
+    if (/token|chip|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo/.test(p.name)) continue;
     const floorTile = make((k) => k.box(0, -0.2, 0, 5, 0.2, 5, { r: 0 }));
     occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
   }

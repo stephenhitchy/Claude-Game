@@ -26,6 +26,8 @@ export interface ToyUniforms {
   uGlow: IUniform<number>;
   uRim: IUniform<number>;
   uSoot: IUniform<number>;
+  /** 0 to 1: how far it has stopped mattering. Takes the colour out, then some of the light. */
+  uDrain: IUniform<number>;
 }
 export type ToyMaterial = MeshStandardMaterial & { toy: ToyUniforms };
 
@@ -48,6 +50,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
     uGlow: { value: 1 },
     uRim: { value: o.rim ?? 0.5 },
     uSoot: { value: 0 },
+    uDrain: { value: 0 },
   };
   const cut = !!o.cutaway;
   m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
@@ -64,7 +67,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
 varying vec4 vSurface;
 varying float vWorldY;
 uniform vec3 uAccent, uFlash, uRimColor;
-uniform float uFlashAmount, uFade, uGlow, uRim, uSoot;
+uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain;
 ${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth;' : ''}
 float bayer(vec2 p) {
   ivec2 q = ivec2(p) & 3;
@@ -89,14 +92,15 @@ diffuseColor.a = 1.0;
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uAccent, vSurface.a);
 // Eyes are the shiniest thing on a bird, and the last thing to get dirty.
 float soot = uSoot * smoothstep(0.1, 0.3, vSurface.r);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.024), soot);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.024), soot);
+diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.5, 0.48, 0.72), uDrain);`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurface.r, 0.95, soot);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.g * (1.0 - soot);')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * vSurface.b * uGlow * 1.75;
+totalEmissiveRadiance += diffuseColor.rgb * vSurface.b * uGlow * 1.75 * (1.0 - uDrain);
 {
   float facing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
   float lit = 0.35 + 0.65 * saturate(vWorldY);

@@ -43,7 +43,7 @@ interface Warning {
   x: number;
   y: number;
   z: number;
-  icon: 'taxi' | 'bomb' | 'drop';
+  icon: 'taxi' | 'bomb' | 'drop' | 'prize';
   /** Seconds until it matters. */
   eta: number;
 }
@@ -123,8 +123,8 @@ export class Overlay {
     if (this.shouts.some((q) => q.size > 0.6)) big *= 0.35;
     this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.3, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
   }
-  say(text: string, x: number, y: number, z: number, fill: string): void {
-    this.shouts.push({ text, x, y, z: z + 1.6, t: 0, life: 0.8, size: 0.4, fill, edge: INK, rot: 0 });
+  say(text: string, x: number, y: number, z: number, fill: string, size = 0.4): void {
+    this.shouts.push({ text, x, y, z: z + 1.6, t: 0, life: 0.4 + size, size, fill, edge: INK, rot: 0 });
     if (this.shouts.length > 5) this.shouts.shift();
   }
   /** `a` is the way the blow travelled, in simulation terms. */
@@ -228,10 +228,12 @@ export class Overlay {
     }
     if (me.dead > 0) return;
     for (const w of warnings(world, me, lens)) this.point(lens, w, o.calm);
+    const ring = world.prize;
+    if (ring && !lens.sees(ring[1] / 100, ring[2] / 100, 0.6, -30)) this.point(lens, { x: ring[1] / 100, y: ring[2] / 100, z: 0.6, icon: 'prize', eta: ring[6] === 3 ? 0.5 : 2 }, o.calm, ring[3] >= 10);
   }
 
   /** A badge at the edge of the screen, pointing at trouble. */
-  private point(lens: Lens, w: Warning, calm: boolean): void {
+  private point(lens: Lens, w: Warning, calm: boolean, gold = false): void {
     const { c } = this;
     const p = lens.project(w.x, w.y, w.z);
     const cx = lens.w / 2 + lens.offX;
@@ -245,7 +247,7 @@ export class Overlay {
     const a = Math.atan2(dy, dx);
     c.save();
     c.translate(x, y);
-    c.fillStyle = w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
+    c.fillStyle = w.icon === 'prize' ? (gold ? '#ffd45c' : '#8fe8ff') : w.icon === 'taxi' ? '#ffbe2e' : '#ff4d3a';
     c.strokeStyle = INK;
     c.lineWidth = 3.5;
     c.beginPath();
@@ -255,7 +257,28 @@ export class Overlay {
     c.stroke();
     c.fill();
     c.fillStyle = INK;
-    if (w.icon === 'taxi') {
+    if (w.icon === 'prize') {
+      // A cut stone, or a feather.
+      c.lineWidth = 2.6;
+      c.beginPath();
+      if (gold) {
+        c.moveTo(-8, 11);
+        c.quadraticCurveTo(-9, -7, 8, -12);
+        c.quadraticCurveTo(9, 3, -4, 6);
+        c.moveTo(-8, 11);
+        c.lineTo(4, -5);
+      } else {
+        c.moveTo(-6, -8);
+        c.lineTo(6, -8);
+        c.lineTo(11, -2);
+        c.lineTo(0, 11);
+        c.lineTo(-11, -2);
+        c.closePath();
+        c.moveTo(-11, -2);
+        c.lineTo(11, -2);
+      }
+      c.stroke();
+    } else if (w.icon === 'taxi') {
       c.beginPath();
       c.roundRect(-12, -3, 24, 9, 3);
       c.roundRect(-7, -9, 14, 7, 3);

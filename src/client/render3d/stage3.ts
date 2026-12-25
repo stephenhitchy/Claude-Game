@@ -23,6 +23,7 @@ import type { Quality, Scene as SceneId, StageLike, StageSource } from '../stage
 import { Actor, facing } from './actor.ts';
 import { Demise, filmFor } from './demise.ts';
 import { Fx, smudge } from './fx.ts';
+import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
@@ -128,6 +129,7 @@ export class Stage3 implements StageLike {
     renderer.toneMapping = NeutralToneMapping;
     renderer.toneMappingExposure = 1;
     renderer.info.autoReset = false;
+    leanShadows(renderer);
     const { scene } = this;
     scene.background = backdrop();
     scene.fog = new Fog('#1d1f4a', 72, 118);
@@ -384,6 +386,7 @@ export class Stage3 implements StageLike {
       }
     }
     this.street.update(dt, src.scene === 'lobby' ? null : world, src.calm, src.scene === 'lobby');
+    this.street.ring(src.scene === 'lobby' ? null : world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     this.mood.update(dt, this.street.dark, src.calm);
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
     if (src.scene === 'lobby' && src.room) this.crowd(src.room, dt, src.calm);
@@ -497,6 +500,7 @@ export class Stage3 implements StageLike {
     for (const o of world.owls) {
       const look = this.lookOf(src, o.slot);
       const a = this.actor(o.slot, look);
+      a.distant((this.h * Math.min(devicePixelRatio || 1, 2)) / this.shot!.tall < 62 || this.relief > 1);
       const slot = this.actors.get(o.slot)!;
       const here = o.dead <= 0;
       if (here && slot.gone) a.reset();
@@ -640,6 +644,20 @@ export class Stage3 implements StageLike {
           act(e.p)?.brain.onGrab();
           break;
         }
+        case 'capture': {
+          const [x, y] = [e.x / 100, e.y / 100];
+          const c = colorHex(look(e.p).color);
+          this.street.award(x, y, e.v, e.p);
+          fx.ring(x, y, 3.4, c, 0.6);
+          fx.pow(x, y, 1.3, 1.5, e.v >= 10 ? '#ffd45c' : '#5fd6ff');
+          fx.sparks(x, y, 1.2, calm ? 8 : 34, '#fff0b0', 7);
+          if (!calm) for (let i = 0; i < 26; i++) this.confetti(x, y);
+          fx.kick(e.p === mine ? 0.6 : 0.3);
+          const o = at(e.p);
+          if (o) overlay.say(`+${e.v}`, o.x, o.y, o.z + 0.4, e.v >= 10 ? '#ffd45c' : '#8fe8ff', 0.75);
+          act(e.p)?.brain.onGrab();
+          break;
+        }
         case 'bump':
         case 'taxi': {
           // Classic's hits. Mayhem reports its own through 'hit'.
@@ -686,7 +704,7 @@ export class Stage3 implements StageLike {
           const me = at(mine);
           const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
           fx.kick(Math.max(0.16, 1.15 - d * 0.11));
-          this.glare = Math.max(this.glare, 0.24 - d * 0.035);
+          if (this.glare < 0.02) this.glare = Math.max(0, 0.24 - d * 0.035);
           this.shove(me ? Math.atan2(me.y - y, me.x - x) : Math.PI / 4, Math.max(0.1, 1.15 - d * 0.13));
           if (this.lens.sees(x, y, 0.5, 40)) overlay.shout('blast', x, y, 1.2, 1.9);
           break;
@@ -743,8 +761,8 @@ export class Stage3 implements StageLike {
     const x = Math.max(-0.5, Math.min(ARENA.w + 0.8, e.x / 100));
     const y = Math.max(-0.5, Math.min(ARENA.d + 0.8, e.y / 100));
     const z = Math.max(0, e.z / 100);
-    // Hitting the camera is only funny once, and only to the person who did it.
-    const anim = e.anim === 'lens' && (!me || calm) ? 'horizon' : e.anim;
+    // Hitting the camera is only funny to the person who did it. Everyone else sees a window.
+    const anim = e.anim !== 'lens' ? e.anim : calm ? 'horizon' : me ? 'lens' : 'pane';
     this.fx.feathers(x, y, z, colorHex(look.color), calm ? 4 : me ? 14 : 9, a, e.f / 100);
     const yaw = this.actors.get(e.p)?.actor.root.rotation.y ?? facing(a);
     this.demises.push(new Demise({

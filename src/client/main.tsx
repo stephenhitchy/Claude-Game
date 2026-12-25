@@ -10,7 +10,7 @@ import { clampZoom } from './render3d/view.ts';
 import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
-import { hudBanner, hudKill } from './ui/Hud.tsx';
+import { hudBanner, hudCapture, hudKill } from './ui/Hud.tsx';
 
 function source(): StageSource {
   const { room, tv, you, settings } = app.get();
@@ -115,6 +115,12 @@ function react(e: RoundEvent): void {
       break;
     case 'pie':
       hudBanner('Purple chip! Worth 3');
+      break;
+    case 'prize':
+      hudBanner(e.v >= 10 ? 'The golden feather. Worth 10' : 'Diamond! Hold the ring for 5', 'gem');
+      break;
+    case 'capture':
+      hudCapture(e.p, e.v);
       break;
     case 'lastcall':
       hudBanner('Last call!');

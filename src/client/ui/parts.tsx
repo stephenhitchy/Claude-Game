@@ -4,7 +4,7 @@ import { BIRDS, colorHex, HATS, OWL_COLORS, type Look } from '../../shared/looks
 import { sfx, unlock } from '../audio.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { drawWeapon } from '../render/gear.ts';
-import { drawOwl } from '../render/owl.ts';
+import { drawOwl, type Mood } from '../render/owl.ts';
 import type { Portraits } from '../render3d/portrait.ts';
 import { app, isCalm, useApp } from '../store.ts';
 
@@ -73,7 +73,7 @@ function openBooth(): void {
 }
 
 /** One owl on its own small canvas. Animated only when asked. */
-export function Owl({ look, size, live, asleep, happy, face }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean; face?: boolean }) {
+export function Owl({ look, size, live, asleep, happy, face, mood }: { look: Look; size: number; live?: boolean; asleep?: boolean; happy?: boolean; face?: boolean; mood?: Mood }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const deep = useApp((s) => (s.flat ? 'none' : s.portraits));
   useEffect(openBooth, []);
@@ -81,7 +81,7 @@ export function Owl({ look, size, live, asleep, happy, face }: { look: Look; siz
     const cv = ref.current!;
     // Better an empty chair for a moment than a different bird.
     if (deep === 'wait') return;
-    if (deep === 'ready' && booth) return booth.show(cv, look, { size, live: !!live && !isCalm(), asleep, happy, face: face ?? size < 80 });
+    if (deep === 'ready' && booth) return booth.show(cv, look, { size, live: !!live && !isCalm(), asleep, happy, mood, face: face ?? size < 80 });
     const dpr = Math.min(devicePixelRatio || 1, 3);
     cv.width = cv.height = Math.round(size * dpr);
     const c = cv.getContext('2d')!;
@@ -108,7 +108,7 @@ export function Owl({ look, size, live, asleep, happy, face }: { look: Look; siz
     };
     paint(born + (live ? 0 : 1000));
     return () => cancelAnimationFrame(raf);
-  }, [look.color, look.hat, look.bird, size, live, asleep, happy, face, deep]);
+  }, [look.color, look.hat, look.bird, size, live, asleep, happy, face, mood, deep]);
   return <canvas ref={ref} className="owl" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true" />;
 }
 
@@ -215,6 +215,35 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** The coin everything is about, for menus and counters. */
+export function Coin({ size = 34 }: { size?: number }) {
+  return (
+    <svg className="coin" viewBox="0 0 40 40" width={size} height={size} aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#e8a02c" stroke="#131c38" strokeWidth="3" />
+      <circle cx="20" cy="20" r="13" fill="#ffd45c" />
+      <g fill="none" stroke="#a4601a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="15" cy="18.5" r="3.7" />
+        <circle cx="25" cy="18.5" r="3.7" />
+        <path d="M10 13l5 1.6M30 13l-5 1.6M20 21.500v3.500M13.500 27c4 3 9 3 13 0" />
+      </g>
+    </svg>
+  );
+}
+/** A bottle cap in somebody's colour. Whoever it belongs to sticks out of the top. */
+const CRIMPS = (() => {
+  const n = 18;
+  const at = (i: number, r: number) => `${(50 + Math.sin((i / n) * Math.PI) * r).toFixed(1)} ${(50 - Math.cos((i / n) * Math.PI) * r).toFixed(1)}`;
+  return `M${at(0, 43)}${Array.from({ length: n }, (_, i) => `Q${at(i * 2 + 1, 52)} ${at(i * 2 + 2, 43)}`).join('')}Z`;
+})();
+export function Cap({ color }: { color: string }) {
+  return (
+    <svg className="cap" viewBox="0 0 100 100" aria-hidden="true">
+      <path d={CRIMPS} fill={color} stroke="#131c38" strokeWidth="4" strokeLinejoin="round" />
+      <circle cx="50" cy="50" r="34" fill="#22336a" stroke="#131c38" strokeWidth="3" />
+    </svg>
   );
 }
 

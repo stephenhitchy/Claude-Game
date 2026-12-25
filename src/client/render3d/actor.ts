@@ -4,6 +4,7 @@ import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { OwlView } from '../net/game.ts';
 import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
+import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, skinOf } from './library.ts';
 import { type Motion, type Persona, PERSONAS } from './personas.ts';
 import { Limp } from './limp.ts';
@@ -80,6 +81,7 @@ export class Actor {
   readonly model: Group;
   readonly rig: Rig;
   readonly skin: SkinnedMesh;
+  private readonly full: BufferGeometry;
   readonly toy: ToyMaterial;
   readonly persona: Persona;
   readonly brain: Animator;
@@ -151,6 +153,9 @@ export class Actor {
     this.toy.stencilZPass = ReplaceStencilOp;
     this.skin.material = this.toy;
     this.skin.castShadow = this.skin.receiveShadow = true;
+    // Nobody checks a shadow for feathers.
+    this.full = this.skin.geometry;
+    throwShadow(this.skin, lean(this.full, 0.075));
     // The bind-pose bounds are wrong once it moves; eight owls are never worth culling.
     this.skin.frustumCulled = false;
     this.rig = new Rig(this.model, this.persona.dangles);
@@ -666,7 +671,12 @@ export class Actor {
   disarm(): void {
     this.hand.visible = false;
   }
+  /** Seen from far enough away that nobody could count the feathers. */
+  distant(far: boolean): void {
+    this.skin.geometry = far ? lean(this.full, 0.034, true) : this.full;
+  }
   dispose(): void {
+    dropShadow(this.skin);
     this.toy.dispose();
     this.trail.m.dispose();
     for (const m of [this.ghost, this.edge]) (m?.material as MeshBasicMaterial | undefined)?.dispose();

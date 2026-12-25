@@ -17,6 +17,7 @@ import { type Ctx, INK, isoX, isoY, PAL, Pen, withAlpha, Z } from './iso.ts';
 import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
+import { drawRing } from './ring.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawPuddle, drawWindow, arcs } from './things.ts';
 
 const OWL_SCALE = 1.15;
@@ -281,7 +282,11 @@ export class Stage implements StageLike {
     this.sign(src.calm);
     if (src.scene !== 'arena') this.train();
     this.fx.drawGround(c);
-    if (world.things && src.scene !== 'lobby') this.groundZones(world);
+    if (world.things && src.scene !== 'lobby') {
+      this.groundZones(world);
+      const w = world.prize;
+      if (w) drawRing(this.c, w, colorHex(src.room?.players.find((p) => p.slot === w[4])?.look.color ?? 'bone'), this.time);
+    }
 
     const items: Drawable[] = [];
     if (world.things && src.scene !== 'lobby') this.addThings(items, world);
