@@ -37,6 +37,7 @@ async function start(page: Page): Promise<void> {
 }
 
 test('a match with other people plays in 3D, from the title to the results', async ({ browser }) => {
+  test.slow();
   const page = await player(browser, SMALL);
   await page.goto('/');
   await ready(page);
@@ -54,20 +55,23 @@ test('a match with other people plays in 3D, from the title to the results', asy
   }
   await expect(page.locator('.guest')).toHaveCount(4);
   expect(w.room!.players.find((p) => p.name === 'Priya')!.look.bird).toBe('twoguys');
+  // Walking and swinging are checked in the lobby, which has no clock. A round here lasts 13 seconds, and
+  // a machine drawing a frame every two can miss all of it.
+  const slot = slotOf(w, 'Priya');
+  await w.until(() => w.idling.length > 0, 'the street outside');
+  const mine = () => w.idling.at(-1)!.p.find((r) => r[0] === slot)!;
+  const from = mine();
+  await page.keyboard.down('KeyS');
+  await w.until(() => Math.hypot(mine()[1] - from[1], mine()[2] - from[2]) > 60, 'a walk', 30_000);
+  await page.keyboard.up('KeyS');
+  // The bouncer may have thrown her across the street, and nobody swings in mid-air. Ask again.
+  const swung = () => w.idling.some((s) => s.e?.some((e) => e.k === 'swing' && e.p === slot));
+  await expect(async () => {
+    await page.mouse.click(500, 250);
+    await expect.poll(swung, { timeout: 4000 }).toBe(true);
+  }).toPass({ timeout: 40_000 });
   await start(page);
   const stops = pals.map((c) => c.autopilot());
-  const slot = slotOf(w, 'Priya');
-  const mine = () => w.snaps.at(-1)!.p.find((r) => r[0] === slot)!;
-  const from = [mine()[1], mine()[2]];
-  await page.keyboard.down('KeyD');
-  await w.until(() => Math.hypot(mine()[1] - from[0]!, mine()[2] - from[1]!) > 60 || w.snaps.some((s) => s.e?.some((e) => e.k === 'kill' && e.p === slot)), 'running', 20_000);
-  await page.keyboard.up('KeyD');
-  // Somebody may have flattened Priya while she was running, and the flattened cannot swing. Ask again.
-  const swung = () => w.snaps.some((s) => s.e?.some((e) => e.k === 'swing' && e.p === slot));
-  await expect(async () => {
-    await page.mouse.click(620, 240);
-    await expect.poll(swung, { timeout: 2500 }).toBe(true);
-  }).toPass({ timeout: 25_000 });
   expect(await colours(page), 'the round is drawn').toBeGreaterThan(60);
   const s = await stats(page);
   expect(s.calls, 'draw calls').toBeLessThan(400);
