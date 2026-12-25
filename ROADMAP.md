@@ -10,7 +10,7 @@ Each phase ends playable, tested and merged.
 | 1.6 | 3D rendering, a camera each, playable visual prototype | Built. Owner: "a big jump in the right direction" |
 | 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | Done, bar a minimap |
-| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Built, unplayed**: lobby, bouncer, ending, The Strip, cash van, small map |
+| 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | **Built, unplayed**: lobby, bouncer, ending, The Strip, cash van, falling duck, small map, music |
 | 2 | Sabotage Speedway: one full course | Not before 1.9 |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
@@ -20,7 +20,7 @@ Each phase ends playable, tested and merged.
 | 8 | Last Elevator and more minigames | |
 | 9 | Unified After Hours championship | |
 | 10 | House rules, rivalries, statistics, awards | |
-| 11 | Art, music, transitions, cinematics | |
+| 11 | Art, more music, transitions, cinematics | One tune is in already |
 | 12 | Performance, balance, accessibility, security, release | |
 
 ## 1.7: the cast

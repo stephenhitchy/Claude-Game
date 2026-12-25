@@ -14,11 +14,13 @@ there is the work we hand over, not how fast a real card does it.
 | Draw calls | 130 | 128 | 140-280 |
 | Triangles, both passes | 0.7 M | 0.7 M | 1.0-1.6 M |
 
+- The Strip, 8 owls: 205-265 draw calls, 1.3-1.5 M triangles, about the same as The
+  Corner, because the camera sees no more of it at once.
 - JavaScript per frame: 7-12 ms, on two shared cores that were also doing the
   graphics card's job. Expect much less on a real PC; do not quote it.
 - Phase 1.7 made a title-screen frame 7-9% dearer than 1.6 in software, on the
   same machine. That is the only like-for-like number there is.
-- Models: 17 MB on disk, about 3.4 MB sent. 3D code: about 180 KB sent, only when
+- Models: 24 MB on disk, about 4.5 MB sent, 0.6 MB of it only for The Strip. 3D code: about 180 KB sent, only when
   used. The flat view downloads none of it.
 - The server is untouched by all this: 9% of a core for one full room (TESTING.md).
 

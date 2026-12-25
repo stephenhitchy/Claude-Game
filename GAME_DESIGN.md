@@ -185,6 +185,13 @@ the host has picked one. The Strip has a **small map**: you, the ring, the van, 
 taxi's lane, whoever is winning, and anybody within 8.5 tiles. It does not show
 everybody, because finding people is half of it and being found is the other half.
 
+**The duck.** The Strip has a four metre golden duck on the casino roof. Every
+explosion loosens it, near ones most. It creaks, it leans, and it comes down, usually
+between 25 and 50 seconds in. It picks somebody, rolls through lamps and hydrants,
+bounces off cars (which explode, and send it somewhere else), and stops. Then it is a
+large obstacle that bats, blasts and taxis can start again. Whoever does gets the
+credit for what it hits. Rules in `sim/chaos/mascot.ts`.
+
 Targets for later ones, against The Corner's area:
 
 | Players | 2 | 3-4 | 5-6 | 7-8 | 9-12 |

@@ -31,6 +31,9 @@ block nothing.
 | 3D models: bones, budgets, silhouettes that differ, a model for every object | Unit |
 | 3D animation: no broken skeletons, ragdoll handover, every death for every character | Unit |
 | Damage totals merge; warnings never mention other players | Unit |
+| Both streets: everything fits, every corner can be walked to, a round finds fights, weapons and taxis | Unit |
+| The cash van and the duck: arriving, paying, blocking, leaving, and meeting taxis | Unit |
+| The music: five loops of one length, no clicks at the join, notes that fit the chords, what plays where | Unit |
 | Humor levels, no repeats, no missing names | Unit |
 | Mayhem with 2, 4 and 8 players: identical street, events and results | Real sockets |
 | Joining late and returning to a wrecked street | Real sockets |

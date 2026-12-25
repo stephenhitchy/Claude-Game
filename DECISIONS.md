@@ -157,6 +157,16 @@ listened for the horn did not notice. Tests now look for the thing itself.
 the street when it stops, so browsers predict walking into it like any wall. Its strength
 ignores the toughness setting, or the wildest preset would open it in two seconds.
 
+**39. The tune is worked out on the player's computer.** Five loops of the same length,
+about 0.8 seconds of sums done in 5 ms bites after the first click, then five looping
+buffers and a filter. Nothing to download or license, and a layer can fade without the
+beat moving. The alternative, scheduling notes live, costs work every second of play.
+It takes about 11 MB of memory.
+
+**40. The duck is one more thing with mass.** Falling, rolling, flattening and setting off
+cars are the ordinary rules. New code covers only when it falls, whom it picks, and that
+it goes through anything much lighter than itself.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
@@ -170,7 +180,7 @@ anyway; that is noted where it mattered.
 | Three.js | **In use.** See 18 |
 | Matter.js, Rapier | No. See 13, and 23 for ragdolls |
 | GSAP, Motion | No. Owls use springs driven by game state, and menus use CSS |
-| Howler | No. It plays sound files, and we have none. Reconsider with music |
+| Howler | No. It plays sound files, and we have none. See 39 |
 | Blender, glTF Transform | The long-term asset pipeline. See 20 and ASSET_PIPELINE.md |
 | Lemo-Opuscar | A Claude skill that renders videos in many styles from code. Nothing for live play; possibly good for a trailer. It has its own license, so read that first |
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |
