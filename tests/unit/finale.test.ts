@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
+import type { ThingView } from '../../src/client/net/things.ts';
 import { BEAT, Finale } from '../../src/client/render3d/finale.ts';
 import { isFree } from '../../src/shared/sim/arena.ts';
 import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
@@ -76,4 +77,14 @@ test('ties dance together, an empty round has no star, and reduced motion gets a
   const seen = new Set(calm.frames.filter((q) => q.at > 0).map((q) => JSON.stringify(q.view.owls.map((o) => [o.x, o.y, o.z, o.dead]))));
   assert.equal(seen.size, 1);
   assert.ok(calm.frames.every((q) => !q.cues.includes('out')));
+});
+
+test('somebody sweeps the stage: no taxi on the winner, no duck, and nothing bolted down goes missing', () => {
+  const f = new Finale([0, 1], new Set([0]), false);
+  const thing = (id: number, kind: ThingView['kind'], x: number, y: number, fixed: boolean): ThingView => ({ id, kind, x, y, z: 0, a: 0, fixed, broken: true, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0 });
+  const things = [thing(9, 'lamp', 3.4, 4.5, true), thing(101, 'taxi', 3.2, 3, false), thing(102, 'statue', 4, 2, true), thing(103, 'van', 5, 6.1, true), thing(104, 'can', 3, 3, false), thing(105, 'taxi', 14, 8, false)];
+  const left = () => f.view({ ...street(2), things }).things!.map((t) => t.id);
+  assert.equal(left().length, 6, 'not while anybody is looking');
+  while (f.at < BEAT.list) f.step(1 / 30);
+  assert.deepEqual(left(), [9, 105]);
 });

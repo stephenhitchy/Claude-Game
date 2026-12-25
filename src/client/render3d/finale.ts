@@ -28,6 +28,12 @@ const ALONE: readonly [number, number] = [-3.7, 7.7];
 const spot = ([across, down]: readonly [number, number]) => ({ x: (down + across) / 2, y: (down - across) / 2 });
 const CARPET = spot(PLACES[0]!);
 export const LANDING = { x: 3.6, y: 3.5 };
+/**
+ * What the stagehands leave. Anything bolted down stays, wrecked or not. A taxi
+ * on the winner's mark does not, and nor does a duck.
+ */
+const swept = (t: { fixed: boolean; kind: string; x: number; y: number }): boolean =>
+  (t.fixed && t.kind !== 'statue' && t.kind !== 'van') || Math.hypot(t.x - 4, t.y - 3) > 5.2;
 
 const LINES = {
   list: ['Let me look at the list.', 'Name?', 'Hang on. Checking.', 'Is that yours? All of it?'],
@@ -122,7 +128,7 @@ export class Finale {
       }
       owls.push(o);
     });
-    return { ...world, owls, taxi: null, prize: null, loot: [] };
+    return { ...world, owls, taxi: null, prize: null, van: null, loot: [], things: world.things && world.things.filter(swept) };
   }
   /** True once, on the frame the picture changes, so the camera jumps rather than flies. */
   cut(): boolean {
