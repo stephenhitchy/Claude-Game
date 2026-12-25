@@ -1,7 +1,8 @@
 # Claude Code
 
 Read [AGENTS.md](AGENTS.md) first: it holds the commands, structure and rules
-for every assistant. Then [PROGRESS.md](PROGRESS.md) for the next task.
+for every assistant. Then [PROGRESS.md](PROGRESS.md) for the next task. If you have never
+seen this project, start with [HANDOFF.md](HANDOFF.md).
 
 Extra notes for Claude Code:
 

@@ -5,6 +5,8 @@ Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game
 wrong and why. A and B are built on `feat/phase-1.95-identity` (PR 4, on top of PR 3) and
 wait for the owner. No racing until he has approved the whole phase.
 
+New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
+
 ## Works now
 
 Everything from Phase 1.5 (Mayhem, Classic, weapons, chain reactions, awards,
@@ -93,7 +95,11 @@ New in PR 4 (checkpoints A and B):
 
 ## Open bugs
 
-None known.
+- After respawning far away you are off your own screen for up to 0.7 s on The Strip while the camera
+  travels (0.4 s on The Corner).
+- Comic words can land on top of each other.
+
+More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
