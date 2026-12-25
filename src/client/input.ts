@@ -128,6 +128,8 @@ export function bindControls(): void {
     // In the lobby the page is still a page: a chosen button keeps its own keys.
     const onButton = e.target instanceof HTMLElement && !!e.target.closest('button, a');
     if (waiting() && onButton && (code === 'Space' || code === 'Enter')) return;
+    // Walking off is a way of saying you have finished with it. Closing a dialog hands the keyboard back to the button that opened it.
+    if (waiting() && onButton && code.startsWith('Key') && (a === 'up' || a === 'down' || a === 'left' || a === 'right')) (document.activeElement as HTMLElement | null)?.blur();
     if (a === 'menu') {
       if (inMenu(e)) return;
       // Otherwise the same key press would close the dialog it just opened.

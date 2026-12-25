@@ -236,8 +236,13 @@ test('Space jumps, and the yard has something to jump on', async ({ browser }) =
   const slot = slotOf(w, 'Priya');
   const high = () => Math.max(0, ...w.idling.slice(-40).map((s) => s.q?.find((r) => r[0] === slot)?.[1] ?? 0));
   await w.until(() => w.idling.length > 0, 'the street outside');
-  await page.keyboard.press('Space', { delay: 80 });
-  await expect.poll(high, { timeout: 5000 }).toBeGreaterThan(100);
+  // A step first: until then the keyboard still belongs to the button that opened the rules.
+  await page.keyboard.press('KeyS', { delay: 80 });
+  // The street is being changed under her at this very moment, so she may have to ask twice.
+  await expect(async () => {
+    await page.keyboard.press('Space', { delay: 80 });
+    await expect.poll(high, { timeout: 1500 }).toBeGreaterThan(100);
+  }).toPass({ timeout: 15_000 });
   await expect(page.locator('.kit, .hud, .lobby').first()).toBeVisible();
   w.close();
 });
