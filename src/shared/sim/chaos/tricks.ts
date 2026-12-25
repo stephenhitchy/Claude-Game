@@ -20,6 +20,8 @@ export const FLOAT = { owl: 3.2, thing: 3.8 };
 export const BIG = { seconds: 7, scale: 1.45 };
 const WATCHING = 9;
 const FLOP = 2.1;
+/** Ticks before the same two can do that again. Once is funny. For ever is a draw. */
+const STALEMATE = 75;
 /** One bar of the song. */
 export const BEAT = 0.5;
 const DANCE = 1.6;
@@ -237,6 +239,8 @@ export class Tricks {
     t.master = owner;
     t.cool = 0.5;
     if (Number.isFinite(t.ttl)) t.ttl = max(t.ttl, WATCHING + 3);
+    // It has something to live for now.
+    t.hp = max(t.hp, 110);
   }
   /** One tick in the life of a vending machine. */
   prowl(t: Thing): void {
@@ -603,7 +607,7 @@ export class Tricks {
   clash(f: Fighter, t: Fighter): boolean {
     const { world } = this;
     // Both on their way through. Catch somebody still winding up and you simply win.
-    if (!t.swing || t.swing.alt || t.swing.left > 0.1 || world.tick - t.clashed < 12) return false;
+    if (!t.swing || t.swing.alt || t.swing.left > 0.1 || world.tick - max(f.clashed, t.clashed) < STALEMATE) return false;
     const mine = world.wielded(f);
     const theirs = world.wielded(t);
     if (mine.primary !== 'swing' || theirs.primary !== 'swing') return false;

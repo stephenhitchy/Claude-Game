@@ -113,6 +113,8 @@ describe('fighting', () => {
       // Four owls stay glued to the victim and never stop swinging.
       [1, 2, 3, 4].forEach((n) => {
         s.give(n, 'pan');
+        // Loose change heals, and healing stops at a hundred. This one has to last.
+        s.owl(0).hp = 5000;
         const v = s.owl(0).body;
         Object.assign(s.owl(n).body, { x: v.x + Math.cos(n * 1.57) * 0.9, y: v.y + Math.sin(n * 1.57) * 0.9, stun: 0 });
       });

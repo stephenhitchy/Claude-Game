@@ -300,6 +300,18 @@ describe('moves', () => {
     assert.ok(s.of('fx').some((e) => e.id === 'clash'));
     assert.ok(s.owl(1).body.x - s.owl(0).body.x > 2);
   });
+  test('two owls who never stop swinging do not bounce off each other for ever', () => {
+    const { s } = stage();
+    s.put(0, 5, 7);
+    s.put(1, 5.9, 7);
+    s.run(6, () => {
+      const [a, b] = [s.owl(0).body, s.owl(1).body];
+      const go = (p: typeof a, q: typeof a) => ({ x: Math.sign(q.x - p.x) * (Math.abs(q.x - p.x) > 0.9 ? 1 : 0), aim: Math.atan2(q.y - p.y, q.x - p.x), buttons: 1 });
+      return { 0: go(a, b), 1: go(b, a) };
+    });
+    assert.ok(s.of('fx').some((e) => e.id === 'clash'));
+    assert.ok(s.of('hit').length >= 4, `${s.of('hit').length} hits`);
+  });
   test('attack in the air and you come down on somebody', () => {
     const { s } = stage();
     s.put(0, 5, 7);

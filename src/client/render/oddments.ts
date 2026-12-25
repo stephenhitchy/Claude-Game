@@ -54,6 +54,22 @@ export function drawAura(c: Ctx, x: number, y: number, color: string, tall: numb
   c.restore();
 }
 
+/** The same, before anybody took the lid off. */
+export function drawLid(c: Ctx, x: number, y: number): void {
+  c.save();
+  c.translate(isoX(x, y), isoY(x, y));
+  c.scale(1, 0.5);
+  c.strokeStyle = '#4a5684';
+  c.lineWidth = 0.06;
+  for (const [r, fill] of [[0.6, '#6d78a6'], [0.4, '#7f8aa8'], [0.18, '#6d78a6']] as const) {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.arc(0, 0, r, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
 export function drawHole(c: Ctx, x: number, y: number, r: number): void {
   c.save();
   c.translate(isoX(x, y), isoY(x, y));

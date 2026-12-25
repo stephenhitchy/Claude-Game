@@ -30,7 +30,7 @@ describe('the neighbours', () => {
     s.w.block.noise(9, 7, 5, act);
     s.run(0.5);
     assert.equal(s.of('window').length, 0, 'once is a party');
-    s.w.block.noise(9, 7, 8, act);
+    s.w.block.noise(9, 7, 13, act);
     s.run(0.3);
     assert.deepEqual(s.of('window').map((e) => e.s), [0], 'a light goes on first');
     s.run(3);

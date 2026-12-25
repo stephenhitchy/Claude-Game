@@ -9,7 +9,7 @@ import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { Signals } from '../signals.ts';
-import { adorn, drawAura, drawBeacon, drawHole, drawNote, drawParty, drawRope } from './oddments.ts';
+import { adorn, drawAura, drawBeacon, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
@@ -664,6 +664,7 @@ export class Stage implements StageLike {
   }
 
   private groundZones(world: WorldView): void {
+    for (const [x, y] of this.map.holes) drawLid(this.c, x, y);
     for (const [, kind, x, y, r, live] of world.zones) {
       const k = ZONE_KINDS[kind];
       if (k === 'puddle') drawPuddle(this.c, x / 100, y / 100, r / 100, live === 1, this.time);

@@ -1,6 +1,7 @@
 import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, NotEqualStencilFunc, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
 import { type BirdId, colorHex, type Look } from '../../shared/looks.ts';
-import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { weapon, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { LONG } from './street.ts';
 import type { OwlView } from '../net/game.ts';
 import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
@@ -359,6 +360,9 @@ export class Actor {
     this.freeze = Math.max(0, this.freeze - frame);
     const dt = this.freeze > 0 && !around.calm ? frame * 0.05 : frame;
     const pose = this.brain.update(frame, o, around);
+    // Wings full. Whatever else it was holding can wait.
+    const laden = (o.carry ?? -1) >= 0;
+    if (laden) pose.weapon = null;
     const p = this.persona;
     const rep = STUNTS[this.bird];
     const { state } = this.brain;
@@ -431,6 +435,7 @@ export class Actor {
     p.pose(this.rig, m);
     if (this.hangK > 0.01) HANGS[this.bird](this.rig, this.settled, this.hangK, around.calm);
     if (this.snack) this.snack.visible = this.hangK > 0.5;
+    if (laden) this.rig.pair('wing', -2.55, 0, 0.28).turn('head', -0.1);
     this.rig.turn('spine', 0, twist * 0.35).turn('head', 0, twist * 0.45);
 
     /* The big stuff. */
@@ -662,7 +667,7 @@ export class Actor {
     }
     // Air, displaced.
     const u = this.trail.u;
-    const cutting = !!strike && strike.through > 0 && strike.rest < 0.8;
+    const cutting = !!strike && strike.through > 0 && strike.rest < 0.8 && weapon(strike.id).primary === 'swing';
     this.sweep.visible = cutting;
     if (cutting) {
       const from = aim - 1.5;
@@ -684,7 +689,7 @@ export class Actor {
       const k = (o.giant ? 1.65 : 1) * grip.size * swell;
       mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * (strike?.through ? 0.7 : 0.3));
       this.hand.rotation.set(0, yaw, 0);
-      if (w === 'duck' || w === 'button') {
+      if (!LONG.has(w)) {
         mesh.rotation.set(0, 0, 0);
         mesh.position.set(0, -0.12, 0.1);
       } else {
