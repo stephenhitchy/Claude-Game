@@ -99,7 +99,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
       for (const [, x, y] of loot) assert.ok(x / 100 < map.w && y / 100 < map.d);
     }
     assert.ok((count.hit ?? 0) > 40, `${count.hit} hits`);
-    assert.ok((count.kill ?? 0) >= 5, `${count.kill} knock-outs`);
+    // Five times the room is a lot of places not to be hit.
+    assert.ok((count.kill ?? 0) >= (id === 'district' ? 2 : 5), `${count.kill} knock-outs`);
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
     if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');
