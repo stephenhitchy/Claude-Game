@@ -2,9 +2,10 @@
 
 Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game feel.**
 [IDENTITY.md](IDENTITY.md) is the direction and lists eight checkpoints, A to H; AUDIT.md says what was
-wrong and why. A and B are done (PR 4; he likes the camera). **Weapons and most of D are built** on
-`feat/phase-1.95-weapons-street` (PR 5, on top of PR 4) and wait for the owner. **Next: The Guest List**, which he has
-approved (GUEST_LIST.md). No racing until he has approved the whole phase.
+wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of D are built (PR 5).
+**On 25 December he put terrain first** (TERRAIN.md). Its first checkpoint, jumping and a test yard, is built on
+`feat/phase-1.95-terrain` (PR 6, on top of PR 5) and waits for him. The Guest List is approved and postponed until then.
+No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
 
@@ -84,10 +85,23 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 6 (the ground has levels):
+
+- **Space jumps, hold it to glide, Shift dashes.** Old key settings are carried over
+- **Floors at any height**: ramps, stairs, roofs, a bridge you can walk under, a car and containers to climb, a lift, a girder on
+  a crane, and scaffolding that comes down if you take its legs away
+- **The Yard (test)**, under House rules, Street, to try all that. The lobby moves there too. Computer players know the stairs
+- **Everything hits far harder**, and harder still when you are hurt. The bat is a home run, the pan goes straight up
+- Eight ways to jump and eight to glide. Belly flops are worth what they fell
+- A ring where you will land, and a red one where somebody will land on you
+- **Fixed: being off your own screen after coming back**, and shouts landing on each other
+- `npm run portable`: the yard in one file, to try on a real machine
+
 ## Not verified
 
-- **Nobody has looked at PR 5 in 3D.** The 3D library could not be installed in that session. The new drawing (`extras.ts`) is
-  type-checked, unit-tested and run by GitHub, and the models were checked by eye outside the game. Film it first thing.
+- **Nobody has watched PR 5 or PR 6 in 3D.** Neither session could install the 3D library. GitHub type-checks it, tests it, plays it and
+  films it without complaint, which is not the same as somebody looking. Newest films: the last "Film" run on the Actions page.
+- **Nobody has jumped.** The feel is the brief's numbers, checked by a machine.
 
 - **No real graphics card has run the 3D view.** Speed is unknown. PERFORMANCE.md
   says how to check in five minutes.
@@ -110,18 +124,16 @@ New in PR 5 (weapons and a street that joins in):
 
 ## Open bugs
 
-- After respawning far away you are off your own screen for up to 0.7 s on The Strip while the camera
-  travels (0.4 s on The Corner).
-- Comic words can land on top of each other.
+- None known. Two from here were fixed in PR 6, tested but not yet seen in 3D.
 
 More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
-1. **Film PR 5 in 3D and fix what looks wrong**, in a session that can install packages. Look hardest at beam brightness,
-   eyes on every kind of object, a car held overhead by a small owl, and eight players on a dance floor.
-2. **The Guest List** (GUEST_LIST.md), approved. Branch from `feat/phase-1.95-weapons-street`, PR 6.
-3. Owner: which new weapon is the funniest, and which is only annoying? Every number is one line in `weapons.ts`.
-4. Owner, whenever there is a PC: one round with Settings, Picture, **Show speed** on, and the two numbers it shows afterwards.
-5. Owner: merge PR 1 to 5 in that order, once each looks right.
-6. A game night on The Strip with five or more.
+1. **Look at both in 3D.** `npm run portable` and open the file, or `npm run film -- staged:climb --you=0`. Look hardest at: the cut-away under
+   roofs, the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
+2. **Owner: play the yard.** Is a jump right? Is the bat too much, or not enough? Are the ways up obvious?
+3. Then the rest of D2, the material table first, or straight to D3's greybox if he would rather see the map (TERRAIN.md).
+4. Owner, whenever there is a PC: the speed the yard file shows at the top, and the name of the PC.
+5. Owner: merge PR 1 to 6 in that order, once each looks right.
+6. The Guest List, after he has reviewed the terrain.

@@ -27,7 +27,12 @@ block nothing.
 | Random nights: every preset, absurd speeds, limits checked each tick | Unit |
 | Same seed and inputs, same round | Unit |
 | Every death film, in every hat, start to finish | Unit |
-| Camera: aiming both ways, framing in every corner at four screen sizes, smoothing at 30, 60 and 144 fps, respawn glide | Unit |
+| Camera: aiming both ways, framing in every corner at four screen sizes, smoothing at 30, 60 and 144 fps, on your own screen the moment you are back, stairs and jumps and launches | Unit |
+| Jumping, gliding, ceilings, edges, slopes, lifts, floors that stop hits, scaffolding, nobody stuck anywhere on any map | Unit (`terrain`) |
+| The owner's ten demo actions, each doing what it is called | Unit (`demo`) |
+| The same on two screens, up to 170 ms away, with dropouts in mid-air and on a lift | Simulated clock (`sync`) |
+| What is drawn is what is walked on: every floor, looked at from above | Unit (`landing`, `terrain3d`) |
+| Old key settings carried over, and no action ever left without a key | Unit (`keymap`) |
 | 3D models: bones, budgets, silhouettes that differ, a model for every object | Unit |
 | 3D animation: no broken skeletons, ragdoll handover, every death for every character | Unit |
 | Damage totals merge; warnings never mention other players | Unit |
@@ -49,11 +54,18 @@ block nothing.
 | Mouse aim, attack, dash, taunt, scoreboard, Escape, rebinding | Browser |
 | Eight players at 1280x720, 1366x768, 1920x1080 and 2560x1440 | Browser |
 | Host settings reaching guests, reload mid-round, TV page | Browser |
-| 3D: a full match, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
+| 3D: a full match, a round in the yard, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
 | 3D missing or lost mid-round: the flat view takes over and play continues | Browser |
 | Compressed models reach browsers that can read them | Real server |
 | Touch, and eight sizes from 320x568 up | Browser, optional |
 | QR codes | Every length from 5 to 106 characters was decoded by OpenCV; three are locked in as tests |
+
+## Without Three.js or a log
+
+If the 3D library cannot be installed, four files cannot run there (`extras`, `finale`, `render3d`, `terrain3d`) and types of 3D code
+are not checked. GitHub does both on every pull request, and failures are written where the API can read them (`tests/helpers/annotate.mjs`):
+`gh api repos/OWNER/REPO/check-runs/JOB/annotations`. Films: change `.github/films.json`, push, and they are drawn there.
+Their numbers come back the same way. The films themselves have to be downloaded.
 
 ## The 3D tests
 

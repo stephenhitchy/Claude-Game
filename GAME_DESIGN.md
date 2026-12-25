@@ -200,7 +200,9 @@ proof.
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
 | Knock-outs a minute (4 / 8 bots) | 17 / 47 | 11 / 29 |
 
-The host can choose either. Waiting happens on the street the round will use, once
+**The Yard (test)** is a third, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
+
+The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the
 taxi's lane, whoever is winning, and anybody within 8.5 tiles. It does not show
 everybody, because finding people is half of it and being found is the other half.
