@@ -406,9 +406,11 @@ p.again { display: block; text-align: center; }
 }
 /* A phone on its side has very little height, so tighten everything. */
 @media (min-width: 560px) and (max-height: 480px) {
-  .ticket:not(.tv-ticket) { width: min(372px, 56vw); padding: 10px 16px 12px; gap: 8px; right: var(--right); }
-  .ticket .picker { gap: 10px; }
-  .tagline { display: none; }
+  .ticket:not(.tv-ticket) { width: min(372px, 56vw); padding: 9px 16px 10px; gap: 6px; right: var(--right); }
+  .ticket .picker { gap: 7px 10px; }
+  .tagline, .ticket .bird-bio, .ticket .bird canvas { display: none; }
+  .ticket .bird { padding: 5px 2px; }
+  .ticket .picker-owl canvas { width: 84px !important; height: 84px !important; }
   .field input { height: 44px; }
   .btn-main, .btn[aria-pressed='true'] { min-height: 48px; font-size: 21px; }
   .tear { margin: 2px 4px; }
