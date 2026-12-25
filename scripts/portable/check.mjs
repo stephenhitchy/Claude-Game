@@ -17,7 +17,7 @@ const problems = [];
 async function play(page, name, keep) {
   const said = [];
   await page.locator('canvas.city[data-renderer]').waitFor({ timeout: 180_000 });
-  if ((await page.locator('canvas.city').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
+  if ((await page.locator('canvas.city[data-renderer]').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
   await keep('title');
   await page.getByPlaceholder('Your name').fill('Stephen');
   await page.getByRole('button', { name: 'Start a room' }).click();
