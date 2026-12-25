@@ -110,9 +110,10 @@ describe('the ring in a round', () => {
           if (e.k !== 'prize') continue;
           for (const t of m.world.things.values()) {
             if (t.broken || t.spec.mass < 5 || t.kind === 'taxi') continue;
-            const [dx, dy] = [Math.abs(t.x - e.x / 100), Math.abs(t.y - e.y / 100)];
+            const dx: number = Math.abs(t.x - e.x / 100);
+            const dy: number = Math.abs(t.y - e.y / 100);
             const r = t.spec.rect;
-            const gap = r ? Math.hypot(Math.max(0, dx - r.w / 2), Math.max(0, dy - r.d / 2)) : Math.hypot(dx, dy) - t.spec.radius;
+            const gap: number = r ? Math.hypot(Math.max(0, dx - r.w / 2), Math.max(0, dy - r.d / 2)) : Math.hypot(dx, dy) - t.spec.radius;
             assert.ok(gap > RING - 0.1, `seed ${seed}: ${t.kind} is ${gap.toFixed(2)} from the middle`);
           }
         }
