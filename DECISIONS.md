@@ -187,6 +187,21 @@ have changed who gets what when two people reach the same pile. The rules still 
 **45. Blast size has one definition.** `blastOf` in `things.ts` is used by the explosion and by the
 ring on the road that warns about it. Two copies would sooner or later have lied to somebody.
 
+**46. Tiers first, then weapons.** The old way gave every weapon its own odds, so each new one quietly changed all the others.
+Now the tier is drawn first. Adding a tenth rare weapon makes no legendary one any rarer.
+
+**47. New tricks are properties and verbs, not pairs.** Balloons lift "whatever is in front of you". They have never heard of cars. A
+car that comes down explodes because cars explode when they hit something hard. A hydrant that comes down is a fountain somewhere
+else. Nobody wrote either.
+
+**48. Uprooted things settle and become solid again.** Leaving them loose would have meant walking through a street light that had
+been moved. The cost is that browsers can no longer trust the map for where the walls are, so `ThingStore` checks.
+
+**49. Clashing has a rest.** Two people holding the attack button face to face swing in step, so every pair of blows met and nobody was
+ever hurt. A network test found it. After a clash the next swings land.
+
+**50. Crates are objects.** A delivery that floats down untouchable would have been simpler and would have been scenery.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

@@ -53,10 +53,10 @@ has approved the whole phase.** Nothing is merged or deployed without him.
 | | What | State |
 | --- | --- | --- |
 | A | Audit and baseline (AUDIT.md) | Done |
-| B | See yourself, see the danger: camera, clutter, effects | Built, waiting for the owner |
+| B | See yourself, see the danger: camera, clutter, effects | Done. The owner likes the camera |
 | C | The cast, one owl at a time: toys with better faces, opinions of each other, a disguise that fails | |
-| D | A street that joins in: chains through hydrants, lamps, dumpsters, signs, vending, and blame for all of it | |
-| E | Two optional rule sets: **The Guest List** (bank loot at The Roost, in front of everybody) and **Act Natural** (do not let the bouncer see). Together, apart or neither | |
+| D | A street that joins in: chains through hydrants, lamps, dumpsters, signs, vending, and blame for all of it | Most of it built with the new weapons (COMBAT.md, WEAPONS.md), waiting for the owner. Left: rooftop decorations, balconies, building sites, traffic lights |
+| E | Two optional rule sets: **The Guest List** (bank loot at The Roost, in front of everybody) and **Act Natural** (do not let the bouncer see). Together, apart or neither | The Guest List is approved and next (GUEST_LIST.md) |
 | F | Paper from a night out: clipboard, ticket, stamp, incident report, security camera | |
 | G | Comedy that knows what just happened, from local templates. No paid AI | |
 | H | **The Incident Report**: the worst moment of the round, played back, skippable, reusable | |
