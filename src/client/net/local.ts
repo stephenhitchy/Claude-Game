@@ -31,7 +31,7 @@ export class LocalRound {
     readonly round: Mayhem,
     private readonly think: Think,
   ) {
-    this.store.reset();
+    this.store.reset(round.world.map);
     const s = round.snapshot(true);
     this.loot = s.l ?? [];
     this.zones = s.z ?? [];
@@ -70,6 +70,7 @@ export class LocalRound {
     return {
       events,
       world: {
+        map: this.round.world.map,
         loot: this.loot,
         zones: this.zones,
         gravity: this.gravity,

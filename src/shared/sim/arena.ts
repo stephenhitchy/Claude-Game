@@ -57,8 +57,8 @@ export const ARENA = {
 } as const;
 
 /** True if a circle at (x, y) overlaps nothing solid and is inside the block. */
-export function isFree(x: number, y: number, r: number, solids: readonly Solid[] = ARENA.solids): boolean {
-  if (x < r || y < r || x > ARENA.w - r || y > ARENA.d - r) return false;
+export function isFree(x: number, y: number, r: number, solids: readonly Solid[] = ARENA.solids, size: { w: number; d: number } = ARENA): boolean {
+  if (x < r || y < r || x > size.w - r || y > size.d - r) return false;
   for (const s of solids) {
     if (s.kind === 'circle') {
       if (Math.hypot(x - s.x, y - s.y) < s.r + r) return false;

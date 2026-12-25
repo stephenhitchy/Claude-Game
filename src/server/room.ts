@@ -2,6 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT } from '../shared/constants.ts';
 import { COLOR_IDS, type Look } from '../shared/looks.ts';
 import type { ClientMessage, ErrorCode, Phase, RoomSettings, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
+import { chooseMap, type MapId } from '../shared/sim/chaos/maps.ts';
 import { Hangout } from '../shared/sim/hangout.ts';
 import { busy, type Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
@@ -49,9 +50,11 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
+  private settings: RoomSettings = { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered' };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
+  /** The street people are standing on. */
+  private map: MapId = 'corner';
   private roundNo = 0;
   /** Counts every round and every wait between rounds, so late packets can be told apart. */
   private sceneNo = 1;
@@ -228,6 +231,11 @@ export class Room {
           // Picking a preset clears the fine-tuning made on top of the last one.
           if (patch.chaos && !patch.tweaks) patch.tweaks = {};
           this.settings = { ...this.settings, ...patch };
+          // Everyone waits on the street the round will use, so they can look round it first.
+          if (this.outside() !== this.map) {
+            this.hangAbout();
+            return;
+          }
         }
         break;
       case 'start':
@@ -279,7 +287,8 @@ export class Room {
     }
     const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
-    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings });
+    this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length);
+    this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map });
     this.newScene();
     this.roundNo++;
     this.results = null;
@@ -305,13 +314,22 @@ export class Room {
 
   private toLobby(now = Date.now()): void {
     this.phase = 'lobby';
-    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31) });
-    this.newScene();
-    this.nextTickAt = now + TICK_MS;
     this.results = null;
     this.startsAt = null;
     this.endsAt = null;
     for (const p of this.players.values()) p.ready = false;
+    this.hangAbout(now);
+  }
+  /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner. */
+  private outside(): MapId {
+    return this.settings.mode === 'mayhem' && this.settings.map === 'strip' ? 'strip' : 'corner';
+  }
+  /** Put everybody outside, on a fresh street. */
+  private hangAbout(now = Date.now()): void {
+    this.map = this.outside();
+    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map });
+    this.newScene();
+    this.nextTickAt = now + TICK_MS;
     // Players must hear about the lobby before the first look at it.
     this.broadcast();
     for (const c of this.conns()) this.sendFull(c);
@@ -457,6 +475,7 @@ export class Room {
       watchers: this.watchers.size,
       round: this.roundNo,
       settings: this.settings,
+      map: this.map,
       startsAt: this.startsAt,
       endsAt: this.endsAt,
       results: this.results,

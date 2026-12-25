@@ -9,6 +9,7 @@ import { TICK_DT } from '../../src/shared/constants.ts';
 import { BIRD_IDS, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
 import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
+import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
@@ -44,6 +45,7 @@ export interface Shot {
   /** No words over the picture. */
   bare?: boolean;
   room?: 'title' | 'lobby' | 'results';
+  map?: MapId;
   /** Results only: who won. */
   win?: number;
 }
@@ -94,10 +96,10 @@ async function open(shot: Shot): Promise<unknown> {
       const seed = shot.seed ?? 1;
       if (shot.room === 'lobby') {
         const idlers = slots.map((i) => new Loiterer(i, homeOf(i, slots.map((slot) => ({ slot, look: lookOf(slot) }))), makeRng(seed * 31 + i)));
-        round = new Hangout({ slots, seed });
+        round = new Hangout({ slots, seed, map: shot.map });
         think = (view) => new Map(idlers.map((b, i) => [i, b.think(view, TICK_DT)]));
       } else {
-        round = new Mayhem({ seconds: 60, slots, seed, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
+        round = new Mayhem({ seconds: 60, slots, seed, map: shot.map, chaos: CHAOS[shot.chaos ?? 'party'].settings, humor: 'unfiltered' });
         const bots = slots.map((i) => new Bot(i, makeRng(seed * 31 + i)));
         think = (view, loot, gear) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear)]));
       }
@@ -108,7 +110,8 @@ async function open(shot: Shot): Promise<unknown> {
     code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
     // The winner is whoever `--win` says, and the rest follow in order.
     results: shot.room === 'results' ? { winners: [`p${shot.win ?? 1}`], rows: [shot.win ?? 1, ...slots.filter((x) => x !== (shot.win ?? 1))].map((x) => ({ id: `p${x}` })), awards: [], certificates: [] } : null,
-    settings: { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'clean' },
+    map: shot.map ?? 'corner',
+    settings: { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'clean' },
     players: slots.map((slot) => ({ id: `p${slot}`, slot, name: studio ? '' : NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
   } as unknown as RoomView;
 

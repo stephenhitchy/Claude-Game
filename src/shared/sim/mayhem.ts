@@ -1,9 +1,10 @@
 import { TICK_DT, TICK_HZ } from '../constants.ts';
-import { ARENA, isFree } from './arena.ts';
+import { isFree } from './arena.ts';
 import { chooseAwards, type Sheet } from './chaos/awards.ts';
 import { certify, mostNotable } from './chaos/certificates.ts';
 import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
+import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
 import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
@@ -54,6 +55,7 @@ export interface MayhemOptions {
   chaos?: ChaosSettings;
   humor?: HumorId;
   rules?: CombatRules;
+  map?: MapId;
   area?: { x: number; y: number; w: number; d: number };
 }
 
@@ -72,6 +74,7 @@ export class Mayhem implements Round {
   private readonly flair: Rng;
   private readonly humor: HumorId;
   private readonly chaos: ChaosSettings;
+  private readonly map: StreetMap;
   private readonly area: { x: number; y: number; w: number; d: number };
   private readonly tally = new Map<number, Tally>();
   private readonly deaths: Certificate[] = [];
@@ -89,7 +92,9 @@ export class Mayhem implements Round {
     this.totalTicks = Math.round(o.seconds * TICK_HZ);
     this.chaos = o.chaos ?? CHAOS.party.settings;
     this.humor = o.humor ?? 'unfiltered';
-    this.area = o.area ?? { x: 0.8, y: 0.8, w: ARENA.w - 1.6, d: ARENA.d - 1.6 };
+    const map = MAPS[o.map ?? 'corner'];
+    this.map = map;
+    this.area = o.area ?? { x: 0.8, y: 0.8, w: map.w - 1.6, d: map.d - 1.6 };
     this.rng = makeRng(o.seed ^ 0x51ce);
     this.flair = makeRng(o.seed ^ 0xf1a1);
     this.announcer = new Announcer(this.flair, this.humor);
@@ -104,7 +109,7 @@ export class Mayhem implements Round {
         return 1;
       },
       spill: (x, y, n, by) => this.scatter(x, y, n, NOBODY, by),
-    });
+    }, map);
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
   }
@@ -164,12 +169,12 @@ export class Mayhem implements Round {
     const pieces = Math.min(n, 8);
     for (let i = 0; i < pieces; i++) {
       const v = Math.floor(n / pieces) + (i < n % pieces ? 1 : 0);
-      let px = Math.max(0.6, Math.min(ARENA.w - 0.6, x));
-      let py = Math.max(0.6, Math.min(ARENA.d - 0.6, y));
+      let px = Math.max(0.6, Math.min(this.map.w - 0.6, x));
+      let py = Math.max(0.6, Math.min(this.map.d - 0.6, y));
       for (let tries = 0; tries < 8; tries++) {
         const a = this.rng() * Math.PI * 2;
         const r = 0.9 + this.rng() * 1.5;
-        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
+        if (!isFree(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35, this.map.solids, this.map) || !this.world.clear(px + Math.cos(a) * r, py + Math.sin(a) * r, 0.35)) continue;
         px += Math.cos(a) * r;
         py += Math.sin(a) * r;
         break;
@@ -250,7 +255,7 @@ export class Mayhem implements Round {
       const m = RING + 0.35;
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
       const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
-      if (x > ARENA.w - m || y > ARENA.d - m || !isFree(x, y, 1)) continue;
+      if (x > this.map.w - m || y > this.map.d - m || !isFree(x, y, 1, this.map.solids, this.map)) continue;
       // Nobody should be standing on it already, and nobody should be miles away.
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
       // Furniture in the ring is cover at best and a bug at worst.
@@ -269,7 +274,7 @@ export class Mayhem implements Round {
     for (let i = 0; i < 24; i++) {
       const x = this.area.x + this.rng() * this.area.w;
       const y = this.area.y + this.rng() * this.area.d;
-      if (!isFree(x, y, 0.45) || !this.world.clear(x, y, 0.45)) continue;
+      if (!isFree(x, y, 0.45, this.map.solids, this.map) || !this.world.clear(x, y, 0.45)) continue;
       let near = 4;
       for (const f of this.world.fighters.values()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const l of this.loot) near = Math.min(near, Math.hypot(l.x - x, l.y - y) * 1.5);

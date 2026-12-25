@@ -1,4 +1,5 @@
 import { TICK_DT, TICK_HZ } from '../constants.ts';
+import type { MapId } from './chaos/maps.ts';
 import { CHAOS, MAYHEM_RULES } from './chaos/settings.ts';
 import { DOORSTEP } from './homes.ts';
 import { Mayhem } from './mayhem.ts';
@@ -18,8 +19,8 @@ export class Hangout extends Mayhem {
   private quiet = 0;
   private sweepIn = SWEEP;
 
-  constructor(o: { slots: number[]; seed: number }) {
-    super({ seconds: Infinity, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 2 } });
+  constructor(o: { slots: number[]; seed: number; map?: MapId }) {
+    super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 2 } });
   }
 
   /** Nothing is happening and nobody is asking for anything. */

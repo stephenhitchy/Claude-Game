@@ -4,6 +4,7 @@
  *   npm run film -- round --seed=7        bots, from any seed
  *   npm run film -- walk                  idle, walk, attack:pan, damage, deaths:a,b,c
  * Options:
+ *   --map=corner|strip      which street
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
  *   --zoom=9.4              tiles from the top of the screen to the bottom
@@ -35,6 +36,7 @@ const shot: Shot = {
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? 9.4), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
   ...(opt.win ? { win: Number(opt.win) } : {}),
   ...(look ? { look: { x: look[0]!, y: look[1]!, zoom: look[2]! } } : {}),
   ...(at ? { at: { x: at[0]!, y: at[1]!, z: at[2]!, tall: at[3]! } } : {}),

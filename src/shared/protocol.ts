@@ -3,6 +3,7 @@ import { BIRD_IDS, COLOR_IDS, HAT_IDS, type Look } from './looks.ts';
 import { ROUND_SECONDS, type RoundSeconds } from './constants.ts';
 import { CHAOS_IDS, CHAOS_RANGES, type ChaosId, type ChaosSettings } from './sim/chaos/settings.ts';
 import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
+import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
 import type { Certificate, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
 /** What a room can play. Rules for each live in `src/server/modes.ts`. */
@@ -37,7 +38,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('ready'), ready: z.boolean() }),
   z.strictObject({
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
-    chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(),
+    map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(),
   }),
   z.strictObject({ t: z.literal('start') }),
   z.strictObject({ t: z.literal('lobby') }),
@@ -91,6 +92,8 @@ export interface RoundResults {
 export interface RoomSettings {
   roundSeconds: RoundSeconds;
   mode: ModeId;
+  /** Mayhem only. */
+  map: MapChoice;
   chaos: ChaosId;
   tweaks: Partial<ChaosSettings>;
   humor: HumorId;
@@ -103,6 +106,8 @@ export interface RoomView {
   watchers: number;
   round: number;
   settings: RoomSettings;
+  /** The street outside right now, or the one the round is on. */
+  map: MapId;
   /** Server clock, ms. Clients convert using their measured offset. */
   startsAt: number | null;
   endsAt: number | null;

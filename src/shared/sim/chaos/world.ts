@@ -10,7 +10,8 @@ import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
 import { ODDITIES, pickOddity } from './oddities.ts';
 import { LIMITS, type ChaosSettings, type CombatRules } from './settings.ts';
 import { Doorman } from './doorman.ts';
-import { blocks, FIRST_LOOSE_ID, footprint, kindCode, LAYOUT, MAYHEM_SPAWNS, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
+import { MAPS, type StreetMap } from './maps.ts';
+import { blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
 import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
@@ -207,7 +208,7 @@ export class ChaosWorld {
 
   readonly doorman = new Doorman(this);
   private solids: Solid[] = [];
-  private env: MoveEnv = { solids: [], gravity: GRAVITY, open: true };
+  private readonly env: MoveEnv;
   private gone: number[] = [];
   private zonesDirty = true;
   private talliesDirty = true;
@@ -223,9 +224,11 @@ export class ChaosWorld {
     readonly chaos: ChaosSettings,
     readonly rules: CombatRules,
     private readonly hooks: WorldHooks,
+    readonly map: StreetMap = MAPS.corner,
   ) {
     this.rng = makeRng(seed);
-    LAYOUT.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed));
+    this.env = { solids: [], gravity: GRAVITY, open: true, size: map };
+    map.layout.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed));
     this.rebuildSolids();
     this.eventIn = this.nextEvent();
   }
@@ -233,7 +236,7 @@ export class ChaosWorld {
   /* ---------- people ---------- */
 
   private get spawns(): ReadonlyArray<readonly [number, number]> {
-    return this.rules.spawns ?? MAYHEM_SPAWNS;
+    return this.rules.spawns ?? this.map.spawns;
   }
   addFighter(slot: number): void {
     const old = this.fighters.get(slot);
@@ -243,7 +246,7 @@ export class ChaosWorld {
     }
     const [x, y] = this.spawns[slot % this.spawns.length]!;
     this.fighters.set(slot, {
-      slot, body: makeBody(x, y, Math.atan2(ARENA.d / 2 - y, ARENA.w / 2 - x)), hp: this.rules.health, away: false, dead: 0,
+      slot, body: makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), hp: this.rules.health, away: false, dead: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [], stats: newStats(),
@@ -337,7 +340,7 @@ export class ChaosWorld {
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
-    if (b.x > ARENA.w + 0.6 || b.y > ARENA.d + 0.6) {
+    if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6) {
       this.kill(f, { cause: this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick), kind: 'edge', speed: Math.hypot(b.vx, b.vy) });
       return;
     }
@@ -707,14 +710,14 @@ export class ChaosWorld {
     let best = this.spawns[0]!;
     let bestScore = -Infinity;
     for (const p of this.spawns) {
-      if (!isFree(p[0], p[1], BODY_RADIUS, this.solids)) continue;
+      if (!isFree(p[0], p[1], BODY_RADIUS, this.solids, this.map)) continue;
       let score = 7 + this.rng() * 1.5;
       for (const o of this.living()) if (o !== f) score = Math.min(score, Math.hypot(o.body.x - p[0], o.body.y - p[1]));
       for (const t of this.things.values()) if (t.fuse > 0) score = Math.min(score, Math.hypot(t.x - p[0], t.y - p[1]) - 1.5);
       for (const z of this.zones) score = Math.min(score, Math.hypot(z.x - p[0], z.y - p[1]) - z.r);
       if (score > bestScore) [best, bestScore] = [p, score];
     }
-    f.body = makeBody(best[0], best[1], Math.atan2(ARENA.d / 2 - best[1], ARENA.w / 2 - best[0]));
+    f.body = makeBody(best[0], best[1], Math.atan2(this.map.d / 2 - best[1], this.map.w / 2 - best[0]));
     f.hp = this.rules.health;
     f.safe = this.rules.spawnShield;
     f.grit = f.cool = f.itemCool = f.ticking = 0;
@@ -869,7 +872,7 @@ export class ChaosWorld {
    * the way. Rounds never do this: what you break in a round stays broken.
    */
   tidy(): boolean {
-    for (const [id, p] of LAYOUT.entries()) {
+    for (const [id, p] of this.map.layout.entries()) {
       const t = this.things.get(id);
       if (t && !t.broken && !t.tireLost && Math.hypot(t.x - p.x, t.y - p.y) < 0.6 && Math.abs(t.z - (p.z ?? 0)) < 0.1) {
         t.hp = t.spec.hp * this.chaos.toughness;
@@ -896,7 +899,7 @@ export class ChaosWorld {
 
   /** Room for something of this size, among whatever is still standing. */
   clear(x: number, y: number, r: number): boolean {
-    return isFree(x, y, r, this.solids);
+    return isFree(x, y, r, this.solids, this.map);
   }
 
   private near(t: Thing, x: number, y: number, r: number): boolean {
@@ -967,7 +970,7 @@ export class ChaosWorld {
         t.vy *= next / v;
       }
     }
-    if (this.overEdge(t) && (t.z < -4 || t.x > ARENA.w + 8 || t.y > ARENA.d + 8)) this.remove(t);
+    if (this.overEdge(t) && (t.z < -4 || t.x > this.map.w + 8 || t.y > this.map.d + 8)) this.remove(t);
   }
 
   /** Whatever this tick added up to, nothing leaves it faster than the limit. */
@@ -982,7 +985,7 @@ export class ChaosWorld {
     }
   }
   private overEdge(t: Thing): boolean {
-    return t.x > ARENA.w + 0.3 || t.y > ARENA.d + 0.3;
+    return t.x > this.map.w + 0.3 || t.y > this.map.d + 0.3;
   }
 
   private land(t: Thing): void {
@@ -1032,12 +1035,12 @@ export class ChaosWorld {
     // The railing stops things that roll; anything airborne leaves the block.
     if (t.z < 0.35 && t.z >= 0) {
       const road = t.y > ARENA.road.y0 && t.y < ARENA.road.y1;
-      if (t.x > ARENA.w - r && t.x < ARENA.w + 0.3 && t.vx > 0 && !road) {
-        t.x = ARENA.w - r;
+      if (t.x > this.map.w - r && t.x < this.map.w + 0.3 && t.vx > 0 && !road) {
+        t.x = this.map.w - r;
         this.rebound(t, -1, 0, t.vx, 'railing');
       }
-      if (t.y > ARENA.d - r && t.y < ARENA.d + 0.3 && t.vy > 0) {
-        t.y = ARENA.d - r;
+      if (t.y > this.map.d - r && t.y < this.map.d + 0.3 && t.vy > 0) {
+        t.y = this.map.d - r;
         this.rebound(t, 0, -1, t.vy, 'railing');
       }
     }
@@ -1382,7 +1385,7 @@ export class ChaosWorld {
       this.taxi = null;
       const t = this.spawn('taxi', 1, ARENA.lanes[lane]!, 0, cause);
       if (!t) return;
-      t.x = dir === 1 ? -7 : ARENA.w + 6;
+      t.x = dir === 1 ? -7 : this.map.w + 6;
       t.ttl = Infinity;
       t.drive = { lane, dir, jolt: 0 };
       t.vx = dir * 13;
@@ -1406,7 +1409,7 @@ export class ChaosWorld {
     t.vx = drive.dir * 13;
     t.vy = 0;
     t.x += t.vx * DT;
-    if (drive.dir === 1 ? t.x > ARENA.w + 5 : t.x < -7) return this.remove(t);
+    if (drive.dir === 1 ? t.x > this.map.w + 5 : t.x < -7) return this.remove(t);
     const HL = 1.25;
     const HW = 0.66;
     for (const f of this.living()) {
@@ -1454,7 +1457,7 @@ export class ChaosWorld {
     t.ttl = t.spec.ttl ?? 6;
     t.vx += dx * 4;
     t.vy += dy * (4 + this.rng() * 3);
-    t.x = Math.max(-1, Math.min(ARENA.w - 0.2, t.x));
+    t.x = Math.max(-1, Math.min(this.map.w - 0.2, t.x));
     this.emit({ k: 'fx', id: 'skid', x: c100(t.x), y: c100(t.y) });
   }
 
@@ -1594,9 +1597,9 @@ export class ChaosWorld {
     let best: [number, number] | null = null;
     let bestScore = -1;
     for (let i = 0; i < 16; i++) {
-      const x = 0.8 + this.rng() * (ARENA.w - 1.6);
-      const y = 0.8 + this.rng() * (ARENA.d - 1.6);
-      if (!isFree(x, y, r, this.solids)) continue;
+      const x = 0.8 + this.rng() * (this.map.w - 1.6);
+      const y = 0.8 + this.rng() * (this.map.d - 1.6);
+      if (!isFree(x, y, r, this.solids, this.map)) continue;
       let near = away;
       for (const f of this.living()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const t of this.things.values()) if (!t.fixed) near = Math.min(near, Math.hypot(t.x - x, t.y - y) + 0.6);
@@ -1678,7 +1681,7 @@ export class ChaosWorld {
     if (rows.length) snap.o = rows;
     if (full) {
       // Which of the street's original contents are no longer there.
-      const missing = LAYOUT.map((_, id) => id).filter((id) => !this.things.has(id));
+      const missing = this.map.layout.map((_, id) => id).filter((id) => !this.things.has(id));
       if (missing.length) snap.gone = missing;
     } else if (this.gone.length) {
       snap.gone = this.gone;

@@ -1,6 +1,5 @@
 import type { Rng } from '../rng.ts';
 import type { ChaosSettings } from './settings.ts';
-import { ARENA } from '../arena.ts';
 import type { ChaosWorld } from './world.ts';
 
 /**
@@ -26,7 +25,7 @@ export const ODDITIES = {
     street: true,
     run(w, _slot, cause) {
       for (let i = 0; i < 6; i++) {
-        const d = w.spawn('duck', 1 + w.rng() * (ARENA.w - 2), 1 + w.rng() * (ARENA.d - 2), 9 + i * 2.2, cause);
+        const d = w.spawn('duck', 1 + w.rng() * (w.map.w - 2), 1 + w.rng() * (w.map.d - 2), 9 + i * 2.2, cause);
         if (d) d.fuse = 2.3 + i * 0.28;
       }
     },
@@ -39,7 +38,7 @@ export const ODDITIES = {
       // Over somebody's head. Look up, or at least look at your shadow.
       const crowd = w.living().filter((f) => f.slot !== slot);
       const f = crowd[Math.floor(w.rng() * crowd.length)] ?? w.living()[0];
-      w.spawn('fridge', f ? f.body.x + f.body.vx * 0.6 : ARENA.w / 2, f ? f.body.y + f.body.vy * 0.6 : ARENA.d / 2, 17, cause);
+      w.spawn('fridge', f ? f.body.x + f.body.vx * 0.6 : w.map.w / 2, f ? f.body.y + f.body.vy * 0.6 : w.map.d / 2, 17, cause);
     },
   },
   floaty: {
