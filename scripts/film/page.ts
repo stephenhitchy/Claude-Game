@@ -44,6 +44,8 @@ export interface Shot {
   /** No words over the picture. */
   bare?: boolean;
   room?: 'title' | 'lobby' | 'results';
+  /** Results only: who won. */
+  win?: number;
 }
 const NAMES = ['Stephen', 'Jake', 'Priya', 'Mabel', 'Turbo', 'Pickles', 'Gus', 'Waffles'];
 const RATE = 48_000;
@@ -104,7 +106,8 @@ async function open(shot: Shot): Promise<unknown> {
   }
   const room = {
     code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
-    results: shot.room === 'results' ? { winners: ['p1'], rows: [], awards: [], certificates: [] } : null,
+    // The winner is whoever `--win` says, and the rest follow in order.
+    results: shot.room === 'results' ? { winners: [`p${shot.win ?? 1}`], rows: [shot.win ?? 1, ...slots.filter((x) => x !== (shot.win ?? 1))].map((x) => ({ id: `p${x}` })), awards: [], certificates: [] } : null,
     settings: { roundSeconds: 60, mode: 'mayhem', chaos: 'party', tweaks: {}, humor: 'clean' },
     players: slots.map((slot) => ({ id: `p${slot}`, slot, name: studio ? '' : NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
   } as unknown as RoomView;
@@ -171,7 +174,8 @@ async function open(shot: Shot): Promise<unknown> {
 
   step = () => {
     now += 1000 / shot.fps;
-    view = play.step(shot.speed / shot.fps);
+    // By the results the round has stopped, and only the ending moves.
+    view = shot.room === 'results' ? { ...view, events: [] } : play.step(shot.speed / shot.fps);
     if (view.events.length) {
       for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);

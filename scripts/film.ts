@@ -10,7 +10,7 @@
  *   --at=x,y,height,tall    hold the 3D camera there
  *   --look=x,y,zoom         hold the 2D camera there
  *   --still=0.5,2           write pictures at these seconds instead of a film
- *   --room=title|lobby|results  --size=1280x720 --seconds= --from= --speed= --fps= --chaos= --bare --out=
+ *   --room=title|lobby|results --win=1  --size=1280x720 --seconds= --from= --speed= --fps= --chaos= --bare --out=
  * There is no graphics card here, so 3D films take about a second a frame.
  */
 import { spawn } from 'node:child_process';
@@ -35,6 +35,7 @@ const shot: Shot = {
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? 9.4), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(opt.win ? { win: Number(opt.win) } : {}),
   ...(look ? { look: { x: look[0]!, y: look[1]!, zoom: look[2]! } } : {}),
   ...(at ? { at: { x: at[0]!, y: at[1]!, z: at[2]!, tall: at[3]! } } : {}),
 };

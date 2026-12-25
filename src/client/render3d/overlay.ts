@@ -95,6 +95,8 @@ export class Overlay {
   private readonly c: CanvasRenderingContext2D;
   private readonly shouts: Shout[] = [];
   readonly tally = new Tally();
+  /** 0 open, 1 shut: a black circle closing on the middle of what you can see. */
+  iris = 0;
   private speech: { lines: string[]; x: number; y: number; z: number; t: number; life: number } | null = null;
   private sting = { t: 9, a: 0, k: 0 };
   private hush = 0;
@@ -224,6 +226,15 @@ export class Overlay {
     }
     c.globalAlpha = 1;
 
+    if (this.iris > 0.003) {
+      const [x, y] = [lens.w / 2 + lens.offX, lens.h / 2 + lens.offY];
+      const r = Math.hypot(Math.max(x, lens.w - x), Math.max(y, lens.h - y)) * (1 - this.iris) ** 1.5;
+      c.fillStyle = INK;
+      c.beginPath();
+      c.rect(0, 0, lens.w, lens.h);
+      c.arc(x, y, Math.max(0, r), 0, Math.PI * 2, true);
+      c.fill();
+    }
     const me = world.owls.find((q) => q.slot === o.you) ?? null;
     if (!o.playing || !me || o.everyone) return;
     this.sting.t += dt;

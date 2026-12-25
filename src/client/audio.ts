@@ -178,6 +178,15 @@ export const sfx = {
     // And the hands, afterwards.
     [1.18, 1.38, 1.58].forEach((at) => hiss({ from: 2600, to: 1500, len: 0.07, gain: 0.14 * k, at }));
   },
+  /** The door of The Roost, which wants oil, and what is behind it. */
+  doorOpen: () => {
+    tone({ f: 190, to: 320, type: 'sawtooth', len: 0.5, gain: 0.07, vib: [19, 16], attack: 0.05 });
+    hiss({ from: 300, to: 2400, len: 1.6, gain: 0.22, attack: 0.3 });
+    [0.15, 0.61, 1.07, 1.53].forEach((at) => tone({ f: 118, to: 44, type: 'sine', at, len: 0.24, gain: 0.7, attack: 0.002 }));
+    [262, 330, 392, 494].forEach((f, i) => tone({ f, at: 0.15 + i * 0.23, type: 'square', len: 0.16, gain: 0.05 }));
+  },
+  /** The same, through the wall. */
+  bass: () => tone({ f: 92, to: 40, type: 'sine', len: 0.26, gain: 0.55, attack: 0.004 }),
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
   bump: () => {
     tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });

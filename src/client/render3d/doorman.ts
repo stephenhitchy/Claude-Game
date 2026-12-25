@@ -72,10 +72,17 @@ export class Doorman {
   }
 
   /** Word from the server: he has had enough, or he has acted on it. */
-  door(s: 0 | 1): void {
+  door(s: 0 | 1, words = pick(PARTING)): void {
     this.act = { k: s ? 'throw' : 'wind', t: 0 };
-    if (s) this.say(pick(PARTING), 1.5);
+    if (s) this.say(words, 1.5);
     this.rig.jolt(s ? 9 : -3, 0);
+  }
+  /** 0 in the doorway, 1 out of it. Results only. */
+  aside = 0;
+  /** One wing to the ear. Somebody will know. */
+  consult(): void {
+    this.act = { k: 'ear', t: 0 };
+    this.wait = 14;
   }
   /** Somebody new has turned up. He is thrilled. */
   arrival(): void {
@@ -135,6 +142,7 @@ export class Doorman {
     const want = near ? max(-1.2, min(1.2, Math.atan2(near.x - DOOR.x, near.y - DOOR.y) - FACING)) : 0.2 * sin(this.t * 0.31);
     this.yaw += (want - this.yaw) * min(1, dt * (d < 2.5 ? 7 : 2.6));
     this.loom += ((d < 1.75 && act.k !== 'throw' ? 1 : 0) - this.loom) * min(1, dt * 3.4);
+    this.root.position.x = DOOR.x - 0.78 * this.aside;
     this.pose(calm);
     this.rig.settle(dt, 26);
   }

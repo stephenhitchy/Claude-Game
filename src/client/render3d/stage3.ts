@@ -30,6 +30,7 @@ import { type Library, loadLibrary } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
 import { Doorman, DOORMAN_TALL } from './doorman.ts';
+import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './finale.ts';
 import { Neighbours } from './neighbours.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
@@ -68,6 +69,9 @@ export class Stage3 implements StageLike {
   private readonly mood: Mood;
   private readonly neighbours: Neighbours;
   private readonly doorman: Doorman;
+  private readonly doorway = new Doorway();
+  /** The ending being played, while the results are up. */
+  private finale: Finale | null = null;
   /** Who has been seen outside, and since when anybody has. */
   private readonly met = new Set<number>();
   private metAt = 0;
@@ -147,7 +151,7 @@ export class Stage3 implements StageLike {
     this.mood = new Mood(scene, this.fx);
     this.neighbours = new Neighbours(scene);
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
-    scene.add(this.doorman.root);
+    scene.add(this.doorman.root, this.doorway.root);
     this.props = toyMaterial({ rim: 0.45 });
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
@@ -289,12 +293,13 @@ export class Stage3 implements StageLike {
     const phase = src.room?.phase;
     let want: Shot & { ox?: number; oy?: number };
     let ease = 3.2;
-    const champ = phase === 'results' ? world.owls.find((o) => o.slot === src.room!.players.find((p) => src.room!.results?.winners.includes(p.id))?.slot) : null;
+    const champ = phase === 'results' && !this.finale?.staged ? world.owls.find((o) => o.slot === src.room!.players.find((p) => src.room!.results?.winners.includes(p.id))?.slot) : null;
     if (this.hold) {
       want = this.hold;
       ease = 1e3;
     } else if (src.scene === 'title') want = this.frameOn(0.2, 0.2, 2.1, 12.4, 13.2);
     else if (src.scene === 'lobby') want = this.outside(src, world, me);
+    else if (this.finale?.staged) want = this.frameOn(2.85, 2.75, 0.95, 7.8, 6);
     else if (champ) want = this.frameOn(champ.x, champ.y, champ.z + 0.65, 5.4, 4.2);
     else if (src.scene === 'tv' || !me) want = wholeMap(this.w / this.h);
     else {
@@ -310,7 +315,8 @@ export class Stage3 implements StageLike {
       return;
     }
     const s = this.shot;
-    const k = !s || src.calm ? 1 : 1 - Math.exp(-dt * ease);
+    const cut = this.finale?.cut();
+    const k = !s || src.calm || cut ? 1 : 1 - Math.exp(-dt * ease);
     const mix = (a: number, b: number) => a + (b - a) * k;
     lens.shot = this.shot = s ? { x: mix(s.x, want.x), y: mix(s.y, want.y), z: mix(s.z, want.z), tall: mix(s.tall, want.tall) } : { x: want.x, y: want.y, z: want.z, tall: want.tall };
     lens.offX = s ? mix(lens.offX, want.ox ?? 0) : (want.ox ?? 0);
@@ -395,7 +401,7 @@ export class Stage3 implements StageLike {
       world = d.world;
       if (d.fresh) this.reset();
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
-    } else world = src.world();
+    } else world = this.ending(src, src.world(), dt);
 
     this.aimCamera(src, world, dt);
     this.springs(dt);
@@ -434,9 +440,96 @@ export class Stage3 implements StageLike {
     const live = src.scene !== 'title';
     const results = src.room?.phase === 'results';
     this.overlay.draw(dt, this.lens, world, {
-      room: src.room, you: this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, waiting: src.scene === 'lobby', names: live && !results, calm: src.calm,
+      room: src.room, you: this.slotOf(src), everyone: src.scene === 'tv', playing: src.room?.phase === 'playing' && live, waiting: src.scene === 'lobby', names: live && (!results || !!this.finale?.staged), calm: src.calm,
       tall: (slot) => this.actors.get(slot)?.actor.persona.tall ?? 1.3,
     });
+  }
+
+  /** Results: play the ending, and hand back the street with everyone in their places. */
+  private ending(src: StageSource, world: WorldView, dt: number): WorldView {
+    const r = src.room?.phase === 'results' && world.things ? src.room.results : null;
+    if (!r) {
+      if (this.finale) this.curtain(null, dt);
+      this.finale = null;
+      return world;
+    }
+    if (!this.finale) {
+      const slotOf = (id: string) => src.room!.players.find((p) => p.id === id)?.slot ?? -1;
+      this.finale = new Finale(r.rows.map((x) => slotOf(x.id)).filter((s) => s >= 0), new Set(r.winners.map(slotOf)), src.calm);
+    }
+    const { finale } = this;
+    for (const c of finale.step(dt)) this.cue(c, finale, src);
+    this.curtain(finale, dt);
+    return finale.view(world);
+  }
+  private curtain(f: Finale | null, dt: number): void {
+    const party = f && f.at > BEAT.inside && f.at < BEAT.enough ? f.at : null;
+    this.doorway.set(f?.glow ?? 0, party);
+    this.doorman.aside = f?.aside ?? 0;
+    this.overlay.iris = f?.iris ?? 0;
+    void dt;
+  }
+  private cue(c: Cue, f: Finale, src: StageSource): void {
+    const { doorman, fx } = this;
+    const say = (text: string, s = 2) => this.overlay.speak(text, DOOR_AT.x - 0.75 * f.aside, DOOR_AT.y, DOORMAN_TALL + 0.1, s);
+    const slot = f.star ?? 0;
+    const a = this.actors.get(slot)?.actor;
+    switch (c) {
+      case 'cut':
+        fx.clear();
+        this.demises.splice(0).forEach((d) => d.dispose());
+        break;
+      case 'nobody':
+        say('Nobody? Good.');
+        break;
+      case 'list':
+        doorman.consult();
+        say(ending('list'), 1.6);
+        break;
+      case 'fine':
+        say(ending('fine'), 1.7);
+        break;
+      case 'open':
+        sfx.doorOpen();
+        break;
+      case 'in':
+        fx.kick(0.15);
+        break;
+      case 'beat':
+        sfx.bass();
+        if (!src.calm) fx.kick(0.07);
+        break;
+      case 'enough':
+        doorman.door(0);
+        sfx.door(false, true);
+        break;
+      case 'out':
+        doorman.door(1, ending('out'));
+        sfx.door(true, true);
+        fx.slam(DOOR_AT.x, DOOR_AT.y + 0.5, 0.6, src.calm);
+        fx.kick(0.6);
+        for (let i = 0; i < 14; i++) this.confetti(DOOR_AT.x, DOOR_AT.y);
+        break;
+      case 'land':
+        fx.slam(LANDED.x, LANDED.y, 0.9, src.calm);
+        fx.kick(0.7);
+        sfx.thud(1, true);
+        if (a) a.dazed = 1.3;
+        break;
+      case 'worth':
+        break;
+    }
+  }
+  /** Second place takes it badly. Last place has weather. */
+  private misery(a: Actor, o: OwlView, n: number, dt: number): void {
+    const { finale, fx } = this;
+    if (!finale || finale.star === null) return;
+    const place = finale.place(o.slot);
+    if (place === 1 && n > 2 && Math.sin(this.time * 0.9) > -0.2) a.crying = Math.max(a.crying, 0.2);
+    if (place !== n - 1 || n < 2) return;
+    const top = a.persona.tall + (a.look.hat !== 'none' ? 0.3 : 0);
+    for (let i = 0; i < 3; i++) if (Math.random() < dt * 16) fx.smoke(o.x + (Math.random() - 0.5) * 0.7, o.y + (Math.random() - 0.5) * 0.4, top + 0.35 + Math.random() * 0.1, '#6a7096', 0.27);
+    if (Math.random() < dt * 30) fx.emit('drop', o.x + (Math.random() - 0.5) * 0.8, o.y + (Math.random() - 0.5) * 0.5, top + 0.3, { vz: -1.5, g: 9, bounce: 0, life: 0.7, size: 0.075, color: '#9fc4ff' });
   }
 
   private glowing(src: StageSource): boolean {
@@ -545,8 +638,8 @@ export class Stage3 implements StageLike {
       a.root.visible = here;
       if (!here) continue;
       const leading = leaders.length === 1 && top > 0 && leaders[0] === o;
-      const won = winners.has(o.slot);
-      const glad = this.cheer(src, o.slot, dt);
+      const won = winners.has(o.slot) && !this.finale?.staged;
+      const glad = this.finale?.staged ? this.finale.glad(o.slot) : this.cheer(src, o.slot, dt);
       const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad, calm: src.calm };
       // The winner turns to face the room.
       const me = o.slot === mine && (src.scene === 'arena' || src.scene === 'lobby');
@@ -562,7 +655,8 @@ export class Stage3 implements StageLike {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
         if (o.z > 0.4 && Math.random() < dt * 34) this.fx.wake(o.x, o.y, o.z + 0.45);
-        if (won && Math.random() < dt * 26) this.confetti(o.x, o.y);
+        if ((won || (this.finale?.staged && glad)) && Math.random() < dt * 26) this.confetti(o.x, o.y);
+        if (this.finale?.staged) this.misery(a, o, world.owls.length, dt);
       }
       if (a.crying > 0 && Math.random() < dt * 26) this.fx.tears(o.x, o.y, o.z + a.persona.tall * 0.72, a.root.rotation.y);
       if (o.hp !== null && o.hp < 30 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
