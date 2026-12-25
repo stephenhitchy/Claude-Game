@@ -1,7 +1,9 @@
 /**
- * Opens the single-file yard the way a person would and looks for signs of
- * life: does it start, does every scene play, does anything complain.
- *   node scripts/portable/check.mjs after-hours-yard.html [folder for pictures]
+ * Opens a single-file build the way a person would and looks for signs of
+ * life. The game: does it start, does a round run to its receipt, does being
+ * knocked out look like it. The yard: does every scene play. And for both,
+ * does anything complain.
+ *   node scripts/portable/check.mjs after-hours.html [folder for pictures]
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,11 +12,52 @@ import { chromium } from 'playwright';
 const [file, pictures] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
+
+/** Start a room, start a round, get hit until it is over. */
+async function play(page, name, keep) {
+  const said = [];
+  await page.locator('canvas.city[data-renderer]').waitFor({ timeout: 180_000 });
+  if ((await page.locator('canvas.city[data-renderer]').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
+  await keep('title');
+  await page.getByPlaceholder('Your name').fill('Stephen');
+  await page.getByRole('button', { name: 'Start a room' }).click();
+  await page.getByRole('button', { name: 'House rules' }).click();
+  await page.getByRole('radio', { name: 'The Corner', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await keep('lobby');
+  await page.getByRole('button', { name: 'Start round' }).click();
+  await page.locator('.kit').waitFor({ timeout: 90_000 });
+  const got = {};
+  const until = Date.now() + 300_000;
+  while (Date.now() < until && !(await page.locator('.receipt').count())) {
+    // Whatever turns up, once each.
+    for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
+      if (got[what] || !(await page.locator(css).count())) continue;
+      got[what] = true;
+      await keep(what);
+    }
+    const calls = await page.evaluate(() => window.afterHours.stage.stats?.calls ?? 0);
+    if (calls < 20) problems.push(`${name}: only ${calls} draw calls`);
+    // Somebody has to go and look for trouble.
+    if (name === 'desktop') await page.keyboard.press(['w', 'a', 's', 'd', 'j'][Math.floor(Math.random() * 5)], { delay: 350 });
+    else await page.waitForTimeout(350);
+  }
+  said.push(...Object.keys(got));
+  if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
+  else await keep('receipt');
+  console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${problems.length}`);
+}
+
 for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600 } }], ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }]]) {
   const page = await (await browser.newContext(options)).newPage();
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await page.goto(pathToFileURL(path.resolve(file)).href);
+  const keep = (what) => pictures && page.screenshot({ path: `${pictures}/${name}-${what}.jpg`, type: 'jpeg', quality: 80 });
+  if (!path.basename(file).includes('yard')) {
+    await play(page, name, keep);
+    continue;
+  }
   await page.waitForFunction(() => window.yard || window.yardFailed, null, { timeout: 180_000 });
   const failed = await page.evaluate(() => window.yardFailed);
   if (failed) {
@@ -43,5 +86,5 @@ for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600
   console.log(`${name}: ${scenes.length} scenes and a round, problems so far: ${problems.length}`);
 }
 await browser.close();
-console.log(problems.length ? problems.join('\n') : 'Nothing went wrong.');
+console.log(problems.length ? [...new Set(problems)].join('\n') : 'Nothing went wrong.');
 process.exitCode = problems.length ? 1 : 0;

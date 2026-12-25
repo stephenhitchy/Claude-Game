@@ -47,7 +47,7 @@ const press = (button: number, aim: number): Step => (_me, t) => (t >= 0.12 ? nu
 
 function yard(n: number, set: (s: Street) => void, scripts: Record<number, Step[]>): () => Staged {
   return () => {
-    const s = new Street({ map: 'yard', slots: Array.from({ length: n }, (_, i) => i), seed: 7 });
+    const s = new Street({ real: true, map: 'yard', slots: Array.from({ length: n }, (_, i) => i), seed: 7 });
     for (let i = 0; i < n; i++) s.put(i, 1.5 + i * 0.9, 12.2);
     set(s);
     const acts = Object.entries(scripts).map(([slot, steps]) => [Number(slot), new Script(Number(slot), steps)] as const);

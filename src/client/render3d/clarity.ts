@@ -1,3 +1,4 @@
+import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
 import { blastOf, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { GRAB_RADIUS, TAXI } from '../../shared/sim/lastSlice.ts';
@@ -130,13 +131,13 @@ export function labels(owls: WorldView['owls'], you: number, grudges: Pick<Grudg
   return owls
     .filter((o) => o.slot !== you && o.dead <= 0)
     .map((o) => {
-      if (!me) return { slot: o.slot, k: 1, health: o.hp !== null && o.hp < 100, d: 0 };
+      if (!me) return { slot: o.slot, k: 1, health: o.hp !== null && o.hp < HEALTH, d: 0 };
       const d = Math.hypot(o.x - me.x, o.y - me.y);
       const grudge = grudges.left(o.slot);
       // Nearly finished and within reach is as interesting as somebody who just hit you.
-      const ripe = o.hp !== null && o.hp <= 30 && d < 4.5;
+      const ripe = o.hp !== null && o.hp <= HEALTH * 0.3 && d < 4.5;
       const k = grudge > 0 || ripe ? 1 : o.score === top ? 0.85 : d < 3 ? 0.8 : d < 6 ? 0.55 : 0.4;
-      return { slot: o.slot, k, health: o.hp !== null && o.hp < 100 && (grudge > 0 || ripe), d };
+      return { slot: o.slot, k, health: o.hp !== null && o.hp < HEALTH && (grudge > 0 || ripe), d };
     })
     .sort((a, b) => b.k - a.k || a.d - b.d)
     .map(({ slot, k, health }) => ({ slot, k, health }));

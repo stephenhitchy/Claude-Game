@@ -142,16 +142,22 @@ export class Block {
       }
     }
   }
-  private elsewhere(z: Zone): readonly [number, number] {
+  private elsewhere(z: Pick<Zone, 'x' | 'y' | 'cause'>): readonly [number, number] {
     const { world } = this;
     const all = world.map.holes;
     const here = all.findIndex(([x, y]) => hypot(x - z.x, y - z.y) < 0.2);
-    const i = (here + 1 + Math.floor(world.rng() * (all.length - 1))) % all.length;
+    // Anywhere but back up the same one. From over the railing, anywhere.
+    const i = here < 0 ? Math.floor(world.rng() * all.length) : (here + 1 + Math.floor(world.rng() * (all.length - 1))) % all.length;
     // Coming up where there is still a lid is the lid's problem.
     this.uncover(i, z.cause);
     return all[i]!;
   }
-  private swallow(f: Fighter, z: Zone): void {
+  /** Fell off the street and into the plumbing. Comes up wherever that comes up. */
+  wash(f: Fighter, cause: number): void {
+    const { x, y } = f.body;
+    this.swallow(f, { x, y, cause }, 0);
+  }
+  private swallow(f: Fighter, z: Pick<Zone, 'x' | 'y' | 'cause'>, sting = 6): void {
     const { world } = this;
     const b = f.body;
     world.emit({ k: 'fx', id: 'gulp', x: c100(z.x), y: c100(z.y) });
@@ -163,7 +169,8 @@ export class Block {
     f.trail = [];
     f.stats.sewers++;
     f.decision = 'not looking where the road was';
-    world.hurt(f, { amount: 6, kind: 'object', cause, dx: cos(a), dy: sin(a), knock: 0, lift: 17, stun: 0.45, key: 'hole' });
+    if (!sting) Object.assign(b, { vz: 15.5, stun: 0.45 });
+    else world.hurt(f, { amount: sting, kind: 'object', cause, dx: cos(a), dy: sin(a), knock: 0, lift: 17, stun: 0.45, key: 'hole' });
     world.emit({ k: 'spray', x: c100(x), y: c100(y) });
   }
 

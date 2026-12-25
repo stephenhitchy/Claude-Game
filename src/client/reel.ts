@@ -1,6 +1,7 @@
 import type { RoomView } from '../shared/protocol.ts';
 import type { StreetMap } from '../shared/sim/chaos/maps.ts';
-import type { Highlight, RoundEvent } from '../shared/sim/round.ts';
+import { RESPAWN } from '../shared/sim/chaos/settings.ts';
+import type { Highlight, KillEvent, RoundEvent } from '../shared/sim/round.ts';
 import type { WorldView } from './net/game.ts';
 import { Replay, type Tape } from './replay.ts';
 import type { StageSource } from './stageTypes.ts';
@@ -23,8 +24,10 @@ export interface ReelCard {
   paid: boolean;
 }
 
-/** The one that is on, if any. */
-export const showing: { reel: Reel | null } = { reel: null };
+/** Whatever is on, if anything: the awards, or the end of you. */
+export const showing: { reel: Reel | null; out: KillCam | null } = { reel: null, out: null };
+/** Goes up at every cut, so a stage can tell any two pictures apart. */
+let takes = 1;
 
 /**
  * The three awards, one after another, between the last whistle and the
@@ -37,8 +40,6 @@ export class Reel {
   private film: Replay | null = null;
   private stage: RoomView;
   private card: ReelCard | null = null;
-  /** Shared by every reel, so a stage can tell any two clips apart. */
-  static takes = 1;
   take = 0;
   done = false;
 
@@ -62,7 +63,7 @@ export class Reel {
     this.i++;
     this.t = 0;
     if (this.i >= this.list.length) return this.stop();
-    this.take = Reel.takes++;
+    this.take = takes++;
     this.film = this.tape.has(this.h) ? new Replay(this.tape, this.map, this.h, this.calm) : null;
     if (this.film) this.film.onEvents = (e) => this.on.events(e);
     this.show({ rolling: false, paid: !this.film });
@@ -107,5 +108,85 @@ export class Reel {
   }
   view(): WorldView | null {
     return this.film?.view() ?? null;
+  }
+}
+
+/** Seconds of lying there before the film starts, and of looking at nothing before you are back. */
+const [DOWN, BACK] = [2.5, 1.1];
+/** What is on the film, either side of it. */
+const [LEAD, TAIL] = [3.3, 1.1];
+
+export interface OutCard {
+  e: KillEvent;
+  /** On the ground, watching it again, or about to be back. */
+  scene: 'down' | 'film' | 'back';
+}
+
+/**
+ * You are out for ten seconds, and this is what they are for: you fall over,
+ * then you watch exactly how that happened, and then you are back. It cannot be
+ * skipped. The server has the clock; this only fills it.
+ */
+export class KillCam {
+  private film: Replay | null = null;
+  private card: OutCard | null = null;
+  private take = 0;
+  private quiet = 0;
+  private counting = false;
+  done = false;
+
+  constructor(
+    private readonly tape: Tape,
+    private readonly map: StreetMap,
+    readonly e: KillEvent,
+    private readonly calm: boolean,
+    private readonly on: { events(e: RoundEvent[]): void; card(c: OutCard | null): void },
+  ) {
+    this.show('down');
+  }
+  private show(scene: OutCard['scene']): void {
+    if (this.card?.scene === scene) return;
+    this.card = { e: this.e, scene };
+    this.on.card(this.card);
+  }
+
+  /** `left` is how long the server says there is to go, or null once you are up again. */
+  step(dt: number, left: number | null): void {
+    if (this.done) return;
+    this.quiet += dt;
+    // The news that you are out can arrive before the news of how long for.
+    if (left === null) return void ((this.counting || this.quiet > 0.6) && this.stop());
+    this.counting = true;
+    const t = RESPAWN - left;
+    if (t < DOWN) return;
+    if (left < BACK) this.show('back');
+    else if (!this.film && this.card?.scene === 'down') {
+      const at = this.tape.fell(this.e.p);
+      const clip = { from: at - LEAD * 30, at, to: at + TAIL * 30 };
+      if (at < 0 || !this.tape.has(clip)) return;
+      // However long the film is, it ends when you get up.
+      const spare = left - BACK - (LEAD + TAIL);
+      this.film = new Replay(this.tape, this.map, clip, this.calm, Math.max(0.12, Math.min(1, 0.52 / (0.52 + Math.max(0, spare)))));
+      this.film.onEvents = (e) => this.on.events(e);
+      this.take = takes++;
+      this.show('film');
+    }
+    if (this.film && !this.film.over) this.film.step(dt);
+  }
+  stop(): void {
+    if (this.done) return;
+    this.done = true;
+    this.film = null;
+    this.on.card(null);
+  }
+  /** Whether the picture is of the past, so that nothing happening now belongs in it. */
+  get filming(): boolean {
+    return this.film !== null;
+  }
+  source(live: StageSource): StageSource {
+    const { film, e } = this;
+    const who: [number, number] = [e.p, e.by === e.p ? -1 : e.by];
+    if (!film) return { ...live, film: { who } };
+    return { ...live, take: this.take, pace: film.over ? FROZEN : film.pace, film: { who }, world: () => film.view() };
   }
 }

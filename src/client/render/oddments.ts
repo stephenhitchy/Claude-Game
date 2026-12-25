@@ -1,3 +1,5 @@
+import { SNACKS } from '../../shared/sim/chaos/food.ts';
+import type { SnackView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import type { Beacon, Note } from '../signals.ts';
 import { drawBalloons, drawWeapon, googly } from './gear.ts';
@@ -7,6 +9,69 @@ import { arcs, drawFire } from './things.ts';
 const TAU = Math.PI * 2;
 
 /** Something is coming down here: a beam, a closing ring, and what it is. */
+/** Pizza, or the plate it will be on. The ring closes on the rim as it comes. */
+export function drawSnack(c: Ctx, s: SnackView, t: number): void {
+  const big = s.kind === 1;
+  const r = big ? 1 : 0.62;
+  c.save();
+  c.translate(isoX(s.x, s.y), isoY(s.x, s.y));
+  c.save();
+  c.scale(1, 0.5);
+  c.lineWidth = 0.1;
+  c.strokeStyle = s.wait > 0 ? 'rgba(111,242,207,.35)' : '#6ff2cf';
+  c.beginPath();
+  c.arc(0, 0, r * 1.2, 0, TAU);
+  c.stroke();
+  if (s.wait > 0) {
+    c.strokeStyle = '#6ff2cf';
+    c.beginPath();
+    c.arc(0, 0, r * 1.2, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - s.wait / SNACKS[s.kind]!.back));
+    c.stroke();
+  }
+  c.restore();
+  if (s.wait <= 0) {
+    c.translate(0, -0.62 - Math.sin(t * 2.4 + s.id) * 0.06);
+    c.scale(big ? 1.5 : 1.15, big ? 1.5 : 1.15);
+    c.lineJoin = 'round';
+    c.strokeStyle = INK;
+    c.lineWidth = 0.08;
+    const dot = (x: number, y: number) => {
+      c.beginPath();
+      c.arc(x, y, 0.065, 0, TAU);
+      c.fill();
+    };
+    if (big) {
+      for (const [q, col] of [[0.44, '#e8a24c'], [0.35, '#ffcf4d']] as const) {
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(0, 0, q, q * 0.72, 0, 0, TAU);
+        c.fill();
+        if (q > 0.4) c.stroke();
+      }
+      c.fillStyle = '#d43d33';
+      for (const [x, y] of [[0, 0], [0.2, 0.05], [-0.19, 0.07], [0.06, -0.16], [-0.12, -0.13], [0.07, 0.17]] as const) dot(x, y);
+    } else {
+      c.fillStyle = '#ffcf4d';
+      c.beginPath();
+      c.moveTo(0, 0.4);
+      c.lineTo(-0.3, -0.26);
+      c.quadraticCurveTo(0, -0.42, 0.3, -0.26);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.strokeStyle = '#c9782f';
+      c.lineWidth = 0.13;
+      c.beginPath();
+      c.moveTo(-0.29, -0.27);
+      c.quadraticCurveTo(0, -0.43, 0.29, -0.27);
+      c.stroke();
+      c.fillStyle = '#d43d33';
+      for (const [x, y] of [[-0.09, -0.12], [0.11, -0.1], [0.01, 0.1]] as const) dot(x, y);
+    }
+  }
+  c.restore();
+}
+
 export function drawBeacon(c: Ctx, b: Beacon, t: number): void {
   const k = Math.max(0, b.left / b.of);
   c.save();

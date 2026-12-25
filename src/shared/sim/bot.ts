@@ -3,7 +3,8 @@ import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
-import type { RoundSnapshot } from './round.ts';
+import type { RoundSnapshot, SnackRow } from './round.ts';
+import { HEALTH } from './chaos/settings.ts';
 
 /**
  * A simple owl brain that sees only what a player's screen shows. Used by the
@@ -61,6 +62,8 @@ export class Bot {
     return press ? BUTTON.jump : 0;
   }
   private want: Step | null = null;
+  /** Where the food was, last anybody mentioned it. */
+  private menu: readonly SnackRow[] = [];
 
   /** Nobody to hit, and a van full of money right there. */
   private rob(input: Input, snap: RoundSnapshot): Input {
@@ -160,6 +163,17 @@ export class Bot {
       for (const [x, y, z = 0] of gear) {
         const d = (Math.hypot(x - mx, y - my2) + climb(z)) * 0.6;
         if (this.likes(x, y) && d < best) [best, tx, ty, tz] = [d, x, y, z];
+      }
+    }
+    // The worse they feel, the farther they will walk for pizza.
+    if (snap.f) this.menu = snap.f;
+    const ill = my ? 1 - my[3] / HEALTH : 0;
+    if (ill > 0.35) {
+      for (const [, , x100, y100, z100, wait] of this.menu) {
+        const [x, y, z] = [x100 / 100, y100 / 100, z100 / 100];
+        const d = Math.hypot(x - mx, y - my2) + climb(z);
+        if (wait > 0 || !this.likes(x, y)) continue;
+        if (d * (1.05 - ill) < best) [best, tx, ty, tz] = [d * (1.05 - ill), x, y, z];
       }
     }
     // Most of them cannot resist a ring. The rest know what happens to owls in rings.

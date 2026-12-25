@@ -3,26 +3,26 @@ import { createRoot } from 'react-dom/client';
 import type { Phase } from '../shared/protocol.ts';
 import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
 import { homeOf, Homing } from '../shared/sim/homes.ts';
-import type { RoundEvent } from '../shared/sim/round.ts';
+import type { KillEvent, RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
 import { bindPad, pollPad, rumble } from './gamepad.ts';
 import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
 import { boot, game, tape } from './net/connection.ts';
 import { MAPS } from '../shared/sim/chaos/maps.ts';
-import { Reel, showing } from './reel.ts';
+import { KillCam, Reel, showing } from './reel.ts';
 import { clampZoom } from './render3d/view.ts';
 import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { callTime, listen } from './music/cue.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
-import { hudBanner, hudCapture, hudKill, hudTake } from './ui/Hud.tsx';
+import { hudBanner, hudCapture, hudFed, hudKill, hudStruck, hudTake } from './ui/Hud.tsx';
 import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
   const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
-  return showing.reel ? showing.reel.source(live) : live;
+  return showing.reel?.source(live) ?? showing.out?.source(live) ?? live;
 }
 
 /** Replayed events are drawn and heard, but they are not news: no banners, no feed, no rumble. */
@@ -45,6 +45,19 @@ function showReel(): boolean {
     },
   });
   return true;
+}
+/** The one about you. */
+function knockedOut(e: KillEvent): void {
+  const { room, tv } = app.get();
+  if (!room || tv || room.phase !== 'playing') return;
+  showing.out?.stop();
+  showing.out = new KillCam(tape, MAPS[room.map], e, isCalm(), {
+    events: (list) => replayed(list),
+    card: (out) => {
+      app.set({ out });
+      if (!out) showing.out = null;
+    },
+  });
 }
 function verdict(): void {
   const { room, you } = app.get();
@@ -75,6 +88,10 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
       pollPad();
       game.update(dt);
       showing.reel?.step(dt / 1000);
+      if (showing.out) {
+        const left = (game.combat.find((r) => r[0] === game.slot)?.[9] ?? 0) / 1000;
+        showing.out.step(dt / 1000, left > 0 ? left : null);
+      }
       listen(dt);
     };
     let stage: StageLike | null = null;
@@ -124,12 +141,12 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
     game.onEvents = (events) => {
       // The last few of the round, arriving after it. The picture is somewhere else by now.
       if (showing.reel) return;
-      stage?.onEvents(events, source());
+      if (!showing.out?.filming) stage?.onEvents(events, source());
       events.forEach(react);
     };
     replayed = (events) => {
       stage?.onEvents(events, source());
-      const star = app.get().reel?.h.slot ?? -1;
+      const star = app.get().reel?.h.slot ?? game.slot ?? -1;
       for (const e of events) playEvent(e, star, true, () => 0);
     };
     const wheel = (e: WheelEvent) => {
@@ -155,7 +172,8 @@ const UPSTAIRS = ['Some of us have work tomorrow', 'A light has gone on upstairs
 /** Sounds and headlines for one event. The stage has already drawn it. */
 function react(e: RoundEvent): void {
   const me = game.slot;
-  playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0);
+  // Whatever is going on out there, you are somewhere else.
+  if (!showing.out?.filming) playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0);
   switch (e.k) {
     case 'bump':
       if (e.p === me || e.by === me) buzz(35);
@@ -163,7 +181,11 @@ function react(e: RoundEvent): void {
     case 'taxi':
       if (e.p === me) buzz(120);
       break;
+    case 'ate':
+      if (e.p === me) hudFed(e.d);
+      break;
     case 'hit':
+      if (e.p === me) hudStruck(e);
       if (e.p === me) buzz(Math.min(120, e.d * 2));
       break;
     case 'boom': {
@@ -188,6 +210,7 @@ function react(e: RoundEvent): void {
       break;
     case 'kill':
       hudKill(e);
+      if (e.p === me) knockedOut(e);
       break;
     case 'drop': {
       // The best of them are worth stopping a fight for. The rest have a beam.
@@ -227,6 +250,7 @@ function watchPhases(): void {
       was = phase;
       if (phase === 'playing' || phase === 'lobby') clearInput();
       if (phase === 'playing') sfx.go();
+      showing.out?.stop();
       if (!over) showing.reel?.stop();
       else if (!showReel()) verdict();
     }

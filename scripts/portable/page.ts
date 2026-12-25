@@ -3,6 +3,7 @@
  * view and no server. Watch the demo scenes, or play it against bots. Built by
  * `npm run portable`. For looking at things; the game itself is the server's.
  */
+import './shelf.ts';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { bindControls, bindUi, pointer, queueDash, readInput, setTouchAttack, setTouchJump, stick, view as controls } from '../../src/client/input.ts';
@@ -27,7 +28,6 @@ import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { YARD_SCENES } from '../film/yard.ts';
 
-declare const MODELS_INLINE: boolean;
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
   ['ramp', 'Walking up a ramp', 3.6, 0],
@@ -45,20 +45,6 @@ const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
 const NAMES = ['You', 'Jake', 'Priya', 'Mabel', 'Turbo', 'Pickles', 'Gus', 'Waffles'];
 const lookOf = (slot: number): Look => ({ color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! });
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-if (MODELS_INLINE) {
-  // The models are further down this same file, packed. Hand them over as if they had been fetched.
-  const real = window.fetch.bind(window);
-  window.fetch = async (what, init) => {
-    const url = what instanceof Request ? what.url : String(what);
-    const name = /models\/(\w+)\.glb/.exec(url)?.[1];
-    const packed = name && document.getElementById(`m-${name}`);
-    if (!packed) return real(what, init);
-    const raw = atob(packed.textContent.trim());
-    const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': 'model/gltf-binary' } });
-  };
-}
 
 let round: LocalRound;
 let world: WorldView | null = null;

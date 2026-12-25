@@ -7,12 +7,12 @@ import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, wallAt } from '../../shared/sim/ground.ts';
-import { carryAlong, stand, stateOf, type WorldView } from './game.ts';
+import { carryAlong, snacks, stand, stateOf, type WorldView } from './game.ts';
 import { ThingStore } from './things.ts';
 
 type Snap = ReturnType<Mayhem['snapshot']>;
 /** Decides what everyone does this tick, from what a player could see. */
-export type Think = (view: Pick<Snap, 'p' | 'q' | 'w'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null) => Map<number, Input>;
+export type Think = (view: Pick<Snap, 'p' | 'q' | 'w' | 'f'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null) => Map<number, Input>;
 
 /**
  * A round that runs right here, with no server. The title screen uses it, and
@@ -31,6 +31,8 @@ export class LocalRound {
   private gravity: number;
   private ring: Snap['w'];
   private van: Snap['v'];
+  private food: NonNullable<Snap['f']> = [];
+  private foodAt = 0;
 
   constructor(
     readonly round: Mayhem,
@@ -45,6 +47,7 @@ export class LocalRound {
     this.warn = s.c ?? null;
     this.gravity = s.g ?? 1;
     this.ring = s.w;
+    this.food = s.f ?? [];
     this.store.apply(s.o ?? [], [], 0, true);
   }
   get over(): boolean {
@@ -62,11 +65,12 @@ export class LocalRound {
       this.clock += TICK_DT * 1000;
       const gear: Lying[] = [];
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}) }, this.loot, gear, this.round.tickCount, this.round.world.ways));
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways));
       const s = this.round.snapshot(false);
       this.onTick?.(s);
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;
+      if (s.f) [this.food, this.foodAt] = [s.f, this.clock];
       this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);
       events.push(...(s.e ?? []));
       this.p = s.p;
@@ -83,6 +87,7 @@ export class LocalRound {
         map: this.round.world.map,
         loot: this.loot,
         zones: this.zones,
+        food: snacks(this.food, this.clock - this.foodAt),
         gravity: this.gravity,
         prize: this.ring ?? null,
         van: this.van ?? null,

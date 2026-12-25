@@ -18,6 +18,9 @@ export interface StreetMap {
   solids: readonly Solid[];
   /** Manholes. Whatever goes down one comes up another. */
   holes: ReadonlyArray<readonly [number, number]>;
+  /** Where food turns up, and where the good one does. */
+  food: ReadonlyArray<Spot>;
+  feast?: Spot;
   /** The road is shut: no taxis, no cash van. */
   shut?: boolean;
   /** Has more than one floor, so bots plan their way about. */
@@ -139,12 +142,15 @@ export const MAPS: Record<MapId, StreetMap> = {
   yard: {
     id: 'yard', name: 'The Yard (test)', blurb: 'Roofs, ramps and a lift. A test site', w: ARENA.w, d: ARENA.d, layout: YARD, solids: [], holes: [[7.4, 5.6], [13, 10.4]], shut: true, tall: true,
     spawns: [[4.4, 3.8], [16.8, 5], [9.3, 2.2, 2.4], [1.2, 11.9], [11, 9.2, 2.4], [15.9, 9.4, 2.1], [6.2, 12], [12.6, 6.8], [1.6, 8], [13.3, 2.35, 2.4], [7.4, 4.3], [17.4, 11.2]],
+    food: [[1.6, 5.4], [12.4, 5.6], [9.9, 11.6], [17.2, 6.2], [10.2, 1.2, 2.4]], feast: [16, 6.9, 3.35],
   },
   corner: {
     id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: LAYOUT, spawns: MAYHEM_SPAWNS, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
+    food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
   },
   strip: {
     id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
+    food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [28.6, 9.6], [4, 18.4], [18.4, 15.4]], feast: [14.6, 7.2],
     spawns: [
       [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [24, 15], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
     ],

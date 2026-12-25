@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import type { GameServer } from '../../src/server/app.ts';
-import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
+import { CHAOS, HEALTH } from '../../src/shared/sim/chaos/settings.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { party, serverFor, SimClient, sleep, testServer } from '../helpers/client.ts';
@@ -98,7 +98,7 @@ describe('Mayhem over the network', () => {
     await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three slaps', 15_000)));
     clearInterval(timer);
     assert.deepEqual(hits(cs[0]).slice(0, 3), hits(cs[1]).slice(0, 3));
-    const hurt = cs[0].snaps.flatMap((x) => x.q ?? []).some((r) => r[3] < 100);
+    const hurt = cs[0].snaps.flatMap((x) => x.q ?? []).some((r) => r[3] < HEALTH);
     assert.ok(hurt, 'health went down');
     cs.forEach((c) => c.close());
   });
@@ -120,7 +120,7 @@ describe('Mayhem over the network', () => {
     ]) g.send(lie);
     await sleep(400);
     const q = h.snaps.at(-1)!.q!;
-    assert.ok(q.every((r) => r[3] === 100 && r[4] === 0), 'nobody was hurt and nobody has a weapon');
+    assert.ok(q.every((r) => r[3] === HEALTH && r[4] === 0), 'nobody was hurt and nobody has a weapon');
     [h, g].forEach((c) => c.close());
   });
 

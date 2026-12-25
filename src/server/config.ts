@@ -21,6 +21,8 @@ export interface ServerConfig {
   trustProxy: boolean;
   /** Test hook: overrides the round length chosen in the lobby. */
   forceRoundSeconds: number | null;
+  /** Test hook: how much health people have, so that a very short round still has knock-outs in it. */
+  forceHealth: number | null;
 }
 
 export const DEFAULT_CONFIG: ServerConfig = {
@@ -38,15 +40,17 @@ export const DEFAULT_CONFIG: ServerConfig = {
   lookupBurst: 25,
   trustProxy: false,
   forceRoundSeconds: null,
+  forceHealth: null,
 };
 
 export function configFromEnv(env: NodeJS.ProcessEnv): ServerConfig {
-  const forced = Number(env.FORCE_ROUND_SECONDS);
+  const number = (s: string | undefined) => (Number(s) > 0 && Number.isFinite(Number(s)) ? Number(s) : null);
   return {
     ...DEFAULT_CONFIG,
     // Render sets RENDER=true and always sits behind its own proxy.
     trustProxy: env.TRUST_PROXY === '1' || env.RENDER === 'true',
-    forceRoundSeconds: Number.isFinite(forced) && forced > 0 ? forced : null,
+    forceRoundSeconds: number(env.FORCE_ROUND_SECONDS),
+    forceHealth: number(env.FORCE_HEALTH),
     // The browser tests open dozens of rooms from one address.
     ...(env.RELAX_LIMITS_FOR_TESTS === '1' ? { createBurst: 1000, lookupBurst: 1000 } : {}),
   };

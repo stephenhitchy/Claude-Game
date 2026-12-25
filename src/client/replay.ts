@@ -5,8 +5,8 @@ import type { Highlight, RoundEvent } from '../shared/sim/round.ts';
 import { GameClient, type WorldView } from './net/game.ts';
 
 const TICK_MS = TICK_DT * 1000;
-/** Two minutes at thirty a second, which is twice what a server sends, and room for a countdown. */
-const LONGEST = 4000;
+/** Four minutes at thirty a second, which is twice what a server sends, and room for a countdown. */
+const LONGEST = 7500;
 
 /**
  * Everything the server has said about this round, kept until the next one.
@@ -36,6 +36,10 @@ export class Tape {
   has(h: { from: number; at: number }): boolean {
     const [first, last] = [this.shots[0], this.shots.at(-1)];
     return !!first && !!last && first.k <= h.at - 8 && last.k >= h.at;
+  }
+  /** The tick somebody was last knocked out, or -1 if it is not on here. */
+  fell(slot: number): number {
+    return this.shots.findLast((s) => s.e?.some((e) => e.k === 'kill' && e.p === slot))?.k ?? -1;
   }
   /** Server time at a tick. Stalls stretch it, so it is read off the tape and not worked out. */
   when(tick: number): number {
@@ -67,7 +71,7 @@ export class Replay {
   pace = 1;
   onEvents: (e: RoundEvent[]) => void = () => {};
 
-  constructor(tape: Tape, map: StreetMap, h: Highlight, private readonly calm = false) {
+  constructor(tape: Tape, map: StreetMap, h: Pick<Highlight, 'from' | 'at' | 'to'>, private readonly calm = false, private readonly slowest?: number) {
     this.shots = tape.shots;
     this.g.map = map;
     const start = Math.max(h.from, this.shots[0]!.k);
@@ -95,7 +99,7 @@ export class Replay {
     while (this.i < this.shots.length && (this.shots[Math.max(0, this.i - 1)]!.n <= this.now || this.i === 0)) this.g.onSnapshot(this.shots[this.i++]!, this.now);
   }
   step(dt: number): void {
-    this.pace = this.calm ? 1 : paceAt(this.from);
+    this.pace = this.calm ? 1 : paceAt(this.from, this.slowest);
     this.now = Math.min(this.end, this.now + dt * 1000 * this.pace);
     this.feed();
     this.g.update(dt * 1000, this.now);

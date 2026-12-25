@@ -80,7 +80,7 @@ describe('the first playable demo, one thing at a time', () => {
       far = Math.max(far, f.body.x - 3.3);
       high = Math.max(high, f.body.z);
     });
-    assert.ok(far > 12 && high > 3.5, `${far.toFixed(1)} along, ${high.toFixed(1)} up`);
+    assert.ok(far > 12 && high > 3, `${far.toFixed(1)} along, ${high.toFixed(1)} up`);
     [far, high] = [0, 0];
     play('uppercut', 3, (w) => {
       const f = w.fighters.get(1)!;

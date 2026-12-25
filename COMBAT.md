@@ -83,6 +83,24 @@ duck back at them.
 - The taxi honks and paints its lane first. Anything falling, sign
   or fridge, has a shadow where it will land.
 
+## Staying alive, and not
+
+The owner asked for all of this on 25 December 2026, after playing: a lot more health, ways to get it back, and a knock-out you cannot miss.
+
+- **300 health** (`HEALTH`), where the biggest single swing is about 100. Weapons do what they always did, so a fight is three times as long.
+- **Food** (`chaos/food.ts`). A slice of pizza heals 100 and comes back after 13 seconds, always in the same places. **The whole pizza** heals
+  everything, once every 32 seconds, in one spot everybody knows. Broken vending machines and pizza trucks spill more. Nobody at full
+  health can eat, so nobody can waste it. An energy drink heals 120 and coins 6 each.
+- **Going over the edge costs 110** and washes you up out of a manhole. It is only the end if that finishes you. With 300 health and the bat as
+  it is, nine knock-outs in ten were otherwise falls, and health meant nothing.
+- **Knocked out is ten seconds** (`RESPAWN`), and this is what you get for them (`KillCam` in `client/reel.ts`): the street goes grey, a stamp,
+  who, with what, and how much they had left; then the film of it from your own browser's recording, slowed to fit; then a second to get
+  ready. It cannot be skipped. If your browser has no film, because you had only just joined, you watch the street instead.
+- Live events are neither drawn nor heard while the film runs. The server knows nothing about any of it: it only counts to ten.
+
+Between computer players, two-minute rounds: 0.9 to 1.4 knock-outs a minute each on The Corner, 0.6 on The Strip, 9 to 23% of the time spent
+knocked out, and two or three meals a minute each. People will differ.
+
 ## What keeps it finite
 
 `LIMITS` in `settings.ts`. No preset or slider can raise them.

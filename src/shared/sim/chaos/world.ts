@@ -23,6 +23,8 @@ import { weapon, weaponCode, type DamageKind, type Mutation, type WeaponId, type
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
+/** What the railing takes off you on the way past. A third of a fresh owl. */
+const OVERBOARD = 110;
 /** How much further you go for being nearly finished, sideways and upward. Fresh owls are heavier. */
 const SPENT = { knock: 0.75, lift: 0.4 };
 /** Wings on the floor this close above a thing's top count as standing on it. */
@@ -69,6 +71,8 @@ export interface FighterStats {
   danced: number;
   sewers: number;
   complaints: number;
+  /** Health found lying about and put away. */
+  eaten: number;
   /** Damage and kills against each other slot. */
   against: Map<number, { damage: number; kills: number }>;
 }
@@ -234,6 +238,8 @@ export interface WorldHooks {
   /** A raccoon took something. Returns how much it got away with. */
   stolen(f: Fighter): number;
   spill(x: number, y: number, n: number, by: number, z?: number): void;
+  /** Something edible has come out of something, n times. */
+  food(x: number, y: number, z: number, n: number): void;
   /** A floor went, or came back. Anything lying on it should look down. */
   moved?(): void;
 }
@@ -251,7 +257,7 @@ interface Blast {
 const newStats = (): FighterStats => ({
   dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
   topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0,
-  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, against: new Map(),
+  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, eaten: 0, against: new Map(),
 });
 
 /**
@@ -444,7 +450,7 @@ export class ChaosWorld {
       if (b.stun <= 0) f.thrown = NOBODY;
     }
     if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6) {
-      this.kill(f, { cause: this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick), kind: 'edge', speed: Math.hypot(b.vx, b.vy) });
+      this.overboard(f);
       return;
     }
 
@@ -891,6 +897,21 @@ export class ChaosWorld {
     f.lastHurt.clear();
     f.trail = [];
     this.emit({ k: 'back', p: f.slot });
+  }
+
+  /**
+   * Off the end of the street. It hurts, and if there is not enough of you left
+   * for that, it is the end. Otherwise what goes over the railing lands in the
+   * drains, and everything down there is one sewer.
+   */
+  private overboard(f: Fighter): void {
+    const b = f.body;
+    const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
+    const cause = this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick);
+    this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: c100(b.z) });
+    if (f.safe <= 0) this.hurt(f, { amount: OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
+    if (f.dead > 0) return;
+    this.block.wash(f, cause);
   }
 
   /** A flying owl met a wall or something bolted down. */
@@ -1510,6 +1531,7 @@ export class ChaosWorld {
           can.vy = Math.sin(a) * v;
           can.vz = 1 + rng() * 2.5;
         }
+        this.hooks.food(t.x + Math.cos(face) * 1.2, t.y + Math.sin(face) * 1.2, t.z, 1);
         break;
       }
       case 'wreck':
@@ -1522,6 +1544,7 @@ export class ChaosWorld {
       case 'food':
         for (let i = 0; i < 3; i++) this.fling('can', t, node, 7, 4);
         this.hooks.spill(t.x, t.y, 2, NOBODY, t.z);
+        this.hooks.food(t.x, t.y, t.z, 2);
         break;
       case 'gear': {
         const w = t.inside && this.supply.unpack(t.inside.id, t.inside.mut, t.x, t.y, t.z + 0.3);

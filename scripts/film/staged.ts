@@ -18,7 +18,7 @@ const { attack, interact, item } = BUTTON;
 /** `n` owls, everybody else's deliveries cancelled. */
 function scene(n: number, set: (s: Street) => void, act: (t: number, w: ChaosWorld) => Act): () => Staged {
   return () => {
-    const s = new Street({ slots: Array.from({ length: n }, (_, i) => i), seed: 7 });
+    const s = new Street({ real: true, slots: Array.from({ length: n }, (_, i) => i), seed: 7 });
     set(s);
     return { street: s, inputs: (i) => act(i / 30, s.w) };
   };

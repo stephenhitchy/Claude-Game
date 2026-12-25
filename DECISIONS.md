@@ -218,6 +218,18 @@ Our health counts down, so distance reads it the other way. It also ends rounds 
 **55. A jump cannot leave the street, a hit can.** Otherwise the quickest way out of trouble is the railing, and the edge is only funny
 when it was somebody else's idea.
 
+**56. More health, not less damage.** Dividing every weapon by three would have been the same fight with smaller numbers over people's heads.
+Big numbers are half the fun, so 300 health it is, with a notch in the bar for every hundred.
+
+**57. Over the edge is a price, not a sentence.** The bat may not change, and it clears The Corner. So the fall had to: 110 health and a
+long walk from a manhole.
+
+**58. The kill cam is your own recording.** Highlights already kept one. The server only says how long you are out, so a film can never
+delay anybody, and a browser without one shows the live street instead.
+
+**59. The whole game fits in one file because the server does not know it is in a browser.** `npm run portable` bundles the real server with a
+pretend socket. There is no second set of rules to keep in step, and the owner sees the real display on whatever he has in his hand.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

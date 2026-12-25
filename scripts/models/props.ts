@@ -454,6 +454,42 @@ const PIECES: Record<string, (k: Kit) => void> = {
       k.at([R * sin(a), R * cos(a), 0], () => k.box(0, -0.004, 0, 0.018, 0.012, T * 1.5, { col: '#f0b23a', r: 0, surf: GOLD }), { rz: -a });
     }
   },
+  /* ---------- food ---------- */
+  /** Point down, crust up, so that it reads as pizza from across the road. */
+  slice(k) {
+    const [TIP, LONG, HALF] = [-0.4, 0.86, 0.4];
+    const topping: ReadonlyArray<readonly [number, number, number]> = [[0.02, 0.02, 0.095], [-0.13, 0.22, 0.09], [0.15, 0.21, 0.085]];
+    const shape: Sdf = (x, y, z) => {
+      const r = hypot(x, y - TIP);
+      const a = abs(atan2(x, y - TIP));
+      const crust = r > LONG - 0.15;
+      const thick = crust ? 0.085 - 0.9 * max(0, abs(r - LONG + 0.075) - 0.03) : 0.05;
+      // Cheese has opinions about gravity.
+      const drip = 0.03 * sin(x * 26) * smooth(0.12, 0.5, r);
+      return max(abs(z) - thick, r - LONG, (a - HALF) * r * 0.9 - (crust ? 0.02 : drip * 0.5) - 0.012);
+    };
+    k.clay(shape, [[-0.46, -0.46, -0.13], [0.46, 0.5, 0.13]], 0.019, {
+      col: (x, y, z) => {
+        const r = hypot(x, y - TIP);
+        if (r > LONG - 0.16) return tint('#e8a24c', '#a85f2a', 0.6 * speck(floor(x * 16), floor(y * 16), 1, 3));
+        if (abs(z) < 0.03) return '#f2c77a';
+        return tint('#ffcf4d', '#ff9d3a', 0.75 * speck(floor(x * 13), floor(y * 13), 2, 5));
+      },
+      surf: [0.42, 0, 0.06, 0],
+    });
+    for (const [x, y, r] of topping) for (const s of [-1, 1]) k.at([x, y, s * 0.048], () => k.turned(0, 0, 0, [[r, 0], [r, 0.016], [r * 0.8, 0.028], [0, 0.026]], { col: '#d43d33', surf: [0.35, 0, 0.05, 0], seg: 14 }), { rx: (s * PI) / 2 });
+  },
+  /** All of it, on the pan it came on. */
+  feast(k) {
+    k.turned(0, 0, 0, [[0.2, 0], [0.62, 0.02], [0.68, 0.07], [0.64, 0.08], [0.6, 0.05], [0, 0.045]], { col: '#8e98cc', surf: METAL, seg: 30 });
+    k.turned(0, 0.05, 0, [[0.5, 0], [0.585, 0.03], [0.59, 0.09], [0.53, 0.115], [0.48, 0.075], [0, 0.07]], { col: (x: number, y: number, z: number) => (hypot(x, z) > 0.475 ? tint('#e8a24c', '#a85f2a', 0.6 * speck(floor(x * 16), 1, floor(z * 16), 3)) : tint('#ffcf4d', '#ff9d3a', 0.75 * speck(floor(x * 12), 2, floor(z * 12), 5))), surf: [0.42, 0, 0.08, 0], seg: 34 });
+    for (let i = 0; i < 9; i++) {
+      const [a, r] = [i * 2.4, i ? 0.17 + 0.03 * i : 0];
+      k.turned(r * sin(a), 0.115, r * cos(a), [[0.095, 0], [0.095, 0.014], [0.08, 0.026], [0, 0.024]], { col: '#d43d33', surf: [0.35, 0, 0.05, 0], seg: 14 });
+    }
+    // Eight people, eight slices. That is the idea, anyway.
+    for (let i = 0; i < 4; i++) k.at([0, 0.121, 0], () => k.box(0, 0, 0, 0.012, 0.004, 0.98, { col: '#c9782f', r: 0 }), { ry: (i / 4) * PI });
+  },
   chip(k) {
     const R = 0.36, T = 0.07;
     const spot = (x: number, y: number) => cos(atan2(x, y) * 8) > 0.35;
@@ -766,7 +802,7 @@ export function props(): Part[] {
   }
   // Baked against itself and an imaginary floor, except things too small to matter.
   for (const p of out) {
-    if (/token|chip|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole/.test(p.name)) continue;
+    if (/token|chip|slice|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole/.test(p.name)) continue;
     const floorTile = make((k) => k.box(0, -0.2, 0, 5, 0.2, 5, { r: 0 }));
     occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
   }

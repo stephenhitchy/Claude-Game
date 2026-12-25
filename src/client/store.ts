@@ -1,4 +1,4 @@
-import type { ReelCard } from './reel.ts';
+import type { OutCard, ReelCard } from './reel.ts';
 import { useSyncExternalStore } from 'react';
 import type { Look } from '../shared/looks.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
@@ -67,6 +67,8 @@ export type Link = 'idle' | 'connecting' | 'online' | 'lost' | 'replaced';
 export interface AppState {
   /** The awards being shown right now, between the round and its results. */
   reel: ReelCard | null;
+  /** You have been knocked out, and this is as far as you have got. */
+  out: OutCard | null;
   link: Link;
   room: RoomView | null;
   you: string | null;
@@ -134,6 +136,7 @@ export const app = createStore<AppState>({
   flat: false,
   dressing: null,
   reel: null,
+  out: null,
   portraits: 'wait',
   pad: false,
   toast: null,

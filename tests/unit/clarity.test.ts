@@ -4,13 +4,14 @@ import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import type { ThingView } from '../../src/client/net/things.ts';
 import { fuses, Grudges, HEAP, Heaps, labels, LEVELS, peril, Shelf } from '../../src/client/render3d/clarity.ts';
 import { ARENA } from '../../src/shared/sim/arena.ts';
+import { HEALTH } from '../../src/shared/sim/chaos/settings.ts';
 import { blastOf } from '../../src/shared/sim/chaos/things.ts';
 import { GRAB_RADIUS } from '../../src/shared/sim/lastSlice.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { LootRow } from '../../src/shared/sim/round.ts';
 
 const owl = (slot: number, x: number, y: number, more: Partial<OwlView> = {}): OwlView => ({
-  slot, x, y, vx: 0, vy: 0, a: 0, dash: false, stun: false, safe: false, away: false, score: 0, cool: 0, combat: true, z: 0, hp: 100, dead: 0, weapon: null, charges: 0, giant: false,
+  slot, x, y, vx: 0, vy: 0, a: 0, dash: false, stun: false, safe: false, away: false, score: 0, cool: 0, combat: true, z: 0, hp: HEALTH, dead: 0, weapon: null, charges: 0, giant: false,
   item: null, itemCharges: 0, aim: 0, taunting: false, ticking: false, ...more,
 });
 const thing = (more: Partial<ThingView>): ThingView => ({ id: 200, kind: 'duck', x: 6, y: 6, z: 0, a: 0, fixed: false, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0, ...more });
@@ -71,7 +72,7 @@ describe('what may cover what', () => {
   });
   test('names go to the people you are dealing with first, and health only to them', () => {
     const g = new Grudges();
-    const owls = [owl(0, 6, 6), owl(1, 6.5, 6, { hp: 60 }), owl(2, 12, 6, { hp: 60 }), owl(3, 7, 7, { hp: 20 }), owl(4, 11, 11, { score: 9 }), owl(5, 7, 6, { dead: 2 })];
+    const owls = [owl(0, 6, 6), owl(1, 6.5, 6, { hp: HEALTH * 0.6 }), owl(2, 12, 6, { hp: HEALTH * 0.6 }), owl(3, 7, 7, { hp: HEALTH * 0.2 }), owl(4, 11, 11, { score: 9 }), owl(5, 7, 6, { dead: 2 })];
     let l = labels(owls, 0, g);
     assert.ok(!l.some((q) => q.slot === 0 || q.slot === 5), 'not you, and not the dead');
     assert.equal(l[0]!.slot, 3, 'nearly finished, and in reach');

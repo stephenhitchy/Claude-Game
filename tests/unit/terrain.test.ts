@@ -6,6 +6,7 @@ import { ceiling, floorBetween, footing, OWL_HEIGHT, standable, topOf } from '..
 import { along, movers } from '../../src/shared/sim/chaos/things.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { aloft, BUTTON, GLIDE_FALL, height, type Input, makeBody, type MoveEnv, packAir, RUN_SPEED, stepBody, unpackAir } from '../../src/shared/sim/movement.ts';
+import { RESPAWN } from '../../src/shared/sim/chaos/settings.ts';
 import { Street } from '../helpers/street.ts';
 
 const { jump, attack, interact } = BUTTON;
@@ -373,7 +374,7 @@ describe('fighting on more than one floor', () => {
     for (const f of s.w.fighters.values()) {
       s.w.hurt(f, { amount: 999, kind: 'wall', cause: -1, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'test' });
     }
-    s.run(4);
+    s.run(RESPAWN + 1.5);
     for (const f of s.w.fighters.values()) assert.ok(f.dead <= 0 && height(f.body) < 0.01, `${f.slot} is standing on something`);
   });
 });

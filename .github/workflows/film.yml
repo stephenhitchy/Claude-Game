@@ -32,18 +32,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg
-      - run: mkdir -p films && eval "$RUN"
+      # What it said is kept whatever happens, and a command that fails is a failure even with something piped after it.
+      - run: |
+          mkdir -p films
+          set -o pipefail
+          eval "$RUN" 2>&1 | tee films/said.txt
         env:
           NAME: ${{ matrix.shot.name }}
           RUN: ${{ matrix.shot.run || format('npm run film -- {0} --size=960x600 --fps=24 --out=films/{1}.{2}', matrix.shot.args, matrix.shot.name, matrix.shot.ext || 'mp4') }}
       # The words, where they can be read without downloading anything.
-      - run: |
+      - if: always()
+        run: |
           for f in films/*.txt; do
             [ -f "$f" ] || continue
             text=$(grep -v '^>' "$f" | grep -v '^$' | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
             echo "::notice title=$(basename "$f")::$text"
           done
-      - uses: actions/upload-artifact@v6
+      - if: always()
+        uses: actions/upload-artifact@v6
         with:
           name: film-${{ matrix.shot.name }}
           path: films/

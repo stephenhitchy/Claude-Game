@@ -87,12 +87,12 @@ describe('host controls', () => {
   test('only the host can start, change settings or remove people', async () => {
     const [h, g] = (await party(srv.port, 2)) as [SimClient, SimClient];
     g.send({ t: 'start' });
-    g.send({ t: 'settings', roundSeconds: 120 });
+    g.send({ t: 'settings', roundSeconds: 240 });
     g.send({ t: 'kick', id: h.you });
     g.send({ t: 'host', id: g.you });
     await sleep(120);
     assert.equal(h.room!.phase, 'lobby');
-    assert.equal(h.room!.settings.roundSeconds, 60);
+    assert.equal(h.room!.settings.roundSeconds, 120);
     assert.equal(h.room!.hostId, h.you);
     assert.equal(h.room!.players.length, 2);
 
