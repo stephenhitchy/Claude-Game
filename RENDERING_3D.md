@@ -25,6 +25,9 @@ pointing?" and "which way is up?".
 | `blaze.ts` | Fire that turns into smoke, and dust: one instanced draw call, own shader |
 | `mood.ts` | Wet neon on the ground, lamp cones, moths, string lights, televisions, steam, and the final colour grade |
 | `overlay.ts` | Names, health, damage numbers and warnings, on a flat canvas |
+| `vip.ts` | The capture ring |
+| `outline.ts` | A character's shape as a line, for chalk and for stars |
+| `lean.ts` | Cheaper copies of models, made in the browser |
 | `toy.ts` | The one material everything is made of |
 | `light.ts` | Moon, sky glow, generated reflections |
 | `portrait.ts` | Character pictures for menus |
@@ -69,6 +72,19 @@ players is not.** Several stars or headlines at once get smaller each time.
 
 The last pass (`GRADE` in `mood.ts`) adds contrast, darker corners, a brief flash
 and a slight colour split on heavy hits. Reduced motion turns the last two off.
+
+## Lean copies
+
+`lean()` merges nearby vertices of a model and keeps its points and paint, so a
+copy costs nothing to download. Owls and loot throw shadows from lean copies,
+loot is always lean, and owls switch to one when the camera is far out or the
+machine is struggling. `leanShadows()` swaps the shapes for exactly as long as
+the shadow pass takes: the renderer has already listed what it will draw.
+
+## Wreckage
+
+Broken things keep their colour for a moment, then drain over about two seconds
+(`uDrain`). Anything that can still hurt you stays bright.
 
 ## Budgets
 

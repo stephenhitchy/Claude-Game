@@ -145,6 +145,52 @@ export const STUDIO: Record<string, (arg: string) => Studio> = {
       },
     };
   },
+  /** What everything is worth, cheapest first. Someone walks off with the last one. */
+  loot() {
+    let t = 0;
+    const worth = [1, 1, 2, 3, 3, 4, 5, 7, 12];
+    return {
+      owls: cast(),
+      step(dt) {
+        const c = across(8, 9, 1.35);
+        const events: RoundEvent[] = t < 1.4 && t + dt >= 1.4 ? [{ k: 'grab', p: 0, id: 8, v: 12 }] : [];
+        t += dt;
+        const loot = worth.map((v, i) => [i, across(i, 9, 1.35).x * 100, across(i, 9, 1.35).y * 100, v] as [number, number, number, number]).filter((l) => l[0] !== 8 || t < 1.4);
+        return { world: world([owl(0, c.x + 0.7, c.y + 0.7, { combat: false })], { loot }), events };
+      },
+    };
+  },
+  /** `ring:10@tony,vex` A ring lands, one owl holds it, another objects, the first gets it back. */
+  ring(arg) {
+    const v = Number(arg) || 5;
+    let t = 0;
+    let p = 0;
+    const [cx, cy] = [9.2, 7];
+    return {
+      owls: cast(),
+      step(dt) {
+        const was = t;
+        t += dt;
+        const near = (from: number, to: number, a: number) => {
+          const k = Math.max(0, Math.min(1, (t - from) / 0.6)) - Math.max(0, Math.min(1, (t - to) / 0.5));
+          const d = 3.4 - 2.6 * k;
+          return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d };
+        };
+        const state = t < 1.4 ? 0 : t < 2 ? 1 : t < 3.2 ? 2 : t < 4.2 ? 3 : 2;
+        if (state === 2) p = Math.min(100, p + dt * 44);
+        const events: RoundEvent[] = [];
+        if (was < 6 && t >= 6) events.push({ k: 'capture', id: 1, p: 0, v, x: cx * 100, y: cy * 100 });
+        const one = near(1.5, 99, 0.9);
+        const two = near(2.7, 4.1, -2.2);
+        const three = near(2.9, 4.0, 2.7);
+        const face = (o: { x: number; y: number }) => Math.atan2(cy - o.y, cx - o.x);
+        return {
+          world: world([one, two, three].map((o, i) => owl(i, o.x, o.y, { a: face(o), aim: face(o), combat: false })), { prize: t < 6 ? [1, cx * 100, cy * 100, v, t > 2 ? 0 : -1, p, state, Math.max(0, 1.4 - t) * 1000] : null }),
+          events,
+        };
+      },
+    };
+  },
   /** One duck. */
   boom() {
     let t = 0;

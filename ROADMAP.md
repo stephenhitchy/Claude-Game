@@ -8,8 +8,8 @@ Each phase ends playable, tested and merged.
 | 1 | Online lobby and synchronised test arena | Done |
 | 1.5 | PC first. Combat, chaos physics, deaths, comedy, destruction | Done, needs a real game night |
 | 1.6 | 3D rendering, a camera each, playable visual prototype | Built. Owner: "a big jump in the right direction" |
-| 1.7 | The full 3D cast, exaggerated animation, customisation | **Cast and animation built.** Rest below |
-| 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | |
+| 1.7 | The full 3D cast, exaggerated animation, customisation | **Built.** Lighter models and all deaths included |
+| 1.8 | Complete 3D environment, effects, Hoot Loot, HUD redesign, readability | **Started**: HUD, wreckage, loot and the capture ring |
 | 1.9 | Interactive lobby, bigger map, performance, multiplayer playtesting | |
 | 2 | Sabotage Speedway: one full course | Not before 1.9 |
 | 3 | Minigame framework and three minigames | |
@@ -26,19 +26,20 @@ Each phase ends playable, tested and merged.
 ## 1.7: the cast
 
 Done: Vex, Big Tony, Kevin, Windows 98 and Pablo; a slip, flight, landing, reel,
-swing, run and ending for each of the eight; limbs with weight. Still to do:
+swing, run and ending for each of the eight; limbs with weight; every death in 3D;
+lighter models for shadows and distance. Still to do:
 
-- Their own 3D versions of `chalk`, `constellation` and the bystander `lens`
-- Lighter models for shadows and distance
 - The first hand-made Blender model, to prove that path
 
 ## 1.8: the city and the screen
 
-- HUD to the brief: portrait and health bottom left, weapon bottom right, placement
-  and loot top left, portraits in the kill feed
+Done: the HUD (portrait and health bottom left, weapon and cooldowns bottom right,
+placement and loot top left, faces in the knock-out feed), wreckage that loses its
+colour, loot piles, and rings to capture (GAME_DESIGN.md). Still to do:
+
 - Interiors through windows, people in them (steam, wet neon and lamp light are in)
-- Wreckage loses colour as well as light; water quietens down with time
-- Loot piles, stacks and a proper jackpot
+- Water quietens down with time
+- A minimap, if the arrows turn out not to be enough
 
 ## 1.9: the place
 

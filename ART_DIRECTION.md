@@ -57,7 +57,22 @@ effect down.
 ## Hoot Loot
 
 Gold tokens with the house owl on both sides are worth 1. The purple casino chip
-is worth 3. They hover, turn, sparkle a little and fly to whoever took them.
+is worth 3. They hover, turn, sparkle a little and fly to whoever took them. A
+richer pickup stands on the pile it is worth.
+
+Diamonds and golden feathers live only in a **VIP ring**: red carpet, gold edge, a
+beam of light, and a band that fills in the colour of whoever is holding it. Red
+dashes mean it is being argued about.
+
+## The display
+
+Things from a bar. Your face leans out of a **bottle cap** in your colour, next to
+your health; it flinches when you are hit, worries when you are low and goes grey
+when you are out. What you are holding sits on a **coaster**, with its uses left as
+notches round the rim. Both live in the bottom corners, which the diamond-shaped
+street leaves empty. Top left is what you have and your place, then everybody's
+face in order; overtaking somebody slides past them. Under the clock is one line,
+and only one, about what matters right now.
 
 ## Things that break
 

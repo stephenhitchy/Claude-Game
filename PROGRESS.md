@@ -1,7 +1,7 @@
 # Progress
 
-Last updated 24 December 2026, Phase 1.7: the full cast and exaggerated animation.
-The owner has seen 1.6 and called it a big jump in the right direction.
+Last updated 24 December 2026, Phase 1.7 done, 1.8 started. The owner likes the
+look and the animation, and asked for loot that has to be fought over.
 
 ## Works now
 
@@ -18,6 +18,13 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
   The smoke clears in about a second so you can see who is left
 - **The street**: wet neon, lamp cones, moths, string lights, televisions in
   windows, steam, and a final colour grade
+- **The ring**: diamonds (5) and a golden feather (10) must be captured by holding a
+  VIP ring alone. Bots fight over it too. Rules in GAME_DESIGN.md
+- **New display**: your face and health bottom left, weapon and cooldowns bottom right,
+  loot and place top left with everybody's face sliding past each other, one line
+  under the clock saying what matters now, faces in the knock-out feed
+- Loot piles show what they are worth. Wreckage loses its colour
+- About 40% fewer triangles in a busy round
 - Lobby line-up with room for the large; picker for eight
 
 ## Not verified
@@ -34,9 +41,8 @@ certificates) and 1.6 (3D city, your own camera, 2D fallback), plus:
 
 - The flat view draws the same owl for all eight characters.
 - The street is small for this camera; you see more of it than the brief wanted.
-- The HUD layout is from Phase 1.5. Its redesign is 1.8, the walkable lobby 1.9.
+- The walkable lobby is 1.9.
 - Falls are performed, not simulated: there is no true ragdoll (DECISIONS.md 25).
-- Three deaths (`chalk`, `constellation`, bystander `lens`) borrow another's.
 - Touch still works, untested in 3D.
 - A server restart or a sleeping free server closes every room.
 - No music, no controller support.
@@ -47,7 +53,8 @@ None known.
 
 ## Next
 
-1. Owner: watch the clips, then play it on a real PC and check the frame rate.
+1. Owner: play a round on a real PC. Check the frame rate, and whether holding a
+   ring feels too long or too short (`HOLD` in `sim/prize.ts`).
 2. Merge Phase 1.5 (PR 1), then PR 2.
-3. Finish 1.7: the three borrowed deaths, lighter models for shadows and distance.
-4. Phase 1.8 (ROADMAP.md): HUD redesign, wreckage that loses its colour, loot piles.
+3. Finish 1.8: interiors through windows, calmer water, a minimap if needed.
+4. Phase 1.9: a lobby you can walk around in, and a bigger map.

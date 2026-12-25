@@ -103,8 +103,8 @@ To add one:
    shows a stand-in.
 3. Run the tests. They play every film in every hat and fail on a missing one.
 
-15 of the 18 have a 3D performance; `chalk`, `constellation` and `lens` for
-bystanders borrow one. Eight more belong to one character each (`demise.ts`,
+All 18 have a 3D performance. `lens` has two: the victim hits the camera, and
+everybody else sees a window nobody had noticed (`pane`). Eight more belong to one character each (`demise.ts`,
 `farewells.ts`; CHARACTER_BIBLE.md says what happens). They replace a generic
 ending two times out of three.
 

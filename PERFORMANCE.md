@@ -11,8 +11,8 @@ there is the work we hand over, not how fast a real card does it.
 
 | | Title | Lobby, 8 owls | Mayhem, 8 owls |
 | --- | --- | --- | --- |
-| Draw calls | 130 | 128 | 110-240 |
-| Triangles, both passes | 0.8 M | 0.9 M | 1.0-2.9 M |
+| Draw calls | 130 | 128 | 140-280 |
+| Triangles, both passes | 0.7 M | 0.7 M | 1.0-1.6 M |
 
 - JavaScript per frame: 7-12 ms, on two shared cores that were also doing the
   graphics card's job. Expect much less on a real PC; do not quote it.
@@ -34,8 +34,9 @@ there is the work we hand over, not how fast a real card does it.
 
 1. **Pixels.** 4x antialiasing plus glow. Detail caps the pixel ratio at 1, 1.5
    or 2; relief lowers it further.
-2. **Triangles.** Owls are 32,000-45,000 each (Windows 98: 11,000), drawn twice for shadows. A
-   half-size version for shadows and distant owls is the easy win.
+2. **Triangles.** Owls are 32,000-45,000 each (Windows 98: 11,000), but cast shadows
+   from, and at a distance are, lean copies (RENDERING_3D.md). That and lean loot
+   cut a busy round from 2.1-2.5 M to 1.2-1.5 M in the same test.
 3. **Point lights.** Six, all unshadowed. Low detail turns them off.
 
 ## Budgets

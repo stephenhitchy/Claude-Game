@@ -112,6 +112,15 @@ the other seven screens and your own controls carry on.
 **27. Our own fire.** One small shader, one draw call, no textures. Postprocessing
 packages were ruled out for r188, and pictures of fire would not match the toys.
 
+**28. A capture ring keeps most of its progress when it changes hands.** The first
+version undid the last owl's work. Simulated with eight bots, almost nothing was
+ever won. Now each takeover costs a tenth, so a ring always gets nearer to ending,
+and stealing one at the last moment is possible, which is the point. *Revisit*
+the hold times after a real game night.
+
+**29. Lean models are made in the browser.** No tool for simplifying models could be
+installed, and a second set of files would cost every player a download.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

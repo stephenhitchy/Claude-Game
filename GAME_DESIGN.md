@@ -17,9 +17,30 @@ get into a club called The Roost.
 **Hoot Loot** is all over the street. Hold the most when time runs out. Other
 owls would like it, and there are weapons.
 
-A **gold token** is worth 1. A **purple casino chip** is worth 3. These are the
-old slices and whole pies with the same values, timing and scoring; only the name
-and the look changed. Code and file names still say `lastSlice`.
+A **gold token** is worth 1 and a **purple casino chip** 3. Walk over them. A
+dropped fortune lands as up to eight piles that show what they are worth. Code
+and file names still say `lastSlice`.
+
+### The ring
+
+The best loot has to be **captured**: a **diamond** worth 5, and at last call a
+**golden feather** worth 10. Each lands in a VIP ring after a 2.6 second warning.
+
+| Rule | Value |
+| --- | --- |
+| Alone in the ring | The band fills: 2.4 s for a diamond, 3.2 s for the feather |
+| Anybody else in it | Contested. It stops for everyone and takes nothing away |
+| Empty | Drains slowly. A quick trip outside is forgiven |
+| Taking over | Knocks a tenth off, keeps the rest. The last second is the worst one to be knocked out in |
+| Does not count | Knocked out, stunned, in the air, or still protected after arriving |
+| When | First at 11 s, then 13 s after the last was won. The feather lands exactly at last call, and replaces a diamond nobody has won yet |
+| Time runs out | The feather goes to whoever has the ring |
+
+Rules in `sim/prize.ts`, timing in `mayhem.ts`. Tuned with simulated rounds of 2,
+4 and 8 bots: 2 to 3 rings are won a round, 4 to 10 seconds of fighting each,
+worth a quarter to a third of all points with four or more owls. *People have not tried it.* Diamonds
+and feathers never appear anywhere else, so seeing one always means a fight.
+Classic does not have rings.
 
 | Rule | Value | Where |
 | --- | --- | --- |
@@ -44,7 +65,7 @@ single value; the server refuses anything outside its range.
 | Absolute Chaos | 0.85 | 1.5 | 5 | 0.7 | 1.3 | 28% | 3 |
 | What The Hell | 0.55 | 2.1 | 8 | 0.45 | 1.6 | 50% | 6 |
 
-**Awards** come from 23 candidates measured during the round, five at most and
+**Awards** come from 24 candidates measured during the round, five at most and
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
