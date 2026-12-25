@@ -194,6 +194,12 @@ function PictureSettings() {
           </label>
         </>
       ) : null}
+      {deep ? (
+        <Choice
+          label="Effects on screen" value={s.show} onPick={(show) => setSettings({ show })}
+          options={[{ id: 'fewest', name: 'Fewest', hint: 'Short, thin smoke, no flashes, few loose bits. The easiest to follow.' }, { id: 'clear', name: 'Clear', hint: 'Big bangs that get out of the way' }, { id: 'full', name: 'Everything', hint: 'All the smoke, wherever it goes' }]}
+        />
+      ) : null}
       <Choice
         label="Detail" value={s.quality} onPick={(quality) => setSettings({ quality })}
         options={[{ id: 'low', name: 'Low', hint: 'Fewer particles, softer picture' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }]}

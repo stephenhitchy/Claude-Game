@@ -13,8 +13,8 @@ import { Color, type IUniform, MeshStandardMaterial, Vector2, type WebGLProgramP
  */
 export interface ToyOptions {
   accent?: string;
-  /** Draws a see-through hole around the local player. For tall scenery. */
-  cutaway?: boolean;
+  /** Draws a see-through hole around the local player. For tall scenery, or for smoke, which has its own switch. */
+  cutaway?: boolean | Cutaway;
   /** Per-instance colour and fade, for pooled props. */
   rim?: number;
 }
@@ -31,13 +31,20 @@ export interface ToyUniforms {
 }
 export type ToyMaterial = MeshStandardMaterial & { toy: ToyUniforms };
 
-/** Shared by every cutaway material: where the local player is on screen. */
-export const cutaway = {
-  uHole: { value: new Vector2(-9999, -9999) } as IUniform<Vector2>,
-  uHoleRadius: { value: 0 } as IUniform<number>,
+export interface Cutaway {
+  uHole: IUniform<Vector2>;
+  uHoleRadius: IUniform<number>;
   /** View-space depth of the player; only things nearer than this open up. */
-  uHoleDepth: { value: 0 } as IUniform<number>,
-};
+  uHoleDepth: IUniform<number>;
+  /** How much is left in the middle of the hole. */
+  uHoleKeep: IUniform<number>;
+}
+/** Shared by every cutaway material: where the local player is on screen. */
+export const cutaway: Cutaway = { uHole: { value: new Vector2(-9999, -9999) }, uHoleRadius: { value: 0 }, uHoleDepth: { value: 0 }, uHoleKeep: { value: 0.18 } };
+/** The same place, for loose smoke and rubble. */
+export const parting: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: cutaway.uHoleKeep };
+/** And again, for other owls. They thin out rather than vanish: who is on top of you matters too. */
+export const crowd: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: { value: 0.42 } };
 export const RIM = new Color('#8fa4ff');
 
 export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
@@ -55,7 +62,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const cut = !!o.cutaway;
   m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
-    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM } }, cut ? cutaway : {});
+    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM } }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurface = _surface;`)
@@ -68,7 +75,7 @@ varying vec4 vSurface;
 varying float vWorldY;
 uniform vec3 uAccent, uFlash, uRimColor;
 uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain;
-${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth;' : ''}
+${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep;' : ''}
 float bayer(vec2 p) {
   ivec2 q = ivec2(p) & 3;
   int i = q.x + q.y * 4;
@@ -81,7 +88,7 @@ float bayer(vec2 p) {
         `#include <clipping_planes_fragment>
 {
   float keep = uFade;
-  ${cut ? 'if (-vViewPosition.z > uHoleDepth) keep *= smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)) * 0.82 + 0.18;' : ''}
+  ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));' : ''}
   if (keep < 0.995 && bayer(gl_FragCoord.xy) > keep) discard;
 }`,
       )

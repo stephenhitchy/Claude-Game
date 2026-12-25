@@ -8,9 +8,12 @@
  *   --van=0                 send the cash van at this second
  *   --music=0.6             how loud the band is; 0 for none
  *   --duck=2                drop the duck off the casino at this second (The Strip)
+ *   --players=8             how many bots
+ *   --measure=1             no film: every so many seconds, how well you can see yourself
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
- *   --zoom=9.4              tiles from the top of the screen to the bottom
+ *   --zoom=7.8              tiles from the top of the screen to the bottom
+ *   --show=clear            fewest, clear or full: how much smoke
  *   --at=x,y,height,tall    hold the 3D camera there
  *   --look=x,y,zoom         hold the 2D camera there
  *   --still=0.5,2           write pictures at these seconds instead of a film
@@ -25,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
+import { ZOOMS } from '../src/client/render3d/view.ts';
 import type { Shot } from './film/page.ts';
 
 const [scene = 'flowchart', ...rest] = process.argv.slice(2);
@@ -37,8 +41,9 @@ const stills = opt.still?.split(',').map(Number);
 const shot: Shot = {
   scene, params: chains[scene], seed: Number(opt.seed ?? 1), chaos: opt.chaos as Shot['chaos'], from: Number(opt.from ?? 0),
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
-  renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? 9.4), bare: 'bare' in opt, room: opt.room as Shot['room'],
+  renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? ZOOMS.medium), ...(opt.show ? { show: opt.show as Shot['show'] } : {}), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(opt.players ? { players: Number(opt.players) } : {}),
   ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
   ...(opt.music ? { music: Number(opt.music) } : {}),
   ...(opt.duck ? { duck: Number(opt.duck) } : {}),
@@ -63,13 +68,34 @@ const page = await browser.newPage({ viewport: { width: shot.width, height: shot
 page.on('pageerror', (e) => console.error(e.message));
 page.on('console', (m) => m.type() === 'error' && console.error(m.text().slice(0, 800)));
 await page.goto(`http://localhost:${(server.address() as { port: number }).port}/`);
-type Film = { film: { open(s: Shot): Promise<void>; frame(): string; audio(): Promise<string> } };
+type Look = Record<'you' | 'size' | 'effects' | 'words' | 'wordsOnYou' | 'calls' | 'triangles', number> & { others: number | null };
+type Film = { film: { open(s: Shot): Promise<void>; frame(): string; look(): Look | null; audio(): Promise<string> } };
 await page.evaluate((s) => (window as unknown as Film).film.open(s), shot);
 const frame = () => page.evaluate(() => (window as unknown as Film).film.frame());
 const jpeg = (f: string) => Buffer.from(f.split(',')[1]!, 'base64');
 const frames = Math.max(1, Math.round((shot.seconds / shot.speed) * shot.fps));
 
-if (stills) {
+if (opt.measure) {
+  const every = Math.max(1, Math.round(Number(opt.measure) * shot.fps));
+  const seen: Array<Look & { t: number }> = [];
+  for (let i = 1; i <= frames; i++) {
+    await frame();
+    const l = i % every === 0 ? await page.evaluate(() => (window as unknown as Film).film.look()) : null;
+    if (l) seen.push({ t: Number(opt.from ?? 0) + i / shot.fps, ...l });
+  }
+  const of = (k: keyof Look) => seen.flatMap((s) => s[k] ?? []).toSorted((a, b) => a - b);
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+  const at = (v: number[], q: number) => v[Math.min(v.length - 1, Math.floor(v.length * q))] ?? 0;
+  const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+  const you = of('you');
+  const sum = {
+    samples: seen.length, youClear: pct(mean(you)), worstTenth: pct(at(you, 0.1)), halfHidden: pct(you.filter((v) => v < 0.5).length / Math.max(1, you.length)), yourHeight: pct(at(of('size'), 0.5)), othersClear: pct(mean(of('others'))),
+    effects: pct(mean(of('effects'))), effectsWorst: pct(at(of('effects'), 0.95)), words: pct(mean(of('words'))), wordsWorst: pct(at(of('words'), 0.95)), wordsOnYou: pct(mean(of('wordsOnYou'))),
+    calls: Math.round(mean(of('calls'))), triangles: `${(mean(of('triangles')) / 1e6).toFixed(2)}M`,
+  };
+  console.log(JSON.stringify(sum));
+  if (opt.out) writeFileSync(out, JSON.stringify({ ...sum, seen }, null, 1));
+} else if (stills) {
   const wanted = new Map(stills.map((s, i) => [Math.max(1, Math.round((s / shot.speed) * shot.fps)), i]));
   for (let i = 1; i <= frames; i++) {
     const f = await frame();

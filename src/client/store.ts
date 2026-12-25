@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 import type { Look } from '../shared/looks.ts';
 import { BIRD_IDS, COLOR_IDS, HAT_IDS } from '../shared/looks.ts';
 import type { RoomView } from '../shared/protocol.ts';
+import type { EffectsLevel } from './render3d/clarity.ts';
+import { LENS, resettle, ZOOMS } from './render3d/view.ts';
 
 /** A minimal observable store. Same idea as Zustand, without the dependency. */
 export function createStore<T extends object>(initial: T) {
@@ -40,6 +42,10 @@ export interface Settings {
   renderer: '3d' | '2d';
   /** Tiles from the top of the screen to the bottom, in 3D. */
   zoom: number;
+  /** How much smoke, dust and shouting there is between you and the game. */
+  show: EffectsLevel;
+  /** Which set of camera distances `zoom` was picked from. */
+  lens: typeof LENS;
   shadows: 'off' | 'low' | 'high';
   /** Neon that glows past its edges. */
   bloom: boolean;
@@ -100,7 +106,7 @@ export const storage = {
 
 const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]!;
 const savedProfile = storage.read<Profile>('ah:profile');
-const savedSettings = storage.read<Partial<Settings>>('ah:settings');
+const savedSettings = resettle(storage.read<Partial<Settings>>('ah:settings'));
 
 function cleanProfile(p: Profile | null): Profile {
   const color = COLOR_IDS.find((c) => c === p?.look?.color) ?? pick(COLOR_IDS);
@@ -124,7 +130,7 @@ export const app = createStore<AppState>({
   pad: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: 9.4, shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, speed: false, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, calm: null, leftHanded: false, speed: false, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

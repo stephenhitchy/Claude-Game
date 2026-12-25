@@ -1,5 +1,5 @@
 import { ARENA, type Solid } from '../arena.ts';
-import type { WeaponId } from './weapons.ts';
+import { weapon, type WeaponId } from './weapons.ts';
 
 /**
  * Physical properties of every object in the street. The world has no special
@@ -95,6 +95,12 @@ export interface Placed {
 
 const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
 const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
+
+/** How far a bang reaches when one of these goes off, before the house rules stretch it. 0 if it does not. */
+export function blastOf(kind: ThingKind, giant: boolean): number {
+  if (kind === 'duck') return weapon('duck').range * (giant ? 1.35 : 1);
+  return thingSpec(kind).explosive ? 2.9 : 0;
+}
 
 /**
  * The street at the start of a Mayhem round. The index is the thing's id, on

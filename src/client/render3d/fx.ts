@@ -6,7 +6,8 @@ import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import type { Quality } from '../stageTypes.ts';
 import { Blaze } from './blaze.ts';
 import type { Library } from './library.ts';
-import { toyMaterial } from './toy.ts';
+import { type Level, LEVELS } from './clarity.ts';
+import { parting, toyMaterial } from './toy.ts';
 import { ELEVATION } from './view.ts';
 
 /**
@@ -220,8 +221,8 @@ export class Fx {
     const cube = new SphereGeometry(0.5, 7, 5);
     this.pools = {
       feather: new Pool(geo('feather'), this.instanced(matte), ROOM.feather, false),
-      puff: new Pool(geo('puff'), this.instanced(toyMaterial({ rim: 0.1 })), ROOM.puff, false),
-      chunk: new Pool(geo('chunk'), this.instanced(toyMaterial({ rim: 0.15 })), ROOM.chunk, true),
+      puff: new Pool(geo('puff'), this.instanced(toyMaterial({ rim: 0.1, cutaway: parting })), ROOM.puff, false),
+      chunk: new Pool(geo('chunk'), this.instanced(toyMaterial({ rim: 0.15, cutaway: parting })), ROOM.chunk, true),
       shard: new Pool(geo('shard'), this.instanced(toyMaterial({ rim: 0.4 })), ROOM.shard, false),
       spark: new Pool(cube, glow, ROOM.spark, false),
       flame: new Pool(geo('puff'), new MeshBasicMaterial({ fog: false }), ROOM.flame, false),
@@ -315,9 +316,18 @@ export class Fx {
     }
     return g;
   }
-  setQuality(q: Quality): void {
-    this.share = SHARE[q];
+  /** `level` is how much of a show was asked for; quality is how much the computer can manage. */
+  setQuality(q: Quality, level: Level = this.level): void {
+    this.level = level;
+    this.share = SHARE[q] * level.bits;
   }
+  private level: Level = LEVELS.clear;
+  /** Where the smoke should not be. The stage fills this in. */
+  get keep(): Blaze['keep'] {
+    return this.blaze.keep;
+  }
+  /** Bangs lately, dying away. The third in a second gets less smoke than the first. */
+  private chain = 0;
 
   emit(kind: Kind, x: number, y: number, z: number, o: Partial<Omit<Bit, 'color' | 'to'>> & { color: string; to?: string }): void {
     const p = this.pools[kind];
@@ -398,9 +408,10 @@ export class Fx {
   pow(x: number, y: number, z: number, size: number, color = '#ff9d2e'): void {
     // One star is a hit. Six of them are wallpaper, so each one in a pile gets less room.
     const busy = this.pows.reduce((n, p) => n + (p.t < p.life ? 1 : 0), 0);
-    size *= Math.max(0.4, 1 - busy * 0.22);
+    size *= Math.max(0.4, 1 - busy * 0.22) * (0.4 + this.level.words * 0.6);
     const p = this.pows.toSorted((a, b) => b.t / b.life - a.t / a.life)[0]!;
-    Object.assign(p, { t: 0, life: 0.13 + size * 0.07, size });
+    // The big ones are over sooner than they look, so whoever is under them is not gone for long.
+    Object.assign(p, { t: 0, life: 0.13 + (this.level.part ? Math.min(size, 1.2) : size) * 0.07, size });
     p.root.position.set(x, z, y);
     p.root.rotateZ(rand(-1, 1));
     (p.root.material as MeshBasicMaterial).color.set(color);
@@ -453,7 +464,13 @@ export class Fx {
   /* ---------- explosions ---------- */
 
   boom(x: number, y: number, r: number, calm: boolean): void {
-    const q = Math.max(0.4, this.share);
+    const { level } = this;
+    const nth = Math.min(3, Math.round(this.chain));
+    this.chain = Math.min(5, this.chain + 1);
+    // The fireball is the news and always gets through. What follows it is thinned out.
+    const core = Math.max(0.4, this.share, level.bits * 0.8);
+    const q = Math.max(0.12, core * level.chain[nth]!);
+    const { linger } = level;
     this.blasts.push({ x, y, r });
     // One frame of everything being white. Only the first bang of a chain gets it, or the chain is all you see.
     const first = this.quiet > 0.7;
@@ -468,21 +485,21 @@ export class Fx {
     this.ring(x, y, r * 1.15, '#ff9a4a', 0.55);
     if (!calm) this.pow(x, y, 1.1, r * 0.95, '#ff7a1f');
     this.mark(x, y, r * 0.95, '#0a0616', 0.78);
-    this.crack(x, y, r * 0.85);
+    this.crack(x, y, r * 0.85, 8 * linger);
 
     // The ball itself, already bigger than it should be.
     const { blaze } = this;
-    for (let i = 0; i < 11 * q; i++) {
+    for (let i = 0; i < 11 * Math.max(q, core * 0.7); i++) {
       const a = rand(0, 6.28);
       const v = rand(0.5, 1) * r * 3.4;
-      blaze.add({ x, y, z: rand(0.3, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(0.6, 3.6), to: r * rand(0.26, 0.42), heat: rand(1.05, 1.3), cool: rand(0.34, 0.55), life: rand(0.6, 0.95), drag: 5.2, rise: 2.4 });
+      blaze.add({ x, y, z: rand(0.3, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rand(0.6, 3.6), to: r * rand(0.26, 0.42), heat: rand(1.05, 1.3), cool: rand(0.34, 0.55) * (0.4 + linger * 0.6), life: rand(0.6, 0.95) * (0.25 + linger * 0.75), drag: 5.2, rise: 2.4 });
     }
     // The stem, and then the cap, rolling over at the top.
-    for (let i = 0; i < 5 * q; i++) blaze.add({ x: x + rand(-0.2, 0.2), y: y + rand(-0.2, 0.2), z: 0.4, vz: 3 + i * 1.5, to: r * rand(0.2, 0.28), heat: 1.15, cool: 0.7, life: 0.9 + i * 0.07, drag: 1.7, rise: 1, t: -0.04 - i * 0.03 });
+    for (let i = 0; i < 5 * q; i++) blaze.add({ x: x + rand(-0.2, 0.2), y: y + rand(-0.2, 0.2), z: 0.4, vz: 3 + i * 1.5, to: r * rand(0.2, 0.28), heat: 1.15, cool: 0.7 * linger, life: (0.9 + i * 0.07) * linger, drag: 1.7, rise: 1, t: -0.04 - i * 0.03 });
     const cap = Math.round(10 * q);
     for (let i = 0; i < cap; i++) {
       const a = (i / cap) * Math.PI * 2;
-      blaze.add({ x: x + Math.cos(a) * 0.25, y: y + Math.sin(a) * 0.25, z: 1.1, vx: Math.cos(a) * r * 0.95, vy: Math.sin(a) * r * 0.95, vz: 5.4, to: r * rand(0.25, 0.36), heat: 1.12, cool: rand(0.6, 0.85), life: rand(0.9, 1.2), drag: 2.1, rise: 0.8, t: -0.11 });
+      blaze.add({ x: x + Math.cos(a) * 0.25, y: y + Math.sin(a) * 0.25, z: 1.1, vx: Math.cos(a) * r * 0.95, vy: Math.sin(a) * r * 0.95, vz: 5.4, to: r * rand(0.25, 0.36), heat: 1.12, cool: rand(0.6, 0.85) * linger, life: rand(0.9, 1.2) * linger, drag: 2.1, rise: 0.8, t: -0.11 });
     }
     // Along the ground, faster than anyone can run.
     const roll = Math.round(18 * q * (calm ? 0.5 : 1));
@@ -498,7 +515,7 @@ export class Fx {
     }
     for (let i = 0; i < 16 * q; i++) this.debris(x, y, 0.3, ['#4a4468', '#8d6a5a', '#2f2b4c'], 8.5, 1.1);
     this.sparks(x, y, 0.5, Math.round(calm ? 6 : 26 * q), '#ffd45c', 9);
-    this.embers.push({ x, y, r: r * 0.6, t: 1.5 });
+    this.embers.push({ x, y, r: r * 0.6, t: 1.5 * linger });
     if (this.embers.length > 5) this.embers.shift();
   }
   debris(x: number, y: number, z: number, cols: readonly string[], force: number, size = 0.7): void {
@@ -513,14 +530,16 @@ export class Fx {
       this.emit('shard', x + rand(-0.6, 0.6), y + rand(-0.3, 0.3), z + rand(-0.3, 0.4), { vx: Math.cos(b) * s, vy: Math.sin(b) * s, vz: rand(0, 3.5), g: 17, bounce: 0.25, life: rand(0.8, 1.8), size: rand(0.6, 1.5), color: '#ffffff' });
     }
   }
-  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, calm: boolean, near = true): void {
+  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, calm: boolean, near = true, you = false): void {
     const big = Math.min(1.4, 0.4 + amount / 60);
     this.feathers(x, y, z, color, Math.round((4 + amount * 0.34) * (calm ? 0.4 : 1)), a, force * 1.25);
     const h = z + 0.65;
     if (amount >= 7 && kind !== 'burn' && kind !== 'blast') {
       // On the side it came from, where the contact was.
       const c = { clang: '#cfdcff', crack: '#ffc62e', vehicle: '#ffb01f', shock: '#5fc8ff', slap: '#ff86ae', crush: '#b68bff', wall: '#dbe3ff', object: '#ffd06a', bite: '#ffb27a', edge: '#dbe3ff' }[kind];
-      this.pow(x - Math.cos(a) * 0.28, y - Math.sin(a) * 0.28, h, (calm ? 0.5 : 0.42 + big * 0.62) * (near ? 1 : 0.68), c);
+      // Beside you rather than on you, when it is you.
+      const away = you && this.level.part ? 0.62 : 0.28;
+      this.pow(x - Math.cos(a) * away, y - Math.sin(a) * away, h, (calm ? 0.5 : 0.42 + big * 0.62) * (near ? 1 : 0.68) * (away > 0.5 ? 0.82 : 1), c);
     }
     if (amount >= 24 && !calm) for (let i = 0; i < 9; i++) {
       // Dust, out the far side.
@@ -543,6 +562,7 @@ export class Fx {
 
   step(dt: number, calm: boolean): void {
     this.quiet += dt;
+    this.chain = Math.max(0, this.chain - dt * 1.1);
     let n = 0;
     for (const p of Object.values(this.pools)) {
       p.step(dt, calm);
@@ -593,7 +613,7 @@ export class Fx {
         c.mesh.visible = false;
         continue;
       }
-      (c.mesh.material as MeshBasicMaterial).opacity = 0.72 * Math.min(1, (c.life - c.t) / 2.5);
+      (c.mesh.material as MeshBasicMaterial).opacity = (this.level.part ? 0.56 : 0.72) * Math.min(1, (c.life - c.t) / 2.5);
     }
     for (let i = this.comets.length - 1; i >= 0; i--) {
       const c = this.comets[i]!;

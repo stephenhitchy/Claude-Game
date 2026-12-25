@@ -13,7 +13,7 @@ import { Doorman } from './doorman.ts';
 import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type StreetMap } from './maps.ts';
-import { blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
+import { blastOf, blocks, FIRST_LOOSE_ID, footprint, kindCode, thingSpec, WALL_HEIGHT, type ThingKind, type ThingSpec } from './things.ts';
 import { weapon, weaponCode, WEAPON_IDS, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
@@ -1329,12 +1329,12 @@ export class ChaosWorld {
     if (t.kind === 'duck') {
       const w = weapon('duck');
       const big = t.mut === 'giant' ? 1.35 : 1;
-      this.addBlast(t.x, t.y, w.range * big, w.damage * big, t.cause, 'duck');
+      this.addBlast(t.x, t.y, blastOf('duck', t.mut === 'giant'), w.damage * big, t.cause, 'duck');
       this.remove(t);
       return;
     }
     // Cars and taxis: a bigger bang, a fire, and tires with places to be.
-    this.addBlast(t.x, t.y, 2.9, 78, t.cause, t.kind);
+    this.addBlast(t.x, t.y, blastOf(t.kind, false), 78, t.cause, t.kind);
     this.addZone('fire', t.x, t.y, 1.2, 6, t.cause);
     for (let i = 0; i < 2; i++) this.fling('tire', t, t.cause, 12, 5);
     if (!t.fixed) this.remove(t);

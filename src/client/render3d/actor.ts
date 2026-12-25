@@ -1,4 +1,4 @@
-import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
+import { AdditiveBlending, type AnimationAction, AnimationMixer, BackSide, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, EqualStencilFunc, GreaterDepth, Group, KeepStencilOp, AlwaysStencilFunc, Mesh, NotEqualStencilFunc, MeshBasicMaterial, type Object3D, Quaternion, ReplaceStencilOp, SkinnedMesh, Vector3 } from 'three';
 import { type BirdId, colorHex, type Look } from '../../shared/looks.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { OwlView } from '../net/game.ts';
@@ -13,7 +13,7 @@ import { Limp } from './limp.ts';
 import { Rig } from './rig.ts';
 import { seg } from './ease.ts';
 import { type Body, type CueKind, type Moment, stillBody, type Strike, STUNTS, type Stunt } from './stunts.ts';
-import { type ToyMaterial, toyMaterial } from './toy.ts';
+import { crowd, type Cutaway, type ToyMaterial, toyMaterial } from './toy.ts';
 
 /** Simulation heading (0 along +x) to a turn about the vertical axis. */
 export const facing = (a: number): number => Math.PI / 2 - a;
@@ -63,9 +63,12 @@ export const FACES: Record<Mood, { open: number; brow: number; anger: number; ja
   bored: { open: -0.45, brow: -0.005, anger: -0.1, jaw: 0, squint: 0 },
 };
 
+/** Stencil bits: 1 is any owl's body, 2 is everywhere you are, seen or not. */
+const YOURS = 2;
+const claim = <T extends ToyMaterial | MeshBasicMaterial>(m: T): T => Object.assign(m, { stencilWrite: true, stencilFunc: AlwaysStencilFunc, stencilRef: YOURS, stencilWriteMask: YOURS, stencilZFail: ReplaceStencilOp, stencilZPass: ReplaceStencilOp });
 /** Only where scenery hides you, and only for you. */
 const ghostMaterial = (color: string) =>
-  new MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthFunc: GreaterDepth, depthWrite: false, stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilFail: KeepStencilOp, stencilZFail: KeepStencilOp, stencilZPass: KeepStencilOp, fog: false });
+  new MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthFunc: GreaterDepth, depthWrite: false, stencilWrite: true, stencilFunc: EqualStencilFunc, stencilRef: 0, stencilFuncMask: 1, stencilFail: KeepStencilOp, stencilZFail: KeepStencilOp, stencilZPass: KeepStencilOp, fog: false });
 
 /**
  * One owl on the street. The 2D `Animator` still decides what it is doing and
@@ -142,14 +145,14 @@ export class Actor {
     private readonly lib: Library,
     readonly look: Look,
     seed: number,
-    private readonly propToy: ToyMaterial,
+    private propToy: ToyMaterial,
   ) {
     this.persona = PERSONAS[look.bird];
     this.brain = new Animator(seed);
     this.time = seed * 7.3;
     this.model = lib.owl(look.bird);
     this.skin = skinOf(this.model);
-    this.toy = toyMaterial({ accent: colorHex(look.color), rim: 0.62 });
+    this.toy = toyMaterial({ accent: colorHex(look.color), rim: 0.62, cutaway: this.gives });
     if (this.persona.tone) this.toy.color.set(this.persona.tone);
     if (this.persona.lit) {
       this.toy.color.multiplyScalar(this.persona.lit[0]);
@@ -243,22 +246,48 @@ export class Actor {
     if (this.ghost) this.ghost.visible = on;
   }
 
-  /** A thin bright edge, so you never lose yourself in a crowd. */
-  outline(on: boolean): void {
+  /**
+   * A bright edge that nobody else has, drawn over everything: other owls,
+   * smoke, whatever you are standing behind. First everything of yours claims
+   * its pixels, seen or not; then a slightly larger you is drawn round them.
+   * The same width on screen at any distance. `wide` is in tiles.
+   */
+  outline(on: boolean, wide = 0.025): void {
+    this.edgeWide.value = wide;
     if (on && !this.edge) {
-      const m = new MeshBasicMaterial({ color: new Color(colorHex(this.look.color)).lerp(new Color('#ffffff'), 0.7), side: BackSide, fog: false });
+      // Before the first frame, while the shader has yet to be told.
+      this.gives.uHoleRadius = { value: 0 };
+      const m = new MeshBasicMaterial({ color: new Color(colorHex(this.look.color)).lerp(new Color('#ffffff'), 0.82).multiplyScalar(1.3), side: BackSide, fog: false, transparent: true, depthTest: false, depthWrite: false, stencilWrite: true, stencilFunc: NotEqualStencilFunc, stencilRef: YOURS, stencilFuncMask: YOURS, stencilWriteMask: 0 });
       m.onBeforeCompile = (s) => {
-        s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(objectNormal) * 0.017;');
+        s.uniforms.uWide = this.edgeWide;
+        s.vertexShader = `uniform float uWide;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(objectNormal) * uWide;')}`;
       };
       m.customProgramCacheKey = () => 'edge';
-      this.edge = new SkinnedMesh(this.skin.geometry, m);
-      this.edge.bind(this.skin.skeleton, this.skin.bindMatrix);
-      this.edge.frustumCulled = false;
-      this.skin.parent!.add(this.edge);
+      const shape = lean(this.full, 0.034, true);
+      this.edge = new SkinnedMesh(shape, m);
+      this.claimed = new SkinnedMesh(shape, claim(new MeshBasicMaterial({ colorWrite: false, transparent: true, depthTest: false, depthWrite: false })));
+      for (const [i, e] of [this.claimed, this.edge].entries()) {
+        e.bind(this.skin.skeleton, this.skin.bindMatrix);
+        e.frustumCulled = false;
+        e.renderOrder = 10 + i;
+        this.skin.parent!.add(e);
+      }
+      // Hats, bags and frying pans are part of you, and the line goes round them.
+      const shared = this.propToy;
+      this.propToy = this.kit = claim(toyMaterial({ rim: shared.toy.uRim.value }));
+      this.root.traverse((o) => {
+        if (o instanceof Mesh && o.material === shared) o.material = this.kit;
+      });
     }
-    if (this.edge) this.edge.visible = on;
+    if (this.edge) this.edge.visible = this.claimed!.visible = on;
   }
+  /** You never make room for yourself. */
+  private readonly gives: Cutaway = { ...crowd };
+  private claimed: SkinnedMesh | null = null;
+  /** The same material as everybody's hats, for somebody whose hat has to be found in a crowd. */
+  private kit: ToyMaterial | null = null;
   private edge: SkinnedMesh | null = null;
+  private readonly edgeWide = { value: 0.025 };
 
   onHit(amount: number, force: number, kind: string, a: number): void {
     this.brain.onHit(amount, force, kind);
@@ -703,7 +732,8 @@ export class Actor {
     dropShadow(this.skin);
     this.toy.dispose();
     this.trail.m.dispose();
-    for (const m of [this.ghost, this.edge]) (m?.material as MeshBasicMaterial | undefined)?.dispose();
+    for (const m of [this.ghost, this.edge, this.claimed]) (m?.material as MeshBasicMaterial | undefined)?.dispose();
+    this.kit?.dispose();
     this.skin.skeleton.dispose();
     this.root.removeFromParent();
   }
