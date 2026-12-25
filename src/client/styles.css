@@ -561,6 +561,8 @@ p.again { display: block; text-align: center; }
   .btn-main, .btn[aria-pressed='true'] { min-height: 48px; font-size: 21px; }
   .tear { margin: 2px 4px; }
   .door { width: 262px; }
+  /* No room for thumbs and buttons both. Steering still works. */
+  .lobby .dash { display: none; }
   .stub-code strong { font-size: 25px; }
   .tonight { width: 252px; }
   .flyer { padding: 7px 8px 18px 12px; }
