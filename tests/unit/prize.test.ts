@@ -101,6 +101,24 @@ describe('the ring in a round', () => {
     const win = events.filter(([, e]) => e.k === 'capture').at(-1)!;
     assert.ok(win && win[0] < 0.05 && win[1].k === 'capture' && win[1].p === 1 && win[1].v === FEATHER);
   });
+  test('nothing is parked in a ring when it is announced, except possibly a taxi', () => {
+    for (let seed = 1; seed <= 15; seed++) {
+      const m = new Mayhem({ seconds: 45, slots: [0, 1, 2], seed });
+      while (!m.over) {
+        m.tick(new Map());
+        for (const e of m.snapshot(false).e ?? []) {
+          if (e.k !== 'prize') continue;
+          for (const t of m.world.things.values()) {
+            if (t.broken || t.spec.mass < 5 || t.kind === 'taxi') continue;
+            const [dx, dy] = [Math.abs(t.x - e.x / 100), Math.abs(t.y - e.y / 100)];
+            const r = t.spec.rect;
+            const gap = r ? Math.hypot(Math.max(0, dx - r.w / 2), Math.max(0, dy - r.d / 2)) : Math.hypot(dx, dy) - t.spec.radius;
+            assert.ok(gap > RING - 0.1, `seed ${seed}: ${t.kind} is ${gap.toFixed(2)} from the middle`);
+          }
+        }
+      }
+    }
+  });
   test('rings land in the open, inside the street, and nobody can fill one from the hospital', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { events } = play(40, seed, (g) => {

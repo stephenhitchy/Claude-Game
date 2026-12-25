@@ -20,6 +20,8 @@ const PRIZE_GAP = 13;
 const CHIP_ODDS = 14;
 const HEAL_PER_SLICE = 6;
 const LOOT_CAP = 44;
+/** Heavy enough to be furniture, whether or not it is bolted down. */
+const BULKY = 5;
 const secs = (s: number) => Math.round(s * TICK_HZ);
 
 interface Loot {
@@ -253,7 +255,7 @@ export class Mayhem implements Round {
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
       // Furniture in the ring is cover at best and a bug at worst.
       let clutter = 0;
-      for (const t of this.world.things.values()) if (t.fixed && !t.broken && Math.hypot(t.x - x, t.y - y) < RING + 0.55) clutter++;
+      for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
       const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
       if (score > bestScore) [bestScore, spot] = [score, { x, y }];
     }
