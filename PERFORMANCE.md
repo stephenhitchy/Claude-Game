@@ -12,7 +12,7 @@ there is the work we hand over, not how fast a real card does it.
 | | Title | Lobby, 8 owls | Mayhem, 8 owls |
 | --- | --- | --- | --- |
 | Draw calls | 130 | 128 | 110-240 |
-| Triangles, both passes | 0.8 M | 0.9 M | 1.0-2.6 M |
+| Triangles, both passes | 0.8 M | 0.9 M | 1.0-2.9 M |
 
 - JavaScript per frame: 7-12 ms, on two shared cores that were also doing the
   graphics card's job. Expect much less on a real PC; do not quote it.
