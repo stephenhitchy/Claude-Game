@@ -6,7 +6,8 @@ import type { Solid } from '../../shared/sim/arena.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
-import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type VanRow, type PlayerRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
 
@@ -105,6 +106,8 @@ export interface WorldView {
   prize?: PrizeRow | null;
   /** The cash van, while it is about. */
   van?: VanRow | null;
+  /** Whatever is happening to everybody. */
+  show?: ShowView | null;
   /** The round's clock as drawn, for things that run on time. */
   tick?: number;
   /** The height of whatever somebody at this height would come down on here. */
@@ -139,6 +142,9 @@ export class GameClient {
   zones: ZoneRow[] = [];
   food: SnackRow[] = [];
   private foodAt = 0;
+  /** The big event that is on, and when that was true. */
+  show: ShowRow | null = null;
+  private showAt = 0;
   /** [slot, eliminations, deaths] */
   tallies: Array<[number, number, number]> = [];
   readonly things = new ThingStore();
@@ -185,7 +191,7 @@ export class GameClient {
     this.body = this.prev = null;
     this.loot = [];
     this.latest = [];
-    this.prize = this.van = null;
+    this.prize = this.van = this.show = null;
     this.combat = [];
     this.zones = [];
     this.food = [];
@@ -218,6 +224,8 @@ export class GameClient {
     this.latest = s.p;
     this.prize = s.w ?? null;
     this.van = s.v ?? null;
+    this.show = s.h ?? null;
+    this.showAt = s.n;
     if (s.q) {
       this.mayhem = true;
       this.combat = s.q;
@@ -360,7 +368,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, tick: present, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>

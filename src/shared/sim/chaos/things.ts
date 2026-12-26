@@ -27,7 +27,7 @@ export interface ThingSpec {
   ttl?: number;
   /** Footprint when it cannot be walked through. Circles use `radius`. */
   rect?: { w: number; d: number };
-  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food' | 'gear' | 'collapse';
+  onBreak?: 'glass' | 'garbage' | 'geyser' | 'cans' | 'wreck' | 'sparks' | 'rubble' | 'food' | 'gear' | 'collapse' | 'feathers' | 'parcel';
   /** Part of the ground: walked on, slept under, and never picked up. Its size is on the map. */
   slab?: boolean;
   /** Carries current. Stand it in something live and it is live too. */
@@ -114,6 +114,11 @@ export const THINGS = {
   ticket: { a: 'a ticket machine', mass: 40, radius: 0.4, height: 1.5, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 0.7, d: 0.6 }, stands: true, metal: true, machine: true },
   claw: { a: 'the claw', mass: 90, radius: 0.7, height: 1, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
   ball: { a: 'a wrecking ball', mass: 90, radius: 0.8, height: 1.6, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+
+  // What the big events bring with them (shows.ts).
+  egg: { a: 'a goose egg', mass: 0.6, radius: 0.28, height: 0.6, bounce: 0, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 9, explosive: true },
+  pigeon: { a: 'a zombie pigeon', mass: 1, radius: 0.34, height: 0.8, bounce: 0.4, drag: 7, hp: 20, value: 0, hurt: 1.2, ttl: 40, onBreak: 'feathers' },
+  parcel: { a: 'a care package', mass: 90, radius: 0.85, height: 1.5, bounce: 0.12, drag: 16, hp: 100, value: 0, hurt: 1, ttl: 60, onBreak: 'parcel' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;

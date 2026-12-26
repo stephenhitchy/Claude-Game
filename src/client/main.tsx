@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Phase } from '../shared/protocol.ts';
 import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
+import { type ShowId, SHOWS } from '../shared/sim/chaos/shows.ts';
 import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { KillEvent, RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
@@ -228,6 +229,9 @@ function react(e: RoundEvent): void {
       break;
     case 'say':
       hudBanner(e.line, 'news');
+      break;
+    case 'show':
+      if (e.s === 0) hudBanner(SHOWS[e.id as ShowId]?.title ?? 'Look up', 'siren');
       break;
     case 'odd':
       hudBanner(ODDITIES[e.id as OddityId]?.title ?? 'Something happened', 'odd');

@@ -18,9 +18,10 @@ import { Nav } from '../nav.ts';
 import { blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
 import { Machines } from './gigs.ts';
+import { Shows } from './shows.ts';
 import { Supply } from './supply.ts';
 import { BIG, Tricks, type Hook } from './tricks.ts';
-import { weapon, weaponCode, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -297,6 +298,8 @@ export class ChaosWorld {
   readonly supply = new Supply(this);
   /** What only this street has. */
   readonly machines: Machines;
+  /** The big ones: geese and worse. */
+  readonly shows: Shows;
   /** Everything that stands still and is in the way, or underfoot. */
   private still: Solid[] = [];
   /** The same, and wherever the moving floors have got to. */
@@ -339,6 +342,7 @@ export class ChaosWorld {
     this.rebuildSolids();
     this.eventIn = this.nextEvent();
     this.machines = new Machines(this);
+    this.shows = new Shows(this, seed);
   }
 
   /* ---------- people ---------- */
@@ -409,6 +413,7 @@ export class ChaosWorld {
     if (this.magnet) this.stepMagnet();
     this.doorman.step();
     this.machines.step();
+    this.shows.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
     this.stepZones();
     this.tricks.groove();
@@ -1211,6 +1216,7 @@ export class ChaosWorld {
     }
     if (t.alive > 0) this.tricks.prowl(t);
     else if (t.kind === 'raccoon') this.scurry(t);
+    else if (t.kind === 'pigeon') this.shamble(t);
     else if (t.legs > 0) this.waddle(t);
 
     if (this.flows && this.carry(t)) return;
@@ -1237,7 +1243,7 @@ export class ChaosWorld {
       t.flight -= DT;
       t.vz = t.slant;
       if (t.flight <= 0) t.bounces = 0;
-    } else t.vz = Math.max(-LIMITS.speed, t.vz - this.gravity * DT);
+    } else t.vz = Math.max(t.kind === 'parcel' && t.z > t.floor + 0.6 ? -3.6 : -LIMITS.speed, t.vz - this.gravity * DT);
     const steps = Math.min(8, Math.max(1, Math.ceil((Math.hypot(speed, t.vz) * DT) / 0.24)));
     for (let i = 0; i < steps; i++) {
       t.x += (t.vx * DT) / steps;
@@ -1322,6 +1328,7 @@ export class ChaosWorld {
 
   private land(t: Thing): void {
     t.z = t.floor;
+    if (t.kind === 'egg') return this.detonate(t);
     if (t.vz < -3) {
       this.clank(t, -t.vz);
       const hard = -t.vz;
@@ -1635,6 +1642,13 @@ export class ChaosWorld {
         t.inside = null;
         break;
       }
+      case 'feathers':
+        this.hooks.spill(t.x, t.y, Math.max(1, t.loot), NOBODY, t.z);
+        t.loot = 0;
+        break;
+      case 'parcel':
+        this.unwrap(t, node);
+        break;
       case 'glass':
         this.block.noise(t.x, t.y, 1.2, node);
         break;
@@ -1646,6 +1660,25 @@ export class ChaosWorld {
     if (t.fixed) this.rebuildSolids();
     else if (t.spec.onBreak !== 'wreck') this.remove(t);
     this.sag(t, node);
+  }
+
+  /** Three things nobody should have, a pizza, and a great deal of money. */
+  private unwrap(t: Thing, cause: number): void {
+    const all = (r: Rarity) => WEAPON_IDS.filter((id) => weapon(id).rarity === r && weapon(id).weight > 0);
+    const pick = (r: Rarity) => {
+      const list = all(r);
+      return list[Math.floor(this.rng() * list.length)];
+    };
+    for (const [i, r] of (['legendary', 'legendary', 'epic'] as const).entries()) {
+      const id = pick(r);
+      const w = id && this.supply.unpack(id, 'none', t.x, t.y, t.z + 0.8);
+      if (!w) continue;
+      const a = (i / 3) * Math.PI * 2 + this.rng();
+      Object.assign(w, { vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, vz: 8, cause, dirty: true });
+    }
+    this.hooks.spill(t.x, t.y, 14, NOBODY, t.z);
+    this.hooks.food(t.x, t.y, t.z, 2);
+    this.emit({ k: 'fx', id: 'party', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
   }
 
   /** It was holding something up. With half the legs gone, so is that. */
@@ -1706,6 +1739,11 @@ export class ChaosWorld {
 
   private detonate(t: Thing): void {
     t.fuse = 0;
+    if (t.kind === 'egg') {
+      this.addBlast(t.x, t.y, 1.95, 44, t.cause, 'egg', t.z);
+      this.emit({ k: 'fx', id: 'yolk', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
+      return this.remove(t);
+    }
     if (t.kind === 'duck') {
       const w = weapon('duck');
       const big = t.mut === 'giant' ? 1.35 : 1;
@@ -1936,6 +1974,29 @@ export class ChaosWorld {
     this.hurt(f, { amount: 11, kind: 'bite', cause, dx: f.body.x - t.x, dy: f.body.y - t.y, knock: 3, lift: 2, stun: 0, key: `r${t.id}` });
     t.loot += this.hooks.stolen(f);
   }
+  /** Dead, but not in a hurry about it. */
+  private shamble(t: Thing): void {
+    if (t.z > t.floor + 0.05) return;
+    const big = t.mut === 'giant' ? 1.6 : 1;
+    const f = this.closest(t.x, t.y, (o) => o.body.z - t.z < 2.6);
+    if (!f) return;
+    // One foot drags.
+    const lurch = 0.55 + 0.9 * Math.max(0, Math.sin(this.tick * 0.2 + t.id * 2));
+    this.walk(t, f.body, (big > 1 ? 2.3 : 2.9) * lurch);
+    t.a = Math.atan2(f.body.y - t.y, f.body.x - t.x);
+    const up = f.body.z - t.z;
+    if (up > 0.5 && this.rng() < 0.05) t.vz = 8;
+    if (t.cool > 0 || Math.hypot(f.body.x - t.x, f.body.y - t.y) > 0.75 * big + 0.2 || Math.abs(up) > 0.8) return;
+    t.cool = 1.15;
+    const cause = this.causes.add('bite', 'pigeon', NOBODY, t.cause, this.tick);
+    this.hurt(f, { amount: big > 1 ? 26 : 12, kind: 'bite', cause, dx: f.body.x - t.x, dy: f.body.y - t.y, knock: 5 * big, lift: 4 * big, stun: big > 1 ? 0.3 : 0, key: `p${t.id}` });
+  }
+  /** It was fine until the light got to it. */
+  crumble(t: Thing): void {
+    t.loot = 0;
+    this.emit({ k: 'fx', id: 'crumble', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
+    this.remove(t);
+  }
   private waddle(t: Thing): void {
     const f = this.closest(t.x, t.y);
     if (f && t.z <= t.floor + 0.05) this.walk(t, f.body, 2.7);
@@ -2131,6 +2192,8 @@ export class ChaosWorld {
     const g = this.chaos.gravity * this.floaty.scale;
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
     const van = this.van.thing;
+    const show = this.shows.row();
+    if (show) snap.h = show;
     if (van) snap.v = [this.van.phase, c100(van.x), c100(van.y), Math.round(this.van.full * 100)];
     if (this.taxi) snap.c = [1, this.taxi.lane, this.taxi.dir, 0];
     if (!full && this.events.length) {

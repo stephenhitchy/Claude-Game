@@ -127,6 +127,7 @@ export class Mayhem implements Round {
       food: (x, y, z, n) => this.feed(x, y, z, n),
       moved: () => this.settle(),
     }, map);
+    this.world.shows.plan(o.seconds, this.chaos.shows);
     this.larder = new Larder(map.food, map.feast);
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
@@ -432,7 +433,7 @@ export class Mayhem implements Round {
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
-      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash',
+      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.

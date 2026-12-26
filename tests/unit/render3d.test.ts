@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { before, describe, test } from 'node:test';
-import { Group, type Mesh, type Object3D } from 'three';
+import { Group, type Mesh, type Object3D, Scene } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import type { ThingView } from '../../src/client/net/things.ts';
 import { Actor } from '../../src/client/render3d/actor.ts';
@@ -13,11 +13,16 @@ import { type Library, skinOf } from '../../src/client/render3d/library.ts';
 import { MERGE, Tally, warnings } from '../../src/client/render3d/overlay.ts';
 import { PERSONAS } from '../../src/client/render3d/personas.ts';
 import { Rig } from '../../src/client/render3d/rig.ts';
+import { Spectacle } from '../../src/client/render3d/spectacle.ts';
 import { toyMaterial } from '../../src/client/render3d/toy.ts';
 import { ELEVATION } from '../../src/client/render3d/view.ts';
+import { showView } from '../../src/client/shows.ts';
 import { BIRD_IDS, HAT_IDS } from '../../src/shared/looks.ts';
 import { DEATHS } from '../../src/shared/sim/chaos/deaths.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { SHOW_IDS } from '../../src/shared/sim/chaos/shows.ts';
 import { THING_KINDS, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import type { ShowRow } from '../../src/shared/sim/round.ts';
 import { library, overlap, silhouette } from '../helpers/models.ts';
 
 /** Every bone the animation code relies on. ASSET_PIPELINE.md repeats this list for artists. */
@@ -56,6 +61,25 @@ describe('3D models', () => {
     const mb = ['city', 'props', ...BIRD_IDS].reduce((n, f) => n + brotliCompressSync(readFileSync(new URL(`../../public/models/${f}.glb`, import.meta.url)), quick).length, 0) / 1e6;
     // Six machines took it past 5.5. The next thing to go over should make something else smaller first.
     assert.ok(mb < 5.9, `${mb.toFixed(1)} MB of models to download`);
+  });
+  test('all five big events can be drawn on every map, from the warning to the last feather, and leave nothing behind', () => {
+    const scene = new Scene();
+    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const show = new Spectacle(scene, lib, fx);
+    const lit = () => scene.children.filter((o) => o.visible && o.type !== 'PointLight').length;
+    for (const map of Object.values(MAPS)) for (const [i, id] of SHOW_IDS.entries()) {
+      const world = (row: ShowRow | null): WorldView => ({ map, owls: [], loot: [], taxi: null, things: [], zones: [], gravity: 1, show: showView(row, 0), floorAt: () => 1.5 });
+      let seen = 0;
+      for (const [stage, ms, on] of [[0, 3000, 0], [0, 300, 0], [1, 2000, 0], [1, 1400, 600], [1, 100, 1900], [2, 900, 0], [1, 60, 3000]] as const) {
+        for (let f = 0; f < 4; f++) show.update(world([i, stage, ms, 900, 700, 40, 1, on]), 1 / 30, false);
+        seen = Math.max(seen, lit());
+      }
+      // Pigeons and packages are things, and drawn with the rest of the things.
+      if (id !== 'pigeons' && id !== 'parcel') assert.ok(seen > 0, `${id} on ${map.name} is invisible`);
+      sane(scene, `${id} on ${map.name}`);
+      for (let f = 0; f < 60; f++) show.update(world(null), 1 / 30, false);
+      assert.equal(lit(), 0, `${id} on ${map.name} never left`);
+    }
   });
   test('no two characters share a silhouette, from the front, side, back or above', () => {
     const cut = BIRD_IDS.map((b) => [0, Math.PI / 2, Math.PI].map((yaw) => silhouette(skinOf(lib.owl(b)).geometry, yaw, ELEVATION)));

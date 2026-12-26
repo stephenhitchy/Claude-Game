@@ -89,6 +89,11 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 12 (big events, on every map; the table is in GAME_DESIGN.md):
+
+- **Goose air strike, orbital laser show, zombie pigeons, a care package, and his mother's slipper**, at random times, with a siren, a banner and marks on the ground
+- A house rule for how many, none in Competitive, and a rooftop button that can set one off
+
 New in PR 11 (two new maps, first playable versions):
 
 - **The Penthouse**: the roof of the Hootel, forty floors up. A pool you can stand in and should not put a toaster in, diving boards, inflatables,

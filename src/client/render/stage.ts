@@ -32,6 +32,7 @@ import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
 import { gigLook, marks } from '../gigs.ts';
+import { drawOmens, drawOverhead } from './showtime.ts';
 import { drawBall, drawClaw, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
@@ -327,6 +328,7 @@ export class Stage implements StageLike {
     }
     if (src.scene !== 'arena') this.train();
     this.fx.drawGround(c);
+    const top = (x: number, y: number) => world.floorAt?.(x, y, 99) ?? 0;
     if (world.things) {
       this.groundZones(world);
       const w = world.prize;
@@ -343,6 +345,8 @@ export class Stage implements StageLike {
     this.addWorld(items, src, world, dt);
     for (const m of marks(this.map, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
     this.wading(items, world);
+    const { show } = world;
+    if (show) items.push({ key: show.id === 'geese' ? -20 : this.depth(show.x, show.y, top(show.x, show.y), -0.3), draw: () => drawOmens(c, this.map, show, top, this.time, src.calm) });
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
     for (const r of signals.ropes) {
@@ -362,6 +366,7 @@ export class Stage implements StageLike {
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
     drawWind(c, this.map, world.tick ?? 0, this.time, !src.calm);
+    if (world.show) drawOverhead(c, this.map, world.show, top, this.time, src.calm);
     this.fx.drawAir(c);
     if (src.scene !== 'title') this.labels(src, world);
     this.drawLens(dt);
@@ -997,6 +1002,17 @@ export class Stage implements StageLike {
           if (e.id === 'weir' || e.id === 'splash') this.raise(z, () => fx.splash(x, y, 16));
           break;
         }
+        case 'show': {
+          const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          if (e.id === 'slipper' && e.s === 2) {
+            fx.shockwave(x, y, 5, '#ffd1e4');
+            for (let i = 0; i < 14; i++) fx.dust(x + Math.cos(i) * 2, y + Math.sin(i) * 2);
+            fx.kick(0.9);
+            fx.number(x, y, z + 1.6, 'WHAP', '#ff9ec8', 1.5);
+          } else if (e.id === 'geese' && e.s > 0 && e.s < 3) fx.number(x, y, 3, 'HONK', '#ffffff', 1.1);
+          else if (e.id === 'pigeons' && e.s === 2) for (let i = 0; i < 5; i++) fx.dust(x, y);
+          break;
+        }
         case 'door':
           if (e.s) {
             this.thrown = this.time;
@@ -1090,7 +1106,7 @@ export class Stage implements StageLike {
         case 'fx': {
           if (e.id === 'skid' || e.id === 'flop') for (let i = 0; i < (e.id === 'flop' ? 12 : 5); i++) fx.dust(e.x / 100, e.y / 100);
           if (e.id === 'flop') fx.shockwave(e.x / 100, e.y / 100, 2, '#c9d5ff');
-          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO', over: 'BYE', boing: 'BOING', boink: '' }[e.id];
+          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO', over: 'BYE', boing: 'BOING', boink: '', yolk: 'SPLAT', party: 'YOU SHOULD NOT HAVE' }[e.id];
           if (e.id === 'boink') break;
           if (word) fx.number(e.x / 100, e.y / 100, 1.2, word, e.id === 'pop' ? '#ff8ab8' : '#ffd23f', 0.9);
           if (word || e.id === 'skid') break;

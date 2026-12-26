@@ -1,5 +1,6 @@
 import { ARENA } from './arena.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
+import { SHOW_IDS } from './chaos/shows.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
@@ -36,8 +37,41 @@ export class Bot {
   think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[] = [], ways: Nav | null = null): Input {
     const input = this.forage(snap, loot, dt, gear, ways);
     if (!snap.q) return input;
-    const out = this.rob(this.fight(input, snap), snap);
+    const out = this.dodge(this.rob(this.fight(input, snap), snap), snap);
     return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
+  }
+
+  /** One of the big ones is on. Get out from under it, or into it if there is something in it. Not all of them are paying attention. */
+  private dodge(input: Input, snap: RoundSnapshot): Input {
+    const h = snap.h;
+    const me = snap.p.find((r) => r[0] === this.slot);
+    if (!h || !me || (h[0] * 5 + this.slot * 3) % 10 > 7) return input;
+    const [dx, dy] = [(me[1] - h[3]) / 100, (me[2] - h[4]) / 100];
+    const d = Math.hypot(dx, dy) || 1;
+    const away = (x: number, y: number): Input => {
+      const n = Math.hypot(x, y) || 1;
+      return { ...input, x: x / n, y: y / n, dash: input.dash || (me[7] === 0 && this.random() < 0.08) };
+    };
+    switch (SHOW_IDS[h[0]]) {
+      case 'geese': {
+        // Off to whichever side of the line is nearer.
+        const a = h[5] / 100;
+        const off = -Math.sin(a) * dx + Math.cos(a) * dy;
+        return h[1] !== 2 && Math.abs(off) < 4.6 ? away(-Math.sin(a) * (off < 0 ? -1 : 1), Math.cos(a) * (off < 0 ? -1 : 1)) : input;
+      }
+      case 'laser':
+        return d < 4 ? away(dx, dy) : input;
+      case 'slipper':
+        return h[1] === 1 && d < 4.2 && h[2] < 1100 ? away(dx, dy) : input;
+      case 'pigeons':
+        // They come to you. All there is to do is keep swinging.
+        return h[1] === 1 && !input.buttons && this.random() < 0.07 ? { ...input, buttons: BUTTON.attack } : input;
+      case 'parcel':
+        if (h[1] !== 1 || d > 12) return input;
+        return d > 1.5 ? { ...input, x: -dx / d, y: -dy / d } : { ...input, x: 0, y: 0, aim: Math.atan2(-dy, -dx), buttons: this.random() < 0.25 ? BUTTON.attack : 0 };
+      default:
+        return input;
+    }
   }
 
   /** Legs. Jump when the way there says so, and hold on to the wings until it is underfoot. */

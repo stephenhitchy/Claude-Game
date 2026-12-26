@@ -20,7 +20,7 @@ export class Street {
       // A round number, so that a test about hitting things can say how hard. `real` has as much as people do.
       rules: { ...MAYHEM_RULES, health: o.real ? HEALTH : 100 },
       seconds: o.seconds ?? 60, slots: o.slots ?? [0, 1], seed: o.seed ?? 7, humor: o.humor ?? 'clean',
-      chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, weirdness: 0, ...o.chaos },
+      chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, shows: 0, weirdness: 0, ...o.chaos },
     });
     this.w.supply.wait = 1e9;
     this.w.taxiIn = 1e9;

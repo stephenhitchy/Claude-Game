@@ -3,6 +3,7 @@ import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { drawDuck, drawWeapon } from './gear.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { Rig } from './rig.ts';
+import { drawChute } from './showtime.ts';
 
 const TAU = Math.PI * 2;
 export interface Look {
@@ -344,6 +345,62 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
         c.stroke();
       }
       blob(c, 0, -0.1, 0.06, 0.06, '#8a6a2a');
+      break;
+    case 'egg':
+      c.translate(0, -0.3);
+      if (spin) c.rotate(l.a);
+      blob(c, 0, 0, 0.23, 0.31, '#fff6e2');
+      for (const [x, y] of [[-0.08, -0.1], [0.09, 0.02], [-0.02, 0.15]] as const) blob(c, x, y, 0.05, 0.045, '#8fb6a8', false);
+      break;
+    case 'pigeon': {
+      const step = Math.sin(t * 6.5 + l.x * 2);
+      c.translate(0, -0.34 - Math.max(0, step) * 0.06);
+      if (spin) c.rotate(l.a);
+      c.scale(Math.cos(l.a + Math.PI / 4) < 0 ? -1.1 : 1.1, 1.1);
+      c.rotate(step * 0.13);
+      c.strokeStyle = '#d9705a';
+      c.lineWidth = 0.05;
+      for (const x of [-0.08, 0.08]) {
+        c.beginPath();
+        c.moveTo(x, 0.15);
+        c.lineTo(x + step * x, 0.34);
+        c.stroke();
+      }
+      c.strokeStyle = '#131c38';
+      blob(c, -0.34, 0.06, 0.18, 0.08, '#3a4060');
+      blob(c, 0, 0, 0.29, 0.22, '#8b93ad');
+      blob(c, 0.17, -0.17, 0.13, 0.15, '#4f8f76');
+      blob(c, 0.23, -0.34, 0.14, 0.13, '#8b93ad');
+      blob(c, -0.06, 0.02, 0.2, 0.11, '#5c6480');
+      c.fillStyle = '#d8b04a';
+      c.beginPath();
+      c.moveTo(0.35, -0.36);
+      c.lineTo(0.52, -0.28);
+      c.lineTo(0.34, -0.26);
+      c.fill();
+      blob(c, 0.27, -0.38, 0.055, 0.055, '#b9ff5a');
+      break;
+    }
+    case 'parcel':
+      if (l.z > 0.5) drawChute(c, t, false);
+      c.translate(0, -0.7);
+      c.fillStyle = '#e8433c';
+      c.lineWidth = 0.1;
+      c.strokeStyle = '#131c38';
+      c.beginPath();
+      c.roundRect(-0.85, -0.7, 1.7, 1.45, 0.12);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ffd45c';
+      for (const y of [-0.7, 0.55]) c.fillRect(-0.8, y + 0.02, 1.6, 0.18);
+      for (const x of [-0.82, 0.62]) c.fillRect(x, -0.66, 0.2, 1.36);
+      blob(c, 0, 0.02, 0.4, 0.4, '#fff6e2');
+      c.fillStyle = '#ff4f86';
+      c.beginPath();
+      c.moveTo(0, 0.27);
+      c.bezierCurveTo(-0.5, -0.05, -0.2, -0.32, 0, -0.1);
+      c.bezierCurveTo(0.2, -0.32, 0.5, -0.05, 0, 0.27);
+      c.fill();
       break;
     case 'raccoon': {
       const run = Math.sin(t * 24);

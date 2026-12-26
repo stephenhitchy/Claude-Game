@@ -24,6 +24,7 @@ import { type ToyMaterial, toyMaterial } from './toy.ts';
 import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
 import type { GigEvent } from '../gigs.ts';
 import { Rigs } from './rigs.ts';
+import { Spectacle } from './spectacle.ts';
 import { settled } from './slabs.ts';
 import { Vip } from './vip.ts';
 
@@ -118,6 +119,7 @@ export class Street {
   readonly extras: Extras;
   private readonly food: Food;
   private readonly rigs: Rigs;
+  private readonly spectacle: Spectacle;
   private readonly flights: Flight[] = [];
   private readonly gather = new Heaps();
   /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
@@ -193,6 +195,7 @@ export class Street {
     this.extras = new Extras(scene, lib, fx, shaft);
     this.food = new Food(scene, lib, fx, shaft);
     this.rigs = new Rigs(scene, fx);
+    this.spectacle = new Spectacle(scene, lib, fx);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
     for (const i of [...this.money.map((q) => q.mesh), this.beams, this.halos]) {
@@ -324,6 +327,7 @@ export class Street {
     this.loot(world, dt, calm);
     this.food.update(dt, world, calm);
     this.rigs.update(world, dt, calm);
+    this.spectacle.update(world, dt, calm);
     this.zones(world, dt, calm);
     this.warn(world, dt, calm);
   }
@@ -519,7 +523,7 @@ export class Street {
     } else if (up > 0.06 || (t.thrown && v > 2)) {
       // In the air everything turns end over end, about its middle.
       // Unless it was bolted down a moment ago. That kind of thing sways, and thinks about it.
-      const stately = ROOTED.has(t.kind) || t.kind === 'crate' || t.kind === 'piano';
+      const stately = ROOTED.has(t.kind) || t.kind === 'crate' || t.kind === 'piano' || t.kind === 'parcel';
       const heading = stately ? (t.kind === 'piano' ? Math.PI / 4 : 0) : v > 0.2 ? Math.atan2(t.vx, t.vy) : 0;
       const spin = calm ? 0 : stately ? 0.17 * Math.sin(this.time * 3.1 + t.id) : t.a * (mass > 5 ? 0.6 : 1);
       const mid = (height / 2) * size;
@@ -535,6 +539,11 @@ export class Street {
       } else if (thingSpec(t.kind).weapon) {
         mesh.rotation.y = this.time * 0.9 + t.id;
         mesh.position.y = t.z + 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
+      } else if (t.kind === 'pigeon') {
+        // One good leg. The head arrives first and the rest catches up.
+        const step = this.time * 6.5 + t.id * 1.9;
+        mesh.rotation.set(calm ? 0 : 0.1 + 0.16 * Math.sin(step * 2), v > 0.2 ? Math.atan2(t.vx, t.vy) : Math.PI / 2 - t.a, calm ? 0 : 0.24 * Math.sin(step), 'YXZ');
+        mesh.position.y += Math.max(0, Math.sin(step)) * 0.09 * size;
       } else if (t.kind === 'raccoon') {
         mesh.rotation.y = v > 0.3 ? Math.atan2(t.vx, t.vy) : -t.a;
         mesh.position.y += Math.abs(Math.sin(this.time * 14)) * 0.07 * Math.min(1, v);
@@ -773,6 +782,14 @@ export class Street {
     }
     for (let i = w; i < this.water.length; i++) this.water[i]!.visible = false;
     for (let i = s; i < this.spouts.length; i++) this.spouts[i]!.visible = false;
+    const { glow } = this.spectacle;
+    if (glow) {
+      this.ember.color.copy(glow.color);
+      this.ember.position.set(glow.x, glow.z, glow.y);
+      this.ember.intensity = glow.power;
+      return;
+    }
+    this.ember.color.set('#ff8a3c');
     if (hot) this.ember.position.set(hot.x, hot.z + 0.9, hot.y);
     this.ember.intensity += ((hot ? 9 + (calm ? 0 : Math.sin(this.time * 17) * 2) : 0) - this.ember.intensity) * Math.min(1, dt * 8);
   }
@@ -827,6 +844,14 @@ export class Street {
         for (let i = 0; i < 26; i++) fx.debris(x + rand(-1.5, 1.5), y + rand(-1.2, 1.2), z + rand(0, 0.4), ['#d9a066', '#9a6a44', '#c98a50'], 4.5, 1.1);
         for (let i = 0; i < 10; i++) fx.smoke(x + rand(-1.4, 1.4), y + rand(-1.1, 1.1), z, '#b8a48e', 0.7);
         return;
+      case 'feathers':
+        fx.feathers(x, y, z + 0.5, '#8b93ad', 16, a, 6);
+        fx.sparks(x, y, z + 0.5, 6, '#b9ff5a', 4);
+        return bits(['#5c6480', '#7a9a5a', '#efe6d0'], 6, 4.5, 0.5);
+      case 'parcel':
+        fx.pow(x, y, z + 0.9, 1.5, '#ffd45c');
+        for (let i = 0; i < 10; i++) fx.smoke(x + rand(-0.8, 0.8), y + rand(-0.8, 0.8), z + 0.5, '#e6d9ff', 0.6);
+        return bits(['#e8433c', '#ffd45c', '#a8263a', '#fff6e2'], 30, 7, 1.1);
       case 'glass':
         return fx.glass(x, y, z + 0.6, 26, a);
       case 'garbage':
