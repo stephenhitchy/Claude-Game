@@ -53,8 +53,8 @@ No racing and no other new mode before he has approved the whole phase. Merging 
 
 - Unit and network tests: 582. In a session without Three.js 578 pass and four files cannot start. On GitHub all of them run
 - Browser tests on GitHub: Chrome, Firefox and Edge at desktop sizes, and phone layouts. 3D in Chrome only, drawn in software
-- Real 3D on GitHub, in software, on commit `80e520b`: all 65 tour scenes at desktop and phone size, and a whole round on every map but The Corner. No errors.
-  Two small code changes came after it: more machines going off at the end of a round, and a new order for Auto
+- Real 3D on GitHub, in software, on commit `f4d5886`, which has everything the game has now: all 65 tour scenes at desktop and phone size, and a whole round on all
+  thirteen maps. No errors
 - Computer players on every map: none get stuck for good, and they stand about less than 3% of the time
 
 ## Not verified

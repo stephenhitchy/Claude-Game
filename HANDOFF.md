@@ -145,7 +145,7 @@ Scenes are in `scripts/film/tricks.ts` (54, one or more for every map), `yard.ts
   (a floor plan as text, and what cannot be reached) and `npm run flat` (part of a round on every map in a real browser, in the flat view).
 - **GitHub does the rest.** It runs everything on every pull request, 25 to 35 minutes. To film there, edit `.github/films.json` and push. What a check complains about can be
   read with `gh api repos/OWNER/REPO/check-runs/ID/annotations`. Films and logs could not be downloaded from inside those sessions; a person can, from the Actions
-  page, for 14 days. The newest set is the "Film" run on `80e520b`, there until 9 January 2027: each has the phone file it was made from.
+  page, for 14 days. The newest set is the "Film" run on `f4d5886`, there until 9 January 2027: each has the phone file it was made from.
 
 ## How it is built
 
@@ -157,7 +157,7 @@ truth. `src/client` draws it, twice: `render3d` (the only code that imports Thre
 | --- | --- |
 | `express` 5.3.0, `ws` 8.21.3, `zod` 4.6.7, `react` and `react-dom` 19.2.8, `three` 0.188.0 | `typescript` 6.0.3, `esbuild` 0.28.2, `tsx` 4.23.15, `playwright` 1.63.0, `@types/node`, `@types/three`. ffmpeg for films |
 
-Exact versions, pinned. Everything drawn, sculpted or heard is made by code in this repository (ASSET_LICENSES.md).
+Exact versions, pinned. Everything drawn, sculpted or heard is made by code in this repository, except two open fonts (ASSET_LICENSES.md).
 
 ## Decisions worth knowing
 
@@ -179,7 +179,7 @@ All 88, with reasons, are in DECISIONS.md. The ones people ask about:
 minutes. It now waits longer and cannot hang.
 
 1. **The stack.** Fifteen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
-2. **Real speed in 3D is unknown.** Drawn in software: up to about 200 draw calls and 1.0 million triangles on the new maps. If a PC struggles, look first at antialiasing plus glow, then triangles.
+2. **Real speed in 3D is unknown.** Drawn in software: up to 233 draw calls and 1.24 million triangles on any map, against 400 allowed calls. If a PC struggles, look first at antialiasing plus glow, then triangles.
 3. **The server works harder than it did.** One full room now takes 10 to 13% of a core here (it was 9%), and 131 MB. The free host allows about 10% of one. Measure there first (TESTING.md).
 4. **The models are big**: 121 MB in the repository, 19 MB as sent, about 1.2 MB of that for each map when it is first played. Every rebuild adds megabytes to the history for good, so commit a `.glb` once, when it is finished.
 5. **Fights may be too rare on the bigger maps.** Between computer players, knock-outs a minute each: 1.9 on The Corner, 0.3 to 1.2 on the rest, The Canal lowest. People will differ.
@@ -191,7 +191,7 @@ minutes. It now waits longer and cannot hang.
 
 - **No two people have ever played it together.** He has played alone against computer players, on his phone. Fun, balance and pace come from bots.
 - **He has not said anything about PR 15's maps yet.** Since PR 5 no Claude session has watched the game move in 3D either: only stills of the models, the flat view, and
-  GitHub's word that every scene and a round on every map ran without an error (The Corner only as part of the browser tests).
+  GitHub's word that every scene, and a whole round on all thirteen maps, ran without an error.
 - 3D on a real graphics card in a desktop browser, so frame rate; 3D in Firefox, Safari on a Mac, or Edge.
 - Sound and music by ear, rumble, and a real controller. A pretend one passes.
 - Deployment, the free host under load, real networks. Lag is simulated.

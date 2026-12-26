@@ -13,7 +13,7 @@ there is the work we hand over, not how fast a real card does it.
 
 | | Value | From |
 | --- | --- | --- |
-| Draw calls, triangles, eight owls, new maps | up to about 200, up to about 1.0 M | GitHub, software, real 3D |
+| Draw calls, triangles, a round on each of the thirteen maps | at most 233, at most 1.24 M (The Strip) | GitHub, software, real 3D |
 | Models | 121 MB in the repository, 18.7 MB as sent | Brotli, as the build does it |
 | Of that, before the first round | about 5 MB: the city, the props, nine owls | |
 | Each map after that | 0.2 to 1.6 MB, when it is first played | |
