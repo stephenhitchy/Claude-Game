@@ -125,6 +125,10 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   root: { side: '#4a3a30', top: '#6f5a44', finish: MATT },
   nugget: { side: '#c98a1c', top: '#ffcf4a', finish: MATT },
   tin: { side: '#5a6080', top: '#8e98b8', finish: MATT },
+  mire: { side: '#3a3a2c', top: '#4a4a34', finish: MATT },
+  leaf: { side: '#2f8a5a', top: '#57b05f', finish: MATT },
+  blowhole: { side: '#5f6f58', top: '#2a4a44', finish: MATT },
+  flags: { side: '#6a7a66', top: '#94a38c', finish: MATT },
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */

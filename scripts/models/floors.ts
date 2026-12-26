@@ -477,19 +477,20 @@ function climb(j: Job): void {
   const seen = s.x > 0 ? 1 : s.x < 0 ? -1 : s.y > 0 ? -1 : 1;
   k.at([0, 0, 0], () => {
     if (p.look === 'stairs') {
+      const [c0, c1, t0, t1] = p.paint ? [tint(p.paint, '#1d1626', 0.18), tint(p.paint, '#1d1626', 0.38), tint(p.paint, '#ffffff', 0.22), tint(p.paint, '#ffffff', 0.08)] : ['#8d7ba4', '#6d5f8c', '#bcaccd', '#a898c2'];
       const n = max(3, Math.round(up / 0.2));
       const run = long / n;
       for (let i = 0; i < n; i++) {
         const x = -long / 2 + (i + 0.5) * run;
         const y = (up * (i + 1)) / n;
-        k.box(x, 0, 0, run + 0.002, y - 0.05, wide - 0.06, { col: worn(tint('#8d7ba4', '#6d5f8c', i % 2 ? 0.3 : 0), 0.4), r: 0, div: 0.5 });
-        k.box(x + 0.01, y - 0.06, 0, run + 0.03, 0.06, wide, { col: mottle(tint('#bcaccd', '#a898c2', rnd()), 0.2), r: 0.014, div: 0.5, surf: STONE });
+        k.box(x, 0, 0, run + 0.002, y - 0.05, wide - 0.06, { col: worn(tint(c0!, c1!, i % 2 ? 0.3 : 0), 0.4), r: 0, div: 0.5 });
+        k.box(x + 0.01, y - 0.06, 0, run + 0.03, 0.06, wide, { col: mottle(tint(t0!, t1!, rnd()), 0.2), r: 0.014, div: 0.5, surf: STONE });
         // The nose of every step, so they can be counted in the dark.
         k.box(-long / 2 + i * run + 0.035, y - 0.034, 0, 0.075, 0.04, wide + 0.012, { col: EDGE, r: 0.012, surf: [0.62, 0, 0.03, 0] });
       }
       for (const q of [1, -1]) if (q === seen) for (let i = 0; i < n; i += 2) {
         const y = (up * (i + 1)) / n;
-        if (y > 0.5) k.box(-long / 2 + (i + 1) * run, 0.06, q * (wide / 2 - 0.015), run * 2 - 0.05, y - 0.2, 0.03, { col: worn(tint('#9887b0', '#7d6a96', rnd()), 0.4), r: 0.01, div: 0.6 });
+        if (y > 0.5) k.box(-long / 2 + (i + 1) * run, 0.06, q * (wide / 2 - 0.015), run * 2 - 0.05, y - 0.2, 0.03, { col: worn(tint(c0!, c1!, rnd()), 0.4), r: 0.01, div: 0.6 });
       }
       return;
     }

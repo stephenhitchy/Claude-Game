@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
-import { GORGE } from '../../src/shared/sim/chaos/forest.ts';
+import { RIVER } from '../../src/shared/sim/chaos/forest.ts';
 import { HOLE, TRACK } from '../../src/shared/sim/chaos/mine.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { along } from '../../src/shared/sim/chaos/things.ts';
@@ -28,7 +28,8 @@ describe('holes', () => {
     s.run(0.4);
     assert.ok(s.owl(1).dead <= 0 && s.owl(1).lifeDamage > 100 && Math.abs(s.owl(1).body.x - HOLE.x0 - 1) > 2, 'in the best of health, you come out of a drain with a good deal of it gone');
     const f = new Street({ map: 'forest', slots: [0, 1], real: true });
-    f.put(0, 6.8, GORGE.y0 - 1.4); f.put(1, 6.8, GORGE.y0 - 0.55, 30);
+    const [, bank] = RIVER[0];
+    f.put(0, 5.2, bank - 1.4); f.put(1, 5.2, bank - 0.55, 30);
     // A shove, not a bat: a bat would put them down on the other side.
     f.w.hurt(f.owl(1), { amount: 5, kind: 'object', cause: f.w.note('swing', 'wing', 0, -1), dx: 0, dy: 1, knock: 6, lift: 2, stun: 0.3, key: 'shove' });
     f.run(1);

@@ -86,7 +86,7 @@ export class Nav {
         if (!standable(near, x, y, z, BODY_RADIUS + 0.04, size) || ceiling(near, x, y, z) < z + OWL_HEIGHT) continue;
         // Nobody needs to know how to stand on a lamp.
         const on = footing(near, x, y, z + 0.05, 0).on;
-        if (z > 0.05 && (!on || on.kind === 'circle' || on.w < 0.9 || on.d < 0.9)) continue;
+        if (z > 0.05 && (!on || (on.kind === 'circle' ? on.r < 1 || !!on.spring : false) || (on.kind === 'rect' && (on.w < 0.9 || on.d < 0.9)))) continue;
         const id = this.spots.push([x, y, z]) - 1;
         this.at.set(key, [...(this.at.get(key) ?? []), id]);
       }

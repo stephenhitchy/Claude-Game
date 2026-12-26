@@ -77,8 +77,8 @@ export class Rigs {
     }
     for (const p of map.layout) {
       if (!p.fill || !p.size) continue;
-      const calm = new Color(p.belt ? '#1f5fa8' : '#49c4e8');
-      const m = new MeshStandardMaterial({ color: calm.clone(), roughness: 0.12, metalness: 0.15, transparent: true, opacity: p.belt ? 0.72 : 0.5, depthWrite: false });
+      const calm = new Color(p.paint ?? (p.belt ? '#1f5fa8' : '#49c4e8'));
+      const m = new MeshStandardMaterial({ color: calm.clone(), roughness: 0.12, metalness: 0.15, transparent: true, opacity: p.belt || p.paint ? 0.72 : 0.5, depthWrite: false });
       const mesh = new Mesh(new PlaneGeometry(p.size.w, p.size.d).rotateX(-Math.PI / 2), m);
       mesh.position.set(p.x, (p.z ?? 0) + p.size.h + p.fill, p.y);
       mesh.receiveShadow = true;

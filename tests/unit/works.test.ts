@@ -127,3 +127,52 @@ describe('what a building does', () => {
     assert.ok(s.w.zones.some((z) => z.kind === 'party'));
   });
 });
+
+describe('Fool\'s Gold, further in', () => {
+  const mine = (n = 2) => {
+    const s = new Street({ map: 'mine', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 34 + i, 3, 100, 2.4);
+    return s;
+  };
+  test('the plunger opens the grotto, loudly, and it is whoever pushed it', () => {
+    const s = mine();
+    const wallAt = s.w.map.layout.findIndex((p) => p.look === 'crack' && p.x < 27);
+    s.put(0, 20.4, 24.2); s.put(1, 25, 16.4);
+    s.click(0, -Math.PI / 2, 'attack', 0.8);
+    assert.ok(s.w.things.get(wallAt)!.broken);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0));
+    assert.ok(gigs(s, 'cavein').length > 0, 'and the ceiling heard');
+  });
+  test('gas goes to the light, and then there is a great deal of light', () => {
+    const s = mine();
+    s.w.addZone('gas', 29.4, 17.4, 1.6, 15, -1);
+    s.put(0, 28.6, 17.6);
+    let near = 9;
+    for (let i = 0; i < 14 * TICK_HZ && !gigs(s, 'gas', 1).length; i++) {
+      s.run(1 / TICK_HZ);
+      const g = s.w.zones.find((z) => z.kind === 'gas');
+      if (g) near = Math.min(near, Math.hypot(g.x - 27.4, g.y - 19));
+    }
+    assert.ok(near < 1.2, `to within ${near.toFixed(1)} of the lamp`);
+    assert.ok(gigs(s, 'gas', 1).length === 1 && s.of('hit').some((h) => h.p === 0 && h.m === 'blast'));
+  });
+  test('a frying pan will do it as well', () => {
+    const s = mine();
+    s.w.addZone('gas', 11, 13, 1.6, 15, -1);
+    s.put(0, 11, 13.4); s.give(0, 'pan');
+    s.click(0, 0, 'attack', 0.5);
+    assert.equal(gigs(s, 'gas', 1).length, 1);
+  });
+  test('down the chute, out of the wall, and somewhere near the hole', () => {
+    const s = mine();
+    s.put(0, 12, 1.5, 100, 4.8);
+    s.run(0.15);
+    assert.ok(s.owl(0).body.z < 2 && s.owl(0).body.y > 5 && s.owl(0).body.vy > 5);
+  });
+  test('the tunnel has room for a cart, and one passenger', () => {
+    const s = mine();
+    const deck = s.w.map.layout.find((p) => p.look === 'boards' && p.x === 7.5)!;
+    const cart = s.w.map.layout.find((p) => p.look === 'cart')!;
+    assert.ok((deck.z ?? 0) - ((cart.z ?? 0) + cart.size!.h) > 1.1);
+  });
+});

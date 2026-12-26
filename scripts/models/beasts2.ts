@@ -1,7 +1,7 @@
 import { rnd } from './city.ts';
 import { worn } from './floors.ts';
 import { GLOSS, GOLD, Kit, lit, METAL } from './kit.ts';
-import { ball, blend, egg, limb, PI, sin, smooth, tint } from './sculpt.ts';
+import { ball, blend, egg, limb, PI, sin, smooth, speck, tint } from './sculpt.ts';
 
 /** More of the staff. */
 const kit = (fn: (k: Kit) => void): Kit => {
@@ -61,4 +61,25 @@ export const cooker = (): Kit => kit((k) => {
     k.box(0.03, 0.03, 0, 0.09, 0.01, 0.02, { col: '#e8203c', r: 0 });
   }, { rx: PI / 2 - 0.1, ry: PI / 4 });
   void rnd;
+});
+/** Round, more or less. It has been waiting for somebody to touch that. */
+export const handle = (): Kit => kit((k) => {
+  const f = blend(0.12, ball([0, 0.95, 0], 0.86), ball([0.3, 1.2, 0.2], 0.62), ball([-0.32, 0.8, -0.2], 0.64), ball([0.1, 0.6, 0.35], 0.6));
+  k.clay(f, [[-1.1, -0.1, -1.1], [1.1, 2.05, 1.1]], 0.16, { col: (x, y, z) => tint(tint('#94a38c', '#5a6a58', 0.6 * speck(x, y, z, 4)), '#5f8f4a', 0.6 * smooth(0.6, 0.8, speck(z, x, y, 2))), surf: [0.95, 0, 0, 0] });
+  // Somebody carved a face on it. It is not a kind face, and it comes round and round.
+  for (const s of [-1, 1]) k.box(s * 0.28, 1.12, 0.82, 0.24, 0.16, 0.2, { col: '#1d2a2c', r: 0.03 });
+  k.box(0, 0.62, 0.9, 0.62, 0.2, 0.14, { col: '#1d2a2c', r: 0.04 });
+  for (let i = 0; i < 4; i++) k.box(-0.2 + i * 0.133, 0.7, 0.95, 0.09, 0.1, 0.1, { col: '#dfe6d4', r: 0.015 });
+});
+/** A box with a handle. Everybody knows what it is for, including the people who should not. */
+export const plunger = (): Kit => kit((k) => {
+  k.box(0, 0, 0, 0.62, 0.5, 0.5, { col: worn('#c8443f', 0.25), r: 0.03 });
+  k.box(0, 0.48, 0, 0.7, 0.06, 0.58, { col: worn('#8a2a30', 0), r: 0.015 });
+  k.box(0, 0.12, 0.255, 0.42, 0.26, 0.02, { col: '#ffe9b0', r: 0.01 });
+  for (const s of [-1, 1]) k.at([0, 0.25, 0.27], () => k.box(0, -0.11, 0, 0.05, 0.22, 0.012, { col: '#c8203c', r: 0 }), { rz: s * 0.78 });
+  k.turned(0, 0.53, 0, [[0.09, 0], [0.07, 0.05], [0.035, 0.07], [0.035, 0.42]], { col: '#c7cff2', seg: 10, surf: METAL });
+  k.at([0, 0.96, 0], () => k.turned(0, -0.27, 0, [[0.05, 0], [0.06, 0.03], [0.055, 0.51], [0, 0.54]], { col: '#ffcf4a', seg: 10 }), { rz: PI / 2 });
+  // Wires, going somewhere.
+  k.tube([[-0.24, 0.3, -0.25], [-0.4, 0.1, -0.4], [-0.66, 0.03, -0.3], [-0.9, 0.02, -0.5]], 0.018, { col: '#2a2440', seg: 5 });
+  k.tube([[0.24, 0.3, -0.25], [0.42, 0.06, -0.46], [0.7, 0.03, -0.4]], 0.018, { col: '#ffcf4a', seg: 5 });
 });

@@ -142,4 +142,122 @@ LOOKS.stove = (j: Job) => {
   }
   lip(j, 0.05);
 };
+/** Corrugated, and patched with whatever was on the last one. */
+LOOKS.tin = (j: Job) => {
+  const { k, w, d, h } = j;
+  k.box(0, 0, 0, w - 0.06, h - 0.07, d - 0.06, { col: worn('#5a4030', 0), r: 0.01, div: 1.4 });
+  const n = Math.round(w / 0.24);
+  for (let i = 0; i < n; i++) k.box(-w / 2 + ((i + 0.5) * w) / n, h - 0.075, 0, w / n - 0.01, 0.07 - (i % 2) * 0.022, d - 0.02, { col: mottle(i % 9 === 4 ? '#b06a4a' : '#8e98b8', 0.5, '#5a6080'), r: 0.012, div: 0.6, surf: [0.5, 0.4, 0, 0] });
+  sides(j, 1.2, (u, len) => k.box(u, 0.01, 0, len - 0.02, h - 0.09, 0.05, { col: worn('#8a5a38', 0), r: 0.01 }));
+  lip(j, 0.06);
+};
+/** Bars, and something warm a long way under them. */
+LOOKS.grate = ({ k, w, d, h }: Job) => {
+  k.box(0, 0, 0, w, h - 0.012, d, { col: '#0a0c22', r: 0 });
+  k.box(0, h - 0.02, 0, w - 0.3, 0.012, d - 0.3, { col: (x, _y, z) => tint('#ff9a3c', '#3a1a2c', smooth(0, w * 0.5, Math.hypot(x, z))), r: 0, div: 0.2, surf: lit(0.55) });
+  for (const s of [-1, 1]) {
+    k.box(0, 0, s * (d / 2 - 0.07), w, h + 0.03, 0.14, { col: worn('#7a84b0', 0), r: 0.015, surf: METAL });
+    k.box(s * (w / 2 - 0.07), 0, 0, 0.14, h + 0.03, d, { col: worn('#7a84b0', 0), r: 0.015, surf: METAL });
+    k.box(0, h + 0.022, s * (d / 2 - 0.02), w, 0.014, 0.05, { col: '#ffcb45', r: 0 });
+    k.box(s * (w / 2 - 0.02), h + 0.022, 0, 0.05, 0.014, d, { col: '#ffcb45', r: 0 });
+  }
+  const n = Math.round((w - 0.3) / 0.2);
+  for (let i = 0; i <= n; i++) k.box(-w / 2 + 0.16 + (i * (w - 0.32)) / n, h - 0.02, 0, 0.055, 0.045, d - 0.2, { col: '#8f97c8', r: 0, surf: METAL });
+};
+const mossy = (c: string, k = 0.75): Col => (x, y, z) => tint(tint(c, '#1d2a2c', 0.3 * (1 - smooth(0, 0.8, y))), '#5f8f4a', k * smooth(0.58, 0.78, speck(x, y, z, 1.7)));
+/** Laid by people who had never seen a spirit level, and thought about it a great deal. */
+LOOKS.flags = (j: Job) => {
+  const { k, w, d, h } = j;
+  if (h > 0.1) {
+    k.box(0, 0, 0, w - 0.05, h - 0.06, d - 0.05, { col: mossy('#6a7a66'), r: 0.02, div: 1 });
+    sides(j, 1.1, (u, len) => k.box(u, 0.01, 0, len - 0.04, h - 0.07, 0.07, { col: mossy(pick(['#8f9f86', '#7f8f7a', '#a0ac94'])), r: 0.02, div: 0.6 }));
+  }
+  lay(k, -w / 2, -d / 2, w, d, h, 0.95, 0.95, () => mossy(pick(['#94a38c', '#8a9a84', '#a4b09a', '#7f9080']), 0.6), { bond: true, r: h > 0.1 ? 0.02 : 0.012, gap: 0.03, thick: Math.min(0.06, h + 0.02), div: 0.5, sink: 0.01, surf: [0.85, 0, 0, 0] });
+  if (h > 0.1) lip(j, 0.07);
+};
+/** It has had a cold for eleven hundred years. */
+LOOKS.totem = (j: Job) => {
+  const { k, w, d, h } = j;
+  const c = mossy('#8f9f86', 0.6);
+  k.box(0, 0, 0, w, 0.4, d, { col: c, r: 0.06, div: 0.4 });
+  k.box(0, 0.38, 0, w - 0.14, h - 0.62, d - 0.14, { col: c, r: 0.1, div: 0.35 });
+  k.box(0, h - 0.32, 0, w + 0.02, 0.32, d + 0.02, { col: c, r: 0.07, div: 0.4 });
+  // A face on the front, and the same face on the side, in case.
+  for (const ry of [0, PI / 2]) k.at([0, 0, 0], () => {
+    const z = (ry ? w : d) / 2 - 0.06;
+    for (const s of [-1, 1]) {
+      k.box(s * 0.26, h * 0.62, z, 0.3, 0.17, 0.08, { col: '#1d2a2c', r: 0.03 });
+      k.box(s * 0.26, h * 0.65, z + 0.03, 0.13, 0.09, 0.05, { col: '#6ff2cf', r: 0.02, surf: lit(0.8) });
+      k.at([s * 0.27, h * 0.77, z + 0.05], () => k.box(0, 0, 0, 0.4, 0.11, 0.12, { col: c, r: 0.03 }), { rz: s * 0.22 });
+    }
+    k.box(0, h * 0.42, z + 0.06, 0.26, 0.42, 0.22, { col: c, r: 0.07 });
+    k.box(0, h * 0.2, z + 0.02, 0.62, 0.36, 0.1, { col: '#14201f', r: 0.1 });
+    for (let i = 0; i < 4; i++) k.box(-0.2 + i * 0.133, h * 0.2 + 0.26, z + 0.05, 0.1, 0.1, 0.07, { col: '#cfd8c4', r: 0.02 });
+  }, { ry });
+  lip(j, 0.06);
+};
+/** Small, gold, and looking at you as if you were late. */
+LOOKS.idol = (j: Job) => {
+  const { k, w, d, h } = j;
+  k.box(0, 0, 0, w, h * 0.3, d, { col: mossy('#7f8f7a'), r: 0.04, div: 0.4 });
+  k.box(0, h * 0.28, 0, w - 0.2, h * 0.5, d - 0.2, { col: mossy('#94a38c'), r: 0.04, div: 0.4 });
+  k.box(0, h * 0.76, 0, w, h * 0.24 - 0.02, d, { col: mossy('#a4b09a', 0.4), r: 0.04, div: 0.4 });
+  for (const ry of [0, PI / 2]) k.at([0, 0, 0], () => {
+    for (let i = 0; i < 3; i++) k.box(-0.28 + i * 0.28, h * 0.36, (ry ? w : d) / 2 - 0.09, 0.16, h * 0.3, 0.03, { col: '#ffcf4a', r: 0.02, surf: GOLD });
+  }, { ry });
+  lip(j, 0.06);
+};
+/** Whatever this tree is holding on to, it is not going to let go of it. */
+LOOKS.root = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const c: Col = (x, y, z) => tint(tint(p.paint ?? '#6f5a44', '#3a2e30', 0.5 * abs(sin(x * 7 + z * 3))), '#5f8f4a', 0.7 * smooth(0.6, 0.8, speck(x, y, z, 1.4)));
+  k.box(0, 0, 0, w - 0.1, h - 0.03, d - 0.1, { col: c, r: 0.16, div: 0.3 });
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * 2 * PI + 0.3;
+    const [x, z] = [sin(a) * w * 0.42, Math.cos(a) * d * 0.44];
+    k.tube([[x * 0.6, h - 0.06, z * 0.6], [x, h * 0.6, z], [x * 1.12, 0.1, z * 1.1], [x * 1.3, -0.05, z * 1.24]], 0.11, { col: c, seg: 7 });
+  }
+  lip(j, 0.05);
+};
+/** Warm, wet, and regular. */
+LOOKS.blowhole = ({ k, w, h }: Job) => {
+  const r = w / 2;
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * 2 * PI;
+    k.turned(sin(a) * r * 0.82, -0.02, Math.cos(a) * r * 0.82, [[0.26, 0], [0.27, 0.1], [0.16, 0.2], [0, 0.22]], { col: mossy(pick(['#7f8f7a', '#94a38c', '#6a7a66'])), seg: 7 });
+  }
+  k.turned(0, 0, 0, [[r * 0.74, h], [r * 0.4, h - 0.02], [0, h - 0.03]], { col: (x, _y, z) => tint('#0c1c1e', '#4fb09a', smooth(r * 0.3, r * 0.75, Math.hypot(x, z))), seg: 20, surf: [0.2, 0, 0.12, 0] });
+};
+/** Knee deep, if you are lucky, and if you have knees. */
+LOOKS.mire = ({ k, w, d, h }: Job) => {
+  k.box(0, -0.02, 0, w, h + 0.02, d, { col: (x, _y, z) => tint('#4a4a34', '#26342c', 0.8 * speck(x, 0, z, 2)), r: 0, div: 0.5 });
+  for (let i = 0; i < 26; i++) {
+    const [x, z] = [(rnd() - 0.5) * (w - 0.4), (rnd() - 0.5) * (d - 0.4)];
+    const r = 0.16 + rnd() * 0.22;
+    if (i % 3) {
+      k.turned(x, h + 0.262, z, [[r, 0], [r * 0.96, 0.012], [0, 0.014]], { col: tint('#57b05f', '#2f7a50', rnd() * 0.6), seg: 11, surf: [0.5, 0, 0.02, 0] });
+      if (i % 6 === 1) k.turned(x, h + 0.27, z, [[0, 0], [0.09, 0.03], [0.07, 0.1], [0, 0.07]], { col: pick(['#ff9ec2', '#ffe9ae', '#ffffff']), seg: 7, surf: [0.5, 0, 0.1, 0] });
+    } else for (let q = 0; q < 4; q++) k.at([x + 0.07 * sin(q * 2), 0, z + 0.07 * Math.cos(q * 2)], () => {
+      k.turned(0, 0, 0, [[0.018, 0], [0.012, 0.8 + rnd() * 0.4], [0, 1.1]], { col: '#7a9a4a', seg: 4 });
+      if (q === 0) k.turned(0, 0.72, 0, [[0.03, 0], [0.045, 0.05], [0.045, 0.24], [0, 0.28]], { col: '#6a4630', seg: 6 });
+    }, { rz: 0.12 * sin(q * 3), rx: 0.12 * Math.cos(q * 2) });
+  }
+  // Round the edge, so that it has one.
+  for (let i = 0; i < 46; i++) {
+    const u = (i / 46) * 2 * (w + d);
+    const [x, z] = u < w ? [u - w / 2, -d / 2] : u < w + d ? [w / 2, u - w - d / 2] : u < 2 * w + d ? [w / 2 - (u - w - d), d / 2] : [-w / 2, d / 2 - (u - 2 * w - d)];
+    k.turned(x + 0.1 * (rnd() - 0.5), -0.04, z + 0.1 * (rnd() - 0.5), [[0.2 + rnd() * 0.12, 0], [0.24, 0.14 + rnd() * 0.1], [0, 0.34]], { col: mossy(pick(['#7f8f7a', '#6a7a66', '#8a9a84'])), seg: 7 });
+  }
+};
+/** It goes over, and it comes back. */
+LOOKS.leaf = (j: Job) => {
+  const { k, w, d, h } = j;
+  const at = (a: number, r: number): [number, number, number] => [sin(a) * w * 0.52 * r, h - 0.04 + 0.13 * r ** 6, Math.cos(a) * d * 0.52 * r];
+  for (let i = 0; i < 28; i++) {
+    const [a0, a1] = [0.2 + (i / 28) * (2 * PI - 0.4), 0.2 + ((i + 1) / 28) * (2 * PI - 0.4)];
+    for (const [r0, r1] of [[0, 0.55], [0.55, 0.9], [0.9, 1]] as const) k.poly([at(a0, r0), at(a0, r1), at(a1, r1), at(a1, r0)], [0, 1, 0], { col: tint(i % 4 === 0 ? '#8fd06a' : '#57b05f', '#2f7a50', r1 > 0.95 ? 0.4 : i % 2 ? 0.12 : 0), surf: [0.4, 0, 0.02, 0] });
+    k.poly([at(a0, 1), [at(a0, 1)[0] * 0.98, 0, at(a0, 1)[2] * 0.98], [at(a1, 1)[0] * 0.98, 0, at(a1, 1)[2] * 0.98], at(a1, 1)], [sin(a0), 0, Math.cos(a0)], { col: '#2f7a50' });
+  }
+  k.turned(w * 0.28, h, d * 0.2, [[0, 0], [0.2, 0.05], [0.16, 0.16], [0, 0.12]], { col: '#ff9ec2', seg: 9, surf: [0.5, 0, 0.1, 0] });
+};
 void abs;

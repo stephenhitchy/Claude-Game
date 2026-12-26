@@ -56,18 +56,18 @@ LOOKS.log = (j: Job) => {
 LOOKS.rock = (j: Job) => {
   const { k, p, w, d, h, shut } = j;
   const col = p.paint ?? '#7a5a48';
-  k.box(0, 0, 0, w - 0.1, h - 0.05, d - 0.1, { col: worn(tint(col, '#1d1626', 0.35), 0.4), r: 0, div: 0.6 });
+  k.box(0, 0, 0, w - 0.1, h - 0.05, d - 0.1, { col: worn(tint(col, '#1d1626', 0.35), 0.4), r: 0, div: 1.8 });
   // Faces of it, cut at slightly different times by people in slightly different moods.
-  const rows = max(2, Math.round(h / 0.62));
-  for (let r = 0; r < rows; r++) sides(j, 0.95, (u, len) => {
+  const rows = max(2, Math.round(h / 0.74));
+  for (let r = 0; r < rows; r++) sides(j, 1.15, (u, len) => {
     const [ww, hh] = [len * (0.86 + 0.3 * rnd()), (h / rows) * (0.86 + 0.2 * rnd())];
-    k.box(u + 0.12 * (rnd() - 0.5), max(0, (r * h) / rows - 0.03), -0.1 + 0.07 * rnd(), ww, min(hh, h - 0.05 - (r * h) / rows), 0.24, { col: worn(tint(tint(col, '#c9a080', rnd() * 0.3), '#2a1f30', rnd() * 0.3), 0.3), r: 0.07, surf: [0.92, 0, 0, 0] });
+    k.box(u + 0.12 * (rnd() - 0.5), max(0, (r * h) / rows - 0.03), -0.1 + 0.07 * rnd(), ww, min(hh, h - 0.05 - (r * h) / rows), 0.24, { col: worn(tint(tint(col, '#c9a080', rnd() * 0.3), '#2a1f30', rnd() * 0.3), 0.3), r: 0.05, surf: [0.92, 0, 0, 0] });
   }, (r + 0.5) / rows);
   if (h > 1.1) sides(j, 2.3, (u, _len, i) => {
     // The bits everybody came for. They are not it.
     if (i % 2) for (let q = 0; q < 4; q++) k.box(u + 0.3 * (rnd() - 0.5), 0.35 + rnd() * (h - 0.8), 0.11, 0.09 + 0.08 * rnd(), 0.08, 0.05, { col: '#ffcf4a', r: 0.02, surf: GOLD });
   });
-  lay(k, -w / 2, -d / 2, w, d, h, 1.2, 1.1, () => mottle(tint(tint(col, '#d8b898', 0.4), pick(['#ffffff', '#3a2c38', '#c98a60']), rnd() * 0.2), 0.34, '#33283a'), { bond: true, r: 0.03, gap: 0.02, surf: [0.92, 0, 0, 0], skip: (x, z, a, b) => shut(x - a * 0.9, h + 0.1, z) && shut(x + a * 0.9, h + 0.1, z) && shut(x, h + 0.1, z + b * 0.9) });
+  lay(k, -w / 2, -d / 2, w, d, h, 1.35, 1.3, () => mottle(tint(tint(col, '#d8b898', 0.4), pick(['#ffffff', '#3a2c38', '#c98a60']), rnd() * 0.2), 0.34, '#33283a'), { bond: true, r: 0.03, gap: 0.02, div: 0.66, surf: [0.92, 0, 0, 0], skip: (x, z, a, b) => shut(x - a * 0.9, h + 0.1, z) && shut(x + a * 0.9, h + 0.1, z) && shut(x, h + 0.1, z + b * 0.9) });
   lip(j);
 };
 LOOKS.ruin = (j: Job) => {
@@ -97,6 +97,12 @@ LOOKS.ruin = (j: Job) => {
 };
 LOOKS.thatch = (j: Job) => {
   const { k, w, d, h } = j;
+  if (h < 0.6) {
+    k.box(0, 0, 0, w - 0.3, h - 0.06, d - 0.3, { col: '#7a5236', r: 0.02 });
+    for (let r = 0; r < 3; r++) sides(j, 0.26, (u, len) => k.at([u, h - 0.05 - r * 0.02, 0.05 + r * 0.05], () => k.box(0, -0.36, 0, len * 0.9, 0.38, 0.05, { col: tint('#d6b56c', '#8f6f3a', rnd() * 0.7), r: 0.01 }), { rx: -0.32, rz: (rnd() - 0.5) * 0.12 }));
+    lay(k, -w / 2, -d / 2, w, d, h, 0.36, d / 4, () => mottle(tint('#d6b56c', '#b08a4a', rnd()), 0.3, '#7a5a30'), { r: 0.02, gap: 0.015, surf: [0.95, 0, 0, 0] });
+    return lip(j);
+  }
   // Poles, matting and a doorway with beads in it.
   k.box(0, 0, 0, w - 0.1, h - 0.3, d - 0.1, { col: (x, y, z) => tint('#c79a5e', '#8a6438', 0.6 * abs(sin(y * 26)) * (0.5 + 0.5 * speck(x, y, z, 6))), r: 0.02, div: 0.3 });
   sides(j, 0.62, (u) => k.post(u, 0, 0, 0.055, 0.05, h - 0.2, { col: worn('#7a5236', 0.3), seg: 8 }));
@@ -112,6 +118,13 @@ LOOKS.thatch = (j: Job) => {
 LOOKS.shack = (j: Job) => {
   const { k, p, w, d, h } = j;
   const col = p.paint ?? '#8a5a3a';
+  if (min(w, d) < 0.4) {
+    // A wall of it, and not the whole hut.
+    k.box(0, 0, 0, w - 0.04, h - 0.04, d - 0.04, { col: worn(tint(col, '#1d1626', 0.3), 0.4), r: 0, div: 1.6 });
+    sides(j, 0.4, (u, len, i) => k.box(u, 0.02, 0.004 + 0.02 * rnd(), len - 0.03, h - 0.08 - 0.05 * rnd(), 0.04, { col: worn(tint(tint(col, '#c98a5a', rnd() * 0.4), '#3a2830', rnd() * 0.3), 0.35), r: i % 2 ? 0 : 0.01, div: 1.2 }));
+    sides(j, 2, (u, len) => len > 1.7 && win(k, u, h * 0.42, 0.62, 0.56, { frame: '#c98a50', on: true }));
+    return lip(j, 0.05);
+  }
   k.box(0, 0, 0, w - 0.06, h - 0.05, d - 0.06, { col: worn(col, 0.4), r: 0, div: 0.6 });
   sides(j, 0.36, (u, len) => k.box(u, 0.02, -0.01 + 0.02 * rnd(), len - 0.03, h - 0.14 - 0.08 * rnd(), 0.05, { col: worn(tint(tint(col, '#c98a5a', rnd() * 0.4), '#3a2830', rnd() * 0.3), 0.35), r: 0.01, div: 0.8 }));
   sides(j, 1.5, (u, _len, i, f) => {
