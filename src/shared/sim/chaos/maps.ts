@@ -5,7 +5,7 @@ import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
 import { FOREST, FOREST_FOOD, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
 import { MANOR, MANOR_FOOD, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './manor.ts';
 import { MINE, MINE_FOOD, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
-import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_SPAWNS } from './penthouse.ts';
+import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_HOLES, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
 /** A street to fight on. The server, every client and both renderers read the same one. */
@@ -189,9 +189,8 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
   },
   penthouse: {
-    id: 'penthouse', name: 'The Penthouse', blurb: 'Forty floors up, and the pool is open', w: 26, d: 20, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, drop: 190, gigs: PENTHOUSE_GIGS,
-    // The laundry chutes.
-    holes: [[4, 6.6], [21.4, 11.2]], spawns: PENTHOUSE_SPAWNS, food: PENTHOUSE_FOOD, feast: [19.2, 10.4, 2.6],
+    id: 'penthouse', name: 'The Penthouse', blurb: 'Two towers, a helipad, and a pool with one side missing', w: 36, d: 28, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, drop: 190, gigs: PENTHOUSE_GIGS,
+    holes: PENTHOUSE_HOLES, spawns: PENTHOUSE_SPAWNS, food: PENTHOUSE_FOOD, feast: [34.6, 15.4],
   },
   canal: {
     id: 'canal', name: 'The Canal', blurb: 'Two quays, a barge, and a bridge that will not wait', w: 28, d: 24, layout: CANAL, solids: [], away: true, tall: true, shut: true, gigs: CANAL_GIGS,

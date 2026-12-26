@@ -725,6 +725,19 @@ function gig(id: string, s: number, n: number): void {
     case 'armor1':
       hiss({ from: 400, to: 1600, len: 0.18, gain: 0.5, attack: 0.05 });
       return clang(260, 0.6, 0.6);
+    case 'gale0':
+      hiss({ from: 500, to: 3200, len: 0.35, gain: 0.35, attack: 0.25 });
+      return hiss({ from: 2600, to: 300, len: 1, gain: 0.6, type: 'lowpass', attack: 0.01 });
+    case 'gale1':
+      return hiss({ from: 600, to: 1900, len: 1.3, gain: 0.36, attack: 0.3 });
+    case 'spinner0':
+      hiss({ from: 700, to: 2400, len: 0.1, gain: 0.5, attack: 0.03 });
+      return tone({ f: 200, to: 60, type: 'square', at: 0.06, len: 0.16, gain: 0.5, attack: 0.001 });
+    case 'works1':
+      hiss({ from: 300, to: 1800, len: 1.3, gain: 0.5, type: 'lowpass', attack: 0.3 });
+      return tone({ f: 70, to: 180, type: 'sawtooth', len: 0.9, gain: 0.2, attack: 0.2 });
+    case 'works2':
+      return tone({ f: 170, to: 60, type: 'sawtooth', len: 0.7, gain: 0.16 });
     case 'boulder0':
       return tone({ f: 48, to: 60, type: 'sawtooth', len: 1.1, gain: 0.5, attack: 0.2, vib: [17, 12] });
     case 'boulder1':

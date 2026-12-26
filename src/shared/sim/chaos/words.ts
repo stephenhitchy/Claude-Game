@@ -7,6 +7,7 @@ const OTHER: Record<string, string> = {
   sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
   claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge', cannonball: 'a cannonball', barge: 'a barge',
   pit: 'a very deep hole', cart: 'a mine cart', flytrap: 'a very large plant', chandelier: 'the chandelier', ghost: 'somebody who used to live here',
+  rotor: 'a parked helicopter', jib: 'the crane', signpost: 'a very large sign', mill: 'a water wheel', arm: 'something going round',
   door: 'a door', shelf: 'a bookcase', floor: 'the floor', plate: 'a loose stone', gas: 'the air', spring: 'the springs',
   geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
 };

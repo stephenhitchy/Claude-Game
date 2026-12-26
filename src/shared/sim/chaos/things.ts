@@ -159,6 +159,11 @@ export interface Placed {
   when?: Beat;
   gust?: Gust;
   slow?: number;
+  /** As slippery as this, and going round this fast. */
+  slip?: number;
+  turns?: number;
+  /** For things with `gives`: what it does instead, for as long as it is open. A wave, a fan, a floor that has let go. */
+  opens?: Pick<Partial<Placed>, 'belt' | 'gust' | 'slow' | 'slip' | 'turns' | 'spring'>;
   /** How deep the water on it is. Owls stand on the bottom. */
   fill?: number;
   /** As wide as `size.w`, and round: a mushroom, a tree stump. */
@@ -175,7 +180,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -310,13 +315,13 @@ export function footprint(p: Pick<Placed, 'kind' | 'x' | 'y'> & Partial<Placed>)
   const s = thingSpec(p.kind);
   const rect = p.size ?? s.rect;
   const z = p.z ? { z: p.z } : {};
-  if (p.size && p.round) return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: p.size.w / 2, h: p.size.h, ...z, ...(p.spring ? { spring: p.spring } : {}), ...(p.pit ? { pit: true } : {}) };
+  if (p.size && p.round) return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: p.size.w / 2, h: p.size.h, ...z, ...(p.spring ? { spring: p.spring } : {}), ...(p.pit ? { pit: true } : {}), ...(p.slip ? { slip: p.slip } : {}), ...(p.turns ? { turns: p.turns } : {}), ...(p.when ? { when: p.when } : {}) };
   // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
   if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}), ...tricksOf(p) };
   return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
 }
 const tricksOf = (p: Partial<Placed>) => ({
-  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.when ? { when: p.when } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
+  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.when ? { when: p.when } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}), ...(p.slip ? { slip: p.slip } : {}), ...(p.turns ? { turns: p.turns } : {}),
 });
 /** The moving floors of a street, where they are at this tick. */
 export function movers(layout: readonly Placed[], tick: number): Solid[] {
@@ -332,8 +337,10 @@ export function movers(layout: readonly Placed[], tick: number): Solid[] {
 }
 
 /** Is this fixed thing something an owl can walk into, or onto? Moving floors are handled by the clock. */
-export const blocks = (p: { kind: ThingKind; path?: Path }, broken: boolean): boolean =>
-  p.kind !== 'window' && p.kind !== 'sign' && !p.path && (!broken || !!thingSpec(p.kind).stands);
+export const blocks = (p: { kind: ThingKind; path?: Path; opens?: Placed['opens'] }, broken: boolean): boolean =>
+  p.kind !== 'window' && p.kind !== 'sign' && !p.path && (!broken || !!p.opens || !!thingSpec(p.kind).stands);
+/** What it is at the moment, for things that are something else while they are open. */
+export const asIs = <P extends Partial<Placed>>(p: P, broken: boolean): P => (broken && p.opens ? { ...p, ...p.opens } : p);
 
 /** The street as somebody planning a walk should think of it: every door open, and every rotten board still there. */
 export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near').map((p) => footprint(p));
@@ -344,7 +351,7 @@ export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', la
   layout.forEach((p, id) => {
     if (!p.fixed) return;
     const s = state(id);
-    if (s !== 'gone' && blocks(p, s === 'broken')) out.push(footprint(p));
+    if (s !== 'gone' && blocks(p, s === 'broken')) out.push(footprint(asIs(p, s === 'broken')));
   });
   return out;
 }

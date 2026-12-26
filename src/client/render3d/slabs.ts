@@ -125,6 +125,7 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   root: { side: '#4a3a30', top: '#6f5a44', finish: MATT },
   nugget: { side: '#c98a1c', top: '#ffcf4a', finish: MATT },
   tin: { side: '#5a6080', top: '#8e98b8', finish: MATT },
+  ice: { side: '#a8d8e8', top: '#dff4ff', finish: MATT },
   mire: { side: '#3a3a2c', top: '#4a4a34', finish: MATT },
   leaf: { side: '#2f8a5a', top: '#57b05f', finish: MATT },
   blowhole: { side: '#5f6f58', top: '#2a4a44', finish: MATT },
@@ -143,7 +144,7 @@ export function floors(layout: readonly Placed[]): Shape {
   return all;
 }
 /** Terrain that will never move, break or be picked up. */
-export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === 'ramp';
+export const settled = (p: Placed): boolean => (p.kind === 'deck' || p.kind === 'ramp') && !p.turns;
 
 const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
 /** What stands behind a street, with its windows. */

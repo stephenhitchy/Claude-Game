@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -15,7 +15,7 @@ import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type Spot, type StreetMap } from './maps.ts';
 import { Nav } from '../nav.ts';
-import { blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
+import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
 import { Machines } from './gigs.ts';
 import { Shows } from './shows.ts';
@@ -1124,7 +1124,7 @@ export class ChaosWorld {
   }
   rebuildSolids(): void {
     const up = [...this.things.values()].filter((t) => t.fixed && blocks(t.placed ?? t, t.broken));
-    const mark = (t: Thing) => footprint(t.placed ? { ...t.placed, x: t.x, y: t.y, z: t.z } : t);
+    const mark = (t: Thing) => footprint(t.placed ? { ...asIs(t.placed, t.broken), x: t.x, y: t.y, z: t.z } : t);
     this.still = up.map(mark);
     // The same objects, not copies: `open` asks whether what it is standing on is one of these.
     this.slabs = this.still.filter((_s, i) => up[i]!.spec.slab);
@@ -1289,8 +1289,8 @@ export class ChaosWorld {
   private carry(t: Thing): boolean {
     if (t.z > t.floor + 5) return false;
     const { on, z } = footing(this.about(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, RESTS);
-    if (on?.kind !== 'rect') return false;
-    if (on.gust && sideways(on.gust)) {
+    if (!on) return false;
+    if (on.kind === 'rect' && on.gust && sideways(on.gust)) {
       if (!blowing(on.gust, this.tick)) return false;
       t.x += (on.gust.x ?? 0) * DT;
       t.y += (on.gust.y ?? 0) * DT;
@@ -1298,11 +1298,19 @@ export class ChaosWorld {
       this.hitWalls(t);
       return !this.things.has(t.id);
     }
-    if (on.gust && t.spec.mass < 5 && t.z < z + on.gust.up * 0.7 && blowing(on.gust, this.tick)) {
+    if (on.kind === 'rect' && on.gust && t.spec.mass < 5 && t.z < z + on.gust.up * 0.7 && blowing(on.gust, this.tick)) {
       t.vz = Math.max(t.vz, 8.5 / Math.max(1, Math.sqrt(t.spec.mass)));
       t.dirty = true;
       return false;
     }
+    if (on.turns && running(on, this.tick) && t.z <= z + 0.05 && t.vz <= 0) {
+      const [cx, cy] = middle(on);
+      const [s, c, dx, dy] = [Math.sin(on.turns * DT), Math.cos(on.turns * DT), t.x - cx, t.y - cy];
+      Object.assign(t, { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c, dirty: true });
+      this.hitWalls(t);
+      return !this.things.has(t.id);
+    }
+    if (on.kind !== 'rect') return false;
     if (!on.vel || !running(on, this.tick) || t.z > z + 0.05 || t.vz > 0) return false;
     t.x += on.vel.x * DT;
     t.y += on.vel.y * DT;

@@ -169,6 +169,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   let up = false;
   /** Some floors are harder going than others. */
   let wade = 1;
+  let grip = 1;
   if (env.open) {
     let under: Footing | null = null;
     if (!aloft(b)) {
@@ -180,6 +181,13 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
         b.y += on.vel.y * dt;
       }
       wade = on?.slow ?? 1;
+      grip = under.on?.slip ?? 1;
+      if (under.on?.turns && running(under.on, env.tick ?? 0)) {
+        const [cx, cy] = middle(under.on);
+        const [s, c, dx, dy] = [Math.sin(under.on.turns * dt), Math.cos(under.on.turns * dt), b.x - cx, b.y - cy];
+        b.x = cx + dx * c - dy * s;
+        b.y = cy + dx * s + dy * c;
+      }
       if (under.z >= b.z - STICK) b.z = under.z;
       b.floor = under.z;
       if (on?.gust?.up && !sideways(on.gust) && blowing(on.gust, env.tick ?? 0)) {
@@ -261,7 +269,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       const dx = ix * RUN_SPEED * wade - b.vx;
       const dy = iy * RUN_SPEED * wade - b.vy;
       const d = Math.hypot(dx, dy);
-      const step = Math.min(d, ACCEL * dt);
+      const step = Math.min(d, ACCEL * grip * dt);
       if (d > 1e-6) {
         b.vx += (dx / d) * step;
         b.vy += (dy / d) * step;
@@ -291,6 +299,8 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 }
 
+/** The middle of a floor, whatever shape it is. */
+export const middle = (s: Solid): readonly [number, number] => (s.kind === 'rect' ? [s.x + s.w / 2, s.y + s.d / 2] : [s.x, s.y]);
 /** Does this floor go anywhere at the moment? */
 export const running = (s: { when?: Beat }, tick: number): boolean => !s.when || blowing(s.when, tick);
 export const sideways = (g: Gust): boolean => !!(g.x || g.y);

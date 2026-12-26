@@ -31,10 +31,10 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
-import { gigLook, marks } from '../gigs.ts';
+import { gigLook, marks, nowMap } from '../gigs.ts';
 import { drawOmens, drawOverhead } from './showtime.ts';
 import { midnightAt } from '../gigs.ts';
-import { drawArmor, drawBoulder, drawDark, drawLever, drawPassage, drawRides } from './fittings.ts';
+import { drawArmor, drawBoulder, drawDark, drawLever, drawPassage, drawRides, drawSpinner, drawTurning } from './fittings.ts';
 import { drawBall, drawChandelier, drawClaw, drawFlytrap, drawGhost, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
@@ -345,7 +345,10 @@ export class Stage implements StageLike {
     else this.addProps(items);
     this.addShows(items, src.calm, dt);
     this.addWorld(items, src, world, dt);
-    for (const m of marks(this.map, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
+    const now = nowMap(this.map, world.things);
+    for (const p of now.layout) if (p.turns && p.size) items.push({ key: this.depth(p.x, p.y, (p.z ?? 0) + p.size.h, -0.35), draw: () => drawTurning(c, p.x, p.y, (p.z ?? 0) + p.size!.h, p.size!.w / 2, p.turns!, world.tick ?? 0) });
+    for (const s of this.map.gigs?.spinners ?? []) items.push({ key: this.depth(s.x, s.y, s.z, 0.8), draw: () => drawSpinner(c, s, world.tick ?? 0) });
+    for (const m of marks(now, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
     this.wading(items, world);
     const { show } = world;
     if (show) items.push({ key: show.id === 'geese' ? -20 : this.depth(show.x, show.y, top(show.x, show.y), -0.3), draw: () => drawOmens(c, this.map, show, top, this.time, src.calm) });
@@ -367,7 +370,7 @@ export class Stage implements StageLike {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    drawWind(c, this.map, world.tick ?? 0, this.time, !src.calm);
+    drawWind(c, now, world.tick ?? 0, this.time, !src.calm);
     drawRides(c, this.map, world.owls, this.time);
     const gloom = midnightAt(this.map, world.tick ?? 0);
     if (gloom > 0) {
@@ -704,7 +707,7 @@ export class Stage implements StageLike {
     this.stands = [];
     for (const t of world.things!) {
       const p = this.map.layout[t.id];
-      if (!p?.fixed || (p.size ? t.broken : !blocks(p, t.broken))) continue;
+      if (!p?.fixed || (p.size ? t.broken && !p.opens : !blocks(p, t.broken))) continue;
       let s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
       // Round ones are sorted as if they were not.
       if (s.kind !== 'rect' && p.round) s = { kind: 'rect', prop: 'planter', x: s.x - s.r, y: s.y - s.r, w: s.r * 2, d: s.r * 2, h: p.size!.h, z: t.z };

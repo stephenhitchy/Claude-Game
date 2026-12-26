@@ -43,6 +43,10 @@ export interface RectSolid {
   gust?: Gust;
   /** Share of your usual speed, for wading. */
   slow?: number;
+  /** How much your feet can do about it. 1 is a floor, 0.1 is ice. */
+  slip?: number;
+  /** Goes round, radians a second, and takes everybody with it. */
+  turns?: number;
   /** Not a floor at all. Whoever gets to it is on the way down. */
   pit?: boolean;
 }
@@ -56,6 +60,9 @@ export interface CircleSolid {
   z?: number;
   /** As for a floor with corners. */
   spring?: number;
+  slip?: number;
+  turns?: number;
+  when?: Beat;
   pit?: boolean;
 }
 /** Something to hang on to that goes from one place to another: a vine, a wire, a bell rope. */

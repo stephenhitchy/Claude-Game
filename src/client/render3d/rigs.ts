@@ -1,7 +1,7 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { WorldView } from '../net/game.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
-import { type GigEvent, marks, vents } from '../gigs.ts';
+import { type GigEvent, marks, nowMap, vents } from '../gigs.ts';
 import type { Fx } from './fx.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 
@@ -160,7 +160,7 @@ export class Rigs {
       }
     }
     const tick = world.tick ?? 0;
-    const map = world.map;
+    const map = world.map && nowMap(world.map, world.things);
     const claw = world.things?.find((t) => t.kind === 'claw');
     const ball = world.things?.find((t) => t.kind === 'ball');
     const lights = world.things?.find((t) => t.kind === 'chandelier');

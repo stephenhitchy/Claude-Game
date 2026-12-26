@@ -1,7 +1,7 @@
 import { rnd } from './city.ts';
 import { worn } from './floors.ts';
 import { GLOSS, GOLD, Kit, lit, METAL } from './kit.ts';
-import { ball, blend, egg, limb, PI, sin, smooth, speck, tint } from './sculpt.ts';
+import { ball, blend, egg, floor, limb, PI, sin, smooth, speck, tint } from './sculpt.ts';
 
 /** More of the staff. */
 const kit = (fn: (k: Kit) => void): Kit => {
@@ -82,4 +82,12 @@ export const plunger = (): Kit => kit((k) => {
   // Wires, going somewhere.
   k.tube([[-0.24, 0.3, -0.25], [-0.4, 0.1, -0.4], [-0.66, 0.03, -0.3], [-0.9, 0.02, -0.5]], 0.018, { col: '#2a2440', seg: 5 });
   k.tube([[0.24, 0.3, -0.25], [0.42, 0.06, -0.46], [0.7, 0.03, -0.4]], 0.018, { col: '#ffcf4a', seg: 5 });
+});
+/** On, and more on. */
+export const lever = (): Kit => kit((k) => {
+  k.box(0, 0, 0, 0.6, 0.1, 0.5, { col: '#3a4276', r: 0.03, surf: METAL });
+  k.box(0, 0.08, 0, 0.42, 0.62, 0.34, { col: (_x, y) => (floor((y + _x) / 0.12) % 2 ? '#ffcb45' : '#2a2a44'), r: 0.04, div: 0.06 });
+  k.turned(0.12, 0.72, 0.17, [[0, 0], [0.04, 0.01], [0, 0.04]], { col: '#ff3b4e', seg: 8, surf: lit(0.9) });
+  k.tube([[0, 0.66, 0], [0, 1.2, 0]], 0.045, { col: '#c7cff2', seg: 8, surf: METAL });
+  k.turned(0, 1.14, 0, [[0, 0], [0.1, 0.04], [0.12, 0.12], [0.08, 0.2], [0, 0.23]], { col: '#ff3b4e', seg: 14, surf: GLOSS });
 });

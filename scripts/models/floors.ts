@@ -550,7 +550,7 @@ LOOKS.tile = (j) => {
   lay(k, -w / 2, -d / 2, w, d, h, 0.9, 0.9, (i, n) => {
     const c = tint((i + n) % 2 ? '#d3c8ec' : '#c2b5e0', pick(['#ffffff', '#a99bd0', '#e8c9dc']), rnd() * 0.22);
     return (x, _y, z) => tint(c, '#7a6fae', 0.18 * speck(x, 1, z, 3));
-  }, { surf: [0.42, 0, 0, 0], skip: under(shut, h + 0.1), sink: 0.004 });
+  }, { flat: true, surf: [0.42, 0, 0, 0], skip: under(shut, h + 0.1), sink: 0.004 });
   lip(j, 0.13);
 };
 LOOKS.quay = (j) => {

@@ -6,6 +6,7 @@ import { blowing, rideAt } from '../../shared/sim/movement.ts';
 import type { GigEvent } from '../gigs.ts';
 import type { WorldView } from '../net/game.ts';
 import type { Fx } from './fx.ts';
+import { spun, type Spinner } from '../../shared/sim/chaos/works.ts';
 import { toyMaterial } from './toy.ts';
 
 const { sin, cos, max, min, PI } = Math;
@@ -29,6 +30,7 @@ export class Fittings {
   readonly pulled = new Map<number, number>();
   private readonly arms = new Map<number, { mesh: Mesh; t: number; mood: 0 | 1 | 2 }>();
   private readonly ropes: Array<{ ride: Ride; line: Mesh; grip: Mesh; at: Vector3; top: Vector3; home: Vector3 }> = [];
+  private readonly spins: Array<{ s: Spinner; mesh: Mesh | null }> = [];
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly w = new Vector3();
@@ -48,6 +50,8 @@ export class Fittings {
       r.line.geometry.dispose();
       r.grip.geometry.dispose();
     }
+    for (const o of this.spins.splice(0)) if (o.mesh) this.scene.remove(o.mesh);
+    for (const s of map.gigs?.spinners ?? []) this.spins.push({ s, mesh: null });
     for (const ride of map.gigs?.rides ?? []) {
       const vine = ride.look === 'vine';
       const line = new Mesh(new CylinderGeometry(vine ? 0.045 : 0.015, vine ? 0.06 : 0.015, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color: vine ? '#4f8a48' : '#dfe6ff' }));
@@ -86,6 +90,7 @@ export class Fittings {
     this.suits(world, dt);
     this.swings(world, dt, calm);
     this.air(world, dt, calm);
+    this.rounds(world, dt, calm);
   }
 
   private suits(world: WorldView, dt: number): void {
@@ -142,6 +147,27 @@ export class Fittings {
         r.line.quaternion.identity();
         r.line.scale.set(1, 0.36, 1);
         if (on && Math.random() < dt * 30) this.fx.sparks(on.x, on.y, on.z + HANDS + 0.4, 1, '#ffe9ae', 2);
+      }
+    }
+  }
+
+  /** Whatever goes round. The model has its first arm along x, or it is a plank until there is one. */
+  private rounds(world: WorldView, dt: number, calm: boolean): void {
+    for (const o of this.spins) {
+      const { s } = o;
+      if (!o.mesh) {
+        const g = this.model(`spin_${s.look}`);
+        if (!g) continue;
+        o.mesh = new Mesh(g, toyMaterial({ rim: 0.3 }));
+        o.mesh.castShadow = true;
+        o.mesh.position.set(s.x, s.z, s.y);
+        this.scene.add(o.mesh);
+      }
+      const { a, v } = spun(s, world.tick ?? 0);
+      o.mesh.rotation.y = -a;
+      if (!calm && Math.abs(v) > 3) for (let i = 0; i < s.arms; i++) if (Math.random() < dt * 24) {
+        const q = a + (i / s.arms) * PI * 2;
+        this.fx.emit('puff', s.x + cos(q) * s.r, s.y + sin(q) * s.r, s.z + 0.2, { color: '#e8f0ff', vz: 0.2, g: 0, size: 0.2, grow: 0.5, life: 0.35 });
       }
     }
   }

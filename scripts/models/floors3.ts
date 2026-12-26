@@ -83,6 +83,16 @@ LOOKS.glass = (j: Job) => {
   const { k, w, d, h } = j;
   const wide = w > d;
   const long = wide ? w : d;
+  if (h < 0.3) {
+    // To stand on. There is a great deal of nothing under it, and you can see all of it.
+    k.box(0, h - 0.05, 0, w - 0.06, 0.045, d - 0.06, { col: (x, _y, z) => tint('#8fd0ee', '#e8fbff', smooth(0.35, 0.7, 0.5 + 0.5 * sin((x + z) * 4))), r: 0, div: 0.16, surf: [0.05, 0.2, 0.14, 0] });
+    for (const s of [-1, 1]) {
+      k.box(0, 0, s * (d / 2 - 0.05), w, h, 0.09, { col: '#eef2ff', r: 0.012, surf: METAL });
+      k.box(s * (w / 2 - 0.04), 0, 0, 0.07, h, d, { col: '#c7cff2', r: 0.012, surf: METAL });
+      for (const x of [-1, 1]) k.turned(x * (w / 2 - 0.12), h, s * (d / 2 - 0.12), [[0.05, 0], [0.04, 0.03], [0, 0.035]], { col: '#ffcf4a', seg: 8, surf: GOLD });
+    }
+    return;
+  }
   k.at([0, 0, 0], () => {
     k.box(0, 0, 0, long, 0.3, 0.16, { col: worn('#e6efe8', 0.4), r: 0.02 });
     const n = max(2, Math.round(long / 0.62));
@@ -227,6 +237,27 @@ LOOKS.blowhole = ({ k, w, h }: Job) => {
     k.turned(sin(a) * r * 0.82, -0.02, Math.cos(a) * r * 0.82, [[0.26, 0], [0.27, 0.1], [0.16, 0.2], [0, 0.22]], { col: mossy(pick(['#7f8f7a', '#94a38c', '#6a7a66'])), seg: 7 });
   }
   k.turned(0, 0, 0, [[r * 0.74, h], [r * 0.4, h - 0.02], [0, h - 0.03]], { col: (x, _y, z) => tint('#0c1c1e', '#4fb09a', smooth(r * 0.3, r * 0.75, Math.hypot(x, z))), seg: 20, surf: [0.2, 0, 0.12, 0] });
+};
+/** Somebody has polished it, or left the door open. */
+LOOKS.ice = ({ k, w, d, h }: Job) => {
+  k.box(0, -0.06, 0, w, h + 0.06, d, { col: (x, _y, z) => tint(tint('#cfeefa', '#ffffff', smooth(0.45, 0.75, speck(x, 0, z, 1.6))), '#7fc4e2', 0.5 * smooth(0.7, 0.85, speck(x, 5, z, 3.4))), r: 0, div: 0.22, surf: [0.05, 0.1, 0.05, 0] });
+  for (let i = 0; i < w * d * 0.7; i++) {
+    const [x, z, a] = [(rnd() - 0.5) * (w - 0.6), (rnd() - 0.5) * (d - 0.6), rnd() * 6];
+    k.at([x, h + 0.003, z], () => k.box(0, 0, 0, 0.3 + rnd() * 0.5, 0.004, 0.018, { col: '#ffffff', r: 0 }), { ry: a });
+  }
+};
+/** Contents: this way up. */
+LOOKS.crate = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#b98a5a';
+  k.box(0, 0, 0, w - 0.08, h - 0.04, d - 0.08, { col: worn(tint(col, '#3a2a30', 0.35), 0.4), r: 0, div: 0.6 });
+  sides(j, 0.28, (u, len, i) => k.box(u, 0.06, 0, len - 0.02, h - 0.12, 0.03, { col: worn(tint(col, i % 2 ? '#ffffff' : '#3a2a30', 0.12 * rnd()), 0.3), r: 0.006 }));
+  sides(j, 9, (_u, _l, _i, _f, full) => {
+    for (const y of [0.02, h - 0.15]) k.box(0, y, 0.02, full, 0.13, 0.05, { col: worn(tint(col, '#ffffff', 0.12), 0.2), r: 0.01, div: 0.6 });
+    for (const s of [-1, 1]) k.box(s * (full / 2 - 0.07), 0.02, 0.02, 0.13, h - 0.04, 0.05, { col: worn(tint(col, '#ffffff', 0.12), 0.2), r: 0.01 });
+  });
+  lay(k, -w / 2, -d / 2, w, d, h, 0.3, d / 2, () => mottle(tint(col, '#ffffff', 0.12 + rnd() * 0.12), 0.3), { r: 0.012, gap: 0.014 });
+  lip(j, 0.05);
 };
 /** Knee deep, if you are lucky, and if you have knees. */
 LOOKS.mire = ({ k, w, d, h }: Job) => {

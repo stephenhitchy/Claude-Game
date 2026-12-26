@@ -1,4 +1,4 @@
-import type { Placed } from '../shared/sim/chaos/things.ts';
+import { asIs, type Placed } from '../shared/sim/chaos/things.ts';
 import type { StreetMap } from '../shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../shared/constants.ts';
 import { SPUN } from '../shared/sim/chaos/gigs.ts';
@@ -58,6 +58,9 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   plate: [{ text: 'CLICK', color: MINT, size: 0.6 }],
   passage: [{ text: 'WHOOSH', color: '#b98aff', size: 0.5 }, { text: 'TA DA', color: '#d8c4ff', size: 0.55 }],
   armor: [{ text: 'CREAK', color: '#c7cff2', size: 0.5 }, { text: 'WHOMP', color: '#ffffff', size: 0.9, ring: 2.2, kick: 0.5 }],
+  spinner: [{ text: 'WHACK', color: '#ffffff', size: 0.9, ring: 1.4, kick: 0.45 }],
+  gale: [{ text: 'ACHOO', color: '#dff4ff', size: 0.9, kick: 0.3 }, { text: 'WHOOSH', color: '#dff4ff', size: 0.6 }],
+  works: [{ text: 'CLANK', color: '#d8b8a0', size: 0.5 }, { text: 'WHOOSH', color: '#8fe0ff', size: 0.9, kick: 0.25 }],
   boulder: [{ text: 'RUMBLE', color: '#d8b8a0', size: 0.9, kick: 0.4 }, { text: 'SQUASH', color: '#ffffff', size: 1, ring: 1.8, kick: 0.6 }, { text: 'CRASH', color: '#d8b8a0', size: 0.8, ring: 2.6, kick: 0.6 }],
   gas: [{ text: 'PSSSST', color: '#b8e06a', size: 0.55 }, { text: 'WHUMPH', color: '#d8f28a', size: 1, ring: 3, kick: 0.6 }],
   midnight: [{ text: 'MIDNIGHT', color: '#b98aff', size: 1.1, kick: 0.2 }],
@@ -85,6 +88,13 @@ export interface Vent {
   /** Seconds until it does. */
   soon: number;
 }
+/** The map as it is this minute, for the parts that are something else while they are switched on. */
+export function nowMap(map: StreetMap, things: ReadonlyArray<{ id: number; broken: boolean }> | null | undefined): StreetMap {
+  if (!things || !map.layout.some((p) => p.opens)) return map;
+  const on = new Set<number>();
+  for (const t of things) if (t.broken && t.id < map.layout.length) on.add(t.id);
+  return { ...map, layout: map.layout.map((p, i) => asIs(p, on.has(i))) };
+}
 export function vents(map: StreetMap, tick: number): Vent[] {
   const out: Vent[] = [];
   for (const p of map.layout) if (p.gust && !sideways(p.gust)) out.push({ p, on: blowing(p.gust, tick) ? 1 : 0, soon: untilGust(p.gust, tick) });
@@ -103,6 +113,19 @@ export interface Mark {
 export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
   const out: Mark[] = [];
   for (const p of map.layout) {
+    if (p.gust && sideways(p.gust) && p.size && blowing(p.gust, tick)) {
+      // Going past at head height, in a hurry.
+      const { x: vx = 0, y: vy = 0, up } = p.gust;
+      const [a, along] = [Math.atan2(vy, vx), Math.abs(vx) > Math.abs(vy)];
+      const [long, wide] = along ? [p.size.w, p.size.d] : [p.size.d, p.size.w];
+      const n = Math.min(26, Math.round(long * wide * 0.9));
+      for (let i = 0; i < n && out.length < most; i++) {
+        const k = (((i * 0.618 + (tick / 30) * (Math.hypot(vx, vy) / long)) % 1) + 1) % 1;
+        const side = ((((i * 7) % n) + 0.5) / n - 0.5) * wide;
+        const [ux, uy] = [Math.cos(a), Math.sin(a)];
+        out.push({ x: p.x + ux * (k - 0.5) * long - uy * side, y: p.y + uy * (k - 0.5) * long + ux * side, z: (p.z ?? 0) + p.size.h + 0.15 + ((i * 5) % 7) * 0.13 * Math.min(1.4, up), a, k: Math.min(1, Math.min(k, 1 - k) * 6), water: true });
+      }
+    }
     if (!(p.belt || p.fill) || !p.size || !running(p, tick)) continue;
     // Even a swimming pool is not quite still.
     const { x: vx, y: vy } = p.belt ?? { x: 0.22, y: 0 };

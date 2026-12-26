@@ -1,5 +1,6 @@
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { rideAt } from '../../shared/sim/movement.ts';
+import { spun, type Spinner } from '../../shared/sim/chaos/works.ts';
 import type { OwlView } from '../net/game.ts';
 import { type Ctx, INK, isoX, isoY, Z } from './iso.ts';
 
@@ -49,6 +50,43 @@ export function drawPassage(c: Ctx, x: number, y: number, z: number, look: strin
     stroke(c, 0.05, '#6ff2cf');
   }
   c.restore();
+}
+
+/** Whatever goes round, as seen from above and to one side. */
+export function drawSpinner(c: Ctx, s: Spinner, tick: number): void {
+  const { a } = spun(s, tick);
+  const [cx, cy] = [isoX(s.x, s.y), isoY(s.x, s.y, s.z + 0.2)];
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx, cy);
+  c.lineTo(cx, isoY(s.x, s.y, 0));
+  stroke(c, 0.22, INK);
+  for (const [w, col] of [[0.42, INK], [0.3, s.look === 'jib' ? '#ffcb45' : s.look === 'signpost' ? '#ff5d98' : s.look === 'rotor' ? '#4a5290' : '#c98a55']] as const) for (let i = 0; i < s.arms; i++) {
+    const q = a + (i / s.arms) * TAU;
+    const [x, y] = [s.x + Math.cos(q) * s.r, s.y + Math.sin(q) * s.r];
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.lineTo(isoX(x, y), isoY(x, y, s.z + 0.2));
+    stroke(c, w, col);
+  }
+  c.beginPath();
+  c.arc(cx, cy, 0.24, 0, TAU);
+  c.fillStyle = '#eef2ff';
+  c.fill();
+  stroke(c, 0.06, INK);
+}
+/** Marks on a floor that goes round, so that you can see that it does. */
+export function drawTurning(c: Ctx, x: number, y: number, z: number, r: number, turns: number, tick: number): void {
+  const a = (tick / 30) * turns;
+  for (let i = 0; i < 8; i++) {
+    const [p, q] = [a + (i / 8) * TAU, a + ((i + 0.5) / 8) * TAU];
+    c.beginPath();
+    c.moveTo(isoX(x, y), isoY(x, y, z));
+    for (const u of [p, (p + q) / 2, q]) c.lineTo(isoX(x + Math.cos(u) * r * 0.92, y + Math.sin(u) * r * 0.92), isoY(x + Math.cos(u) * r * 0.92, y + Math.sin(u) * r * 0.92, z));
+    c.closePath();
+    c.fillStyle = 'rgba(255,255,255,.22)';
+    c.fill();
+  }
 }
 
 /** Vines from somewhere up there, wires from one place to another, and whoever is on them. */

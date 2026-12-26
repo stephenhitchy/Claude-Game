@@ -26,6 +26,7 @@ import { type Library, PLACES } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry, standIn } from './terrain.ts';
 import type { GigEvent } from '../gigs.ts';
+import { running } from '../../shared/sim/movement.ts';
 import { Rigs } from './rigs.ts';
 import { Spectacle } from './spectacle.ts';
 import { settled } from './slabs.ts';
@@ -333,7 +334,8 @@ export class Street {
       if (t.broken || !t.fixed || Math.hypot(at.x - t.x, at.y - t.y) > 0.1) dark.add(`${at.x.toFixed(1)},${at.y.toFixed(1)}`);
     }
     for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
-    const out = midnight(world.map, world.tick ?? 0);
+    this.now = world.tick ?? 0;
+    const out = midnight(world.map, this.now);
     for (const l of this.lamps) {
       const lit = !out && l.here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
       l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
@@ -504,6 +506,7 @@ export class Street {
     );
   }
   private fetching = false;
+  private now = 0;
   private van: WorldView['van'] = null;
 
   private geometry(t: ThingView): string {
@@ -554,7 +557,12 @@ export class Street {
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
     if (placed?.path?.loop) this.trundle(q, t, dt, calm);
-    if (placed?.gives) return this.gate(q, t, placed, dt, calm);
+    if (placed?.turns || (placed?.opens?.turns && t.broken)) {
+      const go = (placed.turns ?? 0) * (running(placed, this.now) ? 1 : 0) + (t.broken ? (placed.opens?.turns ?? 0) : 0);
+      mesh.rotation.y = -(q.roll = (q.roll + go * dt) % (Math.PI * 2));
+      return;
+    }
+    if (placed?.gives && !placed.opens) return this.gate(q, t, placed, dt, calm);
     if (placed?.size) return void (q.rattle = 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
     if (t.broken && !q.own) {

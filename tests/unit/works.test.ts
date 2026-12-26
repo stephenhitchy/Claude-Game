@@ -3,6 +3,8 @@ import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 import { CROWN, FOREST_GIGS, ROAD } from '../../src/shared/sim/chaos/forest.ts';
 import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
+import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/penthouse.ts';
+import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -229,5 +231,86 @@ describe('The Understory, further in', () => {
     s.put(1, 24.05, 18.8, 100, 0.06);
     s.run(1.6);
     assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and does not if they stop to look');
+  });
+});
+
+describe('The Penthouse, both halves of it', () => {
+  const top = (n = 2) => {
+    const s = new Street({ map: 'penthouse', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 2 + i, 2.6);
+    return s;
+  };
+  test('the wave takes everybody in the pool over the side, and it was whoever pulled the lever', () => {
+    const s = top();
+    s.put(1, 13, 10.4, 100, 0.04); s.put(0, 14.2, 6.1, 100, 0.9);
+    s.run(1);
+    assert.ok(s.owl(1).body.x > 13.4 && s.owl(1).body.x < 14.4, 'most of the time it only drifts');
+    s.click(0, Math.PI / 2, 'attack', 3.4);
+    assert.ok(gigs(s, 'works', 1).length === 1);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), `over, from ${s.owl(1).body.x.toFixed(1)}`);
+  });
+  test('the rotor is slow, and then it is not', () => {
+    const r = PENTHOUSE_GIGS.spinners![0]!;
+    const v = Array.from({ length: 390 }, (_, i) => spun(r, i).v);
+    assert.ok(Math.min(...v) < 1 && Math.max(...v) > 5);
+    const s = top();
+    s.put(1, PAD.x + 2, PAD.y, 100, PAD.top);
+    s.run(4);
+    assert.ok(gigs(s, 'spinner').length >= 1 && s.of('hit').some((h) => h.p === 1));
+  });
+  test('the dance floor takes you with it, and so does the bed', () => {
+    const s = top();
+    s.put(0, 29.6, 18, 100, 0.12);
+    s.run(1);
+    const a = Math.atan2(s.owl(0).body.y - 18, s.owl(0).body.x - 28.4);
+    assert.ok(Math.abs(a - 1.5) < 0.2, `round by ${a.toFixed(2)}`);
+  });
+  test('one pane at a time, please', () => {
+    const s = top();
+    s.put(0, 18.8, 17.3);
+    s.run(1.4, () => ({ 0: { x: 1, y: 0 } }));
+    assert.ok(s.owl(0).body.x > 24 && !s.kill(0), 'at a run it is a bridge');
+    s.put(1, 21.7, 17.3, 100, 0.1);
+    s.run(1.6);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'standing on it to look down is a different matter');
+  });
+  test('you do not stop in the freezer when you want to', () => {
+    const slide = (from: number, y: number, z: number) => {
+      const s = top();
+      s.put(0, from, y, 100, z);
+      s.run(0.2, () => ({ 0: { x: 1, y: 0, dash: true, aim: 0 } }));
+      const x = s.owl(0).body.x;
+      s.run(0.35);
+      return s.owl(0).body.x - x;
+    };
+    assert.ok(slide(30.6, 22.6, 0.05) > slide(9.6, 18, 0) + 0.8, `${slide(30.6, 22.6, 0.05).toFixed(1)} and ${slide(9.6, 18, 0).toFixed(1)}`);
+  });
+  test('the wardrobe goes to the laundry, and the laundry is over the pool', () => {
+    const s = top();
+    const p = PENTHOUSE_GIGS.passages![0]!;
+    s.put(0, p.at[0], p.at[1]);
+    s.run(1);
+    assert.ok(s.owl(0).body.x < 14 && s.owl(0).body.y > 5);
+  });
+  test('the safe room opens from both sides', () => {
+    const s = top();
+    const id = piece(s, (q) => q.gives?.name === 'safe');
+    for (const [x, y, a] of [[31.4, 15.7, -Math.PI / 2], [34.9, 15.5, Math.PI / 2]] as const) {
+      s.put(0, x, y);
+      s.click(0, a, 'attack', 0.5);
+      assert.ok(!wall(s, id));
+      s.run(8);
+      assert.ok(wall(s, id));
+    }
+  });
+  test('a wire from the bar to the pool, and a hot tub that gets ideas', () => {
+    const s = top();
+    s.put(0, 24.9, 12.4, 100, BAR);
+    s.run(3.2, (i) => ({ 0: { x: i < 3 ? -0.3 : 0, y: 0, buttons: i < 3 ? BUTTON.jump : 0 } }));
+    assert.ok(s.owl(0).body.x < 16 && !s.kill(0), `at ${s.owl(0).body.x.toFixed(1)}`);
+    s.put(1, TUB.x, TUB.y + 0.4, 100, TUB.top + 0.03);
+    let high = 0;
+    for (let i = 0; i < 9 * TICK_HZ; i++) { s.run(1 / TICK_HZ); high = Math.max(high, s.owl(1).body.z); }
+    assert.ok(high > 3.5, `${high.toFixed(1)} up`);
   });
 });

@@ -9,6 +9,7 @@ import type { ChaosWorld, Fighter, Thing } from './world.ts';
 
 const { sin, cos, hypot, max, min, atan2, abs } = Math;
 const DT = TICK_DT;
+const PI2 = Math.PI * 2;
 const c100 = (n: number) => Math.round(n * 100);
 
 /**
@@ -30,8 +31,40 @@ export interface Building {
   midnight?: { every: number; lasts: number; from: number };
   /** Everybody near it dances, whoever pulled it included. */
   recital?: { name: string; x: number; y: number; z: number; r: number };
+  /** Pulls a name every so often, all by itself. */
+  clock?: ReadonlyArray<{ name: string; every: number; from: number }>;
+  /** Long things that go round, and do not look where they are going. */
+  spinners?: readonly Spinner[];
   /** Vines, wires. */
   rides?: readonly Ride[];
+}
+/** Where it is comes from the clock, so everybody sees the same one and nobody has to be told. */
+export interface Spinner {
+  x: number;
+  y: number;
+  /** The height of the bottom of the arm. You can jump it, or crawl under it. */
+  z: number;
+  r: number;
+  arms: number;
+  /** Radians a second, and how much more than that now and then. */
+  pace: number;
+  boost?: number;
+  every?: number;
+  lasts?: number;
+  from?: number;
+  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm';
+}
+export const SPINNER = { thick: 0.35, tall: 0.45, slow: 2.2 } as const;
+/** Which way the first arm points at this tick, and how fast it is going. */
+export function spun(s: Spinner, tick: number): { a: number; v: number } {
+  const t = tick * TICK_DT + (s.from ?? 0);
+  const { boost = 0, every = 0, lasts = 0 } = s;
+  if (!boost || !every) return { a: s.pace * t, v: s.pace };
+  const [n, k] = [Math.floor(t / every), t % every];
+  // Up to speed and back down again, not all at once.
+  const w = PI2 / lasts;
+  const extra = (u: number) => (boost * (u - sin(w * u) / w)) / 2;
+  return { a: s.pace * t + n * extra(lasts) + extra(min(lasts, k)), v: s.pace + (k < lasts ? (boost * (1 - cos(w * k))) / 2 : 0) };
 }
 export interface Passage {
   at: readonly [x: number, y: number, z: number];
@@ -52,7 +85,7 @@ const GAS = { drift: 0.55, taste: 1.1 } as const;
 
 /** What a gate says it is, to anybody listening. */
 const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass' };
-export const voice = (p: Placed): string => VOICES[p.look ?? 'door'] ?? 'crack';
+export const voice = (p: Placed): string => (p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
 
 interface Gate {
   id: number;
@@ -82,6 +115,7 @@ export class Works {
   private readonly passed = new Map<number, number>();
   private readonly thingPassed = new Map<number, number>();
   boulder: { mood: 'wait' | 'rumble' | 'roll' | 'rest'; t: number; leg: number; far: number; rolled: number; v: number; x: number; y: number; z: number; cause: number; hit: Set<number> } | null = null;
+  private readonly gales: Array<{ id: number; p: Placed }> = [];
   private gasIn: number;
   private seen = '';
   private readonly idle: boolean;
@@ -91,12 +125,13 @@ export class Works {
     layout.forEach((p, id) => {
       if (p.gives) this.gates.push({ id, p, g: p.gives, s: footprint(p), mood: 'shut', t: 0, hp: p.gives.hp ?? 30, cause: NOBODY });
       if (p.pulls && p.size) this.plates.push({ id, name: p.pulls, s: footprint(p), rest: 0 });
+      if (p.gust && p.gust.every > 0 && (p.gust.x || p.gust.y)) this.gales.push({ id, p });
       if (p.kind === 'armor') this.suits.push({ id, x: p.x, y: p.y, z: p.z ?? 0, a: p.turn ?? 0, mood: 'still', t: 0, cause: NOBODY });
     });
     const way = gigs?.boulder?.way;
     if (way) this.boulder = { mood: 'wait', t: 0, leg: 0, far: 0, rolled: 0, v: 0, x: way[0]![0], y: way[0]![1], z: way[0]![2], cause: NOBODY, hit: new Set() };
     this.gasIn = (gigs?.gas?.every ?? 0) * 0.55;
-    this.idle = !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight;
+    this.idle = !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight && !gigs?.spinners && !this.gales.length;
   }
 
   step(): void {
@@ -107,6 +142,9 @@ export class Works {
     this.stepBoulder();
     this.stepPassages();
     this.stepGas();
+    for (const c of this.world.map.gigs?.clock ?? []) if ((this.world.tick + Math.round(c.from / DT)) % Math.round(c.every / DT) === 0) this.pull(c.name, NOBODY);
+    for (const s of this.world.map.gigs?.spinners ?? []) this.sweep(s);
+    for (const { id, p } of this.gales) if (blowing(p.gust!, this.world.tick) && !blowing(p.gust!, this.world.tick - 1)) this.say('gale', p.look === 'flags' ? 0 : 1, { x: p.x - Math.sign(p.gust!.x ?? 0) * p.size!.w * 0.45, y: p.y - Math.sign(p.gust!.y ?? 0) * p.size!.d * 0.45, z: p.z ?? 0 }, { n: id });
     const m = this.world.map.gigs?.midnight;
     if (m && blowing(m, this.world.tick) && !blowing(m, this.world.tick - 1)) this.say('midnight', 0, { x: this.world.map.w / 2, y: this.world.map.d / 2, z: 2 });
   }
@@ -178,7 +216,7 @@ export class Works {
     t.dirty = true;
     world.rebuildSolids();
     this.say(voice(g.p), 1, g.p, { n: g.id, ...(by ? { p: by.slot } : {}) });
-    for (const f of world.living()) {
+    if (!g.p.opens) for (const f of world.living()) {
       const b = f.body;
       // It was a floor, and somebody was using it.
       if (outside(g.s, b.x, b.y) < 0.15 && abs(b.z - top) < 0.12 && f !== by) {
@@ -406,6 +444,43 @@ export class Works {
     }
     // Rock beats door.
     for (const g of this.gates) if (g.mood === 'shut' && outside(g.s, b.x, b.y) < ROLL.r && abs((g.p.z ?? 0) - b.z) < 1.4 && g.g.on !== 'stood') this.open(g, b.cause);
+  }
+
+  /* ---------- things that go round ---------- */
+
+  private readonly swept = new Map<number, number>();
+  private sweep(s: Spinner): void {
+    const { world } = this;
+    const { a, v } = spun(s, world.tick);
+    if (abs(v) < SPINNER.slow) return;
+    /** How far round the nearest arm is from this, in tiles, if it is near enough to matter. */
+    const hits = (o: { x: number; y: number; z: number }, tall: number, r: number): number => {
+      const [dx, dy] = [o.x - s.x, o.y - s.y];
+      const d = hypot(dx, dy);
+      if (d > s.r + r * 0.6 || d < 0.35 || o.z > s.z + SPINNER.tall || o.z + tall < s.z) return 0;
+      const apart = PI2 / s.arms;
+      const off = ((((atan2(dy, dx) - a) % apart) + apart * 1.5) % apart) - apart / 2;
+      return abs(off) * d < r + SPINNER.thick ? d : 0;
+    };
+    for (const f of world.living()) {
+      if (world.tick < (this.swept.get(f.slot) ?? 0)) continue;
+      const d = hits(f.body, OWL_HEIGHT * 0.9, 0.35);
+      if (!d) continue;
+      this.swept.set(f.slot, world.tick + 20);
+      const tip = min(14, abs(v) * d);
+      const [ux, uy] = [(f.body.x - s.x) / d, (f.body.y - s.y) / d];
+      const way = Math.sign(v);
+      if (world.hurt(f, { amount: 8 + tip * 2.4, kind: 'crack', cause: world.note('hit', s.look, NOBODY, f.thrown, 'owl', f.slot), dx: -uy * way + ux * 0.45, dy: ux * way + uy * 0.45, knock: 7 + tip * 0.95, lift: 7 + tip * 0.35, stun: 0.45, key: 'spinner' })) this.say('spinner', 0, f.body, { p: f.slot });
+    }
+    if (world.tick % 2) return;
+    for (const t of world.things.values()) {
+      if (t.fixed || t.drive || t.held >= 0 || t.cool > 0 || t.spec.slab) continue;
+      const d = hits(t, 0.8, min(0.6, t.spec.radius));
+      if (!d) continue;
+      const k = (min(14, abs(v) * d) + 5) / Math.sqrt(max(1, t.spec.mass));
+      const way = Math.sign(v);
+      Object.assign(t, { vx: (-(t.y - s.y) / d) * way * k, vy: ((t.x - s.x) / d) * way * k, vz: 5, cool: 0.3, dirty: true });
+    }
   }
 
   /* ---------- the air in here ---------- */

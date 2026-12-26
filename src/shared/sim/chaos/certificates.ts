@@ -4,7 +4,7 @@ import type { Announcer } from './humor.ts';
 import { describe, phrase } from './words.ts';
 import type { ChaosWorld, Death } from './world.ts';
 
-const SILLY = new Set(['raccoon', 'peel', 'can', 'duck', 'cone', 'trash', 'button', 'wing', 'fridge', 'boot', 'pot', 'toaster', 'piano', 'crate', 'hole', 'flop', 'soda', 'vending', 'dumpster', 'mailbox', 'disco', 'claw', 'bass', 'pool', 'weir', 'egg', 'laser', 'pigeon', 'slipper', 'boulder', 'armor', 'gas', 'shelf', 'door']);
+const SILLY = new Set(['rotor', 'signpost', 'raccoon', 'peel', 'can', 'duck', 'cone', 'trash', 'button', 'wing', 'fridge', 'boot', 'pot', 'toaster', 'piano', 'crate', 'hole', 'flop', 'soda', 'vending', 'dumpster', 'mailbox', 'disco', 'claw', 'bass', 'pool', 'weir', 'egg', 'laser', 'pigeon', 'slipper', 'boulder', 'armor', 'gas', 'shelf', 'door']);
 
 /** A filing cabinet of deaths. Real numbers, unhelpful opinions. */
 export function certify(d: Death, w: ChaosWorld, announcer: Announcer): Certificate {
