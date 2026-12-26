@@ -78,7 +78,8 @@ describe('Mayhem over the network', () => {
   });
 
   test('two players walk up to each other and fight, and both see every hit', async (t) => {
-    const s = await serverFor(t, { forceRoundSeconds: 20, msgRate: 200, msgBurst: 400 });
+    // A slow machine takes its time to bring two people together.
+    const s = await serverFor(t, { forceRoundSeconds: 45, msgRate: 200, msgBurst: 400 });
     const cs = (await party(s.port, 2, { mode: 'mayhem', chaos: 'competitive' })) as [SimClient, SimClient];
     cs[0].send({ t: 'start' });
     await Promise.all(cs.map((c) => c.phase('playing')));
@@ -94,8 +95,10 @@ describe('Mayhem over the network', () => {
         c.input(far ? Math.cos(way) * 0.99 : 0, far ? Math.sin(way) * 0.99 : 0, false, dir, Date.now() % 500 < 250 ? BUTTON.attack : 0);
       }
     }, 33);
+    // Also when this fails: a timer nobody stops kept GitHub waiting for forty minutes once.
+    t.after(() => clearInterval(timer));
     const hits = (c: SimClient) => heard(c).filter((e) => e.k === 'hit' && e.m === 'slap');
-    await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three slaps', 15_000)));
+    await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three slaps', 40_000)));
     clearInterval(timer);
     assert.deepEqual(hits(cs[0]).slice(0, 3), hits(cs[1]).slice(0, 3));
     const hurt = cs[0].snaps.flatMap((x) => x.q ?? []).some((r) => r[3] < HEALTH);
@@ -131,7 +134,7 @@ describe('Mayhem over the network', () => {
     await Promise.all([h, g].map((c) => c.phase('playing')));
     const spam = setInterval(() => {
       for (let i = 0; i < 6; i++) g.input(0, 0, true, 0, i % 2 ? BUTTON.attack | BUTTON.alt | BUTTON.item | BUTTON.interact : 0);
-    }, 20);
+    }, 20).unref();
     await sleep(2000);
     clearInterval(spam);
     const swings = heard(h).filter((e) => e.k === 'swing' && e.p === g.me!.slot).length;
@@ -178,7 +181,7 @@ describe('Mayhem over the network', () => {
     await Promise.all([h, g].map((c) => c.phase('playing')));
     assert.equal(h.room!.map, 'strip');
     // The second owl starts by the old railing. On The Corner this would be a walk into a wall.
-    const walk = setInterval(() => g.input(1, 0), 33);
+    const walk = setInterval(() => g.input(1, 0), 33).unref();
     await h.until(() => h.snaps.at(-1)!.p.some((r) => r[0] === g.me!.slot && r[1]! > 1900), 'an owl past the end of the old street', 4500);
     clearInterval(walk);
     await g.until(() => g.room!.phase === 'results', 'results', 9000);

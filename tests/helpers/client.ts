@@ -168,6 +168,8 @@ export class SimClient {
       const i = bot.think(snap, this.snaps.findLast((x) => x.l)?.l ?? [], TICK_DT, gear);
       this.input(clamp(i.x), clamp(i.y), i.dash, i.aim ?? 0, i.buttons ?? 0);
     }, TICK_DT * 1000);
+    // A test that fails before it stops this must still be able to end.
+    t.unref();
     return () => clearInterval(t);
   }
   /** Everything this player has been told about loose and damaged things, up to a tick. */
