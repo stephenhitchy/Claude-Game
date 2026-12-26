@@ -206,8 +206,8 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: FOREST_HOLES, spawns: FOREST_SPAWNS, food: FOREST_FOOD, feast: [25.4, 19.4, 3],
   },
   manor: {
-    id: 'manor', name: 'Quiet Hours', blurb: 'All indoors, and the furniture has opinions', w: 26, d: 20, layout: MANOR, solids: [], away: true, tall: true, shut: true, gigs: MANOR_GIGS,
-    holes: MANOR_HOLES, spawns: MANOR_SPAWNS, food: MANOR_FOOD, feast: [13.5, 9.2],
+    id: 'manor', name: 'Quiet Hours', blurb: 'A haunted guest house, secret ways and all', w: 34, d: 28, layout: MANOR, solids: [], away: true, tall: true, shut: true, gigs: MANOR_GIGS,
+    holes: MANOR_HOLES, spawns: MANOR_SPAWNS, food: MANOR_FOOD, feast: [10.5, 6.9],
   },
 };
 /** Enough people to fill the bigger ones. */

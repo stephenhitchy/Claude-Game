@@ -1,5 +1,5 @@
 import { TICK_DT } from '../../constants.ts';
-import { ARENA, type Gust, type Solid } from '../arena.ts';
+import { ARENA, type Beat, type Gust, type Solid } from '../arena.ts';
 import { weapon, type WeaponId } from './weapons.ts';
 
 /**
@@ -127,6 +127,10 @@ export const THINGS = {
   bell: { a: 'a bell pull', mass: 40, radius: 0.35, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
   flytrap: { a: 'a very large plant', mass: 60, radius: 0.55, height: 1.3, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
   chandelier: { a: 'the chandelier', mass: 90, radius: 0.8, height: 1.2, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+  gate: { a: 'a door', mass: 90, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, slab: true, machine: true },
+  lever: { a: 'a lever', mass: 40, radius: 0.32, height: 1.1, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
+  armor: { a: 'an empty suit of armor', mass: 60, radius: 0.42, height: 2, bounce: 0.1, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
+  boulder: { a: 'a boulder', mass: 200, radius: 0.95, height: 1.9, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -151,6 +155,8 @@ export interface Placed {
   /** Terrain that does something. Bounces you, carries you, blows you upwards, or slows you down. */
   spring?: number;
   belt?: { x: number; y: number };
+  /** The belt only runs some of the time. */
+  when?: Beat;
   gust?: Gust;
   slow?: number;
   /** How deep the water on it is. Owls stand on the bottom. */
@@ -159,11 +165,17 @@ export interface Placed {
   round?: boolean;
   /** There is no floor here. There has not been one for some time. */
   pit?: boolean;
+  /** It is not always there. Doors, trapdoors, rotten boards, walls with something behind them. */
+  gives?: Gives;
+  /** Hitting this, or standing on it if it is a floor, sets off whatever answers to the name. */
+  pulls?: string;
+  /** Which way it faces, for things that swing. 0 is along +x. */
+  turn?: number;
   /** `leg` holds up whatever has the same name in `stands`. Lose half the legs and it comes down. */
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -172,6 +184,19 @@ export interface Placed {
   text?: string;
   /** Windows only: top edge, width and height of the pane, for drawing. */
   glass?: readonly [top: number, wide: number, tall: number];
+}
+
+export interface Gives {
+  /** Somebody coming near, somebody standing on it, somebody hitting it, or whatever pulls `name`. */
+  on: 'near' | 'stood' | 'hit' | 'pull';
+  name?: string;
+  /** Seconds of warning, and how long it is gone for. */
+  after?: number;
+  lasts: number;
+  /** How much hitting. */
+  hp?: number;
+  /** It does not vanish, it falls over, this way and this far. */
+  topples?: readonly [x: number, y: number];
 }
 
 /** For writing layouts with: bolted down, not bolted down, a piece of terrain by its middle, a leg to stand one on. */
@@ -285,13 +310,13 @@ export function footprint(p: Pick<Placed, 'kind' | 'x' | 'y'> & Partial<Placed>)
   const s = thingSpec(p.kind);
   const rect = p.size ?? s.rect;
   const z = p.z ? { z: p.z } : {};
-  if (p.size && p.round) return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: p.size.w / 2, h: p.size.h, ...z, ...(p.spring ? { spring: p.spring } : {}) };
+  if (p.size && p.round) return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: p.size.w / 2, h: p.size.h, ...z, ...(p.spring ? { spring: p.spring } : {}), ...(p.pit ? { pit: true } : {}) };
   // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
   if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}), ...tricksOf(p) };
   return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
 }
 const tricksOf = (p: Partial<Placed>) => ({
-  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
+  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.when ? { when: p.when } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
 });
 /** The moving floors of a street, where they are at this tick. */
 export function movers(layout: readonly Placed[], tick: number): Solid[] {
@@ -309,6 +334,9 @@ export function movers(layout: readonly Placed[], tick: number): Solid[] {
 /** Is this fixed thing something an owl can walk into, or onto? Moving floors are handled by the clock. */
 export const blocks = (p: { kind: ThingKind; path?: Path }, broken: boolean): boolean =>
   p.kind !== 'window' && p.kind !== 'sign' && !p.path && (!broken || !!thingSpec(p.kind).stands);
+
+/** The street as somebody planning a walk should think of it: every door open, and every rotten board still there. */
+export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near').map((p) => footprint(p));
 
 /** Solids for movement, given which layout things are gone or broken. */
 export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', layout: readonly Placed[] = LAYOUT): Solid[] {

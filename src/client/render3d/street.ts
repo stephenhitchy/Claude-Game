@@ -17,6 +17,7 @@ import type { Look } from '../../shared/looks.ts';
 import type { Quality } from '../stageTypes.ts';
 import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
+import { Fittings, midnight } from './fittings.ts';
 import { Food } from './food.ts';
 import { type Fx, smudge } from './fx.ts';
 import { chopped } from './chop.ts';
@@ -53,6 +54,7 @@ export function change(v: number): number[] {
 }
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
+const height0 = (k: ThingKind): number => thingSpec(k).height;
 /** One object in the street: its mesh, and what it was last frame. */
 interface Prop {
   mesh: Mesh;
@@ -125,6 +127,7 @@ export class Street {
   private readonly food: Food;
   private readonly rigs: Rigs;
   private readonly spectacle: Spectacle;
+  private readonly fittings: Fittings;
   private readonly flights: Flight[] = [];
   private readonly gather = new Heaps();
   /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
@@ -200,6 +203,7 @@ export class Street {
     this.extras = new Extras(scene, lib, fx, shaft);
     this.food = new Food(scene, lib, fx, shaft);
     this.rigs = new Rigs(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
+    this.fittings = new Fittings(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.spectacle = new Spectacle(scene, lib, fx);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
@@ -329,8 +333,9 @@ export class Street {
       if (t.broken || !t.fixed || Math.hypot(at.x - t.x, at.y - t.y) > 0.1) dark.add(`${at.x.toFixed(1)},${at.y.toFixed(1)}`);
     }
     for (const [id, q] of this.props) if (!seen.has(id)) this.drop(id, q);
+    const out = midnight(world.map, world.tick ?? 0);
     for (const l of this.lamps) {
-      const lit = l.here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
+      const lit = !out && l.here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
       l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
       l.pool.visible = l.on > 0.01;
       (l.pool.material as MeshBasicMaterial).opacity = 0.24 * l.on;
@@ -339,6 +344,7 @@ export class Street {
     this.loot(world, dt, calm);
     this.food.update(dt, world, calm);
     this.rigs.update(world, dt, calm);
+    this.fittings.update(world, dt, calm);
     this.spectacle.update(world, dt, calm);
     this.zones(world, dt, calm);
     this.warn(world, dt, calm);
@@ -362,6 +368,7 @@ export class Street {
   /** One of this street's own tricks has gone off. */
   hear(e: GigEvent): void {
     this.rigs.hear(e);
+    this.fittings.hear(e);
   }
 
   /** Change of street. The corner is always there; the rest of The Strip comes and goes round it. */
@@ -380,6 +387,7 @@ export class Street {
     if (map.away && !this.places.has(map.id)) this.places.set(map.id, this.elsewhere(map));
     for (const [id, g] of this.places) g.visible = id === map.id;
     this.rigs.setMap(map);
+    this.fittings.setMap(map);
     this.lane.scale.x = map.w / 2;
     if (this.floors) this.scene.remove(this.floors);
     this.floors = null;
@@ -501,7 +509,7 @@ export class Street {
   private geometry(t: ThingView): string {
     const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
-    if (placed?.size) return t.broken || settled(placed) ? '' : `slab ${this.map.id} ${t.id}${this.art.has(this.map.id) ? ' art' : ''}`;
+    if (placed?.size) return (t.broken && !placed.gives) || settled(placed) ? '' : `slab ${this.map.id} ${t.id}${this.art.has(this.map.id) ? ' art' : ''}`;
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     // What a place calls a lamp is its own business.
     const local = this.art.get(this.map.id)?.props;
@@ -546,6 +554,7 @@ export class Street {
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
     if (placed?.path?.loop) this.trundle(q, t, dt, calm);
+    if (placed?.gives) return this.gate(q, t, placed, dt, calm);
     if (placed?.size) return void (q.rattle = 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
     if (t.broken && !q.own) {
@@ -565,6 +574,55 @@ export class Street {
       mesh.scale.y *= 1 + swing * 0.13 * w;
       if (t.z <= (t.ground ?? 0)) mesh.position.y += Math.abs(Math.sin(this.time * 21 + t.id)) * 0.2 * w;
     }
+  }
+  /** Doors, bookcases, rotten boards: how each of them stops being there, and how it comes back. */
+  private gate(q: Prop, t: ThingView, p: Placed, dt: number, calm: boolean): void {
+    const { mesh } = q;
+    const { w, d, h } = p.size!;
+    const goal = t.broken ? 1 : 0;
+    const was = q.roll;
+    const door = p.look === 'door';
+    q.roll += (goal - q.roll) * Math.min(1, dt * (door ? 13 : goal ? 9 : 5));
+    if (Math.abs(goal - q.roll) < 0.003) q.roll = goal;
+    const k = q.roll;
+    const wide = w > d;
+    mesh.visible = true;
+    const shake = this.fittings.creak.has(t.id) && !t.broken && !calm ? Math.sin(this.time * 52 + t.id) * 0.025 : 0;
+    if (door) {
+      // On a hinge at one end, and out of the way.
+      const [long, turn] = [(wide ? w : d) / 2 - 0.05, k * 1.75];
+      const [ux, uz] = wide ? [1, 0] : [0, -1];
+      mesh.rotation.y = turn;
+      mesh.position.set(t.x - ux * long + (ux * Math.cos(turn) + uz * Math.sin(turn)) * long, t.z, t.y - uz * long + (uz * Math.cos(turn) - ux * Math.sin(turn)) * long);
+    } else if (p.gives!.topples) {
+      const [tx, ty] = p.gives!.topples;
+      const a = (k * k * Math.PI) / 2 * 0.86;
+      // About whichever foot it is falling over.
+      mesh.position.set(t.x + Math.sign(tx) * (w / 2) * (1 - Math.cos(a)), t.z + Math.sin(a) * (tx ? w : d) * 0.5, t.y + Math.sign(ty) * (d / 2) * (1 - Math.cos(a)));
+      mesh.rotation.set(ty ? Math.sign(ty) * a : shake, 0, tx ? -Math.sign(tx) * a : shake);
+      if (goal && was < 0.93 && k >= 0.93) this.fx.dust(t.x + tx, t.y + ty, 16, '#cbb8a0');
+    } else if (p.gives!.on === 'pull' && h > 0.5) {
+      // Down into the floor, the way they do.
+      mesh.position.y -= k * (h + 0.02);
+      mesh.visible = k < 0.98;
+    } else if (p.gives!.on === 'hit') {
+      if (goal && was < 0.05) {
+        const glass = p.look === 'glass';
+        for (let i = 0; i < 5; i++) this.fx.debris(t.x + rand(-w / 2, w / 2), t.y + rand(-d / 2, d / 2), t.z + rand(0.3, h), glass ? ['#dff4ff', '#ffffff', '#a8d8e8'] : ['#b08a70', '#8a7a8a', '#6a4a40'], 5, 0.8);
+      }
+      mesh.visible = !t.broken;
+      mesh.scale.y = Math.max(0.02, 1 - k);
+    } else {
+      // A floor, until recently.
+      q.age = t.broken ? q.age + dt : 0;
+      const fall = Math.min(9, 9 * q.age * q.age);
+      mesh.position.y -= fall;
+      mesh.rotation.set(t.broken ? q.age * 1.3 : shake, 0, t.broken ? q.age * 0.8 : shake);
+      mesh.visible = fall < 8;
+      if (goal && was < 0.05) this.fx.dust(t.x, t.y, 10, '#a89078');
+      if (!t.broken) mesh.scale.setScalar(Math.max(0.05, 1 - k));
+    }
+    if (shake) mesh.position.x += shake;
   }
   /** On rails: it turns at the corners, a moment after it should have. */
   private trundle(q: Prop, t: ThingView, dt: number, calm: boolean): void {
@@ -593,6 +651,16 @@ export class Street {
     if (t.kind === 'ball') {
       const pin = this.map.gigs?.ball;
       if (pin) mesh.rotation.set(pin.way === 'y' ? -Math.atan2(t.y - pin.y, pin.rope) : 0, 0, pin.way === 'x' ? Math.atan2(t.x - pin.x, pin.rope) : 0);
+      return;
+    }
+    if (t.kind === 'boulder') {
+      mesh.visible = !t.broken;
+      const r = height0('boulder') / 2;
+      if (Math.hypot(t.vx, t.vy) > 0.5) q.lx = Math.atan2(t.vx, t.vy);
+      mesh.rotation.set(t.a / r, q.lx ?? 0, 0, 'YXZ');
+      this.v.set(0, -r, 0).applyEuler(mesh.rotation);
+      mesh.position.set(t.x + this.v.x, t.z + r + this.v.y, t.y + this.v.z);
+      if (Math.hypot(t.vx, t.vy) > 1 && !calm && Math.random() < dt * 30) this.fx.dust(t.x, t.y, 2, '#b8a488');
       return;
     }
     if (t.kind === 'chandelier') {
@@ -711,6 +779,15 @@ export class Street {
     if (t.kind === 'sign') {
       const wob = calm ? 0 : Math.sin(this.time * 1.3 + t.x * 2) * 0.03 * (t.dented ? 5 : 1);
       mesh.rotation.set(0, placed?.wall === 'x' ? Math.PI / 2 : 0, wob);
+      return;
+    }
+    if (t.kind === 'armor') {
+      mesh.rotation.y = Math.PI / 2 - (placed?.turn ?? 0);
+      return;
+    }
+    if (t.kind === 'lever') {
+      const k = this.fittings.pulled.get(t.id) ?? 0;
+      mesh.rotation.z = k > 0 ? Math.sin((k / 0.6) * Math.PI) * 0.5 : 0;
       return;
     }
     // Machines along the left-hand wall have their backs to it.

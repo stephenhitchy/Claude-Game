@@ -1,4 +1,4 @@
-import type { Solid } from './arena.ts';
+import type { Ride, Solid } from './arena.ts';
 import type { Placed } from './chaos/things.ts';
 import { footprint } from './chaos/things.ts';
 import { bottomOf, ceiling, footing, outside, OWL_HEIGHT, standable, STEP, topOf } from './ground.ts';
@@ -22,6 +22,13 @@ interface Way {
   to: number;
   cost: number;
   jump: boolean;
+  /** Not a step but a way through: this is where it starts. */
+  via?: Point;
+}
+/** What a street has besides floors. */
+interface Shortcuts {
+  passages?: ReadonlyArray<{ at: Point; to: Point; behind?: string }>;
+  rides?: readonly Ride[];
 }
 /** Where to go next, and whether to jump to get there. */
 export interface Step {
@@ -52,7 +59,7 @@ export class Nav {
   constructor(
     private readonly solids: readonly Solid[],
     layout: readonly Placed[],
-    readonly size: { w: number; d: number },
+    readonly size: { w: number; d: number; gigs?: Shortcuts },
     /** One from before some floors went. Everything well away from them is as it was, and is copied. */
     was?: { nav: Nav; gone: readonly Solid[] },
   ) {
@@ -60,7 +67,7 @@ export class Nav {
     /** Where a place in the old one has ended up. */
     const moved = new Map<number, number>();
     this.cols = Math.ceil(size.w / CELL) + 1;
-    this.holes = solids.filter((s) => s.kind === 'rect' && s.pit);
+    this.holes = solids.filter((s) => s.pit);
     // Where a moving floor stops counts as in the way, so nobody plans a route through the shaft.
     const shafts = layout.filter((p) => p.path && (p.z ?? 0) < 0.5).map((p) => footprint(p));
     for (let j = 1; j * CELL < size.d; j++) for (let i = 1; i * CELL < size.w; i++) {
@@ -91,13 +98,29 @@ export class Nav {
       if (from(x, y) > 1.5 + ACROSS * CELL * 1.2) this.ways[id] = was.nav.ways[old]!.map((w) => ({ ...w, to: moved.get(w.to)! }));
     }
     this.spots.forEach((p, a) => this.ways[a]!.length || this.link(p, a));
+    this.shortcuts();
     this.ways.forEach((list, from) => list.forEach((w) => this.back[w.to]!.push({ from, cost: w.cost })));
   }
 
+  /** Portraits, chimneys and vines, for people who have been here before. */
+  private shortcuts(): void {
+    const { passages = [], rides = [] } = this.size.gigs ?? {};
+    const near = (p: Point, r: number, up: number) => this.spots.flatMap((s, i) => (Math.hypot(s[0] - p[0], s[1] - p[1]) < r && s[2] - p[2] < 0.6 && p[2] - s[2] < up ? [i] : []));
+    for (const p of passages) {
+      const to = p.behind ? -1 : this.nearest(...p.to);
+      if (to >= 0) for (const a of near(p.at, 0.9, 0.6)) if (a !== to) this.ways[a]!.push({ to, cost: 1.5, jump: false, via: p.at });
+    }
+    for (const r of rides) for (const [a, b] of r.once ? [[r.a, r.b]] : [[r.a, r.b], [r.b, r.a]]) {
+      const far = Math.hypot(b![0] - a![0], b![1] - a![1]) || 1;
+      // Two and a bit past the end is where letting go puts you.
+      const to = this.nearest(b![0] + ((b![0] - a![0]) / far) * 2, b![1] + ((b![1] - a![1]) / far) * 2, Math.max(0, b![2] - 0.9));
+      if (to >= 0) for (const s of near(a!, 1.5, 1.35)) if (s !== to) this.ways[s]!.push({ to, cost: 3 + r.secs * 3, jump: true, via: a! });
+    }
+  }
   /** Is there a hole here, and nothing over it at about this height? */
   hole(x: number, y: number, z: number): boolean {
     if (!this.holes.some((s) => outside(s, x, y) === 0)) return false;
-    return !this.about(x, y).some((s) => !(s.kind === 'rect' && s.pit) && outside(s, x, y) === 0 && Math.abs(topOf(s, x, y) - z) < 0.5);
+    return !this.about(x, y).some((s) => !s.pit && outside(s, x, y) === 0 && Math.abs(topOf(s, x, y) - z) < 0.5);
   }
   private about(x: number, y: number): readonly Solid[] {
     const [i, j] = [Math.round(x / CELL), Math.round(y / CELL)];
@@ -245,7 +268,8 @@ export class Nav {
       let best: Way | null = null;
       let least = f[here]!;
       for (const w of this.ways[here]!) if (f[w.to]! + w.cost <= least + 1e-3 && f[w.to]! < f[here]!) [least, best] = [f[w.to]! + w.cost, w];
-      if (!best || (best.jump && i > 0)) break;
+      if (!best || ((best.jump || best.via) && i > 0)) break;
+      if (best.via) return { x: best.via[0], y: best.via[1], z: best.via[2], jump: best.jump };
       here = best.to;
       jump = best.jump;
       if (jump || Math.abs(this.spots[here]![2] - from[2]) > STEP) break;

@@ -1,7 +1,8 @@
 import type { Placed } from '../shared/sim/chaos/things.ts';
 import type { StreetMap } from '../shared/sim/chaos/maps.ts';
+import { TICK_DT } from '../shared/constants.ts';
 import { SPUN } from '../shared/sim/chaos/gigs.ts';
-import { blowing, untilGust } from '../shared/sim/movement.ts';
+import { blowing, running, sideways, untilGust } from '../shared/sim/movement.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
 
 /** What both views show and say about the things only one street does. The drawing is their own business. */
@@ -47,6 +48,20 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   bell: [{ text: 'DING DONG', color: GOLD, size: 0.7 }],
   chandelier: [{ text: 'CREEEAK', color: '#ffe9ae', size: 0.7 }, { text: 'CRASH', color: '#ffffff', size: 1.3, ring: 4, kick: 1, sparks: 46 }],
   ghost: [{ text: 'OOOOOOH', color: '#a8e8ff', size: 0.55 }, { text: 'BOO', color: '#a8e8ff', size: 0.7, kick: 0.2 }],
+  slam: [{ text: 'SLAM', color: '#ffffff', size: 0.8, kick: 0.3, sparks: 8 }],
+  topple: [{ text: 'THUD', color: '#d8a878', size: 0.7, ring: 1.8, kick: 0.45 }],
+  floor: [{ text: 'CREAK', color: '#d8b8a0', size: 0.42 }, { text: 'SNAP', color: '#ffffff', size: 0.6 }],
+  shelf: [{ text: 'WOBBLE', color: '#d8b8a0', size: 0.42 }],
+  crack: [{ text: 'CRUMBLE', color: '#ffd98a', size: 0.6 }, { text: 'SECRET', color: GOLD, size: 0.8, ring: 2, kick: 0.4, sparks: 18 }],
+  glass: [{ text: '', color: '#dff4ff', size: 0 }, { text: 'SMASH', color: '#dff4ff', size: 0.7, kick: 0.25, sparks: 20 }],
+  lever: [{ text: 'CLUNK', color: MINT, size: 0.5, sparks: 6 }],
+  plate: [{ text: 'CLICK', color: MINT, size: 0.6 }],
+  passage: [{ text: 'WHOOSH', color: '#b98aff', size: 0.5 }, { text: 'TA DA', color: '#d8c4ff', size: 0.55 }],
+  armor: [{ text: 'CREAK', color: '#c7cff2', size: 0.5 }, { text: 'WHOMP', color: '#ffffff', size: 0.9, ring: 2.2, kick: 0.5 }],
+  boulder: [{ text: 'RUMBLE', color: '#d8b8a0', size: 0.9, kick: 0.4 }, { text: 'SQUASH', color: '#ffffff', size: 1, ring: 1.8, kick: 0.6 }, { text: 'CRASH', color: '#d8b8a0', size: 0.8, ring: 2.6, kick: 0.6 }],
+  gas: [{ text: 'PSSSST', color: '#b8e06a', size: 0.55 }, { text: 'WHUMPH', color: '#d8f28a', size: 1, ring: 3, kick: 0.6 }],
+  midnight: [{ text: 'MIDNIGHT', color: '#b98aff', size: 1.1, kick: 0.2 }],
+  recital: [{ text: 'BY REQUEST', color: PINK, size: 0.8, ring: 4 }],
   flytrap: [{ text: 'CHOMP', color: '#ff7a9c', size: 0.85, ring: 1.3, kick: 0.35 }, { text: 'PTOOEY', color: '#a8e05a', size: 0.7 }],
 };
 const SPIN: Record<number, GigLook> = {
@@ -58,7 +73,8 @@ const SPIN: Record<number, GigLook> = {
 };
 export function gigLook(e: GigEvent): GigLook | null {
   if (e.id === 'slots') return e.s === 0 ? { text: 'SPINNING', color: GOLD, size: 0.45, sparks: 5 } : (SPIN[e.n ?? 0] ?? null);
-  return LOOKS[e.id]?.[e.s] ?? null;
+  const look = LOOKS[e.id]?.[e.s];
+  return look?.size ? look : null;
 }
 
 /** Air coming up out of the ground: where, whether it is now, and how nearly. */
@@ -71,7 +87,7 @@ export interface Vent {
 }
 export function vents(map: StreetMap, tick: number): Vent[] {
   const out: Vent[] = [];
-  for (const p of map.layout) if (p.gust) out.push({ p, on: blowing(p.gust, tick) ? 1 : 0, soon: untilGust(p.gust, tick) });
+  for (const p of map.layout) if (p.gust && !sideways(p.gust)) out.push({ p, on: blowing(p.gust, tick) ? 1 : 0, soon: untilGust(p.gust, tick) });
   return out;
 }
 /** Marks on anything that carries you, moving the way it does: x, y, height, and which way. */
@@ -87,7 +103,7 @@ export interface Mark {
 export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
   const out: Mark[] = [];
   for (const p of map.layout) {
-    if (!(p.belt || p.fill) || !p.size) continue;
+    if (!(p.belt || p.fill) || !p.size || !running(p, tick)) continue;
     // Even a swimming pool is not quite still.
     const { x: vx, y: vy } = p.belt ?? { x: 0.22, y: 0 };
     const v = Math.hypot(vx, vy);
@@ -109,4 +125,12 @@ export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
     }
   }
   return out;
+}
+
+/** How dark it is, 0 to 1. It comes up quickly and goes slowly, like most bad ideas. */
+export function midnightAt(map: StreetMap, tick: number): number {
+  const m = map.gigs?.midnight;
+  if (!m || !blowing(m, tick)) return 0;
+  const t = (tick * TICK_DT + m.from) % m.every;
+  return Math.min(1, t / 0.4, (m.lasts - t) / 0.8);
 }

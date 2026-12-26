@@ -167,6 +167,16 @@ LOOKS.panel = (j: Job) => {
 LOOKS.gallery = (j: Job) => {
   const { k, p, w, d, h } = j;
   const col = p.paint ?? '#6b3f5c';
+  if (h < 0.6) {
+    // A floor with nothing under it: joists, a painted edge, and the same carpet.
+    k.box(0, 0, 0, w - 0.02, h - 0.03, d - 0.02, { col: worn('#6a4030', 0), r: 0.01, div: 1.2 });
+    sides(j, 1.1, (u, len) => {
+      k.box(u, 0.02, 0.01, len - 0.03, h - 0.1, 0.05, { col: worn(tint(col, '#8f6044', 0.35), 0), r: 0.01 });
+      k.turned(u, -0.14, -0.02, [[0, 0], [0.06, 0.04], [0.04, 0.14]], { col: '#d8a63f', seg: 7, surf: GOLD });
+    });
+    lay(k, -w / 2, -d / 2, w, d, h, 0.9, d, () => (x, _y, z) => (abs(z) > d / 2 - 0.3 ? '#d8a63f' : tint('#a3324f', '#6f1c3c', 0.5 * speck(x, 0, z, 16) + 0.3 * (floor((x + z) * 2.4) & 1))), { flat: true, gap: 0.004, div: 0.24, surf: [0.95, 0, 0, 0], sink: 0 });
+    return lip(j);
+  }
   k.box(0, 0, 0, w, h - 0.05, d, { col: worn(col, 0.3), r: 0.02, div: 0.5 });
   sides(j, 1.35, (u, len, i) => {
     if (abs(u) < 2.2 && len > 1) return;
@@ -199,7 +209,7 @@ LOOKS.shelf = (j: Job) => {
       let x = u - len / 2 + 0.1;
       const y = 0.13 + (r * (h - 0.2)) / rows;
       while (x < u + len / 2 - 0.14) {
-        const t = 0.045 + rnd() * 0.05;
+        const t = 0.06 + rnd() * 0.07;
         const tall = ((h - 0.2) / rows - 0.12) * (0.68 + 0.3 * rnd());
         if (rnd() > 0.1) k.box(x + t / 2, y, 0.03, t - 0.006, tall, 0.07, { col: pick(['#a3324f', '#3f6f7a', '#c98a3f', '#4a5a9a', '#7a5a8a', '#4f7a5a', '#d8c8a8']), r: 0 });
         x += t;

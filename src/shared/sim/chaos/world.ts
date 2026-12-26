@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -250,6 +250,8 @@ export interface WorldHooks {
   moved?(): void;
 }
 
+/** Is this the solid that piece of the map makes? */
+const isAt = (s: Solid, p: Placed): boolean => Math.abs((s.kind === 'rect' ? s.x + s.w / 2 : s.x) - p.x) + Math.abs((s.kind === 'rect' ? s.y + s.d / 2 : s.y) - p.y) + Math.abs((s.z ?? 0) - (p.z ?? 0)) < 0.001;
 interface Blast {
   x: number;
   y: number;
@@ -257,7 +259,7 @@ interface Blast {
   r: number;
   power: number;
   cause: number;
-  what: ThingKind | 'owl';
+  what: ThingKind | 'owl' | 'gas';
 }
 
 const newStats = (): FighterStats => ({
@@ -309,6 +311,8 @@ export class ChaosWorld {
   private moving: Solid[] = [];
   /** Only the floors: what stops a swing, a bang or a song from reaching the next storey. */
   private slabs: Solid[] = [];
+  /** Those of them that do not come and go. */
+  private floors: Solid[] = [];
   private readonly moves: boolean;
   private readonly pits: boolean;
   /** Some of the floors here do something to whatever is on them. */
@@ -335,7 +339,7 @@ export class ChaosWorld {
     readonly map: StreetMap = MAPS.corner,
   ) {
     this.rng = makeRng(seed);
-    this.env = { solids: [], gravity: GRAVITY, open: true, size: map };
+    this.env = { solids: [], gravity: GRAVITY, open: true, size: map, ...(map.gigs?.rides ? { rides: map.gigs.rides } : {}) };
     this.moves = map.layout.some((p) => p.path);
     this.pits = map.layout.some((p) => p.pit);
     this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
@@ -588,7 +592,7 @@ export class ChaosWorld {
     if (w.id !== 'wing') f.decision = `swinging ${w.a} in public`;
     const back = Math.min(f.trail.length - 1, Math.round(f.lag / 1000 / DT));
     let landed = false;
-    this.machines.swiped(f, range, w.damage, act);
+    this.machines.swiped(f, range, w.damage, act, w.id === 'pan');
     for (const t of this.fighters.values()) {
       if (t === f || !this.active(t) || Math.abs(t.body.z - f.body.z) > 1.7 || !this.reaches(f, t.body)) continue;
       const seen = t.trail[t.trail.length - 1 - back] ?? t.body;
@@ -1124,6 +1128,7 @@ export class ChaosWorld {
     this.still = up.map(mark);
     // The same objects, not copies: `open` asks whether what it is standing on is one of these.
     this.slabs = this.still.filter((_s, i) => up[i]!.spec.slab);
+    this.floors = this.still.filter((_s, i) => up[i]!.spec.slab && up[i]!.kind !== 'gate');
     this.nearby = new Nearby(this.still);
     if (this.moves) this.moving = movers(this.map.layout, this.tick);
     this.solids = [...this.still, ...this.moving];
@@ -1165,14 +1170,20 @@ export class ChaosWorld {
     // Working it out takes a moment, so it is done once for each street, and again only round a floor that has gone.
     // A lamp more or less can be walked round.
     if (!this.nav) {
-      this.nav = WAYS.get(this.map) ?? new Nav(this.still, this.map.layout, this.map);
+      this.nav = WAYS.get(this.map) ?? new Nav(this.walked(), this.map.layout, this.map);
       if (this.tick === 0) WAYS.set(this.map, this.nav);
-    } else if (this.navFor.length !== this.slabs.length) {
-      const gone = this.navFor.filter((s) => !this.slabs.some((o) => o.x === s.x && o.y === s.y && (o.z ?? 0) === (s.z ?? 0)));
-      this.nav = new Nav(this.still, this.map.layout, this.map, { nav: this.nav, gone });
+    } else if (this.navFor.length !== this.floors.length) {
+      const gone = this.navFor.filter((s) => !this.floors.some((o) => o.x === s.x && o.y === s.y && (o.z ?? 0) === (s.z ?? 0)));
+      this.nav = new Nav(this.walked(), this.map.layout, this.map, { nav: this.nav, gone });
     } else return this.nav;
-    this.navFor = this.slabs;
+    this.navFor = this.floors;
     return this.nav;
+  }
+  /** The street as somebody planning a walk should think of it: doors open, and floors that come back never gone. */
+  private walked(): Solid[] {
+    const gates = this.map.layout.filter((p) => p.gives);
+    if (!gates.length) return this.still;
+    return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter((p) => p.gives!.on !== 'near').map((p) => footprint(p))];
   }
 
   /** Room for something of this size, among whatever is still standing. */
@@ -1279,12 +1290,20 @@ export class ChaosWorld {
     if (t.z > t.floor + 5) return false;
     const { on, z } = footing(this.about(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, RESTS);
     if (on?.kind !== 'rect') return false;
+    if (on.gust && sideways(on.gust)) {
+      if (!blowing(on.gust, this.tick)) return false;
+      t.x += (on.gust.x ?? 0) * DT;
+      t.y += (on.gust.y ?? 0) * DT;
+      t.dirty = true;
+      this.hitWalls(t);
+      return !this.things.has(t.id);
+    }
     if (on.gust && t.spec.mass < 5 && t.z < z + on.gust.up * 0.7 && blowing(on.gust, this.tick)) {
       t.vz = Math.max(t.vz, 8.5 / Math.max(1, Math.sqrt(t.spec.mass)));
       t.dirty = true;
       return false;
     }
-    if (!on.vel || t.z > z + 0.05 || t.vz > 0) return false;
+    if (!on.vel || !running(on, this.tick) || t.z > z + 0.05 || t.vz > 0) return false;
     t.x += on.vel.x * DT;
     t.y += on.vel.y * DT;
     t.dirty = true;
@@ -1327,8 +1346,7 @@ export class ChaosWorld {
   /** Standing on a hole. Nobody does for long. */
   private sunk(b: { x: number; y: number; z: number }): boolean {
     if (!this.pits || b.z > 0.05) return false;
-    const { on } = footing(this.about(b.x, b.y), b.x, b.y, 0.02, 0);
-    return on?.kind === 'rect' && !!on.pit;
+    return !!footing(this.about(b.x, b.y), b.x, b.y, 0.02, 0).on?.pit;
   }
   private overEdge(t: Thing): boolean {
     return t.x > this.map.w + 0.3 || t.y > this.map.d + 0.3;
@@ -1793,9 +1811,9 @@ export class ChaosWorld {
       const node = this.causes.add('blast', b.what, NOBODY, b.cause, this.tick);
       this.mascot.shake(b.x, b.y, b.power, node);
       this.block.noise(b.x, b.y, 3, node);
-      this.machines.banged(b.x, b.y, b.z, b.r, node);
+      this.machines.banged(b.x, b.y, b.z, b.r, node, b.power);
       if (b.z < 1) this.block.jolt(b.x, b.y, b.r * 0.7, node);
-      this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what) });
+      this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what === 'gas' ? 'barrel' : b.what) });
       const w = weapon('duck');
       const starter = this.fighters.get(this.causes.credit(b.cause));
       let caught = false;
@@ -2062,7 +2080,7 @@ export class ChaosWorld {
     }
     if (this.tick % 5 === 0) this.mixZones();
     for (const z of this.zones) {
-      if (z.kind === 'party' || z.kind === 'hole') continue;
+      if (z.kind === 'party' || z.kind === 'hole' || z.kind === 'gas') continue;
       for (const f of this.living()) {
         const b = f.body;
         if (Math.abs(b.z - z.z) > 0.35 || Math.hypot(b.x - z.x, b.y - z.y) > z.r + 0.15) continue;

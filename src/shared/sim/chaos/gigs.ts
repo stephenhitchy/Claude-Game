@@ -4,6 +4,7 @@ import type { ThingRow } from '../round.ts';
 import { NOBODY } from './causes.ts';
 import type { Spot } from './maps.ts';
 import { along, kindCode, type Path } from './things.ts';
+import { type Building, Works } from './works.ts';
 import type { ChaosWorld, Fighter, Thing } from './world.ts';
 
 const { sin, cos, hypot, max, min, atan2, abs } = Math;
@@ -16,7 +17,7 @@ const c100 = (n: number) => Math.round(n * 100);
  * obey the same rules as everything else: they have causes, they can be
  * started by anybody, and whoever did that is responsible for the rest.
  */
-export interface Gigs {
+export interface Gigs extends Building {
   /** The arcade's claw: the part of the street it can reach, and where it hangs about. */
   claw?: { x0: number; y0: number; x1: number; y1: number; home: Spot };
   /** A wrecking ball: where it hangs from, how long the chain is, and which way it swings. */
@@ -86,10 +87,13 @@ export class Machines {
   private haunt: { t: number; thing: number; owl: number } | null = null;
   private readonly bonked = new Map<number, number>();
   private seen = { claw: '', ball: '', chandelier: '' };
+  /** Doors, levers, passages and whatever is rolling down the corridor. */
+  readonly works: Works;
   /** Outside, while everybody waits, it only comes if somebody puts a coin in. */
   asleep = false;
 
   constructor(private readonly world: ChaosWorld) {
+    this.works = new Works(world);
     const { claw, ball, water, chandelier, poltergeist, flytrap } = world.map.gigs ?? {};
     if (chandelier) this.chandelier = { x: chandelier.x, y: chandelier.y, z: chandelier.z, v: 0, mood: 'up', t: 0, cause: NOBODY };
     if (poltergeist) this.haunt = { t: poltergeist.every[0], thing: NOBODY, owl: NOBODY };
@@ -110,6 +114,7 @@ export class Machines {
     this.stepChandelier();
     this.stepTraps();
     this.stepHaunt();
+    this.works.step();
     for (const [id, p] of this.pressed) {
       const t = this.world.things.get(id);
       p.rest -= DT;
@@ -242,6 +247,7 @@ export class Machines {
 
   /** Something hit one of them. They were built for it. */
   press(t: Thing, dmg: number, cause: number): void {
+    if (t.kind === 'gate' || t.kind === 'lever' || t.kind === 'armor') return this.works.struck(t, dmg, cause);
     if (dmg < 4 || this.pressed.has(t.id)) return;
     const { world } = this;
     const mine = world.note('press', t.kind, NOBODY, cause);
@@ -444,7 +450,7 @@ export class Machines {
     const { world, haunt: h } = this;
     const at = world.map.gigs?.poltergeist;
     if (!h || !at) return;
-    h.t -= DT;
+    h.t -= DT * (h.thing === NOBODY && this.works.dark ? 3.4 : 1);
     if (h.thing === NOBODY) {
       if (h.t > 0) return;
       h.t = this.asleep ? 20 : at.every[0] + world.rng() * (at.every[1] - at.every[0]);
@@ -689,13 +695,15 @@ export class Machines {
   /* ---------- hitting them back ---------- */
 
   /** Somebody swung at the air near one. A ball that has been hit swings harder, and it remembers who did it. */
-  swiped(f: Fighter, range: number, dmg: number, cause: number): void {
+  swiped(f: Fighter, range: number, dmg: number, cause: number, metal = false): void {
+    this.works.swiped(f, metal, cause);
     const reach = (p: { x: number; y: number; z: number }, r: number) => abs(p.z - f.body.z - 0.8) < 2.2 && this.world.inArc(f, p.x, p.y, r, range + 0.3, 1.9);
     if (this.ball && reach(this.ball, BALL.r)) this.shove(0.05 + dmg * 0.002, cause);
     // Hit the claw and it drops what it has. People will thank you, or the opposite.
     if (this.claw && (this.claw.owl >= 0 || this.claw.thing >= 0) && this.claw.owl !== f.slot && reach({ ...this.claw, z: this.claw.z - 0.8 }, 0.9)) this.letGo();
   }
-  banged(x: number, y: number, z: number, r: number, cause: number): void {
+  banged(x: number, y: number, z: number, r: number, cause: number, power = 40): void {
+    this.works.banged(x, y, z, r, power, cause);
     if (this.ball && hypot(this.ball.x - x, this.ball.y - y, (this.ball.z - z) * 0.6) < r + BALL.r) this.shove(0.16, cause);
     if (this.claw && this.claw.owl >= 0 && hypot(this.claw.x - x, this.claw.y - y, (this.claw.z - z) * 0.6) < r) this.letGo();
     // Chains do not like bangs, and neither does a mine.
@@ -728,6 +736,7 @@ export class Machines {
     if (this.claw) add('claw', CLAW_ID, this.claw, this.claw.owl >= 0 || this.claw.thing >= 0 ? 1 : this.claw.mood === 'eye' || this.claw.mood === 'down' ? 2 : 0);
     if (this.ball) add('ball', BALL_ID, this.ball, 0);
     if (this.chandelier) add('chandelier', CHANDELIER_ID, this.chandelier, this.chandelier.mood === 'creak' ? 1 : 0);
+    out.push(...this.works.rows(full));
     return out;
   }
 }

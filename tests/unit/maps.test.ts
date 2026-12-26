@@ -5,7 +5,7 @@ import { BIRD_IDS } from '../../src/shared/looks.ts';
 import { ARENA, isFree } from '../../src/shared/sim/arena.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import { chooseMap, MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
-import { blocks, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import { blocks, planned, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import { HOMES } from '../../src/shared/sim/homes.ts';
 import { standable } from '../../src/shared/sim/ground.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
@@ -58,7 +58,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
   test('every arrival point is clear, and every corner can be walked to', () => {
     if (map.tall) {
       // More than one floor: ask the thing the bots ask.
-      const ways = new Nav(solids, map.layout, map);
+      const ways = new Nav(planned(map.layout), map.layout, map);
       for (const [x, y, z = 0] of map.spawns) assert.ok(standable(solids, x, y, z, 0.42, map), `${x}, ${y}, ${z}`);
       const home = map.spawns[0]!;
       const lost = ways.spots.filter((p) => ways.far([home[0], home[1], home[2] ?? 0], p) === Infinity);

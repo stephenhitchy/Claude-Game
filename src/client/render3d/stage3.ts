@@ -44,7 +44,7 @@ import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './fi
 import { Interiors } from './interiors.ts';
 import { Landings } from './landing.ts';
 import { Neighbours } from './neighbours.ts';
-import { gigLook } from '../gigs.ts';
+import { gigLook, midnightAt } from '../gigs.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { crowd, cutaway, footholds, parting, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -526,6 +526,7 @@ export class Stage3 implements StageLike {
     this.landings.update(world, this.slotOf(src), dt, src.calm);
     this.danger.update(fuses(world.things, self, this.reach(src)), self, dt, src.calm);
     this.mood.update(dt, this.street.dark, src.calm);
+    this.renderer.toneMappingExposure = 1 - 0.62 * (world.map ? midnightAt(world.map, world.tick ?? 0) : 0);
     this.neighbours.update(dt, world.owls.find((o) => o.slot === this.slotOf(src)) ?? world.owls[0] ?? null, src.calm, this.quality !== 'low');
     this.interiors.update(dt, src.calm);
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
