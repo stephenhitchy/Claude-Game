@@ -18,6 +18,9 @@ export const BLOCKS: Record<MapId, Block> = {
   district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
   penthouse: { x0: -4, y0: -4, x1: 26, y1: 20, base: 9, roadEnd: 26 },
   canal: { x0: -4, y0: -4, x1: 28, y1: 24, base: 2.6, roadEnd: 28 },
+  mine: { x0: -4, y0: -4, x1: 26, y1: 20, base: 5, roadEnd: 26 },
+  forest: { x0: -4, y0: -4, x1: 28, y1: 22, base: 5, roadEnd: 28 },
+  manor: { x0: -1, y0: -1, x1: 26, y1: 20, base: 2.6, roadEnd: 26 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
@@ -27,6 +30,9 @@ export const BOUNDS: Record<MapId, { left: number; right: number; top: number; b
   district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
   penthouse: { left: -26, right: 32, top: -13, bottom: 36 },
   canal: { left: -30, right: 34, top: -13, bottom: 32 },
+  mine: { left: -26, right: 32, top: -13, bottom: 32 },
+  forest: { left: -28, right: 34, top: -13, bottom: 34 },
+  manor: { left: -24, right: 30, top: -13, bottom: 28 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };

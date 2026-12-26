@@ -16,7 +16,7 @@ function tricksOf(id: MapId): Set<string> {
   for (const p of map.layout) {
     if (p.kind === 'slots') out.add('slots');
     if (p.gust) out.add(p.look ?? 'gust');
-    if (p.spring) out.add('spring');
+    if (p.spring) out.add(p.look ?? 'spring');
     if (p.belt) out.add(p.look ?? 'belt');
     if (p.stands) out.add('collapse');
     if (p.path) out.add(p.path.z ? 'lift' : (p.look ?? 'mover'));

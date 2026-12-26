@@ -32,6 +32,8 @@ export interface RectSolid {
   gust?: Gust;
   /** Share of your usual speed, for wading. */
   slow?: number;
+  /** Not a floor at all. Whoever gets to it is on the way down. */
+  pit?: boolean;
 }
 export interface CircleSolid {
   kind: 'circle';
@@ -41,6 +43,8 @@ export interface CircleSolid {
   r: number;
   h?: number;
   z?: number;
+  /** As for a floor with corners. */
+  spring?: number;
 }
 export type Solid = RectSolid | CircleSolid;
 

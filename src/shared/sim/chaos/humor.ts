@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -64,6 +64,13 @@ export const LINES: Record<Tag, readonly Line[]> = {
   bat: ['{k} sent {v} to a better place. The next block.', 'And {v} is going, going.', '{v} has cleared the fence.', ['dark', '{k} went deep on {v}.']],
   wing: ['{k} slapped {v} to death.', '{v} lost to a bare wing.', 'Unarmed and still rude, {k}.', ['unfiltered', '{k} bitch-slapped {v} into next week.']],
   door: ['{v} was not on the list.', '{v} has been shown the door. And the road.', 'The bouncer has a name. {v} should have asked.', '{v} asked to speak to a manager.', 'Nobody gets in, {v}. Nobody has ever got in.', ['unfiltered', '{v} told the bouncer to go to hell. He went first.'], ['dark', 'The bouncer handled {v} personally.']],
+  cart: ['{v} missed the train. Then did not.', 'It is on rails, {v}. It told you where it would be.', '{v} has been transported.', 'Mind the gold, {v}.', ['unfiltered', '{v} got run the hell over at walking pace.']],
+  pit: ['{v} is still falling, probably.', 'Nobody heard {v} land.', '{v} found the way out. It is a way out.', 'There was a bridge, {v}.', '{v} went to look for the bottom.', ['dark', '{v} went down. And down. And down.']],
+  flytrap: ['{v} was a bit much.', 'Do not feed the plants, {v}.', '{v} was sent back to the kitchen.', 'Four stars. Chewy. Contained {v}.', ['unfiltered', '{v} got eaten by a goddamn salad.']],
+  chandelier: ['{v} has seen the light.', 'It really does tie {v} together.', '{v} brought the house down, or the other way round.', 'Somebody rang, {v}.'],
+  ghost: ['{v} was asked to keep it down.', 'The first owner would like {v} to check out.', '{v} does not believe in furniture. Furniture believes in {v}.', ['unfiltered', '{v} got killed by a dead guy. Think about it.']],
+  rock: ['{v} was told not to shout.', 'The ceiling has come to {v}.', 'Part of the mine now, {v}.', '{v} struck something. In return.'],
+  barrel: ['It did say on the side, {v}.', '{v} was standing next to the label.', 'One careful owner, {v}. Not any more.', ['unfiltered', '{v} got blown the hell up by a barrel.']],
   neighbour: ['Some people are trying to sleep, {v}.', '{v} was moderated from the first floor.', 'The neighbours have seen enough of {v}.', '{v} received {w} and a complaint.', ['unfiltered', 'Shut up, {v}. Signed, everybody upstairs.']],
   piano: ['{v} has been composed.', 'It took four people to get that piano up there, {v}.', '{v} went out on a low note.', ['unfiltered', 'A piano, {v}. An actual goddamn piano.']],
   crate: ['{v} signed for it.', 'Delivered to {v}. All of it.', '{v} was standing on the X.', 'Please rate your delivery, {v}.'],

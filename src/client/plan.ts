@@ -66,7 +66,7 @@ export interface Plan {
   patches: readonly Patch[];
   backdrops: readonly Backdrop[];
   /** What is past the edge: a very long way down to a city, or water. */
-  past: 'city' | 'water';
+  past: 'city' | 'water' | 'dark';
   /** What the outside of it is made of, and how far down that goes. */
   skin: { color: string; down: number; windows?: boolean };
   /** A word in lights, on a wall or a roof that faces you. */
@@ -123,5 +123,40 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
     arch: { y0: 9, y1: 16, h: 2.3 },
     pipe: { y: 6.3, z: 2.4 },
     fall: { y0: 9, y1: 16, top: 0.74 },
+  },
+  mine: {
+    past: 'dark',
+    skin: { color: '#4a3a3e', down: 7 },
+    patches: [{ x0: 0, y0: 0, x1: 26, y1: 20, color: '#6b5548', joints: { every: 2.6, color: '#634e42' } }],
+    backdrops: [
+      { x: 0, y: -4, w: 26, d: 4, h: 5.6, color: '#54413f', rows: 0 },
+      { x: -4, y: -4, w: 4, d: 24, h: 5.2, color: '#4d3c3c', rows: 0 },
+    ],
+    sign: { text: 'FOOLS GOLD', x: 8.6, y: 0.02, z: 3.5, w: 6.4, h: 1, color: '#ffcf4a' },
+  },
+  forest: {
+    past: 'dark',
+    skin: { color: '#3d4a3a', down: 8 },
+    patches: [{ x0: 0, y0: 0, x1: 28, y1: 22, color: '#3f6b4c' }, { x0: 2.8, y0: 5.4, x1: 5.4, y1: 8.3, color: '#7a6248' }, { x0: 2.8, y0: 13.7, x1: 5.4, y1: 18.6, color: '#7a6248' }],
+    backdrops: [
+      { x: 0, y: -4, w: 28, d: 4, h: 4.4, color: '#2f5a44', rows: 0 },
+      { x: -4, y: -4, w: 4, d: 12.3, h: 4.8, color: '#2a5040', rows: 0 },
+      { x: -4, y: 13.7, w: 4, d: 8.3, h: 3.6, color: '#2f5a44', rows: 0 },
+    ],
+  },
+  manor: {
+    past: 'dark',
+    skin: { color: '#3b3560', down: 3 },
+    patches: [
+      { x0: 0, y0: 0, x1: 26, y1: 20, color: '#7a4f3a', joints: { every: 1, color: '#6d4533' } },
+      { x0: 8.2, y0: 6.6, x1: 18.8, y1: 14.6, color: '#d9cbb8', joints: { every: 1, color: '#4a3a5c' } },
+      { x0: 0.2, y0: 9.2, x1: 7.8, y1: 19.8, color: '#4f6a7a' },
+      { x0: 19.2, y0: 9.2, x1: 25.8, y1: 19.8, color: '#6f8f80', joints: { every: 1.2, color: '#64826f' } },
+      { x0: 12.2, y0: 14.8, x1: 14.8, y1: 20, color: '#a3324f' },
+    ],
+    backdrops: [
+      { x: 0, y: -1, w: 26, d: 1, h: 4.6, color: '#7a4f7a', rows: 1, from: 1.6 },
+      { x: -1, y: -1, w: 1, d: 21, h: 4.6, color: '#6d4570', rows: 1, from: 1.6 },
+    ],
   },
 };

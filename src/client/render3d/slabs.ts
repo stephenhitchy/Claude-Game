@@ -57,7 +57,7 @@ class Maker {
 /** Letters out of blocks, five high, for signs that have to be read from across town. */
 const LETTERS: Record<string, readonly string[]> = {
   A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], T: ['111', '010', '010', '010', '010'], E: ['111', '100', '110', '100', '111'], R: ['110', '101', '110', '101', '101'],
-  H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], L: ['100', '100', '100', '100', '111'], C: ['111', '100', '100', '100', '111'], K: ['101', '101', '110', '101', '101'], 8: ['111', '101', '111', '101', '111'], ' ': ['000', '000', '000', '000', '000'], U: ['101', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'],
+  H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], L: ['100', '100', '100', '100', '111'], C: ['111', '100', '100', '100', '111'], K: ['101', '101', '110', '101', '101'], 8: ['111', '101', '111', '101', '111'], ' ': ['000', '000', '000', '000', '000'], U: ['101', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'], G: ['111', '100', '101', '101', '111'], D: ['110', '101', '101', '101', '110'],
 };
 function word(m: Maker, text: string, x: number, y: number, w: number, h: number, z: number, color = '#fff6de'): void {
   const [cw, ch] = [w / (text.length * 4 - 1), h / 5];
@@ -68,7 +68,7 @@ function word(m: Maker, text: string, x: number, y: number, w: number, h: number
   })));
 }
 /** Paint goes all over these, and only down the sides of the rest. */
-const TINTED = new Set(['container', 'float', 'awning', 'board']);
+const TINTED = new Set(['container', 'float', 'awning', 'board', 'mushroom', 'cart', 'bed']);
 /** The colours of a kind of floor, before anybody paints it. */
 const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: string; finish: Finish }> = {
   office: { side: '#d8705a', top: '#8d86b4', finish: MATT },
@@ -92,6 +92,21 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   tile: { side: '#7a6fae', top: '#cbbfe8', finish: [0.6, 0, 0.02] },
   quay: { side: '#8a5a4c', top: '#8f8fbe', finish: MATT },
   hull: { side: '#2f6fc4', top: '#c99a68', finish: [0.5, 0.1, 0] },
+  pit: { side: '#04050f', top: '#04050f', finish: [1, 0, 0] },
+  mushroom: { side: '#f3e2c8', top: '#ff5d6e', finish: [0.4, 0, 0.05] },
+  log: { side: '#6a4a34', top: '#8a6444', finish: MATT },
+  trunk: { side: '#5d4232', top: '#c79a68', finish: MATT },
+  ruin: { side: '#7f8f7a', top: '#a9b89f', finish: MATT },
+  thatch: { side: '#a8854a', top: '#d6b56c', finish: MATT },
+  rock: { side: '#7a5a48', top: '#a88870', finish: MATT },
+  cart: { side: '#5a607f', top: '#ffcf4a', finish: STEEL },
+  shack: { side: '#8a5a3a', top: '#8e98b8', finish: MATT },
+  panel: { side: '#5d3b63', top: '#c79a5e', finish: MATT },
+  gallery: { side: '#6b3f5c', top: '#a3324f', finish: MATT },
+  shelf: { side: '#6a4630', top: '#8f6444', finish: MATT },
+  dining: { side: '#7a4a30', top: '#f3e8da', finish: MATT },
+  conservatory: { side: '#5f9a86', top: '#b9d8c4', finish: MATT },
+  bed: { side: '#8a5a3a', top: '#f1e6f4', finish: MATT },
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
@@ -241,7 +256,8 @@ export function away(w: number, d: number, plan: Plan): { ground: Shape; behind:
         if (rnd() < 0.45) o.quad([x + bw + 0.01, y0, z + bd - 0.4 - k * 0.85], [x + bw + 0.01, y0, z + bd - 0.85 - k * 0.85], [x + bw + 0.01, y1, z + bd - 0.85 - k * 0.85], [x + bw + 0.01, y1, z + bd - 0.4 - k * 0.85], glow, LIT);
       }
     }
-  } else {
+  } else if (plan.past === 'dark') lie(o, -70, -70, w + 60, d + 60, deep, paint('#0c0d22'));
+  else {
     lie(o, -70, -70, w + 60, d + 60, deep, paint('#122a55'), [0.12, 0.1, 0.02]);
     for (let i = 0; i < 90; i++) {
       // Lights from somewhere, broken up.
@@ -352,6 +368,22 @@ export function slab(p: Placed): Shape {
     return m.shape;
   }
 
+  if (look === 'pit') {
+    // Nothing, going down for as long as anybody can see.
+    lie(m, -x, -z, x, z, 0.004, side, f);
+    return m.shape;
+  }
+  if (p.round) {
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
+      const [p0, p1] = [[Math.sin(a) * x, Math.cos(a) * x], [Math.sin(b) * x, Math.cos(b) * x]] as const;
+      m.quad([p0[0], 0, p0[1]], [p1[0], 0, p1[1]], [p1[0], h, p1[1]], [p0[0], h, p0[1]], side, f);
+      m.quad([0, h, 0], [p0[0], h, p0[1]], [p1[0], h, p1[1]], [0, h, 0], i % 4 ? top : paint('#fff6e2'), f);
+      m.quad([p0[0] * 0.95, h + 0.012, p0[1] * 0.95], [p0[0], h + 0.012, p0[1]], [p1[0], h + 0.012, p1[1]], [p1[0] * 0.95, h + 0.012, p1[1] * 0.95], paint(EDGE));
+    }
+    return m.shape;
+  }
   if (look === 'grate' || look === 'fan') {
     // Bars over something dark, with something moving about down there.
     m.box(-x, 0, -z, x, h, z, side, f, paint(look === 'fan' ? '#0d1030' : '#0a0c22'));

@@ -119,6 +119,14 @@ export const THINGS = {
   egg: { a: 'a goose egg', mass: 0.6, radius: 0.28, height: 0.6, bounce: 0, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 9, explosive: true },
   pigeon: { a: 'a zombie pigeon', mass: 1, radius: 0.34, height: 0.8, bounce: 0.4, drag: 7, hp: 20, value: 0, hurt: 1.2, ttl: 40, onBreak: 'feathers' },
   parcel: { a: 'a care package', mass: 90, radius: 0.85, height: 1.5, bounce: 0.12, drag: 16, hp: 100, value: 0, hurt: 1, ttl: 60, onBreak: 'parcel' },
+
+  // Further out: the mine, the forest and the house. Three are for hitting, one is waiting to be fed, and one is overhead.
+  barrel: { a: 'a barrel of something', mass: 3, radius: 0.4, height: 0.9, bounce: 0.35, drag: 5, hp: 14, value: 120, hurt: 1.6, explosive: true, onBreak: 'rubble', burns: true },
+  rock: { a: 'part of the ceiling', mass: 5, radius: 0.45, height: 0.8, bounce: 0.15, drag: 11, hp: 20, value: 0, hurt: 2.1, onBreak: 'rubble', ttl: 9 },
+  ore: { a: 'a seam of gold', mass: 60, radius: 0.8, height: 1.5, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 1.6, d: 1 }, stands: true, machine: true },
+  bell: { a: 'a bell pull', mass: 40, radius: 0.35, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
+  flytrap: { a: 'a very large plant', mass: 60, radius: 0.55, height: 1.3, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true },
+  chandelier: { a: 'the chandelier', mass: 90, radius: 0.8, height: 1.2, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -147,11 +155,15 @@ export interface Placed {
   slow?: number;
   /** How deep the water on it is. Owls stand on the bottom. */
   fill?: number;
+  /** As wide as `size.w`, and round: a mushroom, a tree stump. */
+  round?: boolean;
+  /** There is no floor here. There has not been one for some time. */
+  pit?: boolean;
   /** `leg` holds up whatever has the same name in `stands`. Lose half the legs and it comes down. */
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -177,9 +189,35 @@ export interface Path {
   wait: number;
   /** Seconds into its round trip that it starts. */
   from?: number;
+  /** Round and round instead: corners, from where the map put it, and tiles a second. `go` and `wait` are then not used. */
+  loop?: ReadonlyArray<readonly [x: number, y: number]>;
+  pace?: number;
+}
+/** How far round each corner of a loop is, and all the way round. */
+const rounds = new WeakMap<object, number[]>();
+function roundAbout(p: Path, tick: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number } {
+  const { loop, pace = 4 } = p as Required<Pick<Path, 'loop'>> & Path;
+  let far = rounds.get(loop);
+  if (!far) {
+    far = [0];
+    loop.forEach((a, i) => {
+      const b = loop[(i + 1) % loop.length]!;
+      far!.push(far![i]! + Math.hypot(b[0] - a[0], b[1] - a[1]));
+    });
+    rounds.set(loop, far);
+  }
+  const all = far.at(-1)!;
+  const at = ((tick * TICK_DT + (p.from ?? 0)) * pace) % all;
+  let i = 0;
+  while (at >= far[i + 1]!) i++;
+  const [a, b] = [loop[i]!, loop[(i + 1) % loop.length]!];
+  const long = far[i + 1]! - far[i]!;
+  const [dx, dy] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  return { x: a[0] + dx * (at - far[i]!), y: a[1] + dy * (at - far[i]!), z: 0, vx: dx * pace, vy: dy * pace, vz: 0 };
 }
 /** Where a moving floor has got to at this tick, from where the map put it, and how fast it is going. */
 export function along(p: Path, tick: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number } {
+  if (p.loop) return roundAbout(p, tick);
   const at = (n: number) => {
     const t = (n * TICK_DT + (p.from ?? 0)) % ((p.go + p.wait) * 2);
     const k = t < p.wait ? 0 : t < p.wait + p.go ? (t - p.wait) / p.go : t < p.wait * 2 + p.go ? 1 : 1 - (t - p.wait * 2 - p.go) / p.go;
@@ -247,12 +285,13 @@ export function footprint(p: Pick<Placed, 'kind' | 'x' | 'y'> & Partial<Placed>)
   const s = thingSpec(p.kind);
   const rect = p.size ?? s.rect;
   const z = p.z ? { z: p.z } : {};
+  if (p.size && p.round) return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: p.size.w / 2, h: p.size.h, ...z, ...(p.spring ? { spring: p.spring } : {}) };
   // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
   if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}), ...tricksOf(p) };
   return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
 }
 const tricksOf = (p: Partial<Placed>) => ({
-  ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
+  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
 });
 /** The moving floors of a street, where they are at this tick. */
 export function movers(layout: readonly Placed[], tick: number): Solid[] {

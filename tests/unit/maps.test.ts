@@ -122,12 +122,12 @@ test('auto picks by how many came, and goes somewhere else every round', () => {
   assert.equal(chooseMap('strip', 2, 5), 'strip');
   assert.equal(chooseMap('corner', 8, 1), 'corner');
   for (const n of [2, 4, 8]) {
-    const night = [0, 1, 2, 3].map((r) => chooseMap('auto', n, r));
-    assert.equal(new Set(night).size, 4, night.join());
-    assert.equal(chooseMap('auto', n, 4), night[0]);
+    const night = [0, 1, 2, 3, 4, 5, 6].map((r) => chooseMap('auto', n, r));
+    assert.equal(new Set(night).size, 7, night.join());
+    assert.equal(chooseMap('auto', n, 7), night[0]);
   }
   // Between them, everywhere gets a turn.
-  assert.equal(new Set([2, 4, 8].flatMap((n) => [0, 1, 2, 3].map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
+  assert.equal(new Set([2, 4, 8].flatMap((n) => [0, 1, 2, 3, 4, 5, 6].map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
 });
 
 describe('The Roost District, upstairs', () => {

@@ -310,7 +310,7 @@ function rise(b: Body, dt: number, env: MoveEnv): boolean {
   b.floor = f.z;
   if (b.z > f.z) return true;
   b.z = f.z;
-  const spring = f.on?.kind === 'rect' ? f.on.spring : undefined;
+  const spring = f.on?.spring;
   if (spring && b.vz < -3) {
     // Hold jump to keep going. Let go and it dies away. Nobody asks you if you are being thrown about.
     const back = -b.vz * (b.held || b.stun > 0 ? 0.92 : 0.7);

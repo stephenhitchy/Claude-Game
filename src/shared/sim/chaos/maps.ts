@@ -2,6 +2,9 @@ import { ARENA, type Solid } from '../arena.ts';
 import type { Gigs } from './gigs.ts';
 import { CANAL, CANAL_FOOD, CANAL_GIGS, CANAL_HOLES, CANAL_SPAWNS } from './canal.ts';
 import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
+import { FOREST, FOREST_FOOD, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
+import { MANOR, MANOR_FOOD, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './manor.ts';
+import { MINE, MINE_FOOD, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
 import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
@@ -41,7 +44,7 @@ export interface StreetMap {
   duck?: boolean;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
-export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal'] as const;
+export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 /** What a host may choose. `auto` goes somewhere else every round, and looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
@@ -194,15 +197,27 @@ export const MAPS: Record<MapId, StreetMap> = {
     id: 'canal', name: 'The Canal', blurb: 'Two quays, a barge, and a bridge that will not wait', w: 28, d: 24, layout: CANAL, solids: [], away: true, tall: true, shut: true, gigs: CANAL_GIGS,
     holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [1.6, 1.4, 3.6],
   },
+  mine: {
+    id: 'mine', name: 'Fool\'s Gold', blurb: 'Runaway carts, a very deep hole, and a nervous ceiling', w: 26, d: 20, layout: MINE, solids: [], away: true, tall: true, shut: true, drop: 170, gigs: MINE_GIGS,
+    holes: MINE_HOLES, spawns: MINE_SPAWNS, food: MINE_FOOD, feast: [4.4, 1, 3.7],
+  },
+  forest: {
+    id: 'forest', name: 'The Understory', blurb: 'Bouncy mushrooms, a gorge, and hungry plants', w: 28, d: 22, layout: FOREST, solids: [], away: true, tall: true, shut: true, drop: 170, gigs: FOREST_GIGS,
+    holes: FOREST_HOLES, spawns: FOREST_SPAWNS, food: FOREST_FOOD, feast: [25.4, 19.4, 3],
+  },
+  manor: {
+    id: 'manor', name: 'Quiet Hours', blurb: 'All indoors, and the furniture has opinions', w: 26, d: 20, layout: MANOR, solids: [], away: true, tall: true, shut: true, gigs: MANOR_GIGS,
+    holes: MANOR_HOLES, spawns: MANOR_SPAWNS, food: MANOR_FOOD, feast: [13.5, 9.2],
+  },
 };
 /** Enough people to fill the bigger ones. */
 export const CROWD = 4;
 export const MOB = 6;
 /** Where a night goes, by how many came. A different street every round, and round again after the last. */
 const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
-  few: ['corner', 'canal', 'yard', 'penthouse'],
-  some: ['strip', 'penthouse', 'canal', 'yard'],
-  many: ['district', 'canal', 'penthouse', 'strip'],
+  few: ['corner', 'manor', 'canal', 'mine', 'yard', 'forest', 'penthouse'],
+  some: ['strip', 'mine', 'penthouse', 'manor', 'canal', 'forest', 'yard'],
+  many: ['district', 'forest', 'canal', 'mine', 'penthouse', 'manor', 'strip'],
 };
 /** `round` is how many have been played already. */
 export function chooseMap(choice: MapChoice, players: number, round = 0): MapId {
