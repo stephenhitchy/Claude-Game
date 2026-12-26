@@ -71,7 +71,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }

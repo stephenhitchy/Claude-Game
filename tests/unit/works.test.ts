@@ -9,6 +9,7 @@ import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
 import { HOME, LOOS, MIXER, SITE_GIGS, TRENCH } from '../../src/shared/sim/chaos/site.ts';
 import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
+import { DESERT_GIGS, RAIL, TOMB } from '../../src/shared/sim/chaos/desert.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -511,5 +512,55 @@ describe('Gate 13', () => {
     s.put(0, 33.2, 14, 100, 5.6);
     s.run(9);
     assert.ok(gigs(s, 'spinner').some((e) => e.p === 0));
+  });
+});
+
+describe('High Noon', () => {
+  const noon = (n = 3) => {
+    const s = new Street({ map: 'desert', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 29 + i * 1.6, 9.6);
+    return s;
+  };
+  test('the wind comes down the street, with something in it', () => {
+    const s = noon();
+    s.put(0, 14, 9.6, 100, 0.03); s.put(1, 2.4, 10.9, 100, 0.03);
+    s.run(14);
+    assert.ok(gigs(s, 'gale').length >= 1 && gigs(s, 'boulder').length >= 1);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'crush'), 'it found the one in the middle');
+    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge') || s.owl(0).body.x > 16, 'and the one at the side has moved along');
+  });
+  test('the plunger opens the bank, from the other side of the street', () => {
+    const s = noon();
+    const vault = piece(s, (p) => p.look === 'crack');
+    s.put(0, 10.9, 12.4);
+    s.click(0, 0, 'attack', 0.8);
+    assert.ok(!wall(s, vault));
+  });
+  test('the ground here takes about a second to make up its mind', () => {
+    const s = noon();
+    s.put(0, 1.9, 25.8, 100, 0.04);
+    s.run(1);
+    assert.equal(gigs(s, 'passage').length, 0);
+    s.run(0.8);
+    const out = gigs(s, 'passage', 1)[0]!;
+    assert.ok(Math.hypot(out.x / 100 - TOMB.x, out.y / 100 - TOMB.y) < 3, 'under one place and out of another');
+  });
+  test('the train does not stop', () => {
+    const s = noon();
+    s.put(0, 20, RAIL);
+    s.run(8);
+    assert.ok(gigs(s, 'cart').some((e) => e.p === 0));
+    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'vehicle'));
+  });
+  test('the bull and the cannon', () => {
+    const s = noon();
+    s.put(1, 8.9, 6.4, 100, 0.75); s.put(0, 10.2, 6.3);
+    s.click(0, -Math.PI / 2, 'attack', 2);
+    assert.ok(Math.hypot(s.owl(1).body.x - 8.2, s.owl(1).body.y - 6.4) > 1, 'off');
+    const p = DESERT_GIGS.passages![2]!;
+    s.put(2, p.at[0], p.at[1]);
+    let [far, high] = [0, 0];
+    for (let i = 0; i < 50; i++) { s.run(1 / TICK_HZ); far = Math.max(far, s.owl(2).body.x); high = Math.max(high, s.owl(2).body.z); }
+    assert.ok(far > 15 && high > 3.5, `${far.toFixed(1)} along and ${high.toFixed(1)} up`);
   });
 });

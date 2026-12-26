@@ -19,7 +19,7 @@ export interface Library {
   place(id: string): Promise<Group>;
 }
 /** The places that have a file of their own. */
-export const PLACES: ReadonlySet<string> = new Set(['penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor', 'site', 'airport']);
+export const PLACES: ReadonlySet<string> = new Set(['penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor', 'site', 'airport', 'desert']);
 
 /** Models from other tools have materials and textures, not painted surfaces. Translate them. */
 export function painted(mesh: Mesh): BufferGeometry {
