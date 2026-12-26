@@ -220,7 +220,7 @@ proof.
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
 | Knock-outs a minute (4 / 8 bots) | 4 / 12 | not measured / 5 |
 
-**The Roost District** is for six or more: 40 x 32, on three floors, and still plain boxes (TERRAIN.md).
+**The Roost District** is for six or more: 40 x 32, on three floors (TERRAIN.md).
 
 **The Building Site** (it was called The Yard) has ramps, a lift and a scaffold (TERRAIN.md).
 

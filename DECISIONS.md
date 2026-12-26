@@ -252,6 +252,14 @@ five times dearer. The same answers now cost half as much, and a floor that fall
 
 **69. The care package has a heart on it.** A red cross is a protected emblem, and not ours to put on a box of bats.
 
+**70. Floors are sculpted from the list they are walked on with.** One script turns every plank, tile, quay stone and tread out of the map's layout, so art cannot drift from the rules, and a test looks straight down on each of them to check. Making a new map look finished is mostly writing its layout.
+
+**71. Nothing is made that the camera cannot see.** It has never turned, so the backs of things are cut away when a place is sculpted. That halves four large files. The plain shapes underneath still throw the shadows.
+
+**72. A place is boxes until its art arrives.** Each map is one file, fetched in the lobby when it could be next. A slow connection starts the round anyway and the walls get prettier in the middle of it.
+
+**73. Towns are cut into nine-tile squares when they load.** They are a few very large models, and the camera sees a corner. The squares share one set of points, so it costs nothing to keep, and whatever is out of sight is not drawn.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

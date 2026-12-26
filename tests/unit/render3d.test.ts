@@ -7,6 +7,7 @@ import { Group, type Mesh, type Object3D, Scene } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import type { ThingView } from '../../src/client/net/things.ts';
 import { Actor } from '../../src/client/render3d/actor.ts';
+import { chop } from '../../src/client/render3d/chop.ts';
 import { Demise, FILMS3, filmFor } from '../../src/client/render3d/demise.ts';
 import type { Fx } from '../../src/client/render3d/fx.ts';
 import { type Library, skinOf } from '../../src/client/render3d/library.ts';
@@ -80,6 +81,22 @@ describe('3D models', () => {
       for (let f = 0; f < 60; f++) show.update(world(null), 1 / 30, false);
       assert.equal(lit(), 0, `${id} on ${map.name} never left`);
     }
+  });
+  test('a town in pieces is the same town, and most of it can be skipped', async () => {
+    const file = await lib.place('penthouse');
+    let [whole, kept] = [0, 0];
+    file.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || m.name.includes('slab')) return;
+      const n = m.geometry.index!.count;
+      const pieces = chop(m.geometry);
+      assert.equal(pieces.reduce((k, g) => k + g.index!.count, 0), n, `${m.name} lost something`);
+      for (const g of pieces) assert.equal(g.attributes.position, m.geometry.attributes.position, 'the same points');
+      whole += n;
+      // Standing by the lift, looking about eight tiles each way.
+      for (const g of pieces) if (g.boundingSphere ? Math.hypot(g.boundingSphere.center.x - 4, g.boundingSphere.center.z - 16) < g.boundingSphere.radius + 8 : true) kept += g.index!.count;
+    });
+    assert.ok(kept < whole * 0.62, `${Math.round((kept / whole) * 100)}% of it is still drawn`);
   });
   test('no two characters share a silhouette, from the front, side, back or above', () => {
     const cut = BIRD_IDS.map((b) => [0, Math.PI / 2, Math.PI].map((yaw) => silhouette(skinOf(lib.owl(b)).geometry, yaw, ELEVATION)));

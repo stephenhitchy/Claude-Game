@@ -197,9 +197,10 @@ test('without WebGL 2 the flat view takes over, and says so', async ({ browser }
       return kind.startsWith('webgl') ? null : (real as (...q: unknown[]) => unknown).call(this, kind, ...a);
     } as typeof real;
   });
+  // It says so for a few seconds only, which a slow machine can spend looking at something else.
+  const said = expect(page.getByText('could not run the 3D view')).toBeVisible({ timeout: 60_000 });
   await page.goto('/');
-  await ready(page, '2d');
-  await expect(page.getByText('could not run the 3D view')).toBeVisible();
+  await Promise.all([said, ready(page, '2d')]);
   await createRoom(page, 'Priya');
   await start(page);
   await expect(page.locator('.kit')).toBeVisible();

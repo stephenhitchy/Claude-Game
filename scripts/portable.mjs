@@ -44,7 +44,7 @@ const code = outputFiles[0].text.replaceAll('</script', '<\\/script');
 const read = (f) => readFile(path.join(root, f));
 let look = await readFile(path.join(root, 'src/client/styles.css'), 'utf8');
 for (const [url] of look.matchAll(/\/fonts\/[\w.-]+/g)) look = look.replace(url, `data:font/woff;base64,${(await read(`public${url}`)).toString('base64')}`);
-const models = await Promise.all(['city', 'props', 'strip', 'bouncer', 'greg', 'kevin', 'mochi', 'pablo', 'tony', 'twoguys', 'vex', 'win98'].map(async (n) => {
+const models = await Promise.all(['city', 'props', 'strip', 'penthouse', 'canal', 'district', 'yard', 'bouncer', 'greg', 'kevin', 'mochi', 'pablo', 'tony', 'twoguys', 'vex', 'win98'].map(async (n) => {
   const packed = gzipSync(await read(`public/models/${n}.glb`), { level: 9 });
   return `<script type="text/plain" id="m-${n}">${packed.toString('base64')}</script>`;
 }));

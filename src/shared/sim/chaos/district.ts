@@ -3,8 +3,8 @@ import { block, floor, ramp, T } from './build.ts';
 import { at, LAYOUT, leg, loose, type Placed, slab } from './things.ts';
 
 /**
- * The Roost District, in plain boxes: a first look at where everything goes,
- * before anybody makes it pretty (TERRAIN.md, D3). It grows out of The Strip
+ * The Roost District: where everything goes. What it looks like is sculpted
+ * from this list (scripts/models/district.ts). It grows out of The Strip
  * the way The Strip grew out of the corner, at the same coordinates.
  *
  *        0         10        17            30        40
