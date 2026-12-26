@@ -55,6 +55,8 @@ stage began. Geese, beam, shadow and marks are all worked out from it (`client/s
 
 **Street tricks** (protocol 12) are events, `gig`: which one, how far it has got, and where. The claw and the wrecking ball are rows like any loose thing (ids 290 and 291). Wind, belts, water, lifts, the barge and the bridge are worked out from the tick and never sent.
 
+**Places further out** (protocol 14) add no messages: new map ids, new kinds of thing, new causes and new `gig` ids (`cart`, `ore`, `cavein`, `bell`, `chandelier`, `ghost`, `flytrap`). The chandelier is a row like the claw (id 292; its angle is 1 while the chain creaks). For the ghost and the plants `n` is which thing. Carts are worked out from the tick, like lifts.
+
 **Food** (protocol 11) is `f`: id, kind, place and milliseconds until it is back, sent when any of it changes. Ids from 100 are spilt and do not come back.
 
 **Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the

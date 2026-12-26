@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 25 December 2026. **Now: Phase 1.95, identity, personality and game feel.**
+Last updated 26 December 2026. **Now: Phase 1.95, identity, personality and game feel.**
 [IDENTITY.md](IDENTITY.md) is the direction and lists eight checkpoints, A to H; AUDIT.md says what was
 wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of D are built (PR 5).
 **On 25 December he put terrain first** (TERRAIN.md). Its first checkpoint, jumping and a test yard, is built on
@@ -8,7 +8,8 @@ wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of
 He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6), and after playing again for **much more space**, far more
 health, food, a proper display and a ten-second kill cam. The second half is `feat/phase-1.95-survival` (PR 8, on top of PR 7); the space is The
 Roost District (PR 9). He likes it, as **one of several maps**, and asked for the others and for **a couple of tricks on every map**: PR 10
-and PR 11. He then asked for maps that look **finished** and for something big that can happen on any of them: PR 12 and PR 13. The Guest List is approved and
+and PR 11. He then asked for maps that look **finished** and for something big that can happen on any of them: PR 12 and PR 13. Then for **places of other kinds**, indoors and
+out: a mine, a rain forest and a haunted house are PR 14; **an airport, a desert and a casino floor come next**. The Guest List is approved and
 postponed until the maps have been looked at.
 No racing until he has approved the whole phase.
 
@@ -89,6 +90,13 @@ New in PR 5 (weapons and a street that joins in):
 - **The street answers back**: neighbours who throw things at whoever is loud, manholes that are all one sewer, fire that
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
+
+New in PR 14 (three places further out):
+
+- **Fool's Gold**: a mine with runaway carts, a hole, gold seams, barrels that go off and a ceiling that comes down
+- **The Understory**: a rain forest. Cross the gorge on bouncy mushrooms, mind the plants, and there is a tree house
+- **Quiet Hours**: a haunted guest house, all indoors. A chandelier on a bell pull, beds to bounce on, and furniture that is thrown by nobody
+- Each has finished art in 3D, a version in the flat view, sounds, and scenes in the tour. Computer players look before they walk into holes
 
 New in PR 13 (maps that look finished):
 

@@ -77,9 +77,19 @@ export function Minimap({ room }: { room: RoomView }) {
       rect(b, 31.6, 21.4, 39.8, 31.8, '#7d6652');
     }
     // Floors over the ground, paler the higher they are.
-    for (const p of map.layout.filter((q) => q.size && !q.path).toSorted((a, z) => (a.z ?? 0) + a.size!.h - (z.z ?? 0) - z.size!.h)) {
+    for (const p of map.layout.filter((q) => q.size && !q.path).toSorted((a, z) => Number(!a.pit) - Number(!z.pit) || (a.z ?? 0) + a.size!.h - (z.z ?? 0) - z.size!.h)) {
       if (p.fill) {
         rect(b, p.x - p.size!.w / 2, p.y - p.size!.d / 2, p.x + p.size!.w / 2, p.y + p.size!.d / 2, p.belt ? '#2f6fc4' : '#4fc8ec');
+        continue;
+      }
+      if (p.pit) {
+        rect(b, p.x - p.size!.w / 2, p.y - p.size!.d / 2, p.x + p.size!.w / 2, p.y + p.size!.d / 2, '#0d0f22');
+        continue;
+      }
+      if (p.round) {
+        // Mushrooms in their own colors: they are how you get about.
+        const r = p.size!.w / 2;
+        poly(b, Array.from({ length: 16 }, (_, i) => [p.x + Math.cos((i / 16) * 2 * Math.PI) * r, p.y + Math.sin((i / 16) * 2 * Math.PI) * r] as const), p.paint ?? '#c79a68');
         continue;
       }
       const { w, d, h } = p.size!;

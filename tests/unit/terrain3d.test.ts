@@ -5,9 +5,9 @@ import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import { Landings } from '../../src/client/render3d/landing.ts';
 import type { Fx } from '../../src/client/render3d/fx.ts';
 import { Rigs } from '../../src/client/render3d/rigs.ts';
-import { awayGeometry, partGeometry, slabGeometry } from '../../src/client/render3d/terrain.ts';
+import { awayGeometry, partGeometry, ROUGHLY, slabGeometry, standIn } from '../../src/client/render3d/terrain.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
-import { blocks, footprint } from '../../src/shared/sim/chaos/things.ts';
+import { blocks, footprint, thingSpec, type ThingKind } from '../../src/shared/sim/chaos/things.ts';
 import { footing, topOf } from '../../src/shared/sim/ground.ts';
 
 const solids = MAPS.yard.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
@@ -19,13 +19,15 @@ describe('terrain, in 3D', () => {
   test('look straight down on any floor and it is exactly where your feet would be', () => {
     const ray = new Raycaster();
     for (const p of Object.values(MAPS).flatMap((m) => m.layout)) {
-      if (!p.size || p.look === 'beam') continue;
+      // There is nothing to stand on in a hole, which is what makes it one.
+      if (!p.size || p.look === 'beam' || p.pit) continue;
       const mesh = new Mesh(slabGeometry(p), new MeshBasicMaterial());
       mesh.updateMatrixWorld();
       const s = footprint({ ...p, x: 0, y: 0, z: 0 });
       for (const [i, j] of [[-0.42, -0.38], [0.31, 0.22], [0.07, 0.4], [0.44, -0.12]] as const) {
-        const x: number = p.size.w * i;
-        const z: number = p.size.d * j;
+        const round = p.round ? 0.7 : 1;
+        const x: number = p.size.w * i * round;
+        const z: number = p.size.d * j * round;
         ray.set(new Vector3(x, 20, z), new Vector3(0, -1, 0));
         const hit = ray.intersectObject(mesh)[0];
         assert.ok(hit, `there is a hole in the ${p.look ?? p.kind}`);
@@ -79,6 +81,37 @@ describe('terrain, in 3D', () => {
       assert.equal(sheets.length, map.layout.filter((p) => p.fill).length, `${map.name}: one top for each piece of water, and none left over from the last street`);
     }
     assert.ok(sent.includes('emit puff') && sent.includes('emit spark') && sent.includes('emit drop'), [...new Set(sent)].join());
+  });
+  test('a plant with its mouth full, a ghost with a table, and a chandelier making its mind up', () => {
+    const scene = new Scene();
+    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const rigs = new Rigs(scene, fx, () => standIn('bell'));
+    const map = MAPS.manor;
+    rigs.setMap(map);
+    const n = scene.children.length;
+    const { x, y } = map.gigs!.chandelier!;
+    const things = [{ id: 60, kind: 'table', x: 6, y: 7, z: 1.2, a: 0 }, { id: 292, kind: 'chandelier', x, y, z: 5.4, a: 1 }] as unknown as WorldView['things'];
+    const gig = (id: string, s: number, more: object = {}) => rigs.hear({ k: 'gig', id, s, x: 600, y: 700, z: 0, ...more } as Parameters<Rigs['hear']>[0]);
+    const step = (s: number) => { for (let i = 0; i < s * 30; i++) rigs.update({ ...world(owl({})), map, things }, 1 / 30, false); };
+    gig('flytrap', 0, { n: 24 });
+    gig('ghost', 0, { n: 60, p: 0 });
+    step(0.2);
+    assert.ok(rigs.shut.has(24));
+    assert.equal(scene.children.length, n + 1);
+    const ghost = scene.children.at(-1) as Mesh;
+    assert.ok(ghost.visible && Math.hypot(ghost.position.x - 6, ghost.position.z - 7) < 1.4, 'right behind it');
+    assert.equal(Math.max(...(scene.children as InstancedMesh[]).filter((o) => o.isInstancedMesh).map((o) => o.count)), 3, 'three rings on the floor');
+    gig('flytrap', 1, { n: 24 });
+    step(3);
+    assert.ok(!rigs.shut.has(24) && !ghost.visible, 'and both of them stop');
+  });
+  test('whatever only lives in one place is a box of about the right size until it arrives', () => {
+    for (const k of Object.keys(ROUGHLY) as ThingKind[]) {
+      const g = standIn(k)!;
+      g.computeBoundingBox();
+      assert.ok(Math.abs(g.boundingBox!.max.y - thingSpec(k).height) < 0.01, k);
+    }
+    assert.equal(standIn('table'), null);
   });
   test('somewhere that is not on the corner is built from its plan', () => {
     for (const map of Object.values(MAPS)) {

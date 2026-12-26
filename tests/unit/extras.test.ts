@@ -6,6 +6,7 @@ import type { ThingView } from '../../src/client/net/things.ts';
 import { Extras } from '../../src/client/render3d/extras.ts';
 import type { Fx } from '../../src/client/render3d/fx.ts';
 import type { Library } from '../../src/client/render3d/library.ts';
+import { ROUGHLY } from '../../src/client/render3d/terrain.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { THING_KINDS, type ThingKind, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import { weaponCode, WEAPON_IDS } from '../../src/shared/sim/chaos/weapons.ts';
@@ -53,7 +54,7 @@ describe('what has been done to the street, in 3D', () => {
   test('there is a model for every weapon and everything the neighbours own', () => {
     for (const id of WEAPON_IDS) if (id !== 'wing') assert.ok(lib.props.has(id), id);
     for (const k of ['crate', 'lid', 'hole', 'boot', 'pot', 'toaster', 'piano', 'eye']) assert.ok(lib.props.has(k), k);
-    for (const k of THING_KINDS) if (!['sign', 'window', 'statue', 'bouncer', 'fountain', 'post', 'plank'].includes(k) && !thingSpec(k).slab) assert.ok(lib.props.has(k), k);
+    for (const k of THING_KINDS) if (!['sign', 'window', 'statue', 'bouncer', 'fountain', 'post', 'plank'].includes(k) && !thingSpec(k).slab && !(k in ROUGHLY)) assert.ok(lib.props.has(k), k);
   });
   test('a car on balloons has them on its roof, and a mailbox with eyes looks at you', () => {
     const { step, seen } = open();
