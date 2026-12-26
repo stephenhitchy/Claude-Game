@@ -46,7 +46,7 @@ export type ThingRow = [number, number, number, number, number, number, number, 
 export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
 /** [id, kind, x, y, radius, live, height]; x100. */
 export type ZoneRow = [id: number, kind: number, x: number, y: number, r: number, live: number, z?: number];
-export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire', 'party', 'hole'] as const;
+export const ZONE_KINDS = ['geyser', 'puddle', 'sparks', 'fire', 'party', 'hole', 'gas'] as const;
 export type ZoneKind = (typeof ZONE_KINDS)[number];
 
 /** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands, height if not on the ground]; x, y and height are x100. States are in prize.ts. */

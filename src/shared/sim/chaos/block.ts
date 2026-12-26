@@ -50,6 +50,7 @@ export class Block {
 
   /** Something was loud. It matters less the farther it is from anybody's bedroom. */
   noise(x: number, y: number, n: number, cause: number): void {
+    this.world.machines?.works.scrap.heard(x, y, n, cause);
     this.din += n * max(0.2, min(1, 1.25 - min(x, y) * 0.075));
     // Whoever was loudest last gets the blame, which is how it works.
     if (n >= 1 || this.loud.cause === NOBODY) this.loud = { x, y, cause };

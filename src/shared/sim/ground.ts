@@ -98,7 +98,11 @@ export function standable(solids: readonly Solid[], x: number, y: number, z: num
   for (const s of solids) if (outside(s, x, y) < r && blocksAt(s, x, y, z)) return false;
   if (z <= 0.01) {
     if (footing(solids, x, y, 0, 0).z >= 0.02) return false;
-    for (const s of solids) if (s.kind === 'rect' && s.pit && outside(s, x, y) < r) return false;
+    // Boards over a hole are a floor, for as long as they are there.
+    if (solids.some((s) => s.pit && outside(s, x, y) < r)) for (let i = 0; i < 9; i++) {
+      const [dx, dy] = i < 8 ? [Math.cos((i * Math.PI) / 4) * r, Math.sin((i * Math.PI) / 4) * r] : [0, 0];
+      if (footing(solids, x + dx, y + dy, 0.05, 0).on?.pit) return false;
+    }
     return true;
   }
   // Not half off the edge.

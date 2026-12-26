@@ -9,7 +9,8 @@ He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6
 health, food, a proper display and a ten-second kill cam. The second half is `feat/phase-1.95-survival` (PR 8, on top of PR 7); the space is The
 Roost District (PR 9). He likes it, as **one of several maps**, and asked for the others and for **a couple of tricks on every map**: PR 10
 and PR 11. He then asked for maps that look **finished** and for something big that can happen on any of them: PR 12 and PR 13. Then for **places of other kinds**, indoors and
-out: a mine, a rain forest and a haunted house are PR 14; **an airport, a desert and a casino floor come next**. The Guest List is approved and
+out: a mine, a rain forest and a haunted house are PR 14. On the night of the 25th he asked for all of them to be **refined all night**: unique shapes, different numbers
+of levels, rooms, and as many tricks as possible. That is PR 15, with an airport, a desert, a casino and a building site besides. The Guest List is approved and
 postponed until the maps have been looked at.
 No racing until he has approved the whole phase.
 
@@ -90,6 +91,17 @@ New in PR 5 (weapons and a street that joins in):
 - **The street answers back**: neighbours who throw things at whoever is loud, manholes that are all one sewer, fire that
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
+
+New in PR 15 (thirteen maps, each its own shape; the whole list is in MAPS.md):
+
+- **Four more places**: Gate 13 (an airport), High Noon (a desert town), All In (inside the Lucky Duck) and a new Building Site
+- **Everything older rebuilt or added to**: rooms with doors, two to five floors, holes, secret passages. The old yard is now **The Scrapyard**, four times the size and with a dog in it
+- **About sixty new tricks**, from pieces any map can use: levers, trapdoors, walls you can be knocked through, falling bookcases, turntables, ice, side winds, wires, vines
+- **Computer players pull levers, hit bells and go looking for a fight.** Before, half the machines only went off if you did it
+- **The last twenty seconds**: every machine on the map goes off by itself, one after another
+- **One thing to try**, about the map you are on, before a round and in the ten seconds you wait to come back
+- **The one-file build is half the size** and holds every map: 19 MB (`scripts/portable/pack.ts`)
+- **Fixed**: diamond rings could land over a hole, nearly half the time in the forest. Some arrival points were in front of a mine cart or under a crane. Barrels were grey boxes on five maps
 
 New in PR 14 (three places further out):
 
@@ -200,10 +212,10 @@ More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
-1. **Look at the four new maps and the five events in 3D.** `npm run portable` and open the file. Is anybody hard to see against all that detail? Look hardest at: the cut-away under
+1. **Look at the maps and the five events in 3D.** `npm run portable` and open the file. Is anybody hard to see against all that detail? Look hardest at: the cut-away under
    roofs (you are half hidden more often than you should be, on The Strip too), the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
 2. **Owner: watch some highlights.** Too long? Is two points right? He has no PC yet, so do not ask him for frame rates.
 3. Then the rest of D2, the material table first (TERRAIN.md), or whatever he asks for after playing these.
 4. Owner, whenever there is a PC: the speed the yard file shows at the top, and the name of the PC.
-5. Owner: merge PR 1 to 13 in that order, once each looks right.
+5. Owner: merge PR 1 to 15 in that order, once each looks right.
 6. The Guest List, after he has reviewed the terrain.

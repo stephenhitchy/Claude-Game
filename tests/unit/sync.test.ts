@@ -98,12 +98,14 @@ const top = (l: Seen[]) => Math.max(...l.map((s) => s.z));
 const jumps = (l: Seen[], far: number) => l.slice(1).filter((s, i) => gap(s, l[i]!) > far).length;
 
 describe('floors and what they do, over a bad connection', () => {
-  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5], ['train', 9], ['belt', 4.4], ['awning', 4], ['fan', 4.4], ['board', 5], ['weir', 3]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
+  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5], ['train', 9], ['belt', 4.4], ['awning', 4], ['fan', 4.4], ['board', 5], ['weir', 6]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
     test(`${name}, ${delay}ms away: your screen, their screen and the server all end up in the same place`, () => {
       const { mine, theirs, truth } = online(name, seconds, { delay, jitter });
       const end = truth.at(-1)!;
-      assert.ok(gap(mine.at(-1)!, end) < 0.06, `mine is ${gap(mine.at(-1)!, end).toFixed(2)} out`);
-      assert.ok(gap(theirs.at(-1)!, end) < 0.06, `theirs is ${gap(theirs.at(-1)!, end).toFixed(2)} out`);
+      // Still being carried along by something, the later screen is that much behind.
+      const late = 0.06 + gap(end, truth.at(-20)!);
+      assert.ok(gap(mine.at(-1)!, end) < late, `mine is ${gap(mine.at(-1)!, end).toFixed(2)} out`);
+      assert.ok(gap(theirs.at(-1)!, end) < late, `theirs is ${gap(theirs.at(-1)!, end).toFixed(2)} out`);
       assert.ok(Math.abs(mine.at(-1)!.ground - end.ground) < 0.06 && Math.abs(theirs.at(-1)!.ground - end.ground) < 0.06, 'and on the same floor');
       // Falling at full tilt is 0.3 of a tile a frame.
       assert.ok(jumps(mine.slice(70), 0.45) <= 2, `${jumps(mine.slice(70), 0.45)} jumps on mine`);

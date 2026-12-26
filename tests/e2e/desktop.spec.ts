@@ -322,15 +322,15 @@ test('knocked out: the news, how it happened, and nothing else until you are bac
   w.close();
 });
 
-test('Space jumps, and the yard has something to jump on', async ({ browser }) => {
+test('Space jumps, and the Scrapyard can be picked', async ({ browser }) => {
   const page = await player(browser);
   await page.goto('/');
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Building Site', exact: true }).click();
+  await page.getByRole('radio', { name: 'The Scrapyard', exact: true }).click();
   await page.keyboard.press('Escape');
-  await expect.poll(() => w.room!.map).toBe('yard');
+  await expect.poll(() => w.room!.settings.map).toBe('yard');
   const slot = slotOf(w, 'Priya');
   const high = () => Math.max(0, ...w.idling.slice(-40).map((s) => s.q?.find((r) => r[0] === slot)?.[1] ?? 0));
   await w.until(() => w.idling.length > 0, 'the street outside');

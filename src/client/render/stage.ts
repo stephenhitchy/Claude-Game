@@ -31,8 +31,10 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
-import { gigLook, marks } from '../gigs.ts';
+import { gigLook, marks, nowMap } from '../gigs.ts';
 import { drawOmens, drawOverhead } from './showtime.ts';
+import { midnightAt } from '../gigs.ts';
+import { drawArmor, drawBoulder, drawDark, drawDog, drawLever, drawMagnet, drawPress, drawWheel, drawPassage, drawRides, drawSpinner, drawTurning } from './fittings.ts';
 import { drawBall, drawChandelier, drawClaw, drawFlytrap, drawGhost, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
@@ -343,7 +345,14 @@ export class Stage implements StageLike {
     else this.addProps(items);
     this.addShows(items, src.calm, dt);
     this.addWorld(items, src, world, dt);
-    for (const m of marks(this.map, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
+    const now = nowMap(this.map, world.things);
+    for (const p of now.layout) if (p.turns && p.size) items.push({ key: this.depth(p.x, p.y, (p.z ?? 0) + p.size.h, -0.35), draw: () => drawTurning(c, p.x, p.y, (p.z ?? 0) + p.size!.h, p.size!.w / 2, p.turns!, world.tick ?? 0) });
+    for (const s of this.map.gigs?.spinners ?? []) items.push({ key: this.depth(s.x, s.y, s.z, 0.8), draw: () => drawSpinner(c, s, world.tick ?? 0) });
+    const wheel = this.map.gigs?.wheel;
+    if (wheel) items.push({ key: this.depth(wheel.x - 1.2, wheel.y - wheel.r, 0, 0), draw: () => drawWheel(c, wheel, world.tick ?? 0) });
+    const press = this.map.gigs?.press;
+    if (press) items.push({ key: this.depth(press.x, press.y, 2, 0.6), draw: () => drawPress(c, press, world.tick ?? 0) });
+    for (const m of marks(now, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
     this.wading(items, world);
     const { show } = world;
     if (show) items.push({ key: show.id === 'geese' ? -20 : this.depth(show.x, show.y, top(show.x, show.y), -0.3), draw: () => drawOmens(c, this.map, show, top, this.time, src.calm) });
@@ -357,7 +366,7 @@ export class Stage implements StageLike {
 
     // Lamp heads bloom over whatever stands behind them.
     c.globalCompositeOperation = 'lighter';
-    for (const s of this.map.layout) {
+    if (midnightAt(this.map, world.tick ?? 0) < 0.5) for (const s of this.map.layout) {
       if (s.kind !== 'lamp' || this.dark.has(`${s.x},${s.y}`)) continue;
       const r = 1.7;
       c.globalAlpha = 0.75;
@@ -365,7 +374,13 @@ export class Stage implements StageLike {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    drawWind(c, this.map, world.tick ?? 0, this.time, !src.calm);
+    drawWind(c, now, world.tick ?? 0, this.time, !src.calm);
+    drawRides(c, this.map, world.owls, this.time);
+    const gloom = midnightAt(this.map, world.tick ?? 0);
+    if (gloom > 0) {
+      const k = this.cam.zoom;
+      drawDark(c, world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot) ?? null, this.cam.x - this.w / 2 / k, this.cam.y - this.h / 2 / k, this.w / k, this.h / k, gloom);
+    }
     if (world.show) drawOverhead(c, this.map, world.show, top, this.time, src.calm);
     this.fx.drawAir(c);
     if (src.scene !== 'title') this.labels(src, world);
@@ -686,6 +701,8 @@ export class Stage implements StageLike {
   /** Plants with their mouths full, and until when at the latest. */
   private readonly chewing = new Map<number, number>();
   private haunted = { id: -1, until: 0 };
+  /** Suits and levers that have just done something: when, and which half of it. */
+  private readonly stirred = new Map<number, { at: number; s: number }>();
 
   private addThings(items: Drawable[], world: WorldView): void {
     const { c } = this;
@@ -694,7 +711,7 @@ export class Stage implements StageLike {
     this.stands = [];
     for (const t of world.things!) {
       const p = this.map.layout[t.id];
-      if (!p?.fixed || (p.size ? t.broken : !blocks(p, t.broken))) continue;
+      if (!p?.fixed || (p.size ? t.broken && !p.opens : !blocks(p, t.broken))) continue;
       let s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
       // Round ones are sorted as if they were not.
       if (s.kind !== 'rect' && p.round) s = { kind: 'rect', prop: 'planter', x: s.x - s.r, y: s.y - s.r, w: s.r * 2, d: s.r * 2, h: p.size!.h, z: t.z };
@@ -755,6 +772,18 @@ export class Stage implements StageLike {
           items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawClaw(c, t.x, t.y, t.z, t.a, world.floorAt?.(t.x, t.y, t.z) ?? 0, this.time) });
           continue;
         }
+        if (t.kind === 'magnet') {
+          items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawMagnet(c, t.x, t.y, t.z, !!t.mode, this.time) });
+          continue;
+        }
+        if (t.kind === 'dog') {
+          items.push({ key: this.depth(t.x, t.y, t.z, 0.2), draw: () => (this.raise(t.z, () => shadowAt(c, t.x, t.y, 0, 0.6)), drawDog(c, t, this.map.gigs?.dog, this.time)) });
+          continue;
+        }
+        if (t.kind === 'boulder') {
+          if (!t.broken) items.push({ key: this.depth(t.x, t.y, t.z, 0.9), draw: () => (this.raise(t.z, () => shadowAt(c, t.x, t.y, 0, 1)), drawBoulder(c, t.x, t.y, t.z, t.a, spec.height / 2)) });
+          continue;
+        }
         if (t.kind === 'chandelier') {
           const r = this.map.gigs?.chandelier?.r ?? 1.7;
           items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawChandelier(c, t.x, t.y, t.z, t.a > 0.5, 0, r, this.time) });
@@ -796,6 +825,13 @@ export class Stage implements StageLike {
       if (t.kind === 'car') {
         const up = placed.z ?? 0;
         items.push({ key: this.depth(t.x, t.y, up), draw: () => this.raise(up, () => drawCar(c, { ...t, z: 0, a: 0.06 }, carPaint(t.id), false, this.time)) });
+        continue;
+      }
+      if (t.kind === 'armor' || t.kind === 'lever') {
+        const up = placed.z ?? 0;
+        const since = this.time - (this.stirred.get(t.id)?.at ?? -9);
+        const swung = (this.stirred.get(t.id)?.s ?? 0) === 1;
+        items.push({ key: this.depth(t.x, t.y, up, 0.1), draw: () => (t.kind === 'lever' ? drawLever(c, t.x, t.y, up, since < 0.5) : drawArmor(c, t.x, t.y, up, placed.turn ?? 0, swung ? (since < 0.5 ? 2 : 0) : since < 0.6 ? Math.min(1, since / 0.3) : 0)) });
         continue;
       }
       if (t.kind === 'flytrap') {
@@ -856,10 +892,15 @@ export class Stage implements StageLike {
   }
   private addZones(items: Drawable[], world: WorldView): void {
     const { c } = this;
+    for (const p of this.map.gigs?.passages ?? []) items.push({ key: this.depth(p.at[0], p.at[1], p.at[2], -0.3), draw: () => drawPassage(c, p.at[0], p.at[1], p.at[2], p.look, this.time) });
     for (const [, kind, xx, yy, rr, live, zz = 0] of world.zones) {
       const [x, y, r, z] = [xx / 100, yy / 100, rr / 100, zz / 100];
       const k = ZONE_KINDS[kind];
       if (z > 0.2 && (k === 'puddle' || k === 'party')) items.push({ key: this.depth(x, y, z, -0.4), draw: () => this.raise(z, () => (k === 'party' ? drawParty(c, x, y, r, this.time, false) : drawPuddle(c, x, y, r, live === 1, this.time))) });
+      if (k === 'gas') {
+        for (let i = 0; i < 2; i++) this.fx.smoke(x + Math.sin(this.time * 7 + i * 3) * r * Math.random(), y + Math.cos(this.time * 5 + i * 2) * r * Math.random(), z + 0.3, i ? '#9fd05a' : '#c8e87a');
+        continue;
+      }
       if (k === 'geyser') {
         items.push({ key: x + y + 0.2, draw: () => this.raise(z, () => drawGeyser(c, x, y, this.time)) });
         if (Math.random() < 0.35) this.fx.splash(x, y, 1);
@@ -1013,6 +1054,8 @@ export class Stage implements StageLike {
           break;
         case 'gig': {
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          if (e.id === 'armor' || e.id === 'lever') this.stirred.set(e.n ?? -1, { at: this.time, s: e.s });
+          if (e.id === 'topple') for (let i = 0; i < 8; i++) fx.dust(x + (i % 4) * 0.3 - 0.5, y + Math.floor(i / 4) * 0.5);
           if (e.id === 'flytrap') this.chewing.set(e.n ?? -1, e.s ? 0 : this.time + 3);
           if (e.id === 'ghost') this.haunted = { id: e.n ?? -1, until: this.time + (e.s ? 0.25 : 1.5) };
           if (e.id === 'cavein') for (let i = 0; i < 16; i++) fx.dust(x + Math.sin(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16), y + Math.cos(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16));

@@ -1,4 +1,5 @@
 import { ARENA } from './arena.ts';
+import type { Toy } from './chaos/toys.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { SHOW_IDS } from './chaos/shows.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
@@ -13,6 +14,11 @@ import type { RoundSnapshot, SnackRow } from './round.ts';
  */
 /** Where something is, and how high up if it is not on the ground. */
 export type Lying = readonly [x: number, y: number, z?: number];
+
+/** Seconds between urges, roughly, how far it will go for one, and how long before it forgets what it was doing. */
+/** How much farther than a coin somebody to hit has to be, before a coin is more interesting. */
+const HUNT = [0.2, 0.5, 0.3, 0.8, 0.25, 0.6, 0.35, 0.45] as const;
+const WHIM = { every: 11, near: 10, lasts: 6.5 } as const;
 
 export class Bot {
   private stuckFor = 0;
@@ -33,11 +39,11 @@ export class Bot {
     private readonly tipsy = 1,
   ) {}
 
-  /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. `ways` is how to get about, on a street with stairs. */
-  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[] = [], ways: Nav | null = null): Input {
-    const input = this.forage(snap, loot, dt, gear, ways);
+  /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. `ways` is how to get about, on a street with stairs, and `toys` is what there is to pull on it. */
+  think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[] = [], ways: Nav | null = null, toys: readonly Toy[] = []): Input {
+    const input = this.forage(snap, loot, dt, gear, ways, toys);
     if (!snap.q) return input;
-    const out = this.dodge(this.rob(this.fight(input, snap), snap), snap);
+    const out = this.dodge(this.meddle(this.rob(this.fight(input, snap), snap), snap), snap);
     return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
   }
 
@@ -99,6 +105,32 @@ export class Bot {
   private menu: readonly SnackRow[] = [];
   /** The best it has ever felt. Not a constant: rooms made for testing hand out less. */
   private most = 1;
+
+  /** A handle it has decided to pull, and how long before it thinks better of it. */
+  private whim: { toy: Toy; left: number } | null = null;
+  /** Every so often, whatever is nearest that looks as if it might do something. Nobody has ever been able to leave one alone. */
+  private fancy(x: number, y: number, z: number, dt: number, toys: readonly Toy[]): Toy | null {
+    if (this.whim && (this.whim.left -= dt) <= 0) this.whim = null;
+    if (!this.whim && toys.length && this.random() < dt / WHIM.every) {
+      const near = toys.filter((t) => Math.hypot(t.x - x, t.y - y) + Math.abs(t.z - z) * 2.2 < WHIM.near && this.likes(t.x, t.y));
+      const toy = near[Math.floor(this.random() * near.length)];
+      if (toy) this.whim = { toy, left: WHIM.lasts };
+    }
+    return this.whim?.toy ?? null;
+  }
+  /** Within reach of it. Everybody hits it, including the ones who have read the sign. */
+  private meddle(input: Input, snap: RoundSnapshot): Input {
+    const toy = this.whim?.toy;
+    const me = snap.p.find((r) => r[0] === this.slot);
+    const my = snap.q!.find((r) => r[0] === this.slot);
+    if (!toy || !me || !my || my[9] > 0 || Math.abs(my[1] / 100 - toy.z) > 0.8 || Math.hypot(toy.x - me[1] / 100, toy.y - me[2] / 100) > toy.r + 1.05) return input;
+    const out = { ...input, x: 0, y: 0, dash: false, aim: Math.atan2(toy.y - me[2] / 100, toy.x - me[1] / 100) };
+    if (this.cool > 0) return { ...out, buttons: 0 };
+    this.cool = 12;
+    // Once is enough for most of them. The rest would like to see it again.
+    if (this.random() < 0.6) this.whim = null;
+    return { ...out, buttons: BUTTON.attack };
+  }
 
   /** Nobody to hit, and a van full of money right there. */
   private rob(input: Input, snap: RoundSnapshot): Input {
@@ -175,7 +207,7 @@ export class Bot {
     }
   }
 
-  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[], ways: Nav | null): Input {
+  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[], ways: Nav | null, toys: readonly Toy[]): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     if (!me) return { x: 0, y: 0, dash: false };
     const [mx, my2] = [me[1] / 100, me[2] / 100];
@@ -214,12 +246,14 @@ export class Bot {
     }
     // Most of them cannot resist a ring. The rest know what happens to owls in rings.
     this.holding = false;
+    let busy = false;
     const prize = snap.w;
     if (prize && (prize[0] * 7 + this.slot * 3) % 10 < 7) {
       const [x, y] = [prize[1] / 100, prize[2] / 100];
       const d = Math.hypot(x - mx, y - my2);
       if (this.likes(x, y) && d / prize[3] < best) {
         [best, tx, ty, tz] = [d / prize[3], x, y, (prize[8] ?? 0) / 100];
+        busy = true;
         this.holding = d < 0.9 && Math.abs(tz - mz) < 0.8;
       }
     }
@@ -231,6 +265,17 @@ export class Bot {
         this.holding = d < 0.75;
       }
     }
+    // Armed, in one piece, and with nobody to show it to. Some of them go looking sooner than others, and all of them for whoever is limping.
+    if (my && my[4] && ill < 0.55 && !busy && !this.holding && ways) {
+      for (const r of snap.p) {
+        const q = snap.q!.find((c) => c[0] === r[0]);
+        if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || !this.likes(r[1] / 100, r[2] / 100)) continue;
+        const d = (Math.hypot(r[1] / 100 - mx, r[2] / 100 - my2) + climb(q[1] / 100)) * HUNT[this.slot % HUNT.length]! * (0.35 + (0.65 * q[3]) / this.most);
+        if (d < best) [best, tx, ty, tz] = [d, r[1] / 100, r[2] / 100, q[1] / 100];
+      }
+    }
+    const toy = busy || this.holding || ill > 0.6 ? null : this.fancy(mx, my2, mz, dt, toys);
+    if (toy) [best, tx, ty, tz] = [0, toy.x, toy.y, toy.z];
     // Now and then, someone rich and close is more tempting than loot on the ground.
     let dash = false;
     for (const r of snap.p) {

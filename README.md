@@ -49,6 +49,7 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [AGENTS.md](AGENTS.md) | Working on the code: commands, structure, conventions |
 | [PROGRESS.md](PROGRESS.md) | What works, known problems, what to do next |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Rules, tuning numbers, planned modes |
+| [MAPS.md](MAPS.md) | Every map, what only it does, the parts they are made of, and how to make another |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit together |
 | [COMBAT.md](COMBAT.md) | Physics, blame, chain reactions, limits, replay plan |
 | [WEAPONS.md](WEAPONS.md) | What exists, how to add one, what might come next |

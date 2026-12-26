@@ -34,7 +34,7 @@ test('nobody walks through the bouncer', () => {
 });
 
 test('hanging about in the doorway gets you a warning, then the road', () => {
-  const s = street([0]);
+  const s = street([0], 5);
   s.put(0, DOOR.x + 0.2, DOOR.y + 1.1);
   s.run(2);
   assert.deepEqual(doors(s.events), [], 'he is patient, for him');

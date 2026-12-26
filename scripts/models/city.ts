@@ -42,6 +42,8 @@ export interface Win {
 /** Lit windows with somebody behind them: x, middle height, z, width, height, wall. */
 export const PANES: Array<[number, number, number, number, number, 0 | 1]> = [];
 /** A window you could reach into. Local axes: x along the wall, z out of it. */
+/** For places with more windows than anybody will count: square frames instead of rounded ones. */
+export const lean = { on: false };
 export function win(k: Kit, x: number, y: number, w: number, h: number, o: Win = {}): void {
   const frame = o.frame ?? '#e9e2f2';
   const on = o.on ?? rnd() < 0.62;
@@ -49,11 +51,11 @@ export function win(k: Kit, x: number, y: number, w: number, h: number, o: Win =
   const c = o.col ?? pick(WARM);
   k.box(x, y, 0.012, w, h, 0.03, { r: 0, col: on ? (_x, py) => tint(c, '#fff4d8', smooth(y, y + h, py) * 0.5) : (_x, py) => tint('#1d2450', '#3c4a8c', smooth(y, y + h, py)), surf: on ? lit(0.34) : [0.12, 0, 0, 0] });
   const t = 0.045;
-  for (const s of [-1, 1]) k.box(x + (s * (w + t)) / 2, y - t, 0.035, t, h + t * 2, 0.09, { col: frame, r: 0.012 });
-  for (const yy of [y - t, y + h]) k.box(x, yy, 0.035, w + t * 2, t, 0.09, { col: frame, r: 0.012 });
+  for (const s of [-1, 1]) k.box(x + (s * (w + t)) / 2, y - t, 0.035, t, h + t * 2, 0.09, { col: frame, r: lean.on ? 0 : 0.012 });
+  for (const yy of [y - t, y + h]) k.box(x, yy, 0.035, w + t * 2, t, 0.09, { col: frame, r: lean.on ? 0 : 0.012 });
   for (let i = 1; i < (o.cols ?? 2); i++) k.box(x - w / 2 + (w * i) / (o.cols ?? 2), y, 0.03, 0.022, h, 0.04, { col: frame, r: 0 });
   for (let i = 1; i < (o.rows ?? 2); i++) k.box(x, y + (h * i) / (o.rows ?? 2), 0.03, w, 0.022, 0.04, { col: frame, r: 0 });
-  k.box(x, y - t - 0.035, 0.06, w + 0.18, 0.04, 0.14, { col: tint(frame, '#7a6fa8', 0.35), r: 0.012 });
+  k.box(x, y - t - 0.035, 0.06, w + 0.18, 0.04, 0.14, { col: tint(frame, '#7a6fa8', 0.35), r: lean.on ? 0 : 0.012 });
   if (!on) return;
   // Empty ones, and ones somebody lives behind. Who lives there is drawn by the game (neighbours.ts), so they can move.
   if (life !== 2) {

@@ -271,6 +271,25 @@ the bell and bring down the chandelier. Nobody wrote that.
 
 **77. Other games are where we got the idea, and nothing else.** The owner named places from three of them. These are a mine, a forest and a haunted house with our own layouts, names, tricks and art.
 
+**78. A building is made of the same things as a street.** A door is a solid that is not always there. A bookcase is a door that falls over. Glass, plaster, rotten boards, trapdoors, a safe
+and a bridge made of panes are all one idea (`gives`) with a different reason to go, so every one of them works on every map, over the wire, for bots and in both views.
+
+**79. A lever has a name, not a target.** Whatever answers to the name goes off: a wall, a wave, a boulder, a taxi. It can be set off by a fist, a thrown bin or an explosion three
+rooms away, and whoever started that owns what follows. Nothing scripts a chain, and the chains are longer than ever.
+
+**80. Big things that move by themselves run on the clock.** Spinning arms, the press, the big wheel, midnight, dust storms. Everybody works out the same answer from the tick, so
+none of it is sent and none of it can disagree.
+
+**81. Regulars pull levers.** The owner plays alone, against computer players. A machine that waits for a person is a machine he sees once. They see what he sees (`toys.ts`), and get the urge about every eleven seconds.
+
+**82. The compactor is the best reason to do something stupid.** It hurts, and whatever you were holding comes out a tier better. The dog is the same bargain the other way round: throw your weapon away, and get a dog.
+
+**83. The Lot became The Scrapyard by buying the land next door.** Fifteen tests and eleven film scenes are staged on the old lot, at the same coordinates. The new land is to the right of it and in front of it, as The Strip is to The Corner.
+
+**84. Every map has an ending, and nobody wrote thirteen of them.** For the last twenty seconds something on the map is set off at random every second or two. What that means is whatever that map has.
+
+**85. A machine checks the floor plans.** With thirteen maps nobody can walk them all after every change. The tests found rings over holes, arrival points on railway lines, a corridor nobody could leave and a gangway with no floor in it. None of them had been seen in a picture.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

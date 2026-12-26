@@ -31,6 +31,8 @@ const HEAL_PER_COIN = 3;
 const LOOT_CAP = 44;
 /** Heavy enough to be furniture, whether or not it is bolted down. */
 const BULKY = 5;
+/** How long before the end the machines stop waiting to be asked. */
+const WILD_SECONDS = 20;
 const secs = (s: number) => Math.round(s * TICK_HZ);
 
 interface Loot {
@@ -228,6 +230,8 @@ export class Mayhem implements Round {
   }
 
   protected tickLoot(left: number): void {
+    // The last of the evening. Nobody has to touch anything.
+    if (left <= WILD_SECONDS && !this.world.machines.wild && this.world.chaos.shows > 0) this.world.machines.goWild();
     if (!this.lastCall && left <= LAST_CALL_SECONDS) {
       this.lastCall = true;
       this.world.emit({ k: 'lastcall' });
@@ -331,8 +335,7 @@ export class Mayhem implements Round {
     this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number; z: number }): void {
-    let spot = at;
-    let bestScore = -1;
+    const spots: Array<{ x: number; y: number; z: number; score: number }> = [];
     for (let i = 0; i < 40 && !at; i++) {
       const m = RING + 0.35;
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
@@ -345,10 +348,16 @@ export class Mayhem implements Round {
       const far = [...this.world.fighters.values()].map((f) => Math.hypot(f.body.x - x, f.body.y - y));
       // Furniture in the ring is cover at best and a bug at worst.
       let clutter = 0;
-      for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && !t.spec.slab && Math.abs(t.z - z) < 1 && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
+      for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && !t.spec.slab && (Math.abs(t.z - z) < 1 || (!t.fixed && t.z > z)) && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
+      // Nor should anything be on its way there by air.
+      for (const o of this.world.supply.orders) if (Math.hypot(o.x - x, o.y - y) < RING + 1) clutter++;
       const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
-      if (score > bestScore) [bestScore, spot] = [score, { x, y, z }];
+      spots.push({ x, y, z, score });
     }
+    // The best of them that anybody can get to. There are roofs with nothing on them but a view.
+    const { ways } = this.world;
+    const [hx, hy, hz = 0] = this.map.spawns[0]!;
+    const spot = at ?? spots.sort((a, b) => b.score - a.score).slice(0, 8).find((s) => !ways || ways.far([hx, hy, hz], [s.x, s.y, s.z]) < Infinity);
     if (!spot) return;
     this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v, spot.z);
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
@@ -356,6 +365,8 @@ export class Mayhem implements Round {
   /** The floor under a whole ring, if it is all one floor. */
   private level(x: number, y: number): number | null {
     const z = this.world.floorAt(x, y);
+    const { ways } = this.world;
+    for (let i = 0; i < 8; i++) if (ways?.hole(x + Math.cos((i * Math.PI) / 4) * RING, y + Math.sin((i * Math.PI) / 4) * RING, z)) return null;
     for (let i = 0; i < 8; i++) if (Math.abs(this.world.floorAt(x + Math.cos((i * Math.PI) / 4) * RING, y + Math.sin((i * Math.PI) / 4) * RING) - z) > 0.05) return null;
     return z;
   }
@@ -433,7 +444,7 @@ export class Mayhem implements Round {
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
-      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
+      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.

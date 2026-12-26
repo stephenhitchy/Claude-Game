@@ -1,5 +1,5 @@
 import { TICK_DT } from '../constants.ts';
-import { ARENA, type Gust, type RectSolid, type Solid } from './arena.ts';
+import { ARENA, type Beat, type Gust, type RectSolid, type Ride, type Solid } from './arena.ts';
 import { blocksAt, ceiling, type Footing, footing, OWL_HEIGHT, STICK, topOf } from './ground.ts';
 
 export const BODY_RADIUS = 0.4;
@@ -68,6 +68,11 @@ export interface Body {
   held: boolean;
   /** Wings out, this tick. */
   wings: boolean;
+  /** Holding on to something: which, doubled, plus one, and one more if it is going back. 0 is nothing. */
+  ride: number;
+  /** Ticks since taking hold, and ticks until it is worth trying again. */
+  rode: number;
+  rest: number;
 }
 /** Off the ground, or about to be. */
 export const aloft = (b: Body): boolean => b.z > b.floor + 0.015 || b.vz !== 0;
@@ -82,7 +87,7 @@ export function boost(b: Body, by = 0.02): void {
 
 /** The parts of a body that only its own screen needs, in one number. */
 export function packAir(b: Body): number {
-  return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14);
+  return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14) | (b.ride << 15) | (b.rode << 20) | (b.rest << 27);
 }
 export function unpackAir(b: Body, n: number): void {
   b.coyote = n & 7;
@@ -91,6 +96,9 @@ export function unpackAir(b: Body, n: number): void {
   b.hop = (n & 4096) !== 0;
   b.held = (n & 8192) !== 0;
   b.wings = (n & 16384) !== 0;
+  b.ride = (n >> 15) & 31;
+  b.rode = (n >> 20) & 127;
+  b.rest = (n >> 27) & 15;
 }
 export const WINGS = 16384;
 export const HOPS = 4096;
@@ -119,6 +127,8 @@ export interface MoveEnv {
   size?: { w: number; d: number };
   /** What the round's clock says, for floors that do things on time. */
   tick?: number;
+  /** Things to swing from. */
+  rides?: readonly Ride[];
   /** Told when a floor threw somebody back up, and how fast. */
   onSpring?: (speed: number) => void;
   /** Told when a body is stopped by something, with the speed it lost. No direction means a ceiling. */
@@ -130,7 +140,7 @@ export const CLASSIC_ENV: MoveEnv = { solids: ARENA.solids, gravity: GRAVITY };
 export const NO_INPUT: Input = { x: 0, y: 0, dash: false };
 
 export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
-  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, hop: false, held: false, wings: false };
+  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, hop: false, held: false, wings: false, ride: 0, rode: 0, rest: 0 };
 }
 
 /**
@@ -151,37 +161,51 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   const jump = !!env.open && ((input.buttons ?? 0) & BUTTON.jump) !== 0;
   if (jump && !b.held) b.buffer = BUFFER;
   else if (b.buffer > 0) b.buffer--;
+  const fresh = jump && !b.held;
   b.held = jump;
   b.wings = false;
+  if (env.rides && swinging(b, env, dt, fresh)) return;
 
   let up = false;
   /** Some floors are harder going than others. */
   let wade = 1;
+  let grip = 1;
   if (env.open) {
     let under: Footing | null = null;
     if (!aloft(b)) {
       // Floors move, and floors go away. Find out which before anything else.
       under = footing(env.solids, b.x, b.y, b.z);
       const on = under.on?.kind === 'rect' ? under.on : undefined;
-      if (on?.vel) {
+      if (on?.vel && running(on, env.tick ?? 0)) {
         b.x += on.vel.x * dt;
         b.y += on.vel.y * dt;
       }
       wade = on?.slow ?? 1;
+      grip = under.on?.slip ?? 1;
+      if (under.on?.turns && running(under.on, env.tick ?? 0)) {
+        const [cx, cy] = middle(under.on);
+        const [s, c, dx, dy] = [Math.sin(under.on.turns * dt), Math.cos(under.on.turns * dt), b.x - cx, b.y - cy];
+        // Past a certain speed you are not so much on it as leaving it.
+        const out = 1 + Math.max(0, Math.abs(under.on.turns) - 2.4) * 1.1 * dt;
+        b.x = cx + (dx * c - dy * s) * out;
+        b.y = cy + (dx * s + dy * c) * out;
+      }
       if (under.z >= b.z - STICK) b.z = under.z;
       b.floor = under.z;
-      if (on?.gust && blowing(on.gust, env.tick ?? 0)) {
+      if (on?.gust?.up && !sideways(on.gust) && blowing(on.gust, env.tick ?? 0)) {
         b.vz = 7;
         b.hop = b.stun <= 0;
       }
     }
+    // Something large is breathing out.
+    for (const s of env.solids) if (s.kind === 'rect' && s.gust && sideways(s.gust)) shoved(b, s, s.gust, dt, env.tick ?? 0);
     if (!aloft(b)) {
       b.coyote = COYOTE;
       b.glide = GLIDE;
     } else b.coyote = b.vz > 0 ? 0 : Math.max(0, b.coyote - 1);
     if (b.buffer > 0 && b.coyote > 0 && b.stun <= 0) {
       const on = under?.on?.kind === 'rect' ? under.on : undefined;
-      const go = on?.vel;
+      const go = on && running(on, env.tick ?? 0) ? on.vel : undefined;
       if (b.dash > 0) {
         const v = Math.hypot(b.vx, b.vy) || 1;
         b.vx *= Math.min(1, LEAP / v);
@@ -223,7 +247,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
     const g = env.gravity * (env.open ? fallOf(b.hop, b.vz) : 1);
     b.vz -= g * dt;
-    for (const s of env.solids) if (s.kind === 'rect' && s.gust) waft(b, s, s.gust, dt, env.tick ?? 0);
+    for (const s of env.solids) if (s.kind === 'rect' && s.gust && !sideways(s.gust)) waft(b, s, s.gust, dt, env.tick ?? 0);
     if (b.wings) {
       b.glide--;
       if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (g + FLAP) * dt);
@@ -247,7 +271,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       const dx = ix * RUN_SPEED * wade - b.vx;
       const dy = iy * RUN_SPEED * wade - b.vy;
       const d = Math.hypot(dx, dy);
-      const step = Math.min(d, ACCEL * dt);
+      const step = Math.min(d, ACCEL * grip * dt);
       if (d > 1e-6) {
         b.vx += (dx / d) * step;
         b.vy += (dy / d) * step;
@@ -277,10 +301,15 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 }
 
+/** The middle of a floor, whatever shape it is. */
+export const middle = (s: Solid): readonly [number, number] => (s.kind === 'rect' ? [s.x + s.w / 2, s.y + s.d / 2] : [s.x, s.y]);
+/** Does this floor go anywhere at the moment? */
+export const running = (s: { when?: Beat }, tick: number): boolean => !s.when || blowing(s.when, tick);
+export const sideways = (g: Gust): boolean => !!(g.x || g.y);
 /** Is it blowing at this tick? */
-export const blowing = (g: Gust, tick: number): boolean => g.every <= 0 || (tick * TICK_DT + (g.from ?? 0)) % g.every < g.lasts;
+export const blowing = (g: Beat, tick: number): boolean => g.every <= 0 || (tick * TICK_DT + (g.from ?? 0)) % g.every < g.lasts;
 /** Seconds until it next blows. 0 while it does. */
-export const untilGust = (g: Gust, tick: number): number => (blowing(g, tick) ? 0 : g.every - ((tick * TICK_DT + (g.from ?? 0)) % g.every));
+export const untilGust = (g: Beat, tick: number): number => (blowing(g, tick) ? 0 : g.every - ((tick * TICK_DT + (g.from ?? 0)) % g.every));
 /** The most any floor gives back. */
 const SPRING_MOST = 17;
 /** Air coming up. It pushes hardest near the bottom and holds you at the top. */
@@ -290,6 +319,59 @@ function waft(b: Body, s: RectSolid, g: Gust, dt: number, tick: number): void {
   if (h < -0.1 || h > g.up + 1) return;
   const want = Math.min(11, (g.up - h) * 3.2);
   if (b.vz < want) b.vz = Math.min(want, b.vz + 95 * dt);
+}
+
+/** Air going past. Your feet have views about it, but not enough. */
+function shoved(b: Body, s: RectSolid, g: Gust, dt: number, tick: number): void {
+  if (b.x < s.x || b.y < s.y || b.x > s.x + s.w || b.y > s.y + s.d || !blowing(g, tick)) return;
+  const h = b.z - topOf(s, b.x, b.y);
+  if (h < -0.4 || h > g.up) return;
+  b.x += (g.x ?? 0) * dt;
+  b.y += (g.y ?? 0) * dt;
+}
+
+/** How near your hands have to be. */
+const GRIP = 0.85;
+const REST = 15;
+/** Where somebody holding on would be, `k` of the way along. */
+export function rideAt(r: Ride, back: boolean, k: number): { x: number; y: number; z: number } {
+  const [a, c] = back ? [r.b, r.a] : [r.a, r.b];
+  // Slow to start, quick through the middle: it is a swing, or a wire with somebody on it.
+  const u = r.look !== 'wire' ? 0.5 - 0.5 * Math.cos(k * Math.PI) : k * k * (1.6 - 0.6 * k);
+  return { x: a[0] + (c[0] - a[0]) * u, y: a[1] + (c[1] - a[1]) * u, z: a[2] + (c[2] - a[2]) * u - r.sag * 4 * u * (1 - u) };
+}
+/** Takes hold, holds on, lets go. True while it is the vine's business where you are. */
+function swinging(b: Body, env: MoveEnv, dt: number, fresh: boolean): boolean {
+  if (b.rest > 0) b.rest--;
+  if (!b.ride) {
+    if (b.stun > 0 || b.rest > 0 || !aloft(b)) return false;
+    const near = (p: readonly [number, number, number]) => Math.hypot(p[0] - b.x, p[1] - b.y) < GRIP && Math.abs(p[2] - b.z) < 1;
+    const i = env.rides!.findIndex((r) => near(r.a) || (!r.once && near(r.b)));
+    if (i < 0) return false;
+    b.ride = i * 2 + (near(env.rides![i]!.a) ? 1 : 2);
+    b.rode = 0;
+  }
+  const r = env.rides![(b.ride - 1) >> 1];
+  if (!r || b.stun > 0) {
+    b.ride = 0;
+    b.rest = REST;
+    return false;
+  }
+  const back = b.ride % 2 === 0;
+  const all = Math.min(120, Math.round(r.secs / dt));
+  b.rode++;
+  const [was, now] = [rideAt(r, back, (b.rode - 1) / all), rideAt(r, back, b.rode / all)];
+  Object.assign(b, now, { vx: (now.x - was.x) / dt, vy: (now.y - was.y) / dt, vz: (now.z - was.z) / dt || 0.01, dash: 0, hop: true, coyote: 0, glide: GLIDE });
+  b.a = Math.atan2(b.vy, b.vx);
+  b.floor = footing(env.solids, b.x, b.y, b.z).z;
+  if (b.rode < all && !(fresh && b.rode > 6)) return true;
+  // Off the end, or off now: with whatever it had, and some to spare.
+  const [ax, ay] = [r.b[0] - r.a[0], r.b[1] - r.a[1]];
+  const far = Math.hypot(ax, ay) || 1;
+  const s = (back ? -1 : 1) / far;
+  const v = Math.max(6.5, Math.hypot(b.vx, b.vy));
+  Object.assign(b, { vx: ax * s * v, vy: ay * s * v, vz: Math.max(5.5, b.vz + 4), ride: 0, rode: 0, rest: REST, buffer: 0 });
+  return true;
 }
 
 /** The vertical part of a moment in the air. Returns whether it is still in it. */

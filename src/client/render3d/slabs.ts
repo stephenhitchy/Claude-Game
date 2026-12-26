@@ -107,6 +107,72 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   dining: { side: '#7a4a30', top: '#f3e8da', finish: MATT },
   conservatory: { side: '#5f9a86', top: '#b9d8c4', finish: MATT },
   bed: { side: '#8a5a3a', top: '#f1e6f4', finish: MATT },
+  wall: { side: '#5d3b63', top: '#efe2d0', finish: MATT },
+  door: { side: '#8a5638', top: '#a56a44', finish: MATT },
+  crack: { side: '#8a7a8a', top: '#a89aa8', finish: MATT },
+  trapdoor: { side: '#7a5a40', top: '#8f6a48', finish: MATT },
+  rotten: { side: '#6a4a3a', top: '#8f6a48', finish: MATT },
+  plate: { side: '#5f6f58', top: '#a8b094', finish: MATT },
+  glass: { side: '#dfeee6', top: '#f4fbf6', finish: MATT },
+  hedge: { side: '#2f6a4a', top: '#4f9a5a', finish: MATT },
+  shingle: { side: '#5a3a4a', top: '#7a4a5a', finish: MATT },
+  bath: { side: '#5f8f9f', top: '#9fc6d0', finish: MATT },
+  stove: { side: '#8d97c8', top: '#e8dfe6', finish: MATT },
+  crate: { side: '#8a5a30', top: '#c98a50', finish: MATT },
+  girder: { side: '#5a607f', top: '#8d97c8', finish: MATT },
+  totem: { side: '#7f8f7a', top: '#a9b89f', finish: MATT },
+  idol: { side: '#c98a1c', top: '#ffcf4a', finish: MATT },
+  root: { side: '#4a3a30', top: '#6f5a44', finish: MATT },
+  nugget: { side: '#c98a1c', top: '#ffcf4a', finish: MATT },
+  tin: { side: '#5a6080', top: '#8e98b8', finish: MATT },
+  phone: { side: '#5a3fc0', top: '#8a6fe8', finish: MATT },
+  wash: { side: '#3f8fd8', top: '#8fd0ee', finish: MATT },
+  scrap: { side: '#c9566b', top: '#d88a94', finish: STEEL },
+  tires: { side: '#2a2a3c', top: '#4a4a62', finish: MATT },
+  bus: { side: '#ffc23b', top: '#ffe08a', finish: MATT },
+  kennel: { side: '#d8705a', top: '#a84a3a', finish: MATT },
+  ejector: { side: '#22222e', top: '#ff5d5d', finish: LIT },
+  gondola: { side: '#ffcb45', top: '#fff1c9', finish: MATT },
+  chip: { side: '#e8485e', top: '#ff7a8a', finish: MATT },
+  felt: { side: '#6a3a2a', top: '#1f7a55', finish: MATT },
+  rail: { side: '#c98a2c', top: '#ffb13b', finish: MATT },
+  marble: { side: '#8a6fb8', top: '#b8a0d8', finish: MATT },
+  vault: { side: '#8f8ca4', top: '#c7cff2', finish: MATT },
+  gold: { side: '#e0a93f', top: '#ffcf4a', finish: MATT },
+  roulette: { side: '#8a3a2a', top: '#c94a3a', finish: MATT },
+  playfield: { side: '#2a2f7a', top: '#3a40a0', finish: MATT },
+  bumper: { side: '#ff5d98', top: '#ffffff', finish: MATT },
+  target: { side: '#ff5d6e', top: '#ffffff', finish: MATT },
+  butte: { side: '#b87a4e', top: '#d89a68', finish: MATT },
+  sandstone: { side: '#c9a068', top: '#e0bc84', finish: MATT },
+  dust: { side: '#d0a878', top: '#e0b888', finish: MATT },
+  quicksand: { side: '#c9a068', top: '#e8cc94', finish: MATT },
+  grave: { side: '#a8a0b4', top: '#c8c0d4', finish: MATT },
+  bull: { side: '#a85a3a', top: '#d88a5a', finish: MATT },
+  well: { side: '#8f8ca0', top: '#3f9ad0', finish: MATT },
+  trestle: { side: '#7a4a34', top: '#a06a48', finish: MATT },
+  rockstep: { side: '#b87a4e', top: '#d89a68', finish: MATT },
+  apron: { side: '#5a6078', top: '#5a6078', finish: MATT },
+  plane: { side: '#dfe6ff', top: '#eef2ff', finish: MATT },
+  wing: { side: '#a9b4e6', top: '#c7cff2', finish: MATT },
+  engine: { side: '#5a6fb0', top: '#8f9ad8', finish: MATT },
+  seat: { side: '#4f63d8', top: '#6f84e8', finish: MATT },
+  tower: { side: '#dfe6ff', top: '#8f9ad8', finish: MATT },
+  digger: { side: '#e0a52c', top: '#ffcb45', finish: MATT },
+  loo: { side: '#3f7fc4', top: '#e8eeff', finish: MATT },
+  stud: { side: '#efe6d8', top: '#fff6ea', finish: MATT },
+  slab: { side: '#8f8ca4', top: '#b4b0c4', finish: MATT },
+  cement: { side: '#8f8ca0', top: '#a8a4b4', finish: MATT },
+  mixer: { side: '#c97a2a', top: '#e8963a', finish: MATT },
+  lock: { side: '#4a3a3a', top: '#6a5a50', finish: MATT },
+  sand: { side: '#d8b878', top: '#e8cc8c', finish: MATT },
+  slide: { side: '#c93a4e', top: '#e8485e', finish: MATT },
+  castle: { side: '#ff7fb4', top: '#ff9ec8', finish: MATT },
+  ice: { side: '#a8d8e8', top: '#dff4ff', finish: MATT },
+  mire: { side: '#3a3a2c', top: '#4a4a34', finish: MATT },
+  leaf: { side: '#2f8a5a', top: '#57b05f', finish: MATT },
+  blowhole: { side: '#5f6f58', top: '#2a4a44', finish: MATT },
+  flags: { side: '#6a7a66', top: '#94a38c', finish: MATT },
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
@@ -121,7 +187,7 @@ export function floors(layout: readonly Placed[]): Shape {
   return all;
 }
 /** Terrain that will never move, break or be picked up. */
-export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === 'ramp';
+export const settled = (p: Placed): boolean => (p.kind === 'deck' || p.kind === 'ramp') && !p.turns;
 
 const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
 /** What stands behind a street, with its windows. */
@@ -245,7 +311,8 @@ export function away(w: number, d: number, plan: Plan): { ground: Shape; behind:
       if (x > -9 && z > -9 && x < w + 3 && z < d + 3) continue;
       const near = Math.max(x - w, z - d);
       if (Math.max(x - w, z - d) > 38 || rnd() < 0.08) continue;
-      const h = 2 + rnd() * (near > 8 ? 7.5 : 5);
+      // In front, never as high as the street. Nobody came to look at an office block.
+      const h = Math.min(2 + rnd() * (near > 8 ? 7.5 : 5), near > 2 ? -deep - 0.2 : 99);
       const [bw, bd] = [3.4 + rnd() * 1.6, 3.4 + rnd() * 1.6];
       o.box(x, deep, z, x + bw, deep + h, z + bd, paint(tones[Math.floor(rnd() * tones.length)]!), MATT, paint('#3a4384'));
       const floors = Math.floor(h / 0.9);

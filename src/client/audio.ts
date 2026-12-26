@@ -688,6 +688,121 @@ function gig(id: string, s: number, n: number): void {
     case 'valet1':
       hiss({ from: 300, to: 2400, len: 0.7, gain: 0.34, attack: 0.1 });
       return tone({ f: 90, to: 260, type: 'sawtooth', len: 0.8, gain: 0.26, vib: [30, 14] });
+    case 'door1':
+      tone({ f: 190, to: 120, type: 'square', len: 0.05, gain: 0.12 });
+      return tone({ f: 420, to: 560, type: 'sawtooth', at: 0.03, len: 0.13, gain: 0.05, vib: [22, 24] });
+    case 'door2':
+      return tone({ f: 130, to: 70, type: 'triangle', len: 0.09, gain: 0.3, attack: 0.002 });
+    case 'slam0':
+      tone({ f: 110, to: 40, type: 'sine', len: 0.22, gain: 0.9, attack: 0.001 });
+      return hiss({ from: 900, to: 300, len: 0.12, gain: 0.5, attack: 0.001 });
+    case 'floor0':
+    case 'shelf0':
+      return [0, 0.13, 0.22].forEach((at, i) => tone({ f: 260 + i * 40, to: 210 + i * 30, at, type: 'sawtooth', len: 0.11, gain: 0.1, vib: [30, 30] }));
+    case 'floor1':
+      hiss({ from: 2600, to: 500, len: 0.16, gain: 0.5, attack: 0.001 });
+      return tone({ f: 340, to: 90, type: 'square', len: 0.12, gain: 0.2 });
+    case 'topple0':
+      tone({ f: 80, to: 30, type: 'sine', len: 0.4, gain: 1, attack: 0.002 });
+      return hiss({ from: 700, to: 200, len: 0.5, gain: 0.5, type: 'lowpass', attack: 0.002 });
+    case 'crack1':
+      hiss({ from: 1200, to: 200, len: 0.6, gain: 0.6, type: 'lowpass', attack: 0.002 });
+      return notes([392, 494, 587, 784, 988], 0.09, 'triangle', 0.18, 0.2);
+    case 'crack3':
+      return tone({ f: 150, to: 90, type: 'triangle', len: 0.08, gain: 0.4, attack: 0.001 });
+    case 'plaster1':
+      hiss({ from: 1800, to: 260, len: 0.3, gain: 0.7, type: 'lowpass', attack: 0.002 });
+      return tone({ f: 130, to: 60, type: 'square', len: 0.1, gain: 0.3, attack: 0.001 });
+    case 'plaster3':
+      return tone({ f: 210, to: 120, type: 'triangle', len: 0.07, gain: 0.35, attack: 0.001 });
+    case 'glass1':
+      return Array.from({ length: 9 }, (_, i) => i).forEach((i) => tone({ f: vary(3000, 0.5), at: i * 0.035, type: 'triangle', len: 0.1, gain: 0.13 }));
+    case 'lever0':
+      return [0, 0.09].forEach((at, i) => clang(i ? 640 : 380, 0.2, 0.12 + at));
+    case 'plate0':
+      return tone({ f: 700, to: 300, type: 'square', len: 0.05, gain: 0.2 });
+    case 'passage0':
+      return tone({ f: 240, to: 900, type: 'sine', len: 0.24, gain: 0.3, vib: [14, 60] });
+    case 'passage1':
+      return tone({ f: 900, to: 420, type: 'sine', len: 0.26, gain: 0.26, vib: [14, 60] });
+    case 'armor0':
+      return [0, 0.12, 0.2, 0.26].forEach((at, i) => clang(700 + i * 140, 0.12, 0.08 + at));
+    case 'armor1':
+      hiss({ from: 400, to: 1600, len: 0.18, gain: 0.5, attack: 0.05 });
+      return clang(260, 0.6, 0.6);
+    case 'gale0':
+      hiss({ from: 500, to: 3200, len: 0.35, gain: 0.35, attack: 0.25 });
+      return hiss({ from: 2600, to: 300, len: 1, gain: 0.6, type: 'lowpass', attack: 0.01 });
+    case 'gale1':
+      return hiss({ from: 600, to: 1900, len: 1.3, gain: 0.36, attack: 0.3 });
+    case 'bumper0':
+    case 'bumper1':
+      tone({ f: vary(1240, 0.12), type: 'triangle', len: 0.4, gain: 0.3, attack: 0.001 });
+      return tone({ f: vary(2480, 0.12), type: 'sine', len: 0.3, gain: 0.16, attack: 0.001 });
+    case 'target1':
+      return notes([784, 988, 1319, 1568], 0.06, 'square', 0.12, 0.12);
+    case 'vault0':
+    case 'vault1':
+      return clang(180, 0.7, 0.6);
+    case 'spinner0':
+      hiss({ from: 700, to: 2400, len: 0.1, gain: 0.5, attack: 0.03 });
+      return tone({ f: 200, to: 60, type: 'square', at: 0.06, len: 0.16, gain: 0.5, attack: 0.001 });
+    case 'works1':
+      hiss({ from: 300, to: 1800, len: 1.3, gain: 0.5, type: 'lowpass', attack: 0.3 });
+      return tone({ f: 70, to: 180, type: 'sawtooth', len: 0.9, gain: 0.2, attack: 0.2 });
+    case 'works2':
+      return tone({ f: 170, to: 60, type: 'sawtooth', len: 0.7, gain: 0.16 });
+    case 'press0':
+      return [0, 0.3, 0.6].forEach((at) => tone({ f: 880, type: 'square', at, len: 0.14, gain: 0.12 }));
+    case 'press1':
+      hiss({ from: 2400, to: 200, len: 0.5, gain: 0.5, type: 'lowpass', attack: 0.001 });
+      tone({ f: 70, to: 30, type: 'square', len: 0.35, gain: 0.8, attack: 0.001 });
+      return tone({ f: 420, to: 90, type: 'sawtooth', at: 0.05, len: 0.4, gain: 0.2, vib: [31, 30] });
+    case 'press2':
+      return notes([523, 659, 784, 1047, 1319], 0.07, 'triangle', 0.22, 0.22);
+    case 'press3':
+      return tone({ f: 300, to: 900, type: 'sine', len: 0.09, gain: 0.4, attack: 0.001 });
+    case 'dog0':
+      return tone({ f: 92, to: 118, type: 'sawtooth', len: 0.75, gain: 0.34, attack: 0.08, vib: [27, 22] });
+    case 'dog1':
+      tone({ f: 340, to: 150, type: 'sawtooth', len: 0.12, gain: 0.45, attack: 0.002 });
+      return tone({ f: 380, to: 160, type: 'sawtooth', at: 0.2, len: 0.12, gain: 0.4, attack: 0.002 });
+    case 'dog2':
+      return tone({ f: 260, to: 120, type: 'sine', len: 0.9, gain: 0.16, attack: 0.25 });
+    case 'dog3':
+      tone({ f: 420, to: 640, type: 'triangle', len: 0.1, gain: 0.35, attack: 0.004 });
+      return tone({ f: 460, to: 760, type: 'triangle', at: 0.16, len: 0.14, gain: 0.35, attack: 0.004 });
+    case 'dog4':
+      return tone({ f: 900, to: 520, type: 'triangle', len: 0.13, gain: 0.3, attack: 0.003 });
+    case 'magnet0':
+      return tone({ f: 60, to: 122, type: 'sawtooth', len: 1.1, gain: 0.32, attack: 0.3, vib: [50, 6] });
+    case 'magnet1':
+      return [0, 0.05, 0.13, 0.2].forEach((at, i) => tone({ f: vary(700 + i * 190, 0.2), type: 'square', at, len: 0.18, gain: 0.2, attack: 0.001 }));
+    case 'magnet2':
+      return tone({ f: 130, to: 44, type: 'sawtooth', len: 0.5, gain: 0.3 });
+    case 'wild0':
+      hiss({ from: 200, to: 2400, len: 1.6, gain: 0.3, attack: 0.9 });
+      return [0, 0.22, 0.44, 0.66, 0.88, 1.1].forEach((at, i) => tone({ f: 180 + i * 46, type: 'sawtooth', at, len: 0.2, gain: 0.16 }));
+    case 'horn0':
+      return [311, 392].forEach((f) => tone({ f, type: 'sawtooth', len: 0.9, gain: 0.22, attack: 0.02 }));
+    case 'boulder0':
+      return tone({ f: 48, to: 60, type: 'sawtooth', len: 1.1, gain: 0.5, attack: 0.2, vib: [17, 12] });
+    case 'boulder1':
+      return tone({ f: 120, to: 36, type: 'sine', len: 0.3, gain: 1, attack: 0.001 });
+    case 'boulder2':
+      tone({ f: 70, to: 24, type: 'sine', len: 0.7, gain: 1, attack: 0.002 });
+      return hiss({ from: 500, to: 100, len: 0.9, gain: 0.7, type: 'lowpass', attack: 0.002 });
+    case 'gas0':
+      return hiss({ from: 5200, to: 3800, len: 1.4, gain: 0.24, q: 3, attack: 0.2 });
+    case 'gas1':
+      return hiss({ from: 300, to: 90, len: 0.8, gain: 0.8, type: 'lowpass', attack: 0.01 });
+    case 'midnight0':
+      return [0, 0.9, 1.8].forEach((at) => {
+        tone({ f: 196, at, type: 'triangle', len: 1.6, gain: 0.4, attack: 0.002 });
+        tone({ f: 392.5, at, type: 'sine', len: 1.1, gain: 0.2, attack: 0.002 });
+      });
+    case 'recital0':
+      return [262, 330, 392, 523, 494, 392, 440, 349, 392, 330, 294, 262].forEach((f, i) => tone({ f, at: i * 0.12, type: 'triangle', len: 0.2, gain: 0.26, attack: 0.002 }));
     case 'cart0':
       clang(210, 0.7, 0.8);
       return [0, 0.07, 0.14, 0.21].forEach((at, i) => clang(520 - i * 60, 0.24, 0.24 + at));
