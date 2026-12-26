@@ -36,7 +36,7 @@ import { Danger } from './danger.ts';
 import { Demise, filmFor } from './demise.ts';
 import { Fx, smudge } from './fx.ts';
 import { leanShadows } from './lean.ts';
-import { type Library, loadLibrary } from './library.ts';
+import { type Library, loadLibrary, PLACES } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
 import { Doorman, DOORMAN_TALL } from './doorman.ts';
@@ -325,7 +325,10 @@ export class Stage3 implements StageLike {
     }
     // In a room, the rest of the city could be needed at any moment.
     // Ahead of time, but only for a room that could end up there.
-    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (MAPS[src.room.map]?.strip || MAPS[chooseMap(src.room.settings.map, src.room.players.length + 1, src.room.round)].strip)) this.street.fetch();
+    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem') for (const id of [src.room.map, chooseMap(src.room.settings.map, src.room.players.length + 1, src.room.round)]) {
+      if (MAPS[id]?.strip) this.street.fetch();
+      this.street.scout(id);
+    }
   }
   private map: StreetMap = MAPS.corner;
   /** There is a door here, and somebody on it. */
@@ -337,9 +340,12 @@ export class Stage3 implements StageLike {
   private fresh = false;
   /** For films: resolves once that street can be drawn. */
   async ready(id: MapId): Promise<void> {
-    if (!MAPS[id].strip) return;
-    this.street.fetch();
-    await this.lib.strip();
+    if (MAPS[id].strip) {
+      this.street.fetch();
+      await this.lib.strip();
+    }
+    this.street.scout(id);
+    if (PLACES.has(id)) await this.lib.place(id);
     await Promise.resolve();
   }
   /** For a TV: the whole corner, or as much of The Strip as has anybody on it. */

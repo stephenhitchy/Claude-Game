@@ -1,7 +1,7 @@
 import { Caster, occlude } from './bake.ts';
 import type { Part } from './glb.ts';
 import { type Col, type Finish, GLOSS, Kit, lit, METAL } from './kit.ts';
-import { abs, blend, cos, egg, floor, hypot, limb, max, min, mix, PI, relief, sin, smooth, speck, tint, type V3 } from './sculpt.ts';
+import { abs, blend, cos, egg, floor, hypot, max, min, mix, PI, relief, sin, smooth, speck, tint, type V3 } from './sculpt.ts';
 
 /**
  * The corner outside The Roost, as a model somebody spent a winter on. It has
@@ -83,7 +83,7 @@ export function board(k: Kit, x: number, y: number, w: number, h: number, col: s
   for (let i = 0; i <= n; i++) for (const yy of [y + 0.03, y + h - 0.03]) k.turned(x - w / 2 + 0.05 + ((w - 0.1) * i) / n, yy - 0.018, 0.125, [[0, 0], [0.02, 0.008], [0.02, 0.028], [0, 0.036]], { col: bulbs, surf: lit(0.7), seg: 6 });
 }
 /** Walls, a proper cornice and a roof with things on it. */
-export function block(k: Kit, x0: number, z0: number, w: number, d: number, h: number, col: Col, trim: string, roof: string, o: { cornice?: boolean } = {}): void {
+export function block(k: Kit, x0: number, z0: number, w: number, d: number, h: number, col: Col, trim: string | V3, roof: string | V3, o: { cornice?: boolean } = {}): void {
   k.box(x0 + w / 2, 0, z0 + d / 2, w, h, d, { col, r: 0.05, div: 0.42 });
   k.box(x0 + w / 2, h - 0.03, z0 + d / 2, w - 0.24, 0.05, d - 0.24, { col: roof, r: 0, div: 0.5 });
   const lip = 0.26, t = 0.15;

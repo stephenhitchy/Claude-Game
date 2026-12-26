@@ -15,7 +15,11 @@ export interface Library {
   bouncer: Group;
   /** The rest of The Strip. Fetched the first time somebody might go there. */
   strip(): Promise<Group>;
+  /** The art for one place. Its floors, and everything round them. Fetched when somebody is going there. */
+  place(id: string): Promise<Group>;
 }
+/** The places that have a file of their own. */
+export const PLACES: ReadonlySet<string> = new Set(['penthouse', 'canal', 'district', 'yard']);
 
 /** Models from other tools have materials and textures, not painted surfaces. Translate them. */
 export function painted(mesh: Mesh): BufferGeometry {
@@ -52,13 +56,16 @@ export function loadLibrary(): Promise<Library> {
     });
     city!.traverse((o) => void (o instanceof Mesh && painted(o)));
     [bouncer!, ...owls].forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
-    let strip: Promise<Group> | null = null;
-    const more = () => {
-      strip ??= get('strip').then((g) => (g.traverse((o) => void (o instanceof Mesh && painted(o))), g));
-      strip.catch(() => (strip = null));
-      return strip;
+    const later = new Map<string, Promise<Group>>();
+    const place = (name: string) => {
+      let p = later.get(name);
+      if (!p) {
+        later.set(name, (p = get(name).then((g) => (g.traverse((o) => void (o instanceof Mesh && painted(o))), g))));
+        p.catch(() => later.delete(name));
+      }
+      return p;
     };
-    return { strip: more, city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
+    return { strip: () => place('strip'), place, city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
   })();
   // A failed download may be retried; a finished one never needs to be.
   pending.catch(() => (pending = null));

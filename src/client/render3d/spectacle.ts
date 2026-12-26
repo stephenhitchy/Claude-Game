@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PointLight, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
 import { FLOCK, LASER, SLIPPER } from '../../shared/sim/chaos/shows.ts';
 import type { WorldView } from '../net/game.ts';
 import { flock, type ShowView, slipperAt, strip } from '../shows.ts';
@@ -23,7 +23,8 @@ export class Spectacle {
   private readonly shells: Mesh[] = [];
   private readonly pool: Mesh;
   private readonly aimed: Mesh;
-  private readonly light = new PointLight('#ff5fa8', 0, 11, 1.2);
+  /** Light it would throw, for whoever has a lamp to spare. One more real one costs every pixel something. */
+  glow: { x: number; y: number; z: number; color: Color; power: number } | null = null;
   private readonly slipper: Mesh;
   private readonly shade: Mesh;
   private readonly rim: Mesh;
@@ -92,7 +93,7 @@ export class Spectacle {
     this.chute.castShadow = true;
     throwShadow(this.chute, lib.props.get('chute')!);
     this.slipper.visible = this.shade.visible = this.rim.visible = this.chute.visible = false;
-    scene.add(this.crosses, this.beam, this.pool, this.aimed, this.light, this.slipper, this.shade, this.rim, this.chute);
+    scene.add(this.crosses, this.beam, this.pool, this.aimed, this.slipper, this.shade, this.rim, this.chute);
   }
 
   update(world: WorldView, dt: number, calm: boolean): void {
@@ -143,10 +144,10 @@ export class Spectacle {
   private burn(v: ShowView | null, top: (x: number, y: number) => number, dt: number, calm: boolean): void {
     const on = v?.id === 'laser';
     const { spot } = this;
+    this.glow = null;
     if (!on) {
       spot.here = false;
       this.beam.visible = this.pool.visible = this.aimed.visible = false;
-      this.light.intensity = 0;
       return;
     }
     const k = spot.here ? 1 - Math.exp(-dt * 12) : 1;
@@ -174,9 +175,7 @@ export class Spectacle {
       m.scale.set(max(0.01, r), 1, max(0.01, r));
     }
     (this.pool.material as MeshBasicMaterial).color.copy(this.hue);
-    this.light.position.set(spot.x, spot.z + 1.1, spot.y);
-    this.light.color.copy(this.hue);
-    this.light.intensity = live ? 26 * warm : 3;
+    this.glow = { x: spot.x, y: spot.y, z: spot.z + 1.1, color: this.hue, power: live ? 26 * warm : 3 };
     if (!live || calm) return;
     if (Math.random() < dt * 60) this.fx.emit('spark', spot.x + (Math.random() - 0.5), spot.y + (Math.random() - 0.5), spot.z + 0.1, { color: `#${this.hue.getHexString()}`, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, vz: 6, size: 0.12, life: 0.5 });
     if (Math.random() < dt * 14) this.fx.smoke(spot.x, spot.y, spot.z + 0.3, '#6f5a86', 0.4);

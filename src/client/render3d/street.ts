@@ -1,5 +1,6 @@
 import {
-  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
+  AdditiveBlending, BoxGeometry,
+  type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
   type Scene, Shape, ShapeGeometry, type Texture, Vector3,
 } from 'three';
 import { ARENA } from '../../shared/sim/arena.ts';
@@ -18,8 +19,8 @@ import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
 import { Food } from './food.ts';
 import { type Fx, smudge } from './fx.ts';
-import { lean, throwShadow } from './lean.ts';
-import type { Library } from './library.ts';
+import { dropShadow, lean, throwShadow } from './lean.ts';
+import { type Library, PLACES } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
 import type { GigEvent } from '../gigs.ts';
@@ -371,15 +372,60 @@ export class Street {
     this.lane.scale.x = map.w / 2;
     if (this.floors) this.scene.remove(this.floors);
     this.floors = null;
+    const art = this.art.get(map.id);
+    for (const [id, a] of this.art) a.group.visible = id === map.id;
     if (map.layout.some(settled)) {
-      this.floors = new Mesh(floorGeometry(map), this.tall);
-      this.floors.castShadow = this.floors.receiveShadow = true;
+      // The plain shapes are what is walked on. Once there is art they only throw the shadows.
+      this.floors = new Mesh(floorGeometry(map), art ? this.unseen : this.tall);
+      this.floors.castShadow = true;
+      this.floors.receiveShadow = !art;
       this.floors.matrixAutoUpdate = false;
       this.scene.add(this.floors);
     }
     if (map.id === 'district') this.newTown ??= this.build2(map);
     if (this.newTown) this.newTown.visible = map.id === 'district';
+    for (const g of [this.places.get(map.id), map.id === 'district' ? this.newTown : null]) if (g && art) for (const m of g.children as Mesh[]) {
+      if (m.name === 'behind') m.material = this.unseen;
+      else if (m.name !== 'lit') m.visible = false;
+    }
     if (big && !this.strip) this.fetch();
+    this.scout(map.id);
+  }
+  /** What a place really looks like, once it has arrived. */
+  private readonly art = new Map<string, { group: Group; slabs: Map<string, BufferGeometry> }>();
+  private readonly asked = new Set<string>();
+  /** Casts, and is not there. */
+  private readonly unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  /** Send for a place's art, now or ahead of time. Until it comes, it is boxes, and plays the same. */
+  scout(id: string): void {
+    if (!PLACES.has(id) || this.asked.has(id)) return;
+    this.asked.add(id);
+    this.lib.place(id).then(
+      (file) => {
+        const group = new Group();
+        const slabs = new Map<string, BufferGeometry>();
+        const flat = toyMaterial({ rim: 0.02 });
+        flat.color.set('#c2b9d2');
+        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0 })];
+        for (const o of [...file.children]) {
+          if (!(o instanceof Mesh)) continue;
+          const part = o.name.slice(id.length + 1);
+          if (part.startsWith('slab')) {
+            slabs.set(part, o.geometry);
+            continue;
+          }
+          const m = new Mesh(o.geometry, part === 'ground' ? flat : part === 'far' ? far : part === 'floors' || part === 'crane' ? this.tall : plain);
+          m.receiveShadow = part !== 'far';
+          m.castShadow = part === 'edge' || part === 'crane';
+          m.matrixAutoUpdate = false;
+          group.add(m);
+        }
+        this.scene.add(group);
+        this.art.set(id, { group, slabs });
+        this.setMap(this.map);
+      },
+      () => this.asked.delete(id),
+    );
   }
   /** Nowhere near here. */
   private elsewhere(map: StreetMap): Group {
@@ -387,8 +433,9 @@ export class Street {
     const { ground, behind, far } = awayGeometry(map);
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [shape, material] of [[ground, flat], [behind, toyMaterial({ rim: 0.16 })], [far, toyMaterial({ rim: 0 })]] as const) {
-      const m = new Mesh(shape, material);
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0 })]] as const) {
+      const m: Mesh = new Mesh(shape, material);
+      m.name = name;
       m.receiveShadow = shape !== far;
       m.castShadow = shape === behind;
       m.matrixAutoUpdate = false;
@@ -399,7 +446,7 @@ export class Street {
   }
   /** Every floor that stays where it is. */
   private floors: Mesh | null = null;
-  /** The District's ground and what is behind it. Made here, not downloaded, until it is worth sculpting. */
+  /** The District's ground and what is behind it, as boxes, and the part of the dance floor that lights up. */
   private newTown: Group | null = null;
   private readonly dance = toyMaterial({ rim: 0.02 });
   private build2(map: StreetMap): Group {
@@ -407,8 +454,9 @@ export class Street {
     const { ground, behind, lit } = districtGeometry(map);
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [shape, material] of [[ground, flat], [behind, toyMaterial({ rim: 0.16 })], [lit, this.dance]] as const) {
-      const m = new Mesh(shape, material);
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['lit', lit, this.dance]] as const) {
+      const m: Mesh = new Mesh(shape, material);
+      m.name = name;
       m.receiveShadow = true;
       m.castShadow = shape === behind;
       m.matrixAutoUpdate = false;
@@ -437,7 +485,7 @@ export class Street {
   private geometry(t: ThingView): string {
     const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
-    if (placed?.size) return t.broken || settled(placed) ? '' : `slab ${this.map.id} ${t.id}`;
+    if (placed?.size) return t.broken || settled(placed) ? '' : `slab ${this.map.id} ${t.id}${this.art.has(this.map.id) ? ' art' : ''}`;
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
     return t.kind;
@@ -455,12 +503,14 @@ export class Street {
     if (!q || q.key !== key) {
       if (q) this.drop(t.id, q);
       const land = t.id < this.map.layout.length ? this.map.layout[t.id]! : null;
-      const g = land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.lib.props.get(geo);
+      const made = land?.size ? this.art.get(this.map.id)?.slabs.get(`slab_${t.id}`) : null;
+      const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.lib.props.get(geo));
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
       const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) || land?.size || t.kind === 'post' ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
+      if (made) throwShadow(mesh, slabGeometry(land!));
       this.scene.add(mesh);
       this.props.set(t.id, (q = { mesh, key, own, roll: 0, rattle: 0, dust: 0, age: 0, shown: t.id >= 100 && t.id < 1000 ? 0 : 1 }));
     }
@@ -633,6 +683,7 @@ export class Street {
   }
   private drop(id: number, q: Prop): void {
     this.scene.remove(q.mesh);
+    dropShadow(q.mesh);
     q.own?.dispose();
     this.props.delete(id);
   }
@@ -782,6 +833,14 @@ export class Street {
     }
     for (let i = w; i < this.water.length; i++) this.water[i]!.visible = false;
     for (let i = s; i < this.spouts.length; i++) this.spouts[i]!.visible = false;
+    const { glow } = this.spectacle;
+    if (glow) {
+      this.ember.color.copy(glow.color);
+      this.ember.position.set(glow.x, glow.z, glow.y);
+      this.ember.intensity = glow.power;
+      return;
+    }
+    this.ember.color.set('#ff8a3c');
     if (hot) this.ember.position.set(hot.x, hot.z + 0.9, hot.y);
     this.ember.intensity += ((hot ? 9 + (calm ? 0 : Math.sin(this.time * 17) * 2) : 0) - this.ember.intensity) * Math.min(1, dt * 8);
   }

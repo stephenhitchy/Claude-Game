@@ -2,6 +2,9 @@ import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { CanvasTexture, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, type Scene, ShaderMaterial, SRGBColorSpace, Vector3 } from 'three';
 import { PANES } from './panes.ts';
 import { PANES as MORE } from './panesStrip.ts';
+import { PANES as CANAL } from './panesCanal.ts';
+import { PANES as DISTRICT } from './panesDistrict.ts';
+import { PANES as PENTHOUSE } from './panesPenthouse.ts';
 
 /**
  * The people who live here. They have work in the morning.
@@ -13,6 +16,10 @@ import { PANES as MORE } from './panesStrip.ts';
  */
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const UP = new Vector3(0, 1, 0);
+
+/** Who lives where. Only the walls you can see from here. */
+const facing = (all: typeof PANES): typeof PANES => all.filter((p) => p[1] > 0 && (p[5] === 1 ? p[0] < 1 && p[0] > -1 : p[2] < 1 && p[2] > -1));
+const HOMES: Record<string, typeof PANES> = { corner: facing(PANES), strip: [...facing(PANES), ...facing(MORE)], district: [...facing(PANES), ...facing(MORE), ...facing(DISTRICT)], penthouse: facing(PENTHOUSE), canal: facing(CANAL) };
 
 interface Neighbour {
   x: number;
@@ -31,27 +38,24 @@ interface Neighbour {
 }
 
 export class Neighbours {
-  private readonly folk: Neighbour[] = [];
+  private folk: Neighbour[] = [];
   private readonly mesh: InstancedMesh;
   private readonly state: InstancedBufferAttribute;
   private readonly cards: Array<{ mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; at: Neighbour | null; t: number }> = [];
   private readonly scores = new Map<string, CanvasTexture>();
-  private readonly few: number;
+  private readonly shape: InstancedBufferAttribute;
+  private list: typeof PANES = [];
   private rest = 0;
   private time = 0;
 
   constructor(scene: Scene) {
-    // Only the walls you can see from here.
-    const facing = (all: typeof PANES) => all.filter((p) => p[1] > 0 && (p[5] === 1 ? p[0] < 1 && p[0] > -1 : p[2] < 1 && p[2] > -1));
-    const corner = facing(PANES);
-    // The Strip's come last, so leaving them out is a matter of counting less far.
-    const seen = [...corner, ...facing(MORE)];
-    this.few = corner.length;
+    const most = Math.max(...Object.values(HOMES).map((h) => h.length));
     const g = new PlaneGeometry(1, 1);
-    this.state = new InstancedBufferAttribute(new Float32Array(seen.length * 4), 4);
+    this.state = new InstancedBufferAttribute(new Float32Array(most * 4), 4);
     this.state.setUsage(DynamicDrawUsage);
     g.setAttribute('aState', this.state);
-    g.setAttribute('aShape', new InstancedBufferAttribute(new Float32Array(seen.flatMap((p, i) => [p[3] / p[4], (i * 0.618) % 1])), 2));
+    this.shape = new InstancedBufferAttribute(new Float32Array(most * 2), 2);
+    g.setAttribute('aShape', this.shape);
     this.mesh = new InstancedMesh(g, new ShaderMaterial({
       vertexShader: /* glsl */ `
 attribute vec4 aState;
@@ -91,16 +95,9 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`,
-    }), seen.length);
+    }), most);
     this.mesh.frustumCulled = false;
-    this.mesh.count = this.few;
-    const m = new Matrix4();
-    const turn = new Quaternion().setFromAxisAngle(UP, Math.PI / 2);
-    seen.forEach(([x, y, z, w, h, wall], i) => {
-      m.compose(new Vector3(x, y, z), wall ? turn : new Quaternion(), new Vector3(w, h, 1));
-      this.mesh.setMatrixAt(i, m);
-      this.folk.push({ x, y, z, wall, up: 0, goal: Math.random() < 0.35 ? 1 : 0, wait: rand(1, 8), look: 0, blink: rand(1, 4), nervous: 0 });
-    });
+    this.moveIn(HOMES.corner!);
     scene.add(this.mesh);
     const board = new PlaneGeometry(0.76, 0.59);
     for (let i = 0; i < 3; i++) {
@@ -113,7 +110,23 @@ void main() {
   }
 
   setMap(map: StreetMap): void {
-    this.mesh.count = map.away ? 0 : map.strip ? this.folk.length : this.few;
+    this.moveIn(HOMES[map.id] ?? HOMES[map.strip ? 'strip' : 'corner']!);
+  }
+  /** A different street has different people. */
+  private moveIn(list: typeof PANES): void {
+    if (list === this.list) return;
+    this.list = list;
+    this.mesh.count = list.length;
+    for (const c of this.cards) c.at = null;
+    const m = new Matrix4();
+    const turn = new Quaternion().setFromAxisAngle(UP, Math.PI / 2);
+    this.folk = list.map(([x, y, z, w, h, wall], i) => {
+      m.compose(new Vector3(x, y, z), wall ? turn : new Quaternion(), new Vector3(w, h, 1));
+      this.mesh.setMatrixAt(i, m);
+      this.shape.setXY(i, w / h, (i * 0.618) % 1);
+      return { x, y, z, wall, up: 0, goal: Math.random() < 0.35 ? 1 : 0, wait: rand(1, 8), look: 0, blink: rand(1, 4), nervous: 0 };
+    });
+    this.mesh.instanceMatrix.needsUpdate = this.shape.needsUpdate = true;
   }
 
   /** Somebody made a noise at x, y. `bang` sends them under the sill first. */

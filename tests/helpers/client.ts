@@ -190,7 +190,8 @@ export class SimClient {
     const me = this.row();
     if (!me) return;
     const d = (l: readonly (number | undefined)[]) => Math.hypot(l[1]! - me[1], l[2]! - me[2]);
-    const near = loot.toSorted((a, b) => d(a) - d(b))[0];
+    // The nearest, unless that has not worked for a while: there may be a bench in the way.
+    const near = loot.toSorted((a, b) => d(a) - d(b))[Math.floor(Date.now() / 3500) % Math.min(2, loot.length || 1)];
     if (!near) return this.input(0, 0);
     const k = Math.max(1, d(near));
     // A little wobble gets it around corners.
