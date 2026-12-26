@@ -142,7 +142,7 @@ test('The Strip is The Corner with more round it: nothing that was there has mov
 });
 
 test('auto picks by how many came, and goes somewhere else every round', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip', 'district', 'district']);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip', 'casino', 'casino']);
   assert.equal(chooseMap('strip', 2, 5), 'strip');
   assert.equal(chooseMap('corner', 8, 1), 'corner');
   for (const n of [2, 4, 8]) {
