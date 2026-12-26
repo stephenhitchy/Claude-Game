@@ -2,7 +2,7 @@ import type { Solid } from './arena.ts';
 import type { Placed } from './chaos/things.ts';
 import { footprint } from './chaos/things.ts';
 import { bottomOf, ceiling, footing, outside, OWL_HEIGHT, standable, STEP, topOf } from './ground.ts';
-import { BODY_RADIUS } from './movement.ts';
+import { BODY_RADIUS, GRAVITY } from './movement.ts';
 
 /** Tiles between places an owl might stand. */
 const CELL = 0.5;
@@ -104,8 +104,16 @@ export class Nav {
     // Past the end of one row is the start of the next, which is at the other end of the street.
     return (i >= 0 && i < this.cols && this.at.get(Math.round(y / CELL) * this.cols + i)) || [];
   }
+  /** How far up this place sends you by itself. Bots know a diving board when they are standing on one. */
+  private boost(p: Point): number {
+    const { on } = footing(this.about(p[0], p[1]), p[0], p[1], p[2] + 0.05, 0);
+    if (on?.kind !== 'rect') return 0;
+    return on.gust && on.gust.every <= 0 ? on.gust.up * 0.75 : on.spring ? Math.max(0, (on.spring ** 2 / (2 * GRAVITY)) * 0.9) : 0;
+  }
   private link(p: Point, a: number): void {
     const [x, y, z] = p;
+    const boost = this.boost(p);
+    const most = Math.max(UP, boost);
     const add = (to: number, cost: number, jump: boolean) => this.ways[a]!.push({ to, cost, jump });
     let edge = false;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -119,11 +127,11 @@ export class Nav {
           add(b, d + Math.max(0, up) * 0.5, false);
           level = true;
         } else if (up < 0) add(b, d + 0.3, false);
-        else if (up <= UP) add(b, d + HOP, true);
+        else if (up <= most) add(b, d + HOP, true);
       }
       if (!level) edge = true;
     }
-    if (!edge) return;
+    if (!edge && !boost) return;
     // From an edge, over to something else.
     for (let dj = -ACROSS; dj <= ACROSS; dj++) for (let di = -ACROSS; di <= ACROSS; di++) {
       const n = Math.hypot(di, dj);
@@ -131,7 +139,7 @@ export class Nav {
       for (const b of this.cell(x + di * CELL, y + dj * CELL)) {
         const q = this.spots[b]!;
         const up = q[2] - z;
-        if (up > UP || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > 2.9 - Math.max(0, up) * 0.9 || !this.clear(p, q)) continue;
+        if (up > most || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > 2.9 - (Math.max(0, up) * 0.9 * UP) / most || !this.clear(p, q, Math.max(1.1, boost * 0.8))) continue;
         add(b, n * CELL + HOP, true);
       }
     }
@@ -142,11 +150,11 @@ export class Nav {
     return Math.abs(footing(this.about(p[0], p[1]), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, mid + 0.1, 0, 0).z - mid) < 0.08;
   }
   /** Could somebody jump from one to the other without meeting a wall on the way? */
-  private clear(p: Point, q: Point): boolean {
+  private clear(p: Point, q: Point, arc: number): boolean {
     for (let i = 1; i < 6; i++) {
       const k = i / 6;
       const [x, y] = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
-      const z = p[2] + (q[2] - p[2]) * k + 1.1 * 4 * k * (1 - k);
+      const z = p[2] + (q[2] - p[2]) * k + arc * 4 * k * (1 - k);
       for (const s of this.about(x, y)) if (outside(s, x, y) < 0.3 && topOf(s, x, y) > z + 0.1 && bottomOf(s) < z + OWL_HEIGHT) return false;
     }
     return true;

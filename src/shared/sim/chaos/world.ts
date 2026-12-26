@@ -462,7 +462,10 @@ export class ChaosWorld {
       if (f.thrown !== NOBODY && b.z > 0.5) this.hitHanging(f);
       if (f.dead > 0) return;
     } else {
-      if (f.flop !== NOBODY) this.tricks.splash(f, f.peak - b.z);
+      if (f.flop !== NOBODY) {
+        this.tricks.splash(f, f.peak - b.z);
+        this.machines.splash(f, -fall * 1.3);
+      }
       else if (wasUp && !f.away) this.pavement(f, -fall, f.thrown === NOBODY ? 0 : f.stood - b.z);
       if (f.dead > 0) return;
       f.peak = f.stood = b.z;
@@ -930,7 +933,7 @@ export class ChaosWorld {
     const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
     const cause = this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick);
     this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: c100(b.z) });
-    if (f.safe <= 0) this.hurt(f, { amount: OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
+    if (f.safe <= 0) this.hurt(f, { amount: this.map.drop ?? OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
     if (f.dead > 0) return;
     this.block.wash(f, cause);
   }
@@ -970,6 +973,8 @@ export class ChaosWorld {
   }
   /** Coming down hard, or coming down off something: `down` is how much lower this is than where they were when somebody hit them. */
   private pavement(f: Fighter, speed: number, down: number): void {
+    // Water is kinder than the road, except to everybody else in it.
+    if (this.machines.splash(f, speed)) return;
     const amount = Math.max(speed > 15 ? Math.min(20, (speed - 14) * 1.7) : 0, down > 1 ? Math.min(ROOF_FALL, down * 14) : 0);
     if (amount <= 0) return;
     const cause = this.causes.add('crash', 'pavement', NOBODY, f.thrown, this.tick);
@@ -1110,7 +1115,8 @@ export class ChaosWorld {
     const up = [...this.things.values()].filter((t) => t.fixed && blocks(t.placed ?? t, t.broken));
     const mark = (t: Thing) => footprint(t.placed ? { ...t.placed, x: t.x, y: t.y, z: t.z } : t);
     this.still = up.map(mark);
-    this.slabs = up.filter((t) => t.spec.slab).map(mark);
+    // The same objects, not copies: `open` asks whether what it is standing on is one of these.
+    this.slabs = this.still.filter((_s, i) => up[i]!.spec.slab);
     this.nearby = new Nearby(this.still);
     if (this.moves) this.moving = movers(this.map.layout, this.tick);
     this.solids = [...this.still, ...this.moving];

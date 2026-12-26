@@ -83,9 +83,9 @@ export const ODDITIES = {
       for (const t of [...w.things.values()]) if (t.kind === 'hydrant' && !t.broken) w.punish(t, 999, cause);
       // And every manhole, which is where most of it goes.
       w.block.unplug(cause);
-      const [x, y] = w.map.holes[0]!;
-      w.addZone('geyser', x, y, 0.8, 6, cause);
-      w.addZone('puddle', x, y, 1.5, 14, cause);
+      const [x, y, z = 0] = w.map.holes[0]!;
+      w.addZone('geyser', x, y, 0.8, 6, cause, z);
+      w.addZone('puddle', x, y, 1.5, 14, cause, z);
     },
   },
   raccoons: {

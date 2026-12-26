@@ -43,8 +43,8 @@ will see. The short version of the rest:
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
-| `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`) |
-| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for the test yard's scenes |
+| `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
+| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of what each map does |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
 | `npm run models` | Rebuild the 3D models from `scripts/models` |

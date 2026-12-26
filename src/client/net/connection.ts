@@ -140,7 +140,12 @@ function onError(code: string, msg: string): void {
 function syncGame(): void {
   const { room, you } = app.get();
   game.slot = room?.players.find((p) => p.id === you)?.slot ?? null;
-  game.map = MAPS[room?.map ?? 'corner'];
+  const map = MAPS[room?.map ?? 'corner'];
+  if (map !== game.map) {
+    // Nothing from the last street may be drawn on the new one, not even for the frame before the next update.
+    game.map = map;
+    game.things.reset(map);
+  }
   // The lobby is the same street, so waiting is practice.
   game.playing = (room?.phase === 'playing' || room?.phase === 'lobby') && game.slot !== null;
 }

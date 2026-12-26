@@ -8,6 +8,9 @@ No racing and no other new mode until he has looked at the terrain and said so.
 
 ## The plan
 
+*25 December, evening: he likes the District and wants it to be **one of several maps**. The places on his list become maps of their own: the
+hotel pool is The Penthouse and the canal is The Canal (PR 11). Market, concert and station can follow the same way.*
+
 | | Checkpoint | State |
 | --- | --- | --- |
 | 0 | See PR 5 in the real 3D view and fix what looks wrong | **Half done.** Filmed on GitHub, checks pass, **nobody has watched the films** |
@@ -23,8 +26,7 @@ railings, breakable floors, and the **material table** (concrete, glass, metal, 
 cement, inflatables). Metal, glass, wood and water already behave, each in its own code. The next step is one table that says
 what each material does, and a `made` on every piece of terrain.
 
-**D3, what is left:** his verdict on where things are, before anything is drawn properly. Then hotel and rooftop pool, building site, neon food market, canal and
-drawbridge, outdoor concert, and last the underground station, once the camera copes with being indoors.
+**D3, what is left:** neon food market, outdoor concert, and last the underground station, once the camera copes with being indoors.
 
 **D4, in his order:** plunger as a grapple and a swing, balloons as a platform, soda as a rocket across gaps, mic that breaks glass
 and pushes people off edges, disco on slopes (and look again at how long it holds people), more things that can grow eyes,
@@ -152,10 +154,24 @@ visual map to disagree with it.
 ### Floors that do something
 
 Any slab can also have `spring` (you bounce; hold jump to go higher), `belt` (it carries you, and everything else on it), `gust` (air:
-how high, how often, for how long; no times means always), `slow` (wading) and `wet`. All of it is worked out from the round's clock,
+how high, how often, for how long; `every: 0` never stops), `slow` (wading) and `fill` (how deep the water on it is). All of it is worked out from the round's clock,
 so your browser, the server and everybody else already agree (`sync.test.ts` checks a train and a belt over a bad connection). Machines
 with a mind of their own, like the claw, live in `sim/chaos/gigs.ts` and a map says where they are in its `gigs`. A scene for each is in
 `scripts/film/tricks.ts`: `npm run film -- staged:claw --you=1`.
+
+### A map that is not on the corner
+
+`away: true` on the map hides the shops, the neighbours and the bouncer, and everybody waits on The Corner until the round starts. What it has
+instead is a `Plan` in `client/plan.ts`: paint on the ground, what stands behind, what the outside is made of, and what is past the edge (a city a
+long way down, or water). Both views draw from it. Floor plans are written with `floor`, `block` and `ramp` from `sim/chaos/build.ts`; start from
+`penthouse.ts` or `canal.ts`. Then: an id in `MAP_IDS`, an entry in `MAPS`, a turn in `TURNS`, sizes in `render/city.ts`, and two tricks nobody else has.
+
+| Computer players, eight of them, two minutes | Penthouse | Canal | District | Strip |
+| --- | --- | --- | --- | --- |
+| Knock-outs a round | 9 | 10 | 7 | 14 |
+| Time in the air | 45% | 40% | 28% | 28% |
+| Nobody within 8 tiles | 13% | 15% | 22% | 18% |
+| Server, a tick | 0.36 ms | 0.35 ms | 0.86 ms | 0.28 ms |
 
 ### Building with it
 

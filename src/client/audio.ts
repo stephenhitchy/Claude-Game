@@ -661,8 +661,19 @@ function gig(id: string, s: number, n: number): void {
       return hiss({ from: 2600, to: 4200, len: 1.1, gain: 0.4, q: 5, type: 'bandpass' });
     case 'weir0':
       return hiss({ from: 1800, to: 300, len: 0.8, gain: 0.5, type: 'lowpass', q: 0.6 });
+    case 'pool2':
+      return [0, 0.16, 0.24, 0.42].forEach((at) => tone({ f: vary(1900, 0.2), at, type: 'square', len: 0.04, gain: 0.1 }));
+    case 'splash0':
+    case 'splash1':
+      if (s) tone({ f: 120, to: 34, type: 'sine', len: 0.4, gain: 0.8, attack: 0.002 });
+      return hiss({ from: s ? 3200 : 2400, to: 500, len: s ? 0.8 : 0.4, gain: s ? 0.7 : 0.3, type: 'lowpass', attack: 0.004 });
+    case 'barge0':
+      return [131, 165, 196].forEach((f) => tone({ f, type: 'sawtooth', len: 1.1, gain: 0.12, attack: 0.06 }));
+    case 'barge1':
+      tone({ f: 90, to: 36, type: 'sine', len: 0.4, gain: 1, attack: 0.002 });
+      return clang(180, 0.4, 0.6);
     case 'bridge0':
-      return [0, 0.55, 1.1].forEach((at) => clang(880, 0.2, 0.4 + at * 0));
+      return [0, 0.55, 1.1].forEach((at) => clang(vary(880, 0.02), 0.2, 0.4 + at));
     default:
   }
 }

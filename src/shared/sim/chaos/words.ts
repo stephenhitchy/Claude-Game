@@ -5,7 +5,7 @@ import { WEAPONS, type WeaponId } from './weapons.ts';
 const OTHER: Record<string, string> = {
   owl: 'another owl', edge: 'the edge of the street', wall: 'a wall', pavement: 'the pavement', railing: 'a railing', shoulder: 'a shoulder', fire: 'an unattended fire',
   sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
-  claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge',
+  claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge', cannonball: 'a cannonball', barge: 'a barge',
 };
 /** "a frying pan", for sentences. */
 export function phrase(what: string): string {
@@ -17,7 +17,7 @@ const VERB: Partial<Record<Cause['kind'], (w: string) => string>> = {
   drop: (w) => `set down ${w}`,
   swing: (w) => `swung ${w}`,
   press: () => 'pressed a mystery button',
-  dash: (w) => (w === 'a belly flop' ? 'jumped on someone' : 'dashed into someone'),
+  dash: (w) => (w === 'a belly flop' ? 'jumped on someone' : w === 'a cannonball' ? 'got in the water, all at once' : 'dashed into someone'),
   kick: (w) => `kicked ${w}`,
 };
 const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');
@@ -30,7 +30,7 @@ const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   hit: (w, c) => (c.what === 'owl' ? `${who(c)} flew into ${c.to === 'owl' ? 'another owl' : target(c)}` : `${w} hit ${target(c)}`),
   crash: (w, c) => (c.to ? `${w} hit ${target(c)}` : `collision with ${w}`),
   slip: (_w, c) => `${target(c)} found a banana peel`,
-  spray: (_w, c) => (c.what === 'hole' ? `${target(c)} went down one manhole and up another` : `the ${c.what === 'soda' ? 'soda' : 'water'} launched ${target(c)}`),
+  spray: (_w, c) => (c.what === 'weir' ? `${target(c)} went over the weir and out of a pipe` : c.what === 'hole' ? `${target(c)} went down one manhole and up another` : `the ${c.what === 'soda' ? 'soda' : 'water'} launched ${target(c)}`),
   shock: (w) => `${w} electrified the area`,
   burn: (w) => `${w} spread`,
   bite: (w) => `${w} got angry`,

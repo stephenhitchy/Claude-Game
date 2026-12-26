@@ -1,6 +1,7 @@
-import { AdditiveBlending, BoxGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { WorldView } from '../net/game.ts';
-import { marks, vents } from '../gigs.ts';
+import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { type GigEvent, marks, vents } from '../gigs.ts';
 import type { Fx } from './fx.ts';
 import { toyMaterial } from './toy.ts';
 
@@ -26,8 +27,10 @@ export class Rigs {
   private readonly at = new Vector3();
   private readonly s = new Vector3();
   private time = 0;
+  /** The top of the water, which can be seen through, and for how much longer it is dangerous. */
+  private readonly pools: Array<{ mesh: Mesh; m: MeshStandardMaterial; calm: Color; hot: number }> = [];
 
-  constructor(scene: Scene, private readonly fx: Fx) {
+  constructor(private readonly scene: Scene, private readonly fx: Fx) {
     const steel = toyMaterial({ rim: 0.2 });
     steel.color.set('#39406b');
     const line = (r: number) => {
@@ -55,8 +58,47 @@ export class Rigs {
     this.foam = many(new BoxGeometry(0.62, 0.012, 0.075), new MeshBasicMaterial({ color: '#d8f1ff', transparent: true, opacity: 0.55, depthWrite: false }), MARKS, 1);
   }
 
+  setMap(map: StreetMap): void {
+    for (const p of this.pools.splice(0)) {
+      this.scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.m.dispose();
+    }
+    for (const p of map.layout) {
+      if (!p.fill || !p.size) continue;
+      const calm = new Color(p.belt ? '#1f5fa8' : '#49c4e8');
+      const m = new MeshStandardMaterial({ color: calm.clone(), roughness: 0.12, metalness: 0.15, transparent: true, opacity: p.belt ? 0.72 : 0.5, depthWrite: false });
+      const mesh = new Mesh(new PlaneGeometry(p.size.w, p.size.d).rotateX(-Math.PI / 2), m);
+      mesh.position.set(p.x, (p.z ?? 0) + p.size.h + p.fill, p.y);
+      mesh.receiveShadow = true;
+      mesh.renderOrder = 2;
+      this.scene.add(mesh);
+      this.pools.push({ mesh, m, calm, hot: 0 });
+    }
+  }
+  /** Something electric is in there. */
+  hear(e: GigEvent): void {
+    const p = e.id === 'pool' ? this.pools[e.n ?? 0] : null;
+    if (p) p.hot = e.s === 1 ? 2.4 : e.s === 2 ? 0.7 : 0;
+  }
+
   update(world: WorldView, dt: number, calm: boolean): void {
     this.time += dt;
+    for (const p of this.pools) {
+      p.hot = max(0, p.hot - dt);
+      const on = p.hot > 0;
+      p.m.color.copy(p.calm);
+      p.m.emissive.set(on ? '#ffe45c' : '#000000');
+      p.m.emissiveIntensity = on ? (calm ? 0.5 : 0.35 + 0.4 * Math.abs(sin(this.time * 31) * sin(this.time * 17))) : 0;
+      const { x, y: top, z } = p.mesh.position;
+      const { width: w, height: d } = (p.mesh.geometry as PlaneGeometry).parameters;
+      if (on && !calm && Math.random() < dt * 40) this.fx.emit('spark', x + (Math.random() - 0.5) * w, z + (Math.random() - 0.5) * d, top + 0.05, { color: '#fff6a0', vz: 4, size: 0.1, life: 0.4 });
+      // Anybody wading leaves some of it in the air.
+      for (const o of world.owls) {
+        if (o.dead > 0 || o.z > top - 0.1 || Math.abs(o.x - x) > w / 2 || Math.abs(o.y - z) > d / 2) continue;
+        if (Math.random() < dt * 5 * min(3, Math.hypot(o.vx, o.vy))) this.fx.emit('drop', o.x, o.y, top + 0.05, { color: '#bfe9ff', vx: -o.vx * 0.2, vy: -o.vy * 0.2, vz: 2.4, size: 0.07, life: 0.45 });
+      }
+    }
     const tick = world.tick ?? 0;
     const map = world.map;
     const claw = world.things?.find((t) => t.kind === 'claw');

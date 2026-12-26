@@ -12,7 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
-import { CROWD, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { chooseMap, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
@@ -319,12 +319,17 @@ export class Stage3 implements StageLike {
       this.street.setMap(map);
       this.mood.setMap(map);
       this.neighbours.setMap(map);
+      this.interiors.here = !map.away;
+      this.doorway.root.visible = !map.away;
+      this.guarded = map.layout.some((p) => p.kind === 'bouncer');
     }
     // In a room, the rest of the city could be needed at any moment.
     // Ahead of time, but only for a room that could end up there.
-    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (MAPS[src.room.map]?.strip || (src.room.settings.map === 'auto' && src.room.players.length >= CROWD - 1))) this.street.fetch();
+    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem' && (MAPS[src.room.map]?.strip || MAPS[chooseMap(src.room.settings.map, src.room.players.length + 1, src.room.round)].strip)) this.street.fetch();
   }
   private map: StreetMap = MAPS.corner;
+  /** There is a door here, and somebody on it. */
+  private guarded = true;
   private readonly director = new Director();
   private take = 0;
   private filming = false;
@@ -332,7 +337,7 @@ export class Stage3 implements StageLike {
   private fresh = false;
   /** For films: resolves once that street can be drawn. */
   async ready(id: MapId): Promise<void> {
-    if (id === 'corner') return;
+    if (!MAPS[id].strip) return;
     this.street.fetch();
     await this.lib.strip();
     await Promise.resolve();
@@ -520,8 +525,8 @@ export class Stage3 implements StageLike {
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
     this.owls(src, world, dt);
     // Classic is played on a street he has never heard of.
-    this.doorman.root.visible = world.things !== null;
-    if (world.things) this.doorman.update(dt, world.owls, (slot) => this.lookOf(src, slot).bird, src.calm, src.scene === 'lobby');
+    this.doorman.root.visible = world.things !== null && this.guarded;
+    if (world.things && this.guarded) this.doorman.update(dt, world.owls, (slot) => this.lookOf(src, slot).bird, src.calm, src.scene === 'lobby');
     this.placeCamera(src);
     this.hole(src, world);
 
@@ -1036,6 +1041,7 @@ export class Stage3 implements StageLike {
           break;
         }
         case 'gig': {
+          this.street.hear(e);
           const g = gigLook(e);
           if (!g) break;
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
@@ -1047,7 +1053,8 @@ export class Stage3 implements StageLike {
           if (g.sparks) fx.sparks(x, y, z + 1, calm ? g.sparks / 3 : g.sparks, g.color, 6);
           if (g.confetti && !calm) for (let i = 0; i < 30; i++) fx.debris(x, y, 2, ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf'], 6, 0.5);
           if (e.id === 'bass' && e.s === 1) for (const r of [2, 4]) fx.ring(x, y, r, g.color, 0.35, 0.08);
-          if (e.id === 'weir') fx.drops(x, y, 0.4, 34, 6);
+          if (e.id === 'weir') fx.drops(x, y, z, 34, 6);
+          if (e.id === 'splash') fx.drops(x, y, z, 14 + (e.n ?? 0) / 2, 5 + (e.n ?? 0) / 25);
           break;
         }
         case 'duck': {

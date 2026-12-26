@@ -25,6 +25,9 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   float: ['#ff7fb4', '#ffa6cb'],
   awning: ['#c8443f', '#ff8a6b'],
   belt: ['#3b4270', '#23284d'],
+  tile: ['#7a6fae', '#a79cce'],
+  quay: ['#7d5148', '#7f7fae'],
+  hull: ['#2f6fc4', '#c99a68'],
 };
 /** What a slab covers on screen, in tile units, with room for its outline. */
 export function slabBounds(p: Placed): { left: number; top: number; right: number; bottom: number } {
@@ -42,7 +45,7 @@ export function drawSlab(p: Pen, s: Placed): void {
   const look = s.look ?? (s.kind === 'lift' ? 'lift' : 'boards');
   const [side0, top0] = LOOKS[look]!;
   const side = s.paint ?? side0;
-  const top = s.paint && look === 'container' ? shade(s.paint, 0.25) : top0;
+  const top = s.paint && ['container', 'float', 'awning', 'board'].includes(look) ? shade(s.paint, 0.25) : top0;
   const { c } = p;
   const rim = (...pts: Array<[number, number, number]>) => {
     c.beginPath();
@@ -75,7 +78,11 @@ export function drawSlab(p: Pen, s: Placed): void {
     rim([x, y, top_(x, y)], [x + w, y, top_(x + w, y)], [x + w, y + d, top_(x + w, y + d)], [x, y + d, top_(x, y + d)]);
     return;
   }
-  if (look === 'water') return p.ground(top, x, y, w, d, z + h);
+  if (look === 'water') {
+    // The bottom, the side you can see through to, and the top.
+    p.ground(s.belt ? '#173a66' : '#35b4d6', x, y, w, d, z + h);
+    return p.ground(s.belt ? 'rgba(38,110,186,.85)' : 'rgba(96,206,240,.55)', x, y, w, d, z + h + (s.fill ?? 0));
+  }
   p.box(side, x, y, z, w, d, h, top);
   if (look === 'grate' || look === 'fan') {
     const n = Math.max(4, Math.round(w / 0.18));
@@ -83,6 +90,13 @@ export function drawSlab(p: Pen, s: Placed): void {
     p.ground('#ffcb45', x, y, w, 0.07, z + h);
     p.ground('#ffcb45', x, y + d - 0.07, w, 0.07, z + h);
     return;
+  }
+  if (look === 'awning' || look === 'board') {
+    // Stripes, the way all of these have been since there was sun.
+    p.box(side, x, y, z, w, d, h, top);
+    const n = Math.max(3, Math.round(w / 0.45));
+    for (let i = 1; i < n; i += 2) p.ground('#fff3e0', x + (w / n) * i, y, w / n, d, z + h);
+    return rim([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]);
   }
   if (look === 'belt') {
     p.ground('#ffcb45', x, y, w, 0.09, z + h);

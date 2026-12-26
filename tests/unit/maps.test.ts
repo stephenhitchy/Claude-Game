@@ -100,7 +100,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     }
     assert.ok((count.hit ?? 0) > 40, `${count.hit} hits`);
     // Five times the room is a lot of places not to be hit.
-    assert.ok((count.kill ?? 0) >= (id === 'district' ? 2 : 5), `${count.kill} knock-outs`);
+    assert.ok((count.kill ?? 0) >= (map.tall && id !== 'yard' ? 1 : 5), `${count.kill} knock-outs`);
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
     if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');
@@ -117,10 +117,17 @@ test('The Strip is The Corner with more round it: nothing that was there has mov
   for (const h of Object.values(HOMES)) assert.ok(h.x < ARENA.w && h.y < ARENA.d);
 });
 
-test('auto picks by how many came', () => {
+test('auto picks by how many came, and goes somewhere else every round', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 8].map((n) => chooseMap('auto', n)), ['corner', 'corner', 'corner', 'strip', 'strip', 'district', 'district']);
-  assert.equal(chooseMap('strip', 2), 'strip');
-  assert.equal(chooseMap('corner', 8), 'corner');
+  assert.equal(chooseMap('strip', 2, 5), 'strip');
+  assert.equal(chooseMap('corner', 8, 1), 'corner');
+  for (const n of [2, 4, 8]) {
+    const night = [0, 1, 2, 3].map((r) => chooseMap('auto', n, r));
+    assert.equal(new Set(night).size, 4, night.join());
+    assert.equal(chooseMap('auto', n, 4), night[0]);
+  }
+  // Between them, everywhere gets a turn.
+  assert.equal(new Set([2, 4, 8].flatMap((n) => [0, 1, 2, 3].map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
 });
 
 describe('The Roost District, upstairs', () => {

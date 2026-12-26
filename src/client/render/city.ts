@@ -2,7 +2,7 @@ import { ARENA, type Solid } from '../../shared/sim/arena.ts';
 import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
-import { BACKDROPS, DANCE, FLOOR, PATCHES } from '../plan.ts';
+import { type Backdrop, BACKDROPS, DANCE, FLOOR, type Patch, PATCHES, type Plan, PLANS } from '../plan.ts';
 import { drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
@@ -16,6 +16,8 @@ export const BLOCKS: Record<MapId, Block> = {
   strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
   yard: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
   district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
+  penthouse: { x0: -4, y0: -4, x1: 26, y1: 20, base: 9, roadEnd: 26 },
+  canal: { x0: -4, y0: -4, x1: 28, y1: 24, base: 2.6, roadEnd: 28 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
@@ -23,6 +25,8 @@ export const BOUNDS: Record<MapId, { left: number; right: number; top: number; b
   strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
   yard: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
   district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
+  penthouse: { left: -26, right: 32, top: -13, bottom: 36 },
+  canal: { left: -30, right: 34, top: -13, bottom: 32 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
@@ -133,6 +137,8 @@ export function parapet(p: Pen, color: string, x: number, y: number, z: number, 
 export function bakeCity(s: number, map: StreetMap): Sprite {
   const b = BOUNDS[map.id];
   const strip = !!map.strip;
+  const plan = PLANS[map.id];
+  if (plan) return sheet(s, b.left, b.top, b.right, b.bottom, (p, c) => elsewhere(p, c, map, plan));
   return sheet(s, b.left, b.top, b.right, b.bottom, (p, c) => {
     const rnd = makeRng(20);
     base(p, c, BLOCKS[map.id]);
@@ -286,17 +292,54 @@ function ground(p: Pen, c: Ctx, rnd: Rng, map: StreetMap): void {
 }
 
 /** The new part of town: flat colours, until somebody has said it is in the right place. */
-function patches(p: Pen): void {
-  for (const q of PATCHES) {
-    p.ground(q.color, q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+function patches(p: Pen, list: readonly Patch[] = PATCHES): void {
+  for (const q of list) {
+    p.ground(q.color, q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0, q.z);
     if (!q.joints) continue;
     for (let x = q.x0 + q.joints.every; x < q.x1; x += q.joints.every) p.ground(q.joints.color, x, q.y0, 0.05, q.y1 - q.y0);
     for (let y = q.y0 + q.joints.every; y < q.y1; y += q.joints.every) p.ground(q.joints.color, q.x0, y, q.x1 - q.x0, 0.05);
   }
-  for (let i = 0; i < FLOOR.cols; i++) for (let j = 0; j < Math.floor(FLOOR.rows); j++) p.ground(withAlpha(DANCE[(i * 2 + j * 3) % DANCE.length]!, 0.75), FLOOR.x + i * FLOOR.size, FLOOR.y + j * FLOOR.size, FLOOR.size - 0.06, FLOOR.size - 0.06);
+  if (list === PATCHES) for (let i = 0; i < FLOOR.cols; i++) for (let j = 0; j < Math.floor(FLOOR.rows); j++) p.ground(withAlpha(DANCE[(i * 2 + j * 3) % DANCE.length]!, 0.75), FLOOR.x + i * FLOOR.size, FLOOR.y + j * FLOOR.size, FLOOR.size - 0.06, FLOOR.size - 0.06);
 }
-function backdrops(p: Pen, rnd: Rng): void {
-  for (const b of BACKDROPS) {
+/** Somewhere that is not on the corner. */
+function elsewhere(p: Pen, c: Ctx, map: StreetMap, plan: Plan): void {
+  const rnd = makeRng(20);
+  const { x0, y0, x1, y1, base: deep } = BLOCKS[map.id];
+  const { color, windows: lit } = plan.skin;
+  p.left(color, x0, y1, -deep, x1 - x0, deep);
+  p.right(shade(color, -0.25), x1, y0, -deep, y1 - y0, deep);
+  if (lit) {
+    p.onLeft(x0, y1, 0, (k) => windows(k, rnd, x1 - x0, deep, 20, 6, 0.4, 0.2));
+    p.onRight(x1, y1, 0, (k) => windows(k, rnd, y1 - y0, deep, 16, 6, 0.4, 0.2));
+  }
+  p.ground(shade(color, 0.1), x0, y0, x1 - x0, y1 - y0);
+  patches(p, plan.patches.filter((q) => !q.z));
+  backdrops(p, rnd, plan.backdrops);
+  const { arch, pipe, sign, fall } = plan;
+  if (arch) {
+    p.box('#6a5a9a', -4, arch.y0, arch.h, 4, arch.y1 - arch.y0, 1.5);
+    p.right('#0b1030', 0, arch.y0, 0, arch.y1 - arch.y0, arch.h);
+  }
+  if (pipe) p.box('#6fbf9a', 0, pipe.y - 0.55, pipe.z - 0.55, 0.6, 1.1, 1.1);
+  if (fall) {
+    p.right('#4fa8e0', x1, fall.y0, -deep, fall.y1 - fall.y0, deep + fall.top);
+    for (let y = fall.y0 + 0.3; y < fall.y1; y += 0.6) p.right('#a9dcf8', x1, y, -deep, 0.14, deep + fall.top);
+  }
+  if (sign) p.onLeft(sign.x, sign.y, sign.z + sign.h, (k) => {
+    k.font = `${sign.h * 1.1}px Anton, Impact, sans-serif`;
+    k.textBaseline = 'middle';
+    k.fillStyle = INK;
+    k.fillText(sign.text, 0.08, sign.h * 0.55 + 0.06, sign.w);
+    k.fillStyle = sign.color;
+    k.fillText(sign.text, 0, sign.h * 0.55, sign.w);
+  });
+  const up = plan.past === 'water' ? 1.2 : 0;
+  for (let x = 0; x <= map.w; x += 1.5) p.box('#8c9bd0', x - 0.06, map.d - 0.12, up, 0.12, 0.12, 0.5);
+  for (let y = 0; y <= map.d; y += 1.5) if (!fall || y < fall.y0 || y > fall.y1) p.box('#8c9bd0', map.w - 0.12, y - 0.06, up, 0.12, 0.12, 0.5);
+  void c;
+}
+function backdrops(p: Pen, rnd: Rng, list: readonly Backdrop[] = BACKDROPS): void {
+  for (const b of list) {
     p.box(b.color, b.x, b.y, 0, b.w, b.d, b.h);
     parapet(p, b.color, b.x, b.y, b.h + 0.05, b.w, b.d);
     if (b.y < 0) p.onLeft(b.x, 0, b.h, (c) => windows(c, rnd, b.w, b.h, Math.round(b.w), b.rows, 0.4, 0.2));

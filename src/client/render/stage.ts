@@ -320,7 +320,7 @@ export class Stage implements StageLike {
     c.setTransform(k, 0, 0, k, this.canvas.width / 2 - (cam.x + sx) * k, this.canvas.height / 2 - (cam.y + sy) * k);
 
     this.blit(this.city!);
-    this.sign(src.calm);
+    if (!this.map.away) this.sign(src.calm);
     if (this.map.duck && !world.things?.some((t) => t.kind === 'statue')) {
       this.wobble = Math.max(0, this.wobble - dt);
       drawBigDuck(c, PERCH.x, PERCH.y, PERCH.z + 0.1, src.calm ? 0 : Math.sin(this.time * 13) * 0.12 * Math.min(1, this.wobble));
@@ -342,6 +342,7 @@ export class Stage implements StageLike {
     this.addShows(items, src.calm, dt);
     this.addWorld(items, src, world, dt);
     for (const m of marks(this.map, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
+    this.wading(items, world);
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
     for (const r of signals.ropes) {
@@ -424,18 +425,18 @@ export class Stage implements StageLike {
     }
   }
   /** When to draw one strip of a floor or a block. */
-  private slabDepth(s: RectSolid, col: number): number {
+  private slabDepth(s: RectSolid, col: number, deep = 0): number {
     const z = s.z ?? 0;
     if (z < 0.2) return stripDepth(s, col);
     let key = z > 1 ? frontDepth(s, col) : stripDepth(s, col);
     // On top of another one.
-    for (const o of this.stands) if (o !== s && topOf(o, s.x, s.y) <= z + 0.05 && o.x < s.x + s.w && s.x < o.x + o.w && o.y < s.y + s.d && s.y < o.y + o.d) key = Math.max(key, this.onTop(o, col, stripDepth(s, col)));
+    if (deep < 6) for (const o of this.stands) if (o !== s && topOf(o, s.x, s.y) <= z + 0.05 && o.x < s.x + s.w && s.x < o.x + o.w && o.y < s.y + s.d && s.y < o.y + o.d) key = Math.max(key, this.onTop(o, col, stripDepth(s, col), deep + 1));
     return key;
   }
   /** Things on top of `s` go after all of it, in their own order, and before whatever is in front of it. */
-  private onTop(s: RectSolid, col: number, key: number): number {
+  private onTop(s: RectSolid, col: number, key: number, deep = 0): number {
     // Strips are most of a tile wide, so neighbours differ. The higher it is, the less there is in front to get wrong.
-    return Math.max(frontDepth(s, col), this.slabDepth(s, col)) + 0.3 + Math.min(0.6, topOf(s, s.x, s.y) * 0.25) + (key / (this.map.w + this.map.d)) * 0.4;
+    return Math.max(frontDepth(s, col), this.slabDepth(s, col, deep)) + 0.3 + Math.min(0.6, topOf(s, s.x, s.y) * 0.25) + (key / (this.map.w + this.map.d)) * 0.4;
   }
   /** Is there a floor between this and the camera? */
   private under(x: number, y: number, z: number): boolean {
@@ -449,6 +450,30 @@ export class Stage implements StageLike {
     this.c.translate(0, -floor * Z);
     fn();
     this.c.restore();
+  }
+  /** Whatever of somebody is under water, as seen through the water. */
+  private wading(items: Drawable[], world: WorldView): void {
+    const { c } = this;
+    for (const w of this.map.gigs?.water ?? []) for (const o of world.owls) {
+      if (o.dead > 0 || o.z > w.top - 0.1 || o.x < w.x0 || o.x > w.x1 || o.y < w.y0 || o.y > w.y1) continue;
+      items.push({
+        key: this.depth(o.x, o.y, o.z, 0.05),
+        draw: () => {
+          const [x, top, low] = [isoX(o.x, o.y), isoY(o.x, o.y, w.top), isoY(o.x, o.y, o.z) + 0.3];
+          c.fillStyle = 'rgba(58,150,214,.62)';
+          c.beginPath();
+          c.ellipse(x, top, 0.62, 0.3, 0, Math.PI, 0);
+          c.lineTo(x + 0.62, low);
+          c.lineTo(x - 0.62, low);
+          c.fill();
+          c.strokeStyle = 'rgba(224,244,255,.8)';
+          c.lineWidth = 0.05;
+          c.beginPath();
+          c.ellipse(x, top, 0.7, 0.33, 0, 0, Math.PI * 2);
+          c.stroke();
+        },
+      });
+    }
   }
   /** The floors on this street, where they are drawn this frame. */
   private slabs: RectSolid[] = [];
@@ -794,7 +819,7 @@ export class Stage implements StageLike {
   }
 
   private groundZones(world: WorldView): void {
-    for (const [x, y] of this.map.holes) drawLid(this.c, x, y);
+    for (const [x, y, z = 0] of this.map.holes) this.raise(z, () => drawLid(this.c, x, y));
     for (const [, kind, x, y, r, live, z = 0] of world.zones) {
       if (z > 20) continue;
       const k = ZONE_KINDS[kind];
@@ -969,7 +994,7 @@ export class Stage implements StageLike {
           if (g.kick) fx.kick(g.kick);
           for (let i = 0; i < (g.sparks ?? 0) / 3; i++) fx.spark(x, y, z + 0.9, g.color);
           if (g.confetti) fx.confetti(x, y);
-          if (e.id === 'weir') fx.splash(x, y, 16);
+          if (e.id === 'weir' || e.id === 'splash') this.raise(z, () => fx.splash(x, y, 16));
           break;
         }
         case 'door':

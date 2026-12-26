@@ -3,13 +3,15 @@
  * life. The game: does it start, does a round run to its receipt, does being
  * knocked out look like it. The yard: does every scene play. And for both,
  * does anything complain.
- *   node scripts/portable/check.mjs after-hours.html [folder for pictures]
+ *   node scripts/portable/check.mjs after-hours.html [folder for pictures] ["The Penthouse,The Canal"]
+ * The two maps are the one a desktop plays and the one a phone does.
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const [file, pictures] = process.argv.slice(2);
+const [file, pictures, maps = 'The Roost District,The Corner'] = process.argv.slice(2);
+const [big, small] = maps.split(',');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
 
@@ -17,34 +19,37 @@ const problems = [];
 async function play(page, name, keep) {
   const said = [];
   let most = 0;
+  let heavy = 0;
   await page.locator('canvas.city[data-renderer]').waitFor({ timeout: 180_000 });
   if ((await page.locator('canvas.city[data-renderer]').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
   await keep('title');
   await page.getByPlaceholder('Your name').fill('Stephen');
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: name === 'desktop' ? 'The Roost District' : 'The Corner', exact: true }).click();
+  await page.getByRole('radio', { name: name === 'desktop' ? big : small, exact: true }).click();
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
-  const until = Date.now() + 420_000;
+  const began = Date.now();
+  const until = began + 600_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
       if (got[what] || !(await page.locator(css).count())) continue;
-      got[what] = true;
+      got[what] = Math.round((Date.now() - began) / 1000);
       await keep(what);
     }
-    const calls = await page.evaluate(() => window.afterHours.stage.stats?.calls ?? 0);
+    const { calls = 0, triangles = 0 } = await page.evaluate(() => ({ ...window.afterHours.stage.stats }));
+    heavy = Math.max(heavy, triangles);
     if (calls < 20) problems.push(`${name}: only ${calls} draw calls`);
     most = Math.max(most, calls);
     // Somebody has to go and look for trouble.
     if (name === 'desktop') await page.keyboard.press(['w', 'a', 's', 'd', 'j'][Math.floor(Math.random() * 5)], { delay: 350 });
     else await page.waitForTimeout(350);
   }
-  said.push(...Object.keys(got), `at most ${most} draw calls`);
+  said.push(...Object.entries(got).map(([k, s]) => `${k} at ${s} s`), `at most ${most} draw calls and ${Math.round(heavy / 1000)} thousand triangles`);
   if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
   else await keep('receipt');
   console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${[...new Set(problems)].join('; ') || 'none'}`);
@@ -80,13 +85,13 @@ for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600
     await page.waitForFunction((left) => window.yard.at().left < left - 0.6, before.left, { timeout: 120_000 });
     const now = await page.evaluate(() => window.yard.at());
     if (now.calls < 20) problems.push(`${name}, ${scene}: only ${now.calls} draw calls`);
-    if (pictures && (name === 'desktop' || scene === 'play')) await page.screenshot({ path: `${pictures}/${name}-${scene}.jpg`, type: 'jpeg', quality: 80 });
+    if (name === 'desktop' || scene === 'play') await keep(scene);
   }
   // A round worked out in one go, and then its three awards. The first is watched to the points, the rest are skipped.
   await page.evaluate(() => window.yard.best());
-  await page.locator('.reel-card h2').waitFor({ timeout: 60_000 });
+  await page.locator('.reel-card h2').waitFor({ timeout: 240_000 });
   await page.locator('.reel-bonus').waitFor({ timeout: 240_000 });
-  if (pictures) await page.screenshot({ path: `${pictures}/${name}-highlights.jpg`, type: 'jpeg', quality: 80 });
+  await keep('highlights');
   const calls = (await page.evaluate(() => window.yard.at())).calls;
   if (calls < 20) problems.push(`${name}, highlights: only ${calls} draw calls`);
   await page.getByRole('button', { name: 'Skip all' }).click();

@@ -7,7 +7,8 @@ wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of
 `feat/phase-1.95-terrain` (PR 6, on top of PR 5). He has seen the yard file: "amazing", and **the bat is perfect, leave it alone**.
 He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6), and after playing again for **much more space**, far more
 health, food, a proper display and a ten-second kill cam. The second half is `feat/phase-1.95-survival` (PR 8, on top of PR 7); the space is The
-Roost District (TERRAIN.md, D3). The Guest List is approved and postponed until then.
+Roost District (PR 9). He likes it, as **one of several maps**, and asked for the others and for **a couple of tricks on every map**: PR 10
+and PR 11. The Guest List is approved and postponed until the maps have been looked at.
 No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
@@ -87,6 +88,16 @@ New in PR 5 (weapons and a street that joins in):
 - **The street answers back**: neighbours who throw things at whoever is loud, manholes that are all one sewer, fire that
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
+
+New in PR 11 (two new maps, first playable versions):
+
+- **The Penthouse**: the roof of the Hootel, forty floors up. A pool you can stand in and should not put a toaster in, diving boards, inflatables,
+  parasols and an awning that throw you, hot air that holds you up, a bar, and a helicopter nobody has moved
+- **The Canal**: a current, a weir, a pipe, a barge, and a bridge that goes up for it
+- **Auto is a different map every round**
+- Deliveries reach upstairs again: since PR 9 a slip had them landing only on the ground
+- Coming out of a manhole or a pipe no longer looks like a sprint across town to everybody else
+- Going back to the lobby from another map could freeze the flat view. Fixed
 
 New in PR 10 (every street has tricks of its own; the table is in GAME_DESIGN.md):
 

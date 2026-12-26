@@ -1,6 +1,8 @@
 import { ARENA, type Solid } from '../arena.ts';
 import type { Gigs } from './gigs.ts';
+import { CANAL, CANAL_FOOD, CANAL_GIGS, CANAL_HOLES, CANAL_SPAWNS } from './canal.ts';
 import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
+import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
 /** A street to fight on. The server, every client and both renderers read the same one. */
@@ -19,7 +21,7 @@ export interface StreetMap {
   /** Places coins may not land besides wherever something is standing. */
   solids: readonly Solid[];
   /** Manholes. Whatever goes down one comes up another. */
-  holes: ReadonlyArray<readonly [number, number]>;
+  holes: ReadonlyArray<Spot>;
   /** Where food turns up, and where the good one does. */
   food: ReadonlyArray<Spot>;
   feast?: Spot;
@@ -29,15 +31,19 @@ export interface StreetMap {
   tall?: boolean;
   /** Goes past the corner: the casino, the diner, the cinema and the park are there too. */
   strip?: boolean;
+  /** Nowhere near the corner. It has its own ground and its own view, and everybody waits for it outside The Roost. */
+  away?: boolean;
+  /** What going over the edge costs, if it is farther down than usual. */
+  drop?: number;
   /** The things that only happen here. */
   gigs?: Gigs;
   /** The casino still has its duck. */
   duck?: boolean;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
-export const MAP_IDS = ['corner', 'strip', 'yard', 'district'] as const;
+export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal'] as const;
 export type MapId = (typeof MAP_IDS)[number];
-/** What a host may choose. `auto` looks at how many people turned up. */
+/** What a host may choose. `auto` goes somewhere else every round, and looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
 export type MapChoice = (typeof MAP_CHOICES)[number];
 
@@ -179,8 +185,28 @@ export const MAPS: Record<MapId, StreetMap> = {
     id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops. New, and unfinished', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: { bass: { x: 8.6, y: 26, r: 6 }, valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 } },
     holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
   },
+  penthouse: {
+    id: 'penthouse', name: 'The Penthouse', blurb: 'Forty floors up, and the pool is open', w: 26, d: 20, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, drop: 190, gigs: PENTHOUSE_GIGS,
+    // The laundry chutes.
+    holes: [[4, 6.6], [21.4, 11.2]], spawns: PENTHOUSE_SPAWNS, food: PENTHOUSE_FOOD, feast: [19.2, 10.4, 2.6],
+  },
+  canal: {
+    id: 'canal', name: 'The Canal', blurb: 'Two quays, a barge, and a bridge that will not wait', w: 28, d: 24, layout: CANAL, solids: [], away: true, tall: true, shut: true, gigs: CANAL_GIGS,
+    holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [1.6, 1.4, 3.6],
+  },
 };
 /** Enough people to fill the bigger ones. */
 export const CROWD = 4;
 export const MOB = 6;
-export const chooseMap = (choice: MapChoice, players: number): MapId => (choice !== 'auto' ? choice : players >= MOB ? 'district' : players >= CROWD ? 'strip' : 'corner');
+/** Where a night goes, by how many came. A different street every round, and round again after the last. */
+const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
+  few: ['corner', 'canal', 'yard', 'penthouse'],
+  some: ['strip', 'penthouse', 'canal', 'yard'],
+  many: ['district', 'canal', 'penthouse', 'strip'],
+};
+/** `round` is how many have been played already. */
+export function chooseMap(choice: MapChoice, players: number, round = 0): MapId {
+  if (choice !== 'auto') return choice;
+  const turns = TURNS[players >= MOB ? 'many' : players >= CROWD ? 'some' : 'few'];
+  return turns[round % turns.length]!;
+}

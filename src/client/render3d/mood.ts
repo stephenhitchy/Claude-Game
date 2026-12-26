@@ -82,6 +82,7 @@ export class Mood {
   /** Light does not lie on thin air, and where the air starts depends on the street. */
   private readonly size = { value: new Vector2(18, 13) };
   private big = false;
+  private away = false;
   /** The lamps this street has. */
   private lit: ReadonlySet<string> = lampsOf(MAPS.corner);
 
@@ -117,7 +118,7 @@ export class Mood {
         vertexShader: 'varying float vY; varying float vEdge; void main() { vY = uv.y; vec3 n = normalize(normalMatrix * normal); vEdge = abs(n.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: 'uniform vec3 uColor; uniform float uK; varying float vY; varying float vEdge; void main() { gl_FragColor = vec4(uColor, uK * vY * vY * smoothstep(0.0, 0.8, vEdge)); }',
       }));
-      m.position.set(l.x, 2.5, l.y);
+      m.position.set(l.x, (l.z ?? 0) + 2.5, l.y);
       m.userData.key = `${l.x.toFixed(1)},${l.y.toFixed(1)}`;
       m.renderOrder = 6;
       this.cones.push(m);
@@ -181,13 +182,15 @@ export class Mood {
   }
   setMap(map: StreetMap): void {
     this.big = !!map.strip;
+    this.away = !!map.away;
+    for (const o of [...this.wires, this.bulbs, ...this.tellies.map((q) => q.mesh)]) o.visible = !map.away;
     this.lit = lampsOf(map);
     this.size.value.set(map.w, map.d);
     this.motes.scale.set(map.w / 18, 1, map.d / 13);
     this.sort();
   }
   private sort(): void {
-    this.streaks.forEach((s, i) => (s.visible = this.rich && (this.big || i < CORNER_WET)));
+    this.streaks.forEach((s, i) => (s.visible = this.rich && !this.away && (this.big || i < CORNER_WET)));
     for (const c of this.cones) c.visible = this.rich && this.here(c);
   }
   private here(c: Mesh): boolean {

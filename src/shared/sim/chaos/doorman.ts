@@ -24,6 +24,7 @@ export class Doorman {
   temper = 0;
   windup = 0;
   private rest = 0;
+  private here: boolean | null = null;
   /** What finally did it, for the paperwork. */
   private cause = NOBODY;
 
@@ -36,6 +37,8 @@ export class Doorman {
   }
 
   step(): void {
+    // Some places have nobody on the door.
+    if (!(this.here ??= this.world.map.layout.some((p) => p.kind === 'bouncer'))) return;
     this.rest = Math.max(0, this.rest - TICK_DT);
     if (this.windup > 0) {
       this.windup -= TICK_DT;

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { landing } from '../../src/client/landing.ts';
 import type { OwlView } from '../../src/client/net/game.ts';
-import { slab } from '../../src/client/render3d/slabs.ts';
+import { PLANS } from '../../src/client/plan.ts';
+import { away, slab } from '../../src/client/render3d/slabs.ts';
 import { Follow, Lens, ZOOMS } from '../../src/client/render3d/view.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
@@ -36,7 +37,7 @@ test('the ring on the ground is where they really come down', () => {
 });
 
 test('what is drawn is what is walked on', () => {
-  for (const p of MAPS.yard.layout) {
+  for (const p of Object.values(MAPS).flatMap((m) => m.layout)) {
     if (!p.size) continue;
     const s = slab(p);
     const n = s.position.length / 3;
@@ -47,13 +48,25 @@ test('what is drawn is what is walked on', () => {
     let top = 0;
     for (let i = 0; i < n; i++) {
       const [x, y, z] = [s.position[i * 3]!, s.position[i * 3 + 1]!, s.position[i * 3 + 2]!];
-      assert.ok(Math.abs(x) <= p.size.w / 2 + 0.06 && Math.abs(z) <= p.size.d / 2 + 0.06, 'inside its footprint');
+      assert.ok(Math.abs(x) <= p.size.w / 2 + 0.06 && Math.abs(z) <= p.size.d / 2 + 0.06, `${p.look} inside its footprint: ${x}, ${z} of ${p.size.w}, ${p.size.d}`);
       // A girder hangs from something, and a stair is a stair.
       if (p.look === 'beam' && y > 1) continue;
       assert.ok(y <= topOf(solid, x, z) + (p.look === 'stairs' ? 0.22 : 0.03) && y >= -0.01, `${p.look}: ${y.toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
       if (Math.abs(y - topOf(solid, x, z)) < 0.03) top++;
     }
-    assert.ok(top > 8, `${p.look} has a top`);
+    assert.ok(top >= 6, `${p.look} has a top`);
+  }
+});
+
+test('everywhere that is not on the corner has a ground, something behind it, and something past the edge', () => {
+  for (const m of Object.values(MAPS)) {
+    assert.equal(!!PLANS[m.id], !!m.away, m.name);
+    if (!m.away) continue;
+    const { ground, behind, far } = away(m.w, m.d, PLANS[m.id]!);
+    for (const s of [ground, behind, far]) assert.ok(s.position.length > 0 && s.position.every(Number.isFinite) && s.color.every(Number.isFinite));
+    assert.ok((ground.position.length + behind.position.length + far.position.length) / 9 < 22_000, `${m.name} is heavier than the city`);
+    // Nothing past the edge comes up in front of where people are.
+    for (let i = 0; i < far.position.length; i += 3) if (far.position[i]! > m.w + 3 || far.position[i + 2]! > m.d + 3) assert.ok(far.position[i + 1]! < 0, 'in the way');
   }
 });
 

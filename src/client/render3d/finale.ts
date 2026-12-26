@@ -1,6 +1,8 @@
 import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { DOOR } from '../../shared/sim/chaos/doorman.ts';
+import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
+import type { ThingView } from '../net/things.ts';
 
 /**
  * What happens after the clock runs out: everybody back outside The Roost, the
@@ -34,6 +36,11 @@ export const LANDING = { x: 3.6, y: 3.5 };
  */
 const swept = (t: { fixed: boolean; kind: string; x: number; y: number }): boolean =>
   (t.fixed && t.kind !== 'statue' && t.kind !== 'van') || Math.hypot(t.x - 4, t.y - 3) > 5.2;
+
+/** The corner before anybody has done anything to it. */
+const TIDY: readonly ThingView[] = MAPS.corner.layout.map((p, id) => ({
+  id, kind: p.kind, x: p.x, y: p.y, z: p.z ?? 0, a: 0, fixed: p.fixed, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0,
+})).filter(swept);
 
 const LINES = {
   list: ['Let me look at the list.', 'Name?', 'Hang on. Checking.', 'Is that yours? All of it?'],
@@ -128,6 +135,8 @@ export class Finale {
       }
       owls.push(o);
     });
+    // Everybody gets a lift back to the corner, which is how they left it.
+    if (world.map?.away) return { ...world, map: MAPS.corner, owls, taxi: null, prize: null, van: null, loot: [], zones: [], food: [], floorAt: () => 0, wallAt: () => false, things: world.things && [...TIDY] };
     return { ...world, owls, taxi: null, prize: null, van: null, loot: [], things: world.things && world.things.filter(swept) };
   }
   /** True once, on the frame the picture changes, so the camera jumps rather than flies. */

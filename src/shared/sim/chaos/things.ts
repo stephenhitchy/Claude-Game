@@ -140,13 +140,13 @@ export interface Placed {
   belt?: { x: number; y: number };
   gust?: Gust;
   slow?: number;
-  /** Water: carries current of the other kind as well. */
-  wet?: boolean;
+  /** How deep the water on it is. Owls stand on the bottom. */
+  fill?: number;
   /** `leg` holds up whatever has the same name in `stands`. Lose half the legs and it comes down. */
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;

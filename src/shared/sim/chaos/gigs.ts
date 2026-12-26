@@ -3,7 +3,7 @@ import { OWL_HEIGHT } from '../ground.ts';
 import type { ThingRow } from '../round.ts';
 import { NOBODY } from './causes.ts';
 import type { Spot } from './maps.ts';
-import { kindCode } from './things.ts';
+import { along, kindCode, type Path } from './things.ts';
 import type { ChaosWorld, Fighter, Thing } from './world.ts';
 
 const { sin, cos, hypot, max, min, atan2, abs } = Math;
@@ -23,6 +23,14 @@ export interface Gigs {
   ball?: { x: number; y: number; rope: number; way: 'x' | 'y' };
   /** Where the bass can be felt, and how far. */
   bass?: { x: number; y: number; r: number };
+  /** Water deep enough to stand in: where, and how high it comes. */
+  water?: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number; top: number }>;
+  /** Everything in the water past this goes over the end, and comes out of a pipe. */
+  weir?: { x: number; to: readonly [x: number, y: number, z: number] };
+  /** Has right of way over anybody in the water: its middle, its size, how high the deck is, and where it goes. */
+  barge?: { x: number; y: number; w: number; d: number; top: number; path: Path };
+  /** A floor that rings a bell before it goes up. */
+  bridge?: { x: number; y: number; z: number; path: Path };
   /** Where the valet throws cars from, and how hard. */
   valet?: { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 }
@@ -38,6 +46,10 @@ const REEL = 1.5;
 export const SPUN = { nothing: 0, coins: 1, jackpot: 2, ducks: 3, fridge: 4 } as const;
 const WUB = 0.75;
 const VALET = 1.1;
+/** Something electric went in: how long until everybody knows, how long it lasts, and how long the hotel takes to find the fuse. */
+const LIVE = { warn: 0.7, lasts: 2.4, rest: 8, every: 11 } as const;
+/** Coming down this fast is a splash, and this much faster is a cannonball. */
+const SPLASH = { from: 10, more: 8, r: 1.9 } as const;
 
 interface Press {
   left: number;
@@ -46,15 +58,17 @@ interface Press {
 }
 
 export class Machines {
-  claw: { x: number; y: number; z: number; mood: 'rest' | 'eye' | 'down' | 'up' | 'along' | 'home'; t: number; cause: number; owl: number; thing: number; to: readonly [number, number] } | null = null;
+  claw: { x: number; y: number; z: number; mood: 'rest' | 'eye' | 'down' | 'up' | 'along' | 'home'; t: number; cause: number; owl: number; thing: number; to: Spot } | null = null;
   ball: { x: number; y: number; z: number; v: number; swing: number; phase: number; cause: number; tick: number; bumped: Map<number, number> } | null = null;
+  readonly pools: Array<{ warn: number; live: number; rest: number; cause: number }>;
   private readonly pressed = new Map<number, Press>();
   private seen = { claw: '', ball: '' };
   /** Outside, while everybody waits, it only comes if somebody puts a coin in. */
   asleep = false;
 
   constructor(private readonly world: ChaosWorld) {
-    const { claw, ball } = world.map.gigs ?? {};
+    const { claw, ball, water } = world.map.gigs ?? {};
+    this.pools = (water ?? []).map(() => ({ warn: 0, live: 0, rest: 0, cause: NOBODY }));
     if (claw) this.claw = { x: claw.home[0], y: claw.home[1], z: CLAW.high, mood: 'rest', t: 8, cause: NOBODY, owl: NOBODY, thing: NOBODY, to: [0, 0] };
     if (ball) this.ball = { ...ballAt(ball, 0), v: 0, swing: BALL.calm, phase: 0, cause: NOBODY, tick: -999, bumped: new Map() };
   }
@@ -62,6 +76,10 @@ export class Machines {
   step(): void {
     this.stepClaw();
     this.stepBall();
+    this.stepWater();
+    this.stepWeir();
+    this.stepBridge();
+    this.stepBarge();
     for (const [id, p] of this.pressed) {
       const t = this.world.things.get(id);
       p.rest -= DT;
@@ -71,6 +89,123 @@ export class Machines {
   }
   private say(id: string, s: number, at: { x: number; y: number; z?: number }, more: { n?: number; p?: number } = {}): void {
     this.world.emit({ k: 'gig', id, s, x: c100(at.x), y: c100(at.y), z: c100(at.z ?? 0), ...more });
+  }
+
+  /* ---------- water ---------- */
+
+  /** Which water this is in, or -1. */
+  private inWater(b: { x: number; y: number; z: number }): number {
+    return this.world.map.gigs?.water?.findIndex((w) => b.x > w.x0 && b.x < w.x1 && b.y > w.y0 && b.y < w.y1 && b.z < w.top) ?? -1;
+  }
+  /** Somebody landed in it. True if there was water to land in, which is better than the alternative. */
+  splash(f: Fighter, speed: number): boolean {
+    const i = this.inWater(f.body);
+    if (i < 0) return false;
+    const { world } = this;
+    const { x, y } = f.body;
+    const k = min(1, max(0, (speed - SPLASH.from) / SPLASH.more));
+    if (speed < SPLASH.from) return true;
+    const top = world.map.gigs!.water![i]!.top;
+    this.say('splash', k > 0.35 ? 1 : 0, { x, y, z: top }, { n: c100(k), p: f.slot });
+    const r = SPLASH.r * (1 + k);
+    const cause = world.note('dash', 'cannonball', f.slot, f.thrown);
+    for (const o of world.living()) {
+      const [dx, dy] = [o.body.x - x, o.body.y - y];
+      const d = hypot(dx, dy);
+      if (o === f || d > r || abs(o.body.z - f.body.z) > 1.6) continue;
+      world.hurt(o, { amount: 3 + 6 * k, kind: 'object', cause: world.note('hit', 'cannonball', NOBODY, cause, 'owl', o.slot), dx: dx || 0.01, dy, knock: 5 + 5 * k, lift: 6 + 7 * k, stun: 0.25, key: 'splash' });
+    }
+    for (const t of world.things.values()) {
+      const d = hypot(t.x - x, t.y - y);
+      if (t.fixed || t.drive || t.held >= 0 || d > r || abs(t.z - f.body.z) > 1.6) continue;
+      const v = (5 + 5 * k) / Math.sqrt(max(1, t.spec.mass));
+      Object.assign(t, { vx: ((t.x - x) / (d || 1)) * v, vy: ((t.y - y) / (d || 1)) * v, vz: v, cause, dirty: true });
+    }
+    return true;
+  }
+  /** Water conducts. A lamp, a vending machine, a toaster: it is not particular. */
+  private stepWater(): void {
+    const { world } = this;
+    this.pools.forEach((p, i) => {
+      const w = world.map.gigs!.water![i]!;
+      const mid = { x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2, z: w.top };
+      p.rest = max(0, p.rest - DT);
+      if (p.warn > 0) {
+        if ((p.warn -= DT) > 0) return;
+        p.live = LIVE.lasts;
+        this.say('pool', 1, mid, { n: i });
+      }
+      if (p.live > 0) {
+        p.live -= DT;
+        if (world.tick % LIVE.every === 0) for (const f of world.living()) {
+          if (this.inWater(f.body) !== i) continue;
+          const [dx, dy] = [f.body.x - mid.x, f.body.y - mid.y];
+          // Out, by the shortest way, which is up.
+          if (world.hurt(f, { amount: 15, kind: 'shock', cause: world.note('shock', 'pool', NOBODY, p.cause, 'owl', f.slot), dx: dx || 0.01, dy, knock: 7, lift: 13, stun: 0.4, key: 'pool' })) world.emit({ k: 'zap', p: f.slot });
+        }
+        if (p.live > 0) return;
+        p.rest = LIVE.rest;
+        this.say('pool', 0, mid, { n: i });
+        return;
+      }
+      if (p.rest > 0 || world.tick % 5) return;
+      const near = (x: number, y: number, r: number) => hypot(max(w.x0 - x, 0, x - w.x1), max(w.y0 - y, 0, y - w.y1)) < r;
+      const spark = world.zones.find((z) => z.live && z.z < w.top + 0.7 && near(z.x, z.y, z.r));
+      const dropped = spark ? null : [...world.things.values()].find((t) => !t.fixed && t.held < 0 && (t.live || t.spec.onBreak === 'sparks') && this.inWater(t) === i);
+      if (!spark && !dropped) return;
+      p.warn = LIVE.warn;
+      p.cause = world.note('shock', dropped?.kind ?? 'sparks', NOBODY, (spark ?? dropped)!.cause);
+      this.say('pool', 2, spark ?? dropped!, { n: i });
+    });
+  }
+  /** Over the end, down the drain, round the back and out of the pipe. */
+  private stepWeir(): void {
+    const { world } = this;
+    const at = world.map.gigs?.weir;
+    if (!at) return;
+    const [x, y, z] = at.to;
+    const out = () => ({ x, y: y + (world.rng() - 0.5) * 0.3, z, vx: 9 + world.rng() * 3, vy: (world.rng() - 0.5) * 5, vz: 5.5 });
+    for (const f of world.living()) {
+      const b = f.body;
+      if (b.x < at.x || this.inWater(b) < 0) continue;
+      world.emit({ k: 'fx', id: 'gulp', x: c100(b.x), y: c100(b.y) });
+      const cause = world.note('spray', 'weir', NOBODY, f.thrown, 'owl', f.slot);
+      Object.assign(b, { ...out(), dash: 0, floor: 0, hop: false });
+      f.trail = [];
+      f.decision = 'going with the flow';
+      world.hurt(f, { amount: 8, kind: 'object', cause, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0.5, key: 'weir' });
+      Object.assign(b, { vx: 10, vz: 6 });
+      this.say('weir', 0, { x, y, z }, { p: f.slot });
+    }
+    for (const t of world.things.values()) {
+      if (t.fixed || t.drive || t.held >= 0 || t.x < at.x || t.spec.mass > 5 || this.inWater(t) < 0) continue;
+      Object.assign(t, { ...out(), floor: 0, cool: 0.4, dirty: true });
+      this.say('weir', 1, { x, y, z });
+    }
+  }
+  /** It is eleven tonnes and it has seen you. It cannot stop. */
+  private stepBarge(): void {
+    const { world } = this;
+    const at = world.map.gigs?.barge;
+    if (!at) return;
+    const was = along(at.path, world.tick - 1);
+    const is = along(at.path, world.tick);
+    if (!was.vx && is.vx) this.say('barge', 0, { x: at.x + is.x, y: at.y, z: at.top });
+    if (abs(is.vx) < 0.7) return;
+    const front = at.x + is.x + Math.sign(is.vx) * (at.w / 2 + 0.25);
+    for (const f of world.living()) {
+      const b = f.body;
+      if (b.z > at.top - 0.25 || abs(b.x - front) > 0.55 || abs(b.y - at.y) > at.d / 2 + 0.3) continue;
+      const cause = world.note('hit', 'barge', NOBODY, f.thrown, 'owl', f.slot);
+      if (world.hurt(f, { amount: 18 + abs(is.vx) * 7, kind: 'vehicle', cause, dx: Math.sign(is.vx), dy: (b.y - at.y) * 0.6, knock: 11, lift: 14, stun: 0.6, key: 'barge' })) this.say('barge', 1, { x: b.x, y: b.y, z: at.top }, { p: f.slot });
+    }
+  }
+  private stepBridge(): void {
+    const at = this.world.map.gigs?.bridge;
+    if (!at) return;
+    const { tick } = this.world;
+    // The bell goes a second before the bridge does.
+    if (along(at.path, tick + 30).vz > 0 && along(at.path, tick + 29).vz <= 0) this.say('bridge', 0, at);
   }
 
   /* ---------- machines you hit ---------- */
@@ -276,10 +411,10 @@ export class Machines {
     else c.thing = NOBODY;
   }
   /** Prizes are to be collected from the chute. There is no chute. */
-  private somewhere(room: { x1: number; y0: number; y1: number }): readonly [number, number] {
+  private somewhere(room: { x1: number; y0: number; y1: number }): Spot {
     const { rng, map } = this.world;
     const holes = map.holes.filter(([x]) => x < room.x1 + 4);
-    const all: Array<readonly [number, number]> = [[2 + rng() * 8, rng() < 0.5 ? 6.1 : 7.9], [2.9, 2.1], ...holes, [3 + rng() * 6, map.d + 0.9]];
+    const all: Spot[] = [[2 + rng() * 8, rng() < 0.5 ? 6.1 : 7.9], [2.9, 2.1], ...holes, [3 + rng() * 6, map.d + 0.9]];
     return all[Math.floor(rng() * all.length)]!;
   }
   letGo(): void {
