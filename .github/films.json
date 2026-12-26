@@ -1,9 +1,9 @@
 [
   {"name": "tour", "run": "npm run portable -- --yard --out=films/after-hours-yard.html && node scripts/portable/check.mjs films/after-hours-yard.html"},
-  {"name": "round-scrapyard-strip", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Scrapyard,The Strip\""},
-  {"name": "round-casino-desert", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"All In,High Noon\""},
-  {"name": "round-airport-site", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Gate 13,The Building Site\""},
-  {"name": "round-canal-penthouse", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Canal,The Penthouse\""},
-  {"name": "round-mine-forest", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Fool's Gold,The Understory\""},
-  {"name": "round-manor-district", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Quiet Hours,The Roost District\""}
+  {"name": "play-scrapyard-strip", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Scrapyard,The Strip\""},
+  {"name": "play-casino-desert", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"All In,High Noon\""},
+  {"name": "play-airport-site", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Gate 13,The Building Site\""},
+  {"name": "play-canal-penthouse", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Canal,The Penthouse\""},
+  {"name": "play-mine-forest", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Fool's Gold,The Understory\""},
+  {"name": "play-manor-district", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Quiet Hours,The Roost District\""}
 ]
