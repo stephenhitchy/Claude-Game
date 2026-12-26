@@ -22,6 +22,7 @@ import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
 import { Chase, solidness } from './chase.ts';
 import { depthOf, type Drop, isSea, sinking } from './plunge.ts';
+import { Roof } from './roof.ts';
 import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
@@ -89,6 +90,7 @@ export class Stage3 implements StageLike {
   private camera: OrthographicCamera | PerspectiveCamera = this.overhead;
   private readonly chase = new Chase();
   private readonly sky: Sky;
+  private readonly roof: Roof;
   private pass: RenderPass | null = null;
   private readonly night: Night;
   private readonly fx: Fx;
@@ -184,6 +186,7 @@ export class Stage3 implements StageLike {
     this.landings = new Landings(scene);
     cityBelow(scene);
     this.sky = new Sky(scene);
+    this.roof = new Roof(scene);
     this.neighbours = new Neighbours(scene);
     this.interiors = new Interiors(scene);
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
@@ -481,6 +484,7 @@ export class Stage3 implements StageLike {
     const fog = this.scene.fog as Fog;
     [fog.near, fog.far] = eye ? [26, 120] : [72, 118];
     fog.color.set(eye ? '#2b2768' : '#1d1f4a');
+    this.roof.update(!!eye, this.map);
     this.sky.update(!!eye, eye?.x ?? 0, eye?.y ?? 0, eye?.z ?? 0, this.map.id);
     if (eye) sitAt(-eye.yaw - Math.PI / 2, eye.pitch);
     else sitAt(Math.PI / 4, ELEVATION);

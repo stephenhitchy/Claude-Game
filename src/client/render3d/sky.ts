@@ -25,18 +25,18 @@ function windows(): CanvasTexture {
 }
 
 /** What is on the horizon, and what colour the night is there. Everywhere that is in the city has the city round it. */
-type Edge = 'town' | 'trees' | 'hills' | 'mesas' | 'rock';
+type Edge = 'town' | 'trees' | 'hills' | 'mesas' | 'rock' | 'none';
 const EDGES: Partial<Record<MapId, { edge: Edge; night: string; moon: boolean }>> = {
   forest: { edge: 'trees', night: '#8fd8c8', moon: true },
   manor: { edge: 'hills', night: '#a8b4ff', moon: true },
   desert: { edge: 'mesas', night: '#ffc0a0', moon: true },
   // There is no outside down there.
   mine: { edge: 'rock', night: '#3a2f38', moon: false },
-  // Nor in here, that anybody has found.
-  casino: { edge: 'rock', night: '#8a3a6a', moon: false },
+  // Nor in here, that anybody has found: `roof.ts` puts a wall in front of all of it.
+  casino: { edge: 'none', night: '#8a3a6a', moon: false },
 };
 /** Nearest first, and darkest: how many, how far, how high, how wide, and what colour. */
-const RIDGES: Record<Exclude<Edge, 'town'>, { sides: number; top: number; rows: ReadonlyArray<readonly [n: number, far: number, tall: number, wide: number, color: string]> }> = {
+const RIDGES: Record<Exclude<Edge, 'town' | 'none'>, { sides: number; top: number; rows: ReadonlyArray<readonly [n: number, far: number, tall: number, wide: number, color: string]> }> = {
   trees: { sides: 7, top: 0.02, rows: [[60, 62, 26, 11, '#0f2f33'], [60, 84, 40, 17, '#18454a'], [40, 120, 58, 30, '#27606a']] },
   hills: { sides: 9, top: 0.12, rows: [[26, 70, 16, 38, '#15173c'], [30, 100, 28, 52, '#20225a'], [34, 78, 15, 7, '#10122f']] },
   mesas: { sides: 8, top: 0.72, rows: [[12, 74, 18, 20, '#3a1f45'], [14, 104, 30, 30, '#5a2f5c'], [12, 134, 44, 40, '#7d4570']] },
@@ -121,9 +121,9 @@ export class Sky {
     const { edge, night, moon } = EDGES[id] ?? { edge: 'town' as const, night: '#ffffff', moon: true };
     this.dome.color.set(night);
     this.town.visible = edge === 'town';
-    this.wild.visible = edge !== 'town';
+    this.wild.visible = edge !== 'town' && edge !== 'none';
     this.lights[0].visible = this.lights[1].visible = moon;
-    if (edge === 'town') return;
+    if (edge === 'town' || edge === 'none') return;
     const { sides, top, rows } = RIDGES[edge];
     this.wild.geometry.dispose();
     this.wild.geometry = new CylinderGeometry(top / 2, 0.5, 1, sides).translate(0, 0.5, 0);
