@@ -14,6 +14,7 @@ const [id = 'district', people = '8', rounds = '8'] = process.argv.slice(2);
 const map = MAPS[id as MapId];
 const n = Number(people);
 const SECONDS = 120;
+const whats = new Map<string, number>();
 const sum = { ticks: 0, alone: 0, air: 0, out: 0, kills: 0, edge: 0, hits: 0, eats: 0, rings: 0, coins: 0, picks: 0 };
 const firsts: number[] = [];
 const cost: number[] = [];
@@ -48,6 +49,7 @@ for (let seed = 1; seed <= Number(rounds); seed++) {
         for (const s of [e.p, e.by]) if (!first.has(s)) first.set(s, m.tickCount / TICK_HZ);
       } else if (e.k === 'kill') {
         sum.kills++;
+        whats.set(e.what, (whats.get(e.what) ?? 0) + 1);
         if (e.what === 'edge') sum.edge++;
         spot(m.world.fighters.get(e.p)!).deaths++;
         if (e.by >= 0 && e.by !== e.p) spot(m.world.fighters.get(e.by)!).kills++;
@@ -84,3 +86,4 @@ console.log(`  floors: ${[...floors].sort((a, b) => a[0] - b[0]).filter(([, k]) 
 const good = [...where].filter(([, w]) => w.time > all * 0.015 && w.kills >= 4).map(([k, w]) => ({ k, ...w, odds: w.kills / Math.max(1, w.deaths) })).sort((a, b) => b.odds - a.odds).slice(0, 5);
 console.log(`  best places to stand: ${good.map((g) => `${g.k} (${g.kills} for ${g.deaths}, ${pc(g.time, all)} of the time)`).join('; ')}`);
 console.log(`  a tick ${(cost.reduce((a, b) => a + b, 0) / cost.length).toFixed(3)} ms, 99 in 100 under ${cost[Math.floor(cost.length * 0.99)]!.toFixed(2)}, worst ${cost.at(-1)!.toFixed(1)}`);
+console.log(`  by: ${[...whats].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')}`);

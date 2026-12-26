@@ -1,5 +1,5 @@
 import type { Placed } from '../../shared/sim/chaos/things.ts';
-import { INK, isoX, isoY, type Pen, shade } from './iso.ts';
+import { INK, isoX, isoY, type Pen, shade, Z } from './iso.ts';
 
 /**
  * Terrain for the flat view. Same places, same heights, and the same promise as
@@ -28,6 +28,21 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   tile: ['#7a6fae', '#a79cce'],
   quay: ['#7d5148', '#7f7fae'],
   hull: ['#2f6fc4', '#c99a68'],
+  pit: ['#04050f', '#04050f'],
+  mushroom: ['#f3e2c8', '#ff5d6e'],
+  log: ['#6a4a34', '#8a6444'],
+  trunk: ['#5d4232', '#c79a68'],
+  ruin: ['#7f8f7a', '#a9b89f'],
+  thatch: ['#a8854a', '#d6b56c'],
+  rock: ['#7a5a48', '#a88870'],
+  cart: ['#5a607f', '#ffcf4a'],
+  shack: ['#8a5a3a', '#8e98b8'],
+  panel: ['#6b3f5f', '#a8764a'],
+  gallery: ['#5a3a4a', '#a3324f'],
+  shelf: ['#6a4230', '#a8764a'],
+  dining: ['#c8b8a8', '#f3e8da'],
+  conservatory: ['#5f8f80', '#cfe0d4'],
+  bed: ['#7a4a30', '#c9566b'],
 };
 /** What a slab covers on screen, in tile units, with room for its outline. */
 export function slabBounds(p: Placed): { left: number; top: number; right: number; bottom: number } {
@@ -38,6 +53,96 @@ export function slabBounds(p: Placed): { left: number; top: number; right: numbe
   return { left: isoX(x0, y1) - 0.2, top: isoY(x0, y0, z + h + rise) - 0.2 - (p.look === 'billboard' ? 0.4 : 0), right: isoX(x1, y0) + 0.2, bottom: isoY(x1, y1, z) + 0.3 };
 }
 
+/**
+ * A hole in the floor, and whatever stands in it. The walls go down out of the
+ * light; anything on a stalk goes down with them.
+ */
+export function drawPit(p: Pen, s: Placed, layout: readonly Placed[]): void {
+  const { w, d } = s.size!;
+  const [x, y] = [s.x - w / 2, s.y - d / 2];
+  const { c } = p;
+  const green = layout.some((q) => q.round);
+  const [near, far] = green ? ['#5a4238', '#0b2a2c'] : ['#6b5048', '#0a0912'];
+  c.save();
+  c.beginPath();
+  for (const [i, [a, b]] of ([[x, y], [x + w, y], [x + w, y + d], [x, y + d]] as const).entries()) i ? c.lineTo(isoX(a, b), isoY(a, b)) : c.moveTo(isoX(a, b), isoY(a, b));
+  c.closePath();
+  c.fillStyle = far;
+  c.fill();
+  c.clip();
+  const n = 7;
+  const row = d / Z / n;
+  const mix = (k: number) => {
+    const [a, b] = [near, far].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+    return `#${a!.map((v, i) => Math.round(v + (b![i]! - v) * k).toString(16).padStart(2, '0')).join('')}`;
+  };
+  for (let i = 0; i < n; i++) {
+    const top = -i * row;
+    p.left(mix(i / n), x, y, top - row, w, row);
+    p.right(shade(mix(i / n), -0.2), x, y, top - row, d, row);
+    // Courses of rock, so that it is a wall and not a color.
+    for (let q = (i % 2) * 0.7; q < w; q += 1.4) p.left(mix(Math.min(1, i / n + 0.16)), x + q, y + 0.001, top - row, 0.07, row);
+  }
+  if (green) p.left('#5f8f4a', x, y + 0.002, -0.34, w, 0.34);
+  for (const q of layout) {
+    if (!q.round || !q.size || (q.z ?? 0) < 0.05 || q.y < y || q.y > y + d) continue;
+    const [px, r] = [isoX(q.x, q.y), q.size.w * 0.16];
+    const g = c.createLinearGradient(0, isoY(q.x, q.y), 0, isoY(q.x, q.y) + (y + d - q.y) + 1);
+    g.addColorStop(0, '#f3e2c8');
+    g.addColorStop(1, '#3f6a66');
+    c.fillStyle = g;
+    c.fillRect(px - r, isoY(q.x, q.y, (q.z ?? 0) + 0.2), r * 2, 12);
+  }
+  c.restore();
+}
+/** Mushrooms, and what is left of trees. */
+function drawRound(p: Pen, s: Placed, side: string, top: string): void {
+  const { w, h } = s.size!;
+  const z = s.z ?? 0;
+  const { c } = p;
+  const r = w / 2;
+  const px = isoX(s.x, s.y);
+  const [up, low] = [isoY(s.x, s.y, z + h), isoY(s.x, s.y, z)];
+  const [rx, ry] = [r * Math.SQRT2, r * Math.SQRT1_2];
+  const ring = (y: number, k: number) => {
+    c.beginPath();
+    c.ellipse(px, y, rx * k, ry * k, 0, 0, 7);
+  };
+  c.beginPath();
+  c.ellipse(px, low, rx, ry, 0, 0, Math.PI);
+  c.ellipse(px, up, rx, ry, 0, Math.PI, 0, true);
+  c.closePath();
+  c.fillStyle = side;
+  c.fill();
+  c.strokeStyle = INK;
+  c.lineWidth = 0.08;
+  c.stroke();
+  ring(up, 1);
+  c.fillStyle = top;
+  c.fill();
+  if (s.look === 'mushroom') {
+    c.fillStyle = '#fff6e8';
+    for (let i = 0; i < 8; i++) {
+      const [a, d] = [i * 2.4 + r, 0.24 + 0.6 * Math.sqrt((i + 0.3) / 8)];
+      c.beginPath();
+      c.ellipse(px + Math.cos(a) * rx * d, up + Math.sin(a) * ry * d, 0.24, 0.12, 0, 0, 7);
+      c.fill();
+    }
+  } else for (const k of [0.75, 0.5, 0.25]) {
+    ring(up, k);
+    c.strokeStyle = shade(top, -0.2);
+    c.lineWidth = 0.05;
+    c.stroke();
+  }
+  ring(up, 1);
+  c.strokeStyle = INK;
+  c.lineWidth = 0.17;
+  c.stroke();
+  c.strokeStyle = EDGE;
+  c.lineWidth = 0.08;
+  c.stroke();
+}
+
 export function drawSlab(p: Pen, s: Placed): void {
   const { w, d, h } = s.size!;
   const z = s.z ?? 0;
@@ -45,7 +150,7 @@ export function drawSlab(p: Pen, s: Placed): void {
   const look = s.look ?? (s.kind === 'lift' ? 'lift' : 'boards');
   const [side0, top0] = LOOKS[look]!;
   const side = s.paint ?? side0;
-  const top = s.paint && ['container', 'float', 'awning', 'board'].includes(look) ? shade(s.paint, 0.25) : top0;
+  const top = s.paint && ['container', 'float', 'awning', 'board', 'mushroom', 'bed'].includes(look) ? shade(s.paint, 0.25) : top0;
   const { c } = p;
   const rim = (...pts: Array<[number, number, number]>) => {
     c.beginPath();
@@ -59,6 +164,7 @@ export function drawSlab(p: Pen, s: Placed): void {
     c.lineWidth = 0.08;
     c.stroke();
   };
+  if (s.round) return drawRound(p, s, side, top);
   if (s.slope) {
     const { x: sx, y: sy } = s.slope;
     const top_ = (a: number, b: number) => z + h + sx * (a - x) + sy * (b - y);
@@ -120,6 +226,49 @@ export function drawSlab(p: Pen, s: Placed): void {
       k.fillText('HOURS', w / 2, h * 0.72);
     });
   }
+  if (look === 'shelf') {
+    // Books. Nobody has read any of them twice.
+    const rows = Math.max(2, Math.round(h / 0.5));
+    for (let i = 0; i < rows; i++) for (let q = 0; q * 0.17 < w - 0.3; q++) p.left(['#c9566b', '#3f9f8c', '#d9a441', '#5a7ac8', '#8a5fb0', '#e8dcc8'][(q * 7 + i * 3) % 6]!, x + 0.12 + q * 0.17, y + d + 0.002, z + 0.1 + i * (h / rows), 0.13, h / rows - 0.16 - 0.05 * (q % 3));
+    for (let i = 0; i < rows; i++) for (let q = 0; q * 0.17 < d - 0.3; q++) p.right(['#a8465a', '#33806f', '#b08434', '#4a64a4', '#704d90', '#c0b4a4'][(q * 5 + i) % 6]!, x + w + 0.002, y + 0.12 + q * 0.17, z + 0.1 + i * (h / rows), 0.13, h / rows - 0.16 - 0.05 * (q % 3));
+  }
+  if (look === 'panel' || look === 'gallery') {
+    p.left('#4a2c28', x, y + d + 0.002, z, w, Math.min(0.5, h * 0.45));
+    p.right('#3a2224', x + w + 0.002, y, z, d, Math.min(0.5, h * 0.45));
+  }
+  if (look === 'gallery') for (const q of [y, y + d - 0.22]) p.ground('#d8a63f', x, q, w, 0.22, z + h);
+  if (look === 'dining') {
+    p.ground('#a3324f', x + 0.2, y + d / 2 - 0.25, w - 0.4, 0.5, z + h);
+    for (let i = 0; i < Math.floor(w / 0.9); i++) for (const q of [y + 0.32, y + d - 0.32]) {
+      c.beginPath();
+      c.ellipse(isoX(x + 0.5 + i * 0.9, q), isoY(x + 0.5 + i * 0.9, q, z + h), 0.3, 0.15, 0, 0, 7);
+      c.fillStyle = '#ffffff';
+      c.fill();
+    }
+  }
+  if (look === 'bed') p.ground('#ffffff', x + 0.12, y + 0.12, w - 0.24, 0.5, z + h);
+  if (look === 'conservatory') {
+    for (let i = 0; i * 0.6 < w; i++) p.left(i % 2 ? '#4f9a5a' : '#a8d8c8', x + i * 0.6 + 0.05, y + d + 0.002, z + 0.12, 0.5, h - 0.24);
+    for (let i = 0; i * 0.6 < d; i++) p.right(i % 2 ? '#3f7a48' : '#86b0a4', x + w + 0.002, y + i * 0.6 + 0.05, z + 0.12, Math.min(0.5, d - i * 0.6 - 0.05), h - 0.24);
+    for (let i = 0; i * 0.8 < w; i++) for (let q = i % 2; q * 0.8 < d; q += 2) p.ground('#a8c8b8', x + i * 0.8, y + q * 0.8, Math.min(0.8, w - i * 0.8), Math.min(0.8, d - q * 0.8), z + h);
+  }
+  if (look === 'shack' || look === 'thatch') {
+    for (let i = 1; i * 0.4 < w; i++) p.left(shade(side, -0.18), x + i * 0.4, y + d + 0.002, z, 0.04, h);
+    for (let i = 0; i < Math.max(1, Math.round(w / 1.6)); i++) p.left('#ffcf7a', x + 0.5 + i * 1.6, y + d + 0.004, z + h * 0.35, 0.6, h * 0.35);
+  }
+  if (look === 'cart') {
+    p.box(s.paint ?? side, x + 0.02, y + 0.02, z + 0.12, w - 0.04, d - 0.04, h - 0.24, '#ffcf4a');
+    for (let i = 0; i < 9; i++) p.box('#ffd95c', x + 0.18 + ((i * 5) % 9) * 0.1, y + 0.16 + ((i * 7) % 9) * 0.1, z + h - 0.1, 0.17, 0.15, 0.1);
+    for (const [a, b] of [[0.24, 0.24], [w - 0.24, 0.24]] as const) for (const left of [true, false]) {
+      const [qx, qy] = left ? [x + a, y + d] : [x + w, y + b + (a > 0.5 ? d - 0.48 : 0)];
+      c.beginPath();
+      c.ellipse(isoX(qx, qy), isoY(qx, qy, z + 0.12), 0.18, 0.2, 0, 0, 7);
+      c.fillStyle = '#2a2f55';
+      c.fill();
+    }
+  }
+  if (look === 'ruin' || look === 'rock') for (let i = 0; i * 0.55 < h; i++) for (let q = (i % 2) * 0.5; q < w; q += 1) p.left(shade(side, -0.16), x + q, y + d + 0.002, z + i * 0.55, 0.04, Math.min(0.55, h - i * 0.55));
+  if (look === 'log') for (let i = 0; i * 0.5 < d; i++) p.ground(shade(top, i % 2 ? -0.12 : 0.05), x, y + i * 0.5, w, Math.min(0.5, d - i * 0.5), z + h);
   if (look === 'pillar') return;
   if (look === 'boards') for (let i = 1; i * 0.4 < w; i++) p.ground(shade(top, -0.2), x + i * 0.4, y, 0.04, d, z + h);
   if (look === 'beam' || look === 'lift') for (let i = 0; i * 0.4 < w; i += 2) p.left('#1c2142', x + i * 0.4, y + d + 0.002, z, Math.min(0.4, w - i * 0.4), h);

@@ -198,11 +198,11 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [1.6, 1.4, 3.6],
   },
   mine: {
-    id: 'mine', name: 'Fool\'s Gold', blurb: 'Runaway carts, a very deep hole, and a nervous ceiling', w: 26, d: 20, layout: MINE, solids: [], away: true, tall: true, shut: true, drop: 170, gigs: MINE_GIGS,
+    id: 'mine', name: 'Fool\'s Gold', blurb: 'Runaway carts, a very deep hole, and a nervous ceiling', w: 26, d: 20, layout: MINE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: MINE_GIGS,
     holes: MINE_HOLES, spawns: MINE_SPAWNS, food: MINE_FOOD, feast: [4.4, 1, 3.7],
   },
   forest: {
-    id: 'forest', name: 'The Understory', blurb: 'Bouncy mushrooms, a gorge, and hungry plants', w: 28, d: 22, layout: FOREST, solids: [], away: true, tall: true, shut: true, drop: 170, gigs: FOREST_GIGS,
+    id: 'forest', name: 'The Understory', blurb: 'Bouncy mushrooms, a gorge, and hungry plants', w: 28, d: 22, layout: FOREST, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: FOREST_GIGS,
     holes: FOREST_HOLES, spawns: FOREST_SPAWNS, food: FOREST_FOOD, feast: [25.4, 19.4, 3],
   },
   manor: {

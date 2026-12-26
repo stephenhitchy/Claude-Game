@@ -36,6 +36,18 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   barge: [{ text: 'HONK', color: GOLD, size: 0.6 }, { text: 'BONK', color: '#ffffff', size: 0.9, ring: 2, kick: 0.6, sparks: 8 }],
   weir: [{ text: 'SPLOSH', color: '#9fdcff', size: 0.7, ring: 1.8 }, { text: 'PLOP', color: '#9fdcff', size: 0.4 }],
   bridge: [{ text: 'DING DING', color: GOLD, size: 0.6 }],
+  cart: [{ text: 'MIND THE CART', color: GOLD, size: 0.85, ring: 2, kick: 0.6, sparks: 14 }],
+  ore: [
+    { text: 'TINK', color: '#c9d2f2', size: 0.45, sparks: 5 },
+    { text: 'GOLD', color: GOLD, size: 0.6, sparks: 16 },
+    { text: 'MOTHERLODE', color: GOLD, size: 1.1, ring: 3, kick: 0.6, sparks: 40, confetti: true },
+    { text: 'UH OH', color: '#d8b8a0', size: 0.6, sparks: 6 },
+  ],
+  cavein: [{ text: 'CAVE IN', color: '#ffb38a', size: 1.05, ring: 3.2, kick: 0.8 }],
+  bell: [{ text: 'DING DONG', color: GOLD, size: 0.7 }],
+  chandelier: [{ text: 'CREEEAK', color: '#ffe9ae', size: 0.7 }, { text: 'CRASH', color: '#ffffff', size: 1.3, ring: 4, kick: 1, sparks: 46 }],
+  ghost: [{ text: 'OOOOOOH', color: '#a8e8ff', size: 0.55 }, { text: 'BOO', color: '#a8e8ff', size: 0.7, kick: 0.2 }],
+  flytrap: [{ text: 'CHOMP', color: '#ff7a9c', size: 0.85, ring: 1.3, kick: 0.35 }, { text: 'PTOOEY', color: '#a8e05a', size: 0.7 }],
 };
 const SPIN: Record<number, GigLook> = {
   [SPUN.nothing]: { text: 'UNLUCKY', color: '#c9d2f2', size: 0.5 },

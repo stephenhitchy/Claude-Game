@@ -121,7 +121,7 @@ export const THINGS = {
   parcel: { a: 'a care package', mass: 90, radius: 0.85, height: 1.5, bounce: 0.12, drag: 16, hp: 100, value: 0, hurt: 1, ttl: 60, onBreak: 'parcel' },
 
   // Further out: the mine, the forest and the house. Three are for hitting, one is waiting to be fed, and one is overhead.
-  barrel: { a: 'a barrel of something', mass: 3, radius: 0.4, height: 0.9, bounce: 0.35, drag: 5, hp: 14, value: 120, hurt: 1.6, explosive: true, onBreak: 'rubble', burns: true },
+  barrel: { a: 'a barrel of something', mass: 3, radius: 0.4, height: 0.9, bounce: 0.35, drag: 5, hp: 6, value: 120, hurt: 1.6, explosive: true, onBreak: 'wreck' },
   rock: { a: 'part of the ceiling', mass: 5, radius: 0.45, height: 0.8, bounce: 0.15, drag: 11, hp: 20, value: 0, hurt: 2.1, onBreak: 'rubble', ttl: 9 },
   ore: { a: 'a seam of gold', mass: 60, radius: 0.8, height: 1.5, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 1.6, d: 1 }, stands: true, machine: true },
   bell: { a: 'a bell pull', mass: 40, radius: 0.35, height: 2.2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },

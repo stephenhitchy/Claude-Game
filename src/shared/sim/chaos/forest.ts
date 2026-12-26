@@ -67,7 +67,7 @@ export const FOREST: readonly Placed[] = [
   at('tree', 17, 14.8),
   at('lamp', 6, 7.4),
   at('lamp', 14.6, 7.4),
-  at('lamp', 24.6, 7.4),
+  at('lamp', 23.6, 7.6),
   at('lamp', 7.2, 14.8),
   at('lamp', 20.8, 14.8),
   at('lamp', 26.9, 18.7, { z: 3 }),

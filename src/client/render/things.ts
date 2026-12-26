@@ -454,6 +454,52 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       drawDuck(c, 0, 0, s, t, live ? Math.max(0.12, 1 - l.fuse / 2.1) : 0);
       break;
     }
+    case 'barrel':
+      c.translate(0, -0.42);
+      if (spin) c.rotate(l.a);
+      c.beginPath();
+      c.moveTo(-0.3, -0.42);
+      c.quadraticCurveTo(-0.5, 0, -0.3, 0.38);
+      c.quadraticCurveTo(0, 0.52, 0.3, 0.38);
+      c.quadraticCurveTo(0.5, 0, 0.3, -0.42);
+      c.closePath();
+      c.fillStyle = '#a0643a';
+      c.fill();
+      c.stroke();
+      c.strokeStyle = '#5a6080';
+      c.lineWidth = 0.09;
+      for (const [y, w] of [[-0.24, 0.37], [0.24, 0.37]] as const) {
+        c.beginPath();
+        c.moveTo(-w, y);
+        c.quadraticCurveTo(0, y + 0.14, w, y);
+        c.stroke();
+      }
+      ink(c);
+      blob(c, 0, -0.42, 0.3, 0.11, '#c98a50');
+      c.beginPath();
+      c.moveTo(0, -0.18);
+      c.lineTo(0.19, 0.16);
+      c.lineTo(-0.19, 0.16);
+      c.closePath();
+      c.fillStyle = '#ffcf4a';
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.fillRect(-0.025, -0.07, 0.05, 0.12);
+      c.fillRect(-0.025, 0.08, 0.05, 0.05);
+      break;
+    case 'rock':
+      c.translate(0, -0.34);
+      if (spin) c.rotate(l.a);
+      c.beginPath();
+      for (const [i, [x, y]] of ([[-0.48, 0.1], [-0.36, -0.32], [0.02, -0.46], [0.4, -0.26], [0.5, 0.14], [0.2, 0.36], [-0.28, 0.36]] as const).entries()) i ? c.lineTo(x, y) : c.moveTo(x, y);
+      c.closePath();
+      c.fillStyle = '#7a5a50';
+      c.fill();
+      c.stroke();
+      blob(c, -0.08, -0.2, 0.2, 0.1, '#9a7868', false);
+      blob(c, 0.22, 0.1, 0.07, 0.07, '#ffcf4a', false);
+      break;
     case 'crate':
       c.translate(0, -0.45);
       if (l.z > 0.3) c.rotate(Math.sin(t * 6) * 0.1);

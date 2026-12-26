@@ -3,7 +3,7 @@ import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
 import { type Backdrop, BACKDROPS, DANCE, FLOOR, type Patch, PATCHES, type Plan, PLANS } from '../plan.ts';
-import { drawSlab, slabBounds } from './slabs.ts';
+import { drawPit, drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
 import { MACHINES } from './machines.ts';
@@ -604,7 +604,11 @@ export function bakeProp(solid: Solid, s: number): Sprite {
 }
 
 /** A fixed Mayhem object in its current state. Wrecks spread out, so give them room. */
-export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null {
+export function bakeFixed(p: Placed, broken: boolean, s: number, layout: readonly Placed[] = []): Sprite | null {
+  if (p.pit) {
+    const [x, y] = [p.x - p.size!.w / 2, p.y - p.size!.d / 2];
+    return sheet(s, isoX(x, y + p.size!.d), isoY(x, y), isoX(x + p.size!.w, y), isoY(x + p.size!.w, y + p.size!.d), (pen) => drawPit(pen, p, layout));
+  }
   if (p.size) {
     const b = slabBounds(p);
     return broken ? null : sheet(s, b.left, b.top, b.right, b.bottom, (pen) => drawSlab(pen, p));

@@ -21,14 +21,14 @@ describe('holes', () => {
     s.put(0, 13.9, 10.4, 100, 0.14);
     s.run(0.5);
     assert.ok(s.owl(0).dead <= 0 && s.owl(0).body.z > 0.1, 'the bridge holds');
-    s.put(0, HOLE.x0 + 1, 10, 50);
+    s.put(0, HOLE.x0 + 1, 10, 30);
     s.run(0.4);
     assert.ok(s.owl(0).dead > 0, 'and next to it is nothing');
     s.put(1, HOLE.x0 + 1, 10, 100);
     s.run(0.4);
-    assert.ok(s.owl(1).dead <= 0 && s.owl(1).lifeDamage > 150 && Math.abs(s.owl(1).body.x - HOLE.x0 - 1) > 2, 'in the best of health, you come out of a drain with most of it gone');
+    assert.ok(s.owl(1).dead <= 0 && s.owl(1).lifeDamage > 100 && Math.abs(s.owl(1).body.x - HOLE.x0 - 1) > 2, 'in the best of health, you come out of a drain with a good deal of it gone');
     const f = new Street({ map: 'forest', slots: [0, 1], real: true });
-    f.put(0, 6.8, GORGE.y0 - 1.4); f.put(1, 6.8, GORGE.y0 - 0.55, 50);
+    f.put(0, 6.8, GORGE.y0 - 1.4); f.put(1, 6.8, GORGE.y0 - 0.55, 30);
     // A shove, not a bat: a bat would put them down on the other side.
     f.w.hurt(f.owl(1), { amount: 5, kind: 'object', cause: f.w.note('swing', 'wing', 0, -1), dx: 0, dy: 1, knock: 6, lift: 2, stun: 0.3, key: 'shove' });
     f.run(1);
@@ -85,6 +85,18 @@ describe('Fool\'s Gold', () => {
     }
     assert.ok(gigs(s, 'ore', 0).length >= 10, `${gigs(s, 'ore', 0).length}`);
     assert.ok(gigs(s, 'ore', 1).length > 3);
+  });
+  test('a barrel, hit, fizzes for a moment and goes off wherever it has got to', () => {
+    const s = new Street({ map: 'mine', slots: [0, 1], real: true });
+    s.put(0, 3, 17, 100, 1.2);
+    s.put(1, 13.4, 18.4);
+    const t = [...s.w.things.values()].find((o) => o.kind === 'barrel' && Math.hypot(o.x - 13.4, o.y - 16.6) < 0.1)!;
+    s.w.punish(t, 8, -1);
+    s.run(0.5);
+    assert.ok(t.fuse > 0 && s.of('boom').length === 0, 'long enough to do something about it');
+    s.run(0.6);
+    assert.ok(s.of('boom').length === 1 && s.of('hit').some((h) => h.p === 1));
+    assert.ok(![...s.w.things.values()].includes(t));
   });
   test('a bang brings some of the roof down', () => {
     const s = new Street({ map: 'mine', slots: [0], real: true });

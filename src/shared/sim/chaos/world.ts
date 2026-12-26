@@ -1768,6 +1768,11 @@ export class ChaosWorld {
       this.remove(t);
       return;
     }
+    if (t.kind === 'barrel') {
+      this.addBlast(t.x, t.y, blastOf('barrel', false), 72, t.cause, 'barrel', t.z);
+      this.addZone('fire', t.x, t.y, 1, 4, t.cause, t.floor);
+      return this.remove(t);
+    }
     // Cars and taxis: a bigger bang, a fire, and tires with places to be.
     this.addBlast(t.x, t.y, blastOf(t.kind, false), 78, t.cause, t.kind, t.z);
     this.addZone('fire', t.x, t.y, 1.2, 6, t.cause, t.z);

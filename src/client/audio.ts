@@ -688,6 +688,42 @@ function gig(id: string, s: number, n: number): void {
     case 'valet1':
       hiss({ from: 300, to: 2400, len: 0.7, gain: 0.34, attack: 0.1 });
       return tone({ f: 90, to: 260, type: 'sawtooth', len: 0.8, gain: 0.26, vib: [30, 14] });
+    case 'cart0':
+      clang(210, 0.7, 0.8);
+      return [0, 0.07, 0.14, 0.21].forEach((at, i) => clang(520 - i * 60, 0.24, 0.24 + at));
+    case 'ore0':
+      return clang(vary(1150, 0.1), 0.3, 0.16);
+    case 'ore1':
+      clang(980, 0.3, 0.2);
+      return notes([784, 988, 1319], 0.07, 'square', 0.13, 0.12);
+    case 'ore2':
+      clang(760, 0.4, 0.4);
+      return [0, 0.6].forEach((at) => [659, 784, 988, 1319, 988, 1319, 1568].forEach((f, i) => tone({ f, at: at + i * 0.08, type: 'square', len: 0.12, gain: 0.13 })));
+    case 'ore3':
+      clang(300, 0.4, 0.3);
+      return notes([294, 277, 262], 0.16, 'sawtooth', 0.12, 0.2);
+    case 'cavein0':
+      tone({ f: 62, to: 26, type: 'sawtooth', len: 1.6, gain: 0.5, vib: [13, 12] });
+      return hiss({ from: 320, to: 90, len: 1.7, gain: 0.7, type: 'lowpass', attack: 0.15 });
+    case 'bell0':
+      return [0, 0.42].forEach((at, i) => tone({ f: i ? 494 : 622, at, type: 'triangle', len: 0.9, gain: 0.34, attack: 0.002 }));
+    case 'chandelier0':
+      return [0, 0.2, 0.36, 0.5, 0.62, 0.72].forEach((at, i) => tone({ f: 340 + i * 26, to: 260 + i * 22, at, type: 'sawtooth', len: 0.16, gain: 0.13, vib: [24, 30] }));
+    case 'chandelier1':
+      tone({ f: 80, to: 28, type: 'sine', len: 0.6, gain: 1, attack: 0.002 });
+      hiss({ from: 7000, to: 2400, len: 1.1, gain: 0.6, attack: 0.002 });
+      return Array.from({ length: 18 }, (_, i) => i).forEach((i) => tone({ f: vary(2900, 0.5), at: 0.02 + i * 0.045 * vary(1, 0.5), type: 'triangle', len: 0.12, gain: 0.13 * (1 - i / 22) }));
+    case 'ghost0':
+      // Nobody rehearsed this.
+      return tone({ f: 300, to: 520, type: 'sine', len: 1.15, gain: 0.3, attack: 0.25, vib: [6, 36] });
+    case 'ghost1':
+      return tone({ f: 620, to: 180, type: 'triangle', len: 0.4, gain: 0.4, vib: [9, 40] });
+    case 'flytrap0':
+      tone({ f: 190, to: 60, type: 'square', len: 0.12, gain: 0.4, attack: 0.002 });
+      return [0.3, 0.55, 0.8].forEach((at) => hiss({ from: 700, to: 300, at, len: 0.13, gain: 0.3, type: 'lowpass' }));
+    case 'flytrap1':
+      tone({ f: 120, to: 420, type: 'sawtooth', len: 0.22, gain: 0.24 });
+      return hiss({ from: 1600, to: 500, len: 0.3, gain: 0.4, type: 'bandpass', q: 1.5 });
     case 'ball0':
       return clang(150, 0.7, 0.9);
     case 'ball1':

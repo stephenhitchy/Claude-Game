@@ -547,3 +547,9 @@ export function part(kind: 'post' | 'plank', h: number): Shape {
   for (const y of [0.55, h * 0.72]) m.box(-r - 0.035, y, -r - 0.035, r + 0.035, y + 0.12, r + 0.035, paint('#c7cff2'), STEEL);
   return m.shape;
 }
+/** Roughly it: a box the right size and the right color, for a moment, until the real one has been delivered. */
+export function stand(w: number, d: number, h: number, color: string): Shape {
+  const m = new Maker();
+  m.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, paint(color), MATT);
+  return m.shape;
+}

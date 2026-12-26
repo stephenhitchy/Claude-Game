@@ -23,7 +23,7 @@ import { chopped } from './chop.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, PLACES } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
-import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
+import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry, standIn } from './terrain.ts';
 import type { GigEvent } from '../gigs.ts';
 import { Rigs } from './rigs.ts';
 import { Spectacle } from './spectacle.ts';
@@ -63,6 +63,9 @@ interface Prop {
   /** Shaking from something nearby, dying down. */
   rattle: number;
   dust: number;
+  /** Where it was, for things that have to be seen to turn. */
+  lx?: number;
+  ly?: number;
   /** Seconds since it broke. */
   age: number;
   shown: number;
@@ -85,7 +88,7 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
   };
 });
 /** Every lamp on any street, once each: the bigger ones have the smaller one's. */
-export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
+export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout, ...MAPS.mine.layout, ...MAPS.forest.layout, ...MAPS.manor.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
 export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
 /** An untouched street, for the lobby. */
 
@@ -196,7 +199,7 @@ export class Street {
     this.vip = new Vip(scene, lib, fx, shaft);
     this.extras = new Extras(scene, lib, fx, shaft);
     this.food = new Food(scene, lib, fx, shaft);
-    this.rigs = new Rigs(scene, fx);
+    this.rigs = new Rigs(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.spectacle = new Spectacle(scene, lib, fx);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
@@ -400,7 +403,7 @@ export class Street {
     this.scout(map.id);
   }
   /** What a place really looks like, once it has arrived. */
-  private readonly art = new Map<string, { group: Group; slabs: Map<string, BufferGeometry> }>();
+  private readonly art = new Map<string, { group: Group; slabs: Map<string, BufferGeometry>; props: Map<string, BufferGeometry> }>();
   private readonly asked = new Set<string>();
   /** Casts, and is not there. */
   private readonly unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -412,6 +415,7 @@ export class Street {
       (file) => {
         const group = new Group();
         const slabs = new Map<string, BufferGeometry>();
+        const props = new Map<string, BufferGeometry>();
         const flat = toyMaterial({ rim: 0.02 });
         flat.color.set('#c2b9d2');
         const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0 })];
@@ -422,6 +426,10 @@ export class Street {
             slabs.set(part, o.geometry);
             continue;
           }
+          if (part.startsWith('prop_')) {
+            props.set(part.slice(5), o.geometry);
+            continue;
+          }
           const m = new Mesh(o.geometry, part === 'ground' ? flat : part === 'far' ? far : part === 'floors' || part === 'crane' ? this.tall : plain);
           m.receiveShadow = part !== 'far';
           m.castShadow = part === 'edge' || part === 'crane';
@@ -429,7 +437,7 @@ export class Street {
           group.add(...chopped(m, part === 'far' ? 16 : 9));
         }
         this.scene.add(group);
-        this.art.set(id, { group, slabs });
+        this.art.set(id, { group, slabs, props });
         this.setMap(this.map);
       },
       () => this.asked.delete(id),
@@ -495,8 +503,16 @@ export class Street {
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
     if (placed?.size) return t.broken || settled(placed) ? '' : `slab ${this.map.id} ${t.id}${this.art.has(this.map.id) ? ' art' : ''}`;
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
-    if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
-    return t.kind;
+    // What a place calls a lamp is its own business.
+    const local = this.art.get(this.map.id)?.props;
+    const name = t.broken && (local?.has(`${t.kind}_x`) || this.lib.props.has(`${t.kind}_x`)) ? `${t.kind}_x` : t.kind === 'flytrap' && this.rigs.shut.has(t.id) ? 'flytrap_shut' : t.kind;
+    return local?.has(name) ? `${this.map.id}:${name}` : name;
+  }
+  /** The local version, the usual version, or a box until one of them gets here. */
+  private model(geo: string): BufferGeometry | null {
+    const at = geo.indexOf(':');
+    if (at > 0) return this.art.get(geo.slice(0, at))!.props.get(geo.slice(at + 1))!;
+    return this.lib.props.get(geo) ?? standIn(geo.replace(/_(x|shut)$/, '') as ThingKind);
   }
   private prop(t: ThingView, dt: number, calm: boolean): void {
     if (t.kind === 'statue') return;
@@ -512,7 +528,7 @@ export class Street {
       if (q) this.drop(t.id, q);
       const land = t.id < this.map.layout.length ? this.map.layout[t.id]! : null;
       const made = land?.size ? this.art.get(this.map.id)?.slabs.get(`slab_${t.id}`) : null;
-      const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.lib.props.get(geo));
+      const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.model(geo));
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
       const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) || land?.size || t.kind === 'post' ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
@@ -529,6 +545,7 @@ export class Street {
     mesh.scale.setScalar(size);
     mesh.position.set(t.x, t.z, t.y);
     mesh.rotation.set(0, 0, 0);
+    if (placed?.path?.loop) this.trundle(q, t, dt, calm);
     if (placed?.size) return void (q.rattle = 0);
     if (t.kind === 'window') return this.pane(mesh, placed!);
     if (t.broken && !q.own) {
@@ -549,6 +566,21 @@ export class Street {
       if (t.z <= (t.ground ?? 0)) mesh.position.y += Math.abs(Math.sin(this.time * 21 + t.id)) * 0.2 * w;
     }
   }
+  /** On rails: it turns at the corners, a moment after it should have. */
+  private trundle(q: Prop, t: ThingView, dt: number, calm: boolean): void {
+    const [dx, dy] = [t.x - (q.lx ?? t.x), t.y - (q.ly ?? t.y)];
+    q.lx = t.x;
+    q.ly = t.y;
+    const go = Math.hypot(dx, dy);
+    if (go > 0.0005 && go < 1) {
+      const to = Math.atan2(dx, dy);
+      const off = Math.atan2(Math.sin(to - q.roll), Math.cos(to - q.roll));
+      q.roll += off * Math.min(1, dt * 11);
+      if (!calm && Math.abs(off) > 0.3 && Math.random() < dt * 60) this.fx.sparks(t.x, t.y, t.z + 0.1, 1, '#ffd98a', 3.2);
+    }
+    q.mesh.rotation.set(0, q.roll, 0);
+    if (!calm) q.mesh.position.y += Math.abs(Math.sin(this.time * 17 + t.id * 2)) * 0.025;
+  }
   private loose(q: Prop, t: ThingView, dt: number, calm: boolean, size: number): void {
     const { mesh } = q;
     if (t.kind === 'claw') {
@@ -561,6 +593,12 @@ export class Street {
     if (t.kind === 'ball') {
       const pin = this.map.gigs?.ball;
       if (pin) mesh.rotation.set(pin.way === 'y' ? -Math.atan2(t.y - pin.y, pin.rope) : 0, 0, pin.way === 'x' ? Math.atan2(t.x - pin.x, pin.rope) : 0);
+      return;
+    }
+    if (t.kind === 'chandelier') {
+      // It sways when it is up, shivers when it is about to not be, and does neither on the floor.
+      const w = calm ? 0 : t.a > 0.5 ? 0.05 * Math.sin(this.time * 34) : t.z > 3 ? 0.018 * Math.sin(this.time * 1.1) : 0;
+      mesh.rotation.set(w, 0, w * 0.7);
       return;
     }
     const v = Math.hypot(t.vx, t.vy);

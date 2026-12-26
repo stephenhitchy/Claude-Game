@@ -31,6 +31,13 @@ import { YARD_SCENES } from '../film/yard.ts';
 
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
+  ['cart', "Fool's Gold: mind the carts", 5.6, 0],
+  ['hole', "Fool's Gold: nobody has found the bottom", 6, 1],
+  ['cavein', "Fool's Gold: loud noises, underground, among barrels", 5.4, 3],
+  ['hop', 'The Understory: over the gorge on mushrooms', 8, 0],
+  ['flytrap', 'The Understory: a very large plant', 7, 0],
+  ['chandelier', 'Quiet Hours: somebody has pulled the bell', 5, 1],
+  ['ghost', 'Quiet Hours: the furniture has opinions', 5, 3],
   ['geese', 'Any map, any time: a goose air strike', 12.4, 0],
   ['laser', 'Any map, any time: somebody has aimed the laser show', 9, 0],
   ['pigeons', 'Any map, any time: zombie pigeons', 13, 0],

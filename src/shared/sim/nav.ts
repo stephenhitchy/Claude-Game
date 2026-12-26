@@ -45,6 +45,7 @@ export class Nav {
   private readonly back: Array<Array<{ from: number; cost: number }>> = [];
   private readonly fields = new Map<number, Field>();
   private readonly cols: number;
+  private readonly holes: readonly Solid[];
   /** What there is within a tile or so of each place, so nobody asks about the other end of the street. */
   private readonly by = new Map<number, Solid[]>();
 
@@ -59,6 +60,7 @@ export class Nav {
     /** Where a place in the old one has ended up. */
     const moved = new Map<number, number>();
     this.cols = Math.ceil(size.w / CELL) + 1;
+    this.holes = solids.filter((s) => s.kind === 'rect' && s.pit);
     // Where a moving floor stops counts as in the way, so nobody plans a route through the shaft.
     const shafts = layout.filter((p) => p.path && (p.z ?? 0) < 0.5).map((p) => footprint(p));
     for (let j = 1; j * CELL < size.d; j++) for (let i = 1; i * CELL < size.w; i++) {
@@ -92,6 +94,11 @@ export class Nav {
     this.ways.forEach((list, from) => list.forEach((w) => this.back[w.to]!.push({ from, cost: w.cost })));
   }
 
+  /** Is there a hole here, and nothing over it at about this height? */
+  hole(x: number, y: number, z: number): boolean {
+    if (!this.holes.some((s) => outside(s, x, y) === 0)) return false;
+    return !this.about(x, y).some((s) => !(s.kind === 'rect' && s.pit) && outside(s, x, y) === 0 && Math.abs(topOf(s, x, y) - z) < 0.5);
+  }
   private about(x: number, y: number): readonly Solid[] {
     const [i, j] = [Math.round(x / CELL), Math.round(y / CELL)];
     const key = j * this.cols + i;

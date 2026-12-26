@@ -59,7 +59,7 @@ describe('terrain, in 3D', () => {
     const scene = new Scene();
     const sent: string[] = [];
     const fx = new Proxy({}, { get: (_t, k) => (kind: string) => void sent.push(`${String(k)} ${kind}`) }) as Fx;
-    const rigs = new Rigs(scene, fx);
+    const rigs = new Rigs(scene, fx, () => null);
     for (const map of Object.values(MAPS)) {
       rigs.setMap(map);
       const things = [
