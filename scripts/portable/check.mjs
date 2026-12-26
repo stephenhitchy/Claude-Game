@@ -27,7 +27,12 @@ async function play(page, name, keep) {
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
   await page.getByRole('radio', { name: name === 'desktop' ? big : small, exact: true }).click();
-  if (quiet) await page.getByLabel('Big events a round').fill('0');
+  if (quiet) {
+    // The same round without the big events, to see what they cost.
+    await page.getByRole('button', { name: 'Fine-tune the chaos' }).click();
+    await page.getByLabel('Big events a round').fill('0');
+    await page.keyboard.press('Escape');
+  }
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();
