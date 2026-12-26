@@ -88,6 +88,13 @@ New in PR 5 (weapons and a street that joins in):
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
 
+New in PR 10 (every street has tricks of its own; the table is in GAME_DESIGN.md):
+
+- **The Corner**: the arcade's claw picks people up, and the night train blows through three gratings
+- **The Strip**: a slot machine that pays in coins, ducks or a fridge, besides the golden duck
+- **The Building Site** (was The Yard): a wrecking ball that never stops, and a conveyor belt
+- **The Roost District**: speakers that clear the dance floor, and a valet who throws the car
+
 New in PR 9 (The Roost District, as a greybox):
 
 - **A street five and a half times The Corner**: plaza with a dance floor, a three-storey garage with a car lift, the Perch and its sign, a container

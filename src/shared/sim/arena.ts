@@ -3,6 +3,14 @@
  * screen and +y runs down-left. The same data drives collision on the server,
  * prediction on the client, and the props the renderer draws.
  */
+/** Air coming up out of the floor: how high it holds you, and when. The clock decides, so nobody has to be told. */
+export interface Gust {
+  up: number;
+  /** Seconds from one to the next, and how long each lasts. 0 never stops. */
+  every: number;
+  lasts: number;
+  from?: number;
+}
 export interface RectSolid {
   kind: 'rect';
   prop: 'truck' | 'planter' | 'bench' | 'newsstand' | 'dumpster';
@@ -18,6 +26,12 @@ export interface RectSolid {
   slope?: { x: number; y: number };
   /** Tiles per second, for floors that go somewhere. */
   vel?: { x: number; y: number; z: number };
+  /** Throws you back up at least this fast, if you want it to. */
+  spring?: number;
+  /** Blows upwards. */
+  gust?: Gust;
+  /** Share of your usual speed, for wading. */
+  slow?: number;
 }
 export interface CircleSolid {
   kind: 'circle';

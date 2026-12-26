@@ -79,6 +79,8 @@ export function peril(world: WorldView, me: { slot: number; x: number; y: number
   };
   for (const f of fuses(world.things, me, blast)) if (Math.hypot(f.x - me.x, f.y - me.y, (f.z - me.z) * 0.6) < f.r + 0.2) say(f.left, 'blast');
   for (const t of world.things ?? []) {
+    // It hangs about up there all night. It is only a worry once it has seen you.
+    if (t.kind === 'claw' && t.a < 1.5) continue;
     const spec = thingSpec(t.kind);
     const [dx, dy] = [me.x - t.x, me.y - t.y];
     const v = Math.hypot(t.vx, t.vy);

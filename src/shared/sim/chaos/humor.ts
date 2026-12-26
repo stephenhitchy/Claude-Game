@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -75,6 +75,10 @@ export const LINES: Record<Tag, readonly Line[]> = {
   dance: ['{v} died doing what {v} was made to do.', 'Last dance, {v}.', '{v} could not stop. That was the problem.'],
   floated: ['{v} had a lovely time until the end.', 'It was somebody\'s birthday, {v}.', '{v} was let down.'],
   plunger: ['{v} was unblocked.', '{k} caught {v}. Did not throw it back.', ['dark', '{k} pulled {v} without even buying a drink.']],
+  claw: ['{v} was a prize. Briefly.', 'The claw always drops it, {v}.', '{v} was picked. Finally.', 'So close. Insert coin to try {v} again.', ['unfiltered', 'The claw had {v} by the ass and still let go.']],
+  ball: ['{v} was scheduled for demolition.', 'The ball was there first, {v}.', '{v} is part of the old building now.', 'Hard hats, {v}. It is on the sign.', ['unfiltered', '{v} got absolutely wrecked. It is right there in the damn name.'], ['dark', '{v} should have watched how it was swinging.']],
+  bass: ['{v} felt that one in the chest.', '{v} requested it. Everybody heard {v}.', 'The drop was {v}.', ['unfiltered', 'The bass kicked {v} square in the ass.']],
+  weir: ['{v} went with the flow.', '{v} has been swept up in it all.', 'No lifeguard after dark, {v}.'],
   alive: ['{v} was attacked by {w}. Read that again.', '{w} had been waiting for this.', 'It has eyes now, {v}. It chose you.', 'Nobody will believe {v}.', ['unfiltered', '{v} just got their ass kicked by {w}.']],
   thing: ['{v} was hit by {w}.', '{w} had somewhere to be. {v} was in the way.', 'Cause of death: {w}.'],
   nobody: ['{v} died of natural causes, if you count {w}.', '{v} managed that alone.'],

@@ -14,7 +14,7 @@ import type { KillEvent, RoundEvent } from '../../src/shared/sim/round.ts';
 export class Street {
   readonly m: Mayhem;
   readonly events: RoundEvent[] = [];
-  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId; map?: MapId; real?: boolean } = {}) {
+  constructor(o: { slots?: number[]; seed?: number; chaos?: Partial<ChaosSettings>; seconds?: number; humor?: HumorId; map?: MapId; real?: boolean; gigs?: boolean } = {}) {
     this.m = new Mayhem({
       ...(o.map ? { map: o.map } : {}),
       // A round number, so that a test about hitting things can say how hard. `real` has as much as people do.
@@ -24,6 +24,9 @@ export class Street {
     });
     this.w.supply.wait = 1e9;
     this.w.taxiIn = 1e9;
+    // Nor do the machines get ideas in the middle of somebody else's test.
+    if (this.w.machines.claw) this.w.machines.claw.t = 1e9;
+    if (!o.gigs) this.w.machines.ball = null;
     for (const f of this.w.fighters.values()) f.safe = 0;
   }
   get w() {

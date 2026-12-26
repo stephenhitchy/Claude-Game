@@ -44,6 +44,7 @@ import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './fi
 import { Interiors } from './interiors.ts';
 import { Landings } from './landing.ts';
 import { Neighbours } from './neighbours.ts';
+import { gigLook } from '../gigs.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { crowd, cutaway, footholds, parting, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -911,7 +912,7 @@ export class Stage3 implements StageLike {
     for (const e of events) {
       signals.hear(e, world.owls);
       // Everything this event leaves on a floor goes on the floor it happened on.
-      const who = 'p' in e ? at(e.p) : undefined;
+      const who = 'p' in e && e.p !== undefined ? at(e.p) : undefined;
       fx.low = 'z' in e && (e.k === 'boom' || e.k === 'fx' || e.k === 'break') ? (e.z ?? 0) / 100 : e.k === 'hit' || e.k === 'slip' || e.k === 'back' || e.k === 'capture' ? (who?.ground ?? 0) : 0;
       switch (e.k) {
         case 'window': {
@@ -1034,6 +1035,21 @@ export class Stage3 implements StageLike {
           } else if (e.s === VAN_PHASE.leaving) fx.dust(x, y, 14, '#c9c4e6');
           break;
         }
+        case 'gig': {
+          const g = gigLook(e);
+          if (!g) break;
+          const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          const me = at(mine);
+          const near = me ? Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 12) : 0.4;
+          if (near > 0 || g.size > 0.8) overlay.say(g.text, x, y, z + 1.4, g.color, g.size);
+          if (g.ring) fx.ring(x, y, g.ring, g.color, 0.5, z + 0.08);
+          if (g.kick && !calm) fx.kick(g.kick * near);
+          if (g.sparks) fx.sparks(x, y, z + 1, calm ? g.sparks / 3 : g.sparks, g.color, 6);
+          if (g.confetti && !calm) for (let i = 0; i < 30; i++) fx.debris(x, y, 2, ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf'], 6, 0.5);
+          if (e.id === 'bass' && e.s === 1) for (const r of [2, 4]) fx.ring(x, y, r, g.color, 0.35, 0.08);
+          if (e.id === 'weir') fx.drops(x, y, 0.4, 34, 6);
+          break;
+        }
         case 'duck': {
           const [x, y] = [e.x / 100, e.y / 100];
           this.street.mascot?.stir(e.s);
@@ -1118,6 +1134,12 @@ export class Stage3 implements StageLike {
         fx.ring(x, y, 1.6, '#ffffff', 0.25, 0.8);
         fx.kick(0.5 * near);
         if (near > 0) overlay.say('CLASH', x, y, 0.5, '#fff6cf', 0.6);
+        return true;
+      case 'boink':
+        return true;
+      case 'boing':
+        fx.ring(x, y, 1.3, '#ff8ab8', 0.3);
+        if (near > 0.35) overlay.say('BOING', x, y, fx.low + 0.8, '#ff8ab8', 0.5);
         return true;
       case 'pop':
         for (let i = 0; i < 14; i++) fx.debris(x, y, 3.6, ['#ff5d98', '#5fb8ff', '#ffd23f'], 4, 0.5);

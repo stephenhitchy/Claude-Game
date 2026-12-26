@@ -92,6 +92,7 @@ export class LocalRound {
         prize: this.ring ?? null,
         van: this.van ?? null,
         taxi: this.warn,
+        tick: this.round.tickCount + acc / TICK_DT,
         floorAt: (x: number, y: number, z: number) => footing(this.round.world.solids, x, y, z).z,
         wallAt: (x: number, y: number, z: number) => wallAt(this.round.world.solids, x, y, z),
         things: this.store.view(this.clock - TICK_DT * 1000 + acc * 1000, this.round.tickCount + acc / TICK_DT),

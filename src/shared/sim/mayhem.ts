@@ -432,7 +432,7 @@ export class Mayhem implements Round {
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
-      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger',
+      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir',
       pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.

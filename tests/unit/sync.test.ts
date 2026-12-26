@@ -1,18 +1,28 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { YARD_SCENES } from '../../scripts/film/yard.ts';
+import type { Staged } from '../../scripts/film/staged.ts';
+import { TRICK_SCENES } from '../../scripts/film/tricks.ts';
+import { go, on, wait, YARD_SCENES } from '../../scripts/film/yard.ts';
 import { GameClient } from '../../src/client/net/game.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import type { Snapshot } from '../../src/shared/protocol.ts';
-import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import type { Input } from '../../src/shared/sim/movement.ts';
 
 const TICK_MS = TICK_DT * 1000;
 const STILL: Input = { x: 0, y: 0, dash: false };
 
+const SCENES: Record<string, () => Staged> = {
+  ...YARD_SCENES,
+  ...TRICK_SCENES,
+  /** From the start of a round, because the train runs on the round's clock. */
+  train: on('corner', 3, (s) => {
+    s.put(0, 4.2, 11.4); s.put(1, 9, 9); s.put(2, 2.6, 11.8);
+  }, { 0: [wait(5.4), go(6.4, 11.1, 0.15), wait(4)] }),
+};
+
 /** What everybody pressed in a scene, so that it can be pressed again from the far end of a slow connection. */
 function script(name: string, ticks: number): Array<Record<number, Input>> {
-  const { street, inputs } = YARD_SCENES[name]!();
+  const { street, inputs } = SCENES[name]!();
   return Array.from({ length: ticks }, (_, i) => {
     const now = Object.fromEntries(Object.entries(inputs(i)).map(([k, v]) => [k, { ...STILL, ...v }]));
     street.run(TICK_DT, () => now);
@@ -29,9 +39,9 @@ interface Seen { x: number; y: number; z: number; ground: number }
 function online(name: string, seconds: number, o: { delay: number; jitter: number; gone?: [number, number] }) {
   const ticks = Math.round(seconds * 30);
   const played = script(name, ticks);
-  const { street } = YARD_SCENES[name]!();
+  const { street } = SCENES[name]!();
   const round = street.m;
-  const make = (slot: number) => Object.assign(new GameClient(), { slot, playing: true, map: MAPS.yard });
+  const make = (slot: number) => Object.assign(new GameClient(), { slot, playing: true, map: round.world.map });
   const screens = [make(0), make(2)];
   let r = 9;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
@@ -87,8 +97,8 @@ const gap = (a: Seen, b: Seen) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const top = (l: Seen[]) => Math.max(...l.map((s) => s.z));
 const jumps = (l: Seen[], far: number) => l.slice(1).filter((s, i) => gap(s, l[i]!) > far).length;
 
-describe('the yard, over a bad connection', () => {
-  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
+describe('floors and what they do, over a bad connection', () => {
+  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5], ['train', 9], ['belt', 4.4]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
     test(`${name}, ${delay}ms away: your screen, their screen and the server all end up in the same place`, () => {
       const { mine, theirs, truth } = online(name, seconds, { delay, jitter });
       const end = truth.at(-1)!;

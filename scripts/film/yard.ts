@@ -1,6 +1,7 @@
 import { Street } from '../../tests/helpers/street.ts';
 import { aloft, BUTTON, type Input } from '../../src/shared/sim/movement.ts';
 import type { ChaosWorld, Fighter } from '../../src/shared/sim/chaos/world.ts';
+import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import type { Staged } from './staged.ts';
 
 /**
@@ -38,22 +39,27 @@ const towards = (me: Fighter, x: number, y: number): { x: number; y: number; aim
   const d = Math.hypot(dx, dy) || 1;
   return { x: dx / d, y: dy / d, aim: Math.atan2(dy, dx) };
 };
-type Step = (me: Fighter, t: number, w: ChaosWorld) => Partial<Input> | null;
-const go = (x: number, y: number, near = 0.3): Step => (me) => (Math.hypot(x - me.body.x, y - me.body.y) < near ? null : towards(me, x, y));
-const wait = (s: number, o: Partial<Input> = {}): Step => (_me, t) => (t >= s ? null : o);
+export type Step = (me: Fighter, t: number, w: ChaosWorld) => Partial<Input> | null;
+export const go = (x: number, y: number, near = 0.3): Step => (me) => (Math.hypot(x - me.body.x, y - me.body.y) < near ? null : towards(me, x, y));
+export const wait = (s: number, o: Partial<Input> = {}): Step => (_me, t) => (t >= s ? null : o);
 /** Jumps, keeps going that way, and holds on to the button for as long as it is told. */
-const leap = (x: number, y: number, hold = 0.1): Step => (me, t) => (t > 0.15 && !aloft(me.body) ? null : { ...(Math.hypot(x - me.body.x, y - me.body.y) < 0.15 ? {} : towards(me, x, y)), buttons: t < hold ? jump : 0 });
-const press = (button: number, aim: number): Step => (_me, t) => (t >= 0.12 ? null : { aim, buttons: button });
+export const leap = (x: number, y: number, hold = 0.1): Step => (me, t) => (t > 0.15 && !aloft(me.body) ? null : { ...(Math.hypot(x - me.body.x, y - me.body.y) < 0.15 ? {} : towards(me, x, y)), buttons: t < hold ? jump : 0 });
+export const press = (button: number, aim: number): Step => (_me, t) => (t >= 0.12 ? null : { aim, buttons: button });
 
-function yard(n: number, set: (s: Street) => void, scripts: Record<number, Step[]>): () => Staged {
+/** `from` is how much of the round to skip, for things that run on the clock. */
+export function on(map: MapId, n: number, set: (s: Street) => void, scripts: Record<number, Step[]>, o: { from?: number; seed?: number; gigs?: boolean } = {}): () => Staged {
   return () => {
-    const s = new Street({ real: true, map: 'yard', slots: Array.from({ length: n }, (_, i) => i), seed: 7 });
+    const s = new Street({ real: true, map, gigs: o.gigs ?? false, slots: Array.from({ length: n }, (_, i) => i), seed: o.seed ?? 7 });
+    if (o.from) s.run(o.from);
     for (let i = 0; i < n; i++) s.put(i, 1.5 + i * 0.9, 12.2);
+    s.events.length = 0;
     set(s);
     const acts = Object.entries(scripts).map(([slot, steps]) => [Number(slot), new Script(Number(slot), steps)] as const);
     return { street: s, inputs: () => Object.fromEntries(acts.map(([slot, a]) => [slot, a.next(s.w)])) as Act };
   };
 }
+
+const yard = (n: number, set: (s: Street) => void, scripts: Record<number, Step[]>) => on('yard', n, set, scripts);
 
 export const YARD_SCENES: Record<string, () => Staged> = {
   /** Up a ramp, on foot, on to the roof. */

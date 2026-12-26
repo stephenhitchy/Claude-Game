@@ -32,7 +32,7 @@ test('two of the same owl do not share a spot', () => {
 });
 
 test('an owl left alone walks home from anywhere, and never while somebody is steering', () => {
-  const far: Array<[number, number]> = [[16.5, 11.8], [9, 11.9], [16.8, 1.2], [8.4, 2.2], [0.8, 12], [12.9, 7]];
+  const far: Array<[number, number]> = [[16.5, 11.8], [9, 11.9], [16.8, 1.2], [8.4, 2.2], [1.7, 11.7], [12.9, 7]];
   for (const [n, [x, y]] of far.entries()) {
     const h = new Hangout({ slots: [0], seed: n });
     h.world.taxiIn = Infinity;

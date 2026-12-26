@@ -79,6 +79,13 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   stone: { side: '#8a6fb8', top: '#b7a4da', finish: MATT },
   pillar: { side: '#6d77ac', top: '#8d97c8', finish: MATT },
   billboard: { side: '#1b2654', top: '#33427c', finish: STEEL },
+  grate: { side: '#2a2f55', top: '#171a36', finish: STEEL },
+  fan: { side: '#5d6796', top: '#1b2044', finish: STEEL },
+  water: { side: '#1d5f9c', top: '#2f8fd0', finish: [0.08, 0.15, 0.1] },
+  board: { side: '#d9e2ff', top: '#5fd0ff', finish: MATT },
+  float: { side: '#ff7fb4', top: '#ffa6cb', finish: [0.35, 0, 0.05] },
+  awning: { side: '#c8443f', top: '#ff8a6b', finish: MATT },
+  belt: { side: '#3b4270', top: '#23284d', finish: MATT },
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
@@ -209,6 +216,27 @@ export function slab(p: Placed): Shape {
     return m.shape;
   }
 
+  if (look === 'grate' || look === 'fan') {
+    // Bars over something dark, with something moving about down there.
+    m.box(-x, 0, -z, x, h, z, side, f, paint(look === 'fan' ? '#0d1030' : '#0a0c22'));
+    const glow = paint(look === 'fan' ? '#4fc3ff' : '#ffb45c', 0.5);
+    m.quad([-x + 0.12, h + 0.002, z - 0.12], [x - 0.12, h + 0.002, z - 0.12], [x - 0.12, h + 0.002, -z + 0.12], [-x + 0.12, h + 0.002, -z + 0.12], glow, [0.6, 0, 0.35]);
+    const bar = paint(look === 'fan' ? '#c9d2f2' : '#8f97c8');
+    const n = Math.max(4, Math.round(w / 0.16));
+    for (let i = 0; i <= n; i++) m.box(-x + (w / n) * i - 0.022, h, -z, -x + (w / n) * i + 0.022, h + 0.022, z, bar, STEEL);
+    for (const s of [-1, 0, 1]) m.box(-x, h, s * (z - 0.03) - 0.03, x, h + 0.028, s * (z - 0.03) + 0.03, bar, STEEL);
+    for (const s of [-1, 1]) m.box(s * (x - 0.03) - 0.03, h, -z, s * (x - 0.03) + 0.03, h + 0.028, z, paint('#ffcb45'), STEEL);
+    return m.shape;
+  }
+  if (look === 'water') {
+    m.quad([-x, h, z], [x, h, z], [x, h, -z], [-x, h, -z], top, f);
+    return m.shape;
+  }
+  if (look === 'belt') {
+    m.box(-x, 0, -z, x, h, z, side, f, top);
+    for (const s of [-1, 1]) m.box(-x, h, s * (z - 0.05) - 0.05, x, h + 0.026, s * (z - 0.05) + 0.05, paint('#ffcb45'), STEEL);
+    return m.shape;
+  }
   const thin = h < 0.5;
   if (look === 'pillar') {
     // Holding something up, so there is nothing to promise about the top of it. Striped at bumper height, for all the good it does.

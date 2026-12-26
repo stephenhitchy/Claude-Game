@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -17,6 +17,7 @@ import { MAPS, type Spot, type StreetMap } from './maps.ts';
 import { Nav } from '../nav.ts';
 import { blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
+import { Machines } from './gigs.ts';
 import { Supply } from './supply.ts';
 import { BIG, Tricks, type Hook } from './tricks.ts';
 import { weapon, weaponCode, type DamageKind, type Mutation, type WeaponId, type WeaponSpec } from './weapons.ts';
@@ -294,6 +295,8 @@ export class ChaosWorld {
   readonly tricks = new Tricks(this);
   readonly block = new Block(this);
   readonly supply = new Supply(this);
+  /** What only this street has. */
+  readonly machines: Machines;
   /** Everything that stands still and is in the way, or underfoot. */
   private still: Solid[] = [];
   /** The same, and wherever the moving floors have got to. */
@@ -304,6 +307,8 @@ export class ChaosWorld {
   /** Only the floors: what stops a swing, a bang or a song from reaching the next storey. */
   private slabs: Solid[] = [];
   private readonly moves: boolean;
+  /** Some of the floors here do something to whatever is on them. */
+  private readonly flows: boolean;
   /** Counts every time the street is rearranged, so nothing has to look down more often than it needs to. */
   layoutTick = 0;
   private nav: Nav | null = null;
@@ -328,9 +333,12 @@ export class ChaosWorld {
     this.rng = makeRng(seed);
     this.env = { solids: [], gravity: GRAVITY, open: true, size: map };
     this.moves = map.layout.some((p) => p.path);
+    this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
+    this.env.onSpring = (v) => this.bounced(v);
     map.layout.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p));
     this.rebuildSolids();
     this.eventIn = this.nextEvent();
+    this.machines = new Machines(this);
   }
 
   /* ---------- people ---------- */
@@ -390,6 +398,7 @@ export class ChaosWorld {
     this.floaty.left = Math.max(0, this.floaty.left - DT);
     if (this.floaty.left <= 0) this.floaty.scale = 1;
     this.env.gravity = this.gravity;
+    this.env.tick = this.tick;
     if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
 
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
@@ -399,6 +408,7 @@ export class ChaosWorld {
     this.mascot.step();
     if (this.magnet) this.stepMagnet();
     this.doorman.step();
+    this.machines.step();
     for (const t of [...this.things.values()]) this.stepThing(t);
     this.stepZones();
     this.tricks.groove();
@@ -568,6 +578,7 @@ export class ChaosWorld {
     if (w.id !== 'wing') f.decision = `swinging ${w.a} in public`;
     const back = Math.min(f.trail.length - 1, Math.round(f.lag / 1000 / DT));
     let landed = false;
+    this.machines.swiped(f, range, w.damage, act);
     for (const t of this.fighters.values()) {
       if (t === f || !this.active(t) || Math.abs(t.body.z - f.body.z) > 1.7 || !this.reaches(f, t.body)) continue;
       const seen = t.trail[t.trail.length - 1 - back] ?? t.body;
@@ -1117,11 +1128,11 @@ export class ChaosWorld {
     return moving.length ? [...still, ...moving] : still;
   }
   /** Whoever is about to move only needs to know about the walls they could reach. */
-  private surround(b: { x: number; y: number }): void {
+  private surround(b: { x: number; y: number; z: number }): void {
     this.mid = b;
     this.env.solids = this.about(b.x, b.y);
   }
-  private mid: { x: number; y: number } | null = null;
+  private mid: { x: number; y: number; z: number } | null = null;
   floorAt(x: number, y: number, z = Infinity): number {
     return footing(this.about(x, y), x, y, z, 0.05).z;
   }
@@ -1196,6 +1207,7 @@ export class ChaosWorld {
     else if (t.kind === 'raccoon') this.scurry(t);
     else if (t.legs > 0) this.waddle(t);
 
+    if (this.flows && this.carry(t)) return;
     let speed = Math.hypot(t.vx, t.vy);
     if (speed < 0.05 && t.z <= t.floor && t.vz <= 0 && t.float <= 0 && t.alive <= 0) {
       t.z = t.floor;
@@ -1248,6 +1260,29 @@ export class ChaosWorld {
     if (this.overEdge(t) && (t.z < -4 || t.x > this.map.w + 8 || t.y > this.map.d + 8)) this.remove(t);
   }
 
+  /** Belts, currents, trampolines and draughts work on furniture as well. Returns true if it is no longer here. */
+  private carry(t: Thing): boolean {
+    if (t.z > t.floor + 5) return false;
+    const { on, z } = footing(this.about(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, RESTS);
+    if (on?.kind !== 'rect') return false;
+    if (on.gust && t.spec.mass < 5 && t.z < z + on.gust.up * 0.7 && blowing(on.gust, this.tick)) {
+      t.vz = Math.max(t.vz, 8.5 / Math.max(1, Math.sqrt(t.spec.mass)));
+      t.dirty = true;
+      return false;
+    }
+    if (!on.vel || t.z > z + 0.05 || t.vz > 0) return false;
+    t.x += on.vel.x * DT;
+    t.y += on.vel.y * DT;
+    t.dirty = true;
+    this.hitWalls(t);
+    return !this.things.has(t.id);
+  }
+  /** A floor threw somebody back up. It is somebody's turn to hear about it. */
+  private bounced(v: number): void {
+    const b = this.mid;
+    if (b) this.emit({ k: 'fx', id: v > 9 ? 'boing' : 'boink', x: c100(b.x), y: c100(b.y), z: c100(b.z) });
+  }
+
   /** What a loose thing would land on from this height. The really big ones roll over furniture instead of parking on it. */
   private under(t: Thing, z: number): number {
     return footing(t.spec.mass > 24 ? this.slabs : this.about(t.x, t.y), t.x, t.y, z, 0.04, RESTS).z;
@@ -1284,6 +1319,12 @@ export class ChaosWorld {
     if (t.vz < -3) {
       this.clank(t, -t.vz);
       const hard = -t.vz;
+      const on = this.flows ? footing(this.about(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, RESTS).on : null;
+      if (on?.kind === 'rect' && on.spring) {
+        t.vz = Math.min(15, Math.max(on.spring * 0.6, hard * 0.85));
+        this.emit({ k: 'fx', id: 'boink', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
+        return;
+      }
       t.vz = hard > 2.5 ? hard * t.spec.bounce * 0.6 : 0;
       t.vx *= 0.8;
       t.vy *= 0.8;
@@ -1497,6 +1538,7 @@ export class ChaosWorld {
 
   punish(t: Thing, dmg: number, cause: number): void {
     if (t.kind === 'bouncer') return this.doorman.annoy(dmg, cause);
+    if (t.spec.machine) return this.machines.press(t, dmg, cause);
     if (t.kind === 'van') return this.van.hit(dmg, cause);
     if (t.kind === 'statue') return this.mascot.hit(dmg, cause);
     if (dmg >= 7 && !t.broken) {
@@ -1690,6 +1732,7 @@ export class ChaosWorld {
       const node = this.causes.add('blast', b.what, NOBODY, b.cause, this.tick);
       this.mascot.shake(b.x, b.y, b.power, node);
       this.block.noise(b.x, b.y, 3, node);
+      this.machines.banged(b.x, b.y, b.z, b.r, node);
       if (b.z < 1) this.block.jolt(b.x, b.y, b.r * 0.7, node);
       this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what) });
       const w = weapon('duck');
@@ -2061,6 +2104,7 @@ export class ChaosWorld {
       rows.push(this.row(t));
       if (!full) t.dirty = false;
     }
+    rows.push(...this.machines.rows(full));
     if (rows.length) snap.o = rows;
     if (full) {
       // Which of the street's original contents are no longer there.

@@ -23,6 +23,9 @@ export class Hangout extends Mayhem {
 
   constructor(o: { slots: number[]; seed: number; map?: MapId }) {
     super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 3, luck: 0.3 } });
+    this.world.machines.asleep = true;
+    if (this.world.machines.claw) this.world.machines.claw.t = Infinity;
+    if (this.world.machines.ball) this.world.machines.ball.swing = 0;
   }
 
   /** Nothing is happening and nobody is asking for anything. */

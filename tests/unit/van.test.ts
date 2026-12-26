@@ -18,6 +18,7 @@ function street(slots: number[], map: MapId = 'corner', seconds = 90, turns = fa
   // Only the vans a test asks for, unless it says otherwise.
   if (!turns) Object.assign(m, { prizeIn: Infinity });
   w.taxiIn = Infinity;
+  w.machines.claw = null;
   const events: RoundEvent[] = [];
   let paid = 0;
   const spill = w.spill.bind(w);

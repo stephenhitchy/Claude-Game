@@ -110,7 +110,7 @@ describe('the ring in a round', () => {
         for (const e of m.snapshot(false).e ?? []) {
           if (e.k !== 'prize') continue;
           for (const t of m.world.things.values()) {
-            if (t.broken || t.spec.mass < 5 || t.kind === 'taxi') continue;
+            if (t.broken || t.spec.mass < 5 || t.spec.slab || t.kind === 'taxi') continue;
             const dx: number = Math.abs(t.x - e.x / 100);
             const dy: number = Math.abs(t.y - e.y / 100);
             const r = t.spec.rect;

@@ -22,6 +22,7 @@ import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 import { districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
+import { Rigs } from './rigs.ts';
 import { settled } from './slabs.ts';
 import { Vip } from './vip.ts';
 
@@ -111,6 +112,7 @@ export class Street {
   /** What has been done to it all: balloons, eyes, beams, holes. */
   readonly extras: Extras;
   private readonly food: Food;
+  private readonly rigs: Rigs;
   private readonly flights: Flight[] = [];
   private readonly gather = new Heaps();
   /** Money that landed on other money is drawn as one heap. What it is worth does not change. */
@@ -185,6 +187,7 @@ export class Street {
     this.vip = new Vip(scene, lib, fx, shaft);
     this.extras = new Extras(scene, lib, fx, shaft);
     this.food = new Food(scene, lib, fx, shaft);
+    this.rigs = new Rigs(scene, fx);
     this.beams = new InstancedMesh(shaft, new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }), 12);
     this.halos = new InstancedMesh(flat, new MeshBasicMaterial({ map: this.soft, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 80);
     for (const i of [...this.money.map((q) => q.mesh), this.beams, this.halos]) {
@@ -314,6 +317,7 @@ export class Street {
     this.shine(dt);
     this.loot(world, dt, calm);
     this.food.update(dt, world, calm);
+    this.rigs.update(world, dt, calm);
     this.zones(world, dt, calm);
     this.warn(world, dt, calm);
   }
@@ -454,7 +458,18 @@ export class Street {
   }
   private loose(q: Prop, t: ThingView, dt: number, calm: boolean, size: number): void {
     const { mesh } = q;
-
+    if (t.kind === 'claw') {
+      // Open, wide open, or shut round something.
+      const grip = t.a > 1.5 ? 1.16 : t.a > 0.5 ? 0.76 : 1;
+      mesh.scale.set(grip, 1, grip);
+      mesh.rotation.set(calm ? 0 : Math.sin(this.time * 2.1) * 0.05, this.time * 0.2, calm ? 0 : Math.cos(this.time * 1.7) * 0.05);
+      return;
+    }
+    if (t.kind === 'ball') {
+      const pin = this.map.gigs?.ball;
+      if (pin) mesh.rotation.set(pin.way === 'y' ? -Math.atan2(t.y - pin.y, pin.rope) : 0, 0, pin.way === 'x' ? Math.atan2(t.x - pin.x, pin.rope) : 0);
+      return;
+    }
     const v = Math.hypot(t.vx, t.vy);
     const { mass, height } = thingSpec(t.kind);
     /** Off whatever it was lying on. */
@@ -563,7 +578,7 @@ export class Street {
       return;
     }
     // Machines along the left-hand wall have their backs to it.
-    if (t.x < 0.9 && t.kind === 'vending') mesh.rotation.y = Math.PI / 2;
+    if ((t.x < 0.9 && t.kind === 'vending') || t.kind === 'cabinet' || t.kind === 'speaker') mesh.rotation.y = Math.PI / 2;
     if (t.kind === 'car') mesh.rotation.y = -0.06;
     if (t.dented) mesh.rotation.z = Math.sin(t.id * 7) * 0.05;
     if (t.broken && (t.kind === 'car' || t.kind === 'vending') && Math.random() < 0.05) this.fx.smoke(t.x + rand(-0.4, 0.4), t.y, 0.9, '#3a3558', 0.3);

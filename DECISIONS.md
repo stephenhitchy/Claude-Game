@@ -238,6 +238,10 @@ the finished half already existed, and nobody has to learn where The Roost is tw
 **62. Everybody only looks at nearby walls.** A hundred and eight of them, asked about by every owl and every can thirty times a second, had made a tick
 five times dearer. The same answers now cost half as much, and a floor that falls down mends the route map round it instead of starting again.
 
+**63. A street's tricks are properties and places, not scripts.** A belt is a floor that carries things, a grating is air with a timetable, and the claw, the ball and the speakers are machines that anybody can set off. Nothing says "when the claw picks up a duck", and it does. A test insists that every street keeps two that no other has.
+
+**64. Wind and belts run on the round's clock.** They are never sent, like lifts (TERRAIN.md), so a slow connection cannot disagree about when the train goes by.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

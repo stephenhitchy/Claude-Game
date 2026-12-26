@@ -165,6 +165,95 @@ const PIECES: Record<string, (k: Kit) => void> = {
     k.box(-0.1, 0.24, 0.39, 0.6, 0.22, 0.04, { col: '#150f30', r: 0.02 });
     k.box(0, 1.66, 0.385, 0.84, 0.1, 0.03, { col: '#ffe2a0', r: 0.01, surf: lit(0.5) });
   },
+  // Each street's own machines. All of them face +z.
+  /** The one with the claw in it. It has been let out. */
+  cabinet(k) {
+    const side: Col = (_x, y) => tint('#3f63d8', '#22317c', 0.7 * (1 - smooth(0, 0.8, y)));
+    k.box(0, 0.04, 0, 0.88, 0.82, 0.9, { col: side, r: 0.05, div: 0.3, surf: [0.3, 0, 0, 0] });
+    k.box(0, 0, 0, 0.8, 0.05, 0.82, { col: INK, r: 0 });
+    // Glass on three sides, and everything you will never win.
+    k.box(0, 0.86, -0.41, 0.86, 0.82, 0.05, { col: '#5a46b8', r: 0.01, surf: lit(0.35) });
+    for (const x of [-0.41, 0.41]) for (const z of [-0.4, 0.4]) k.box(x, 0.86, z, 0.06, 0.82, 0.06, { col: '#ffd45c', r: 0.015, surf: METAL });
+    for (const [x, y, z, r, c] of [[-0.24, 0.98, 0.1, 0.16, '#ff8ab8'], [0.06, 0.96, 0.18, 0.15, '#ffd45c'], [0.27, 0.99, -0.02, 0.16, '#6ff2cf'], [-0.08, 1.02, -0.14, 0.18, '#8fb8ff'], [0.16, 1.14, 0.08, 0.13, '#ff7a5c'], [-0.22, 1.18, -0.06, 0.12, '#c9a2ff']] as const) {
+      k.clay(blend(0.03, ball([x, y, z], r), ball([x - r * 0.6, y + r * 0.8, z], r * 0.34), ball([x + r * 0.6, y + r * 0.8, z], r * 0.34)), [[x - r * 1.3, y - r * 1.1, z - r * 1.1], [x + r * 1.3, y + r * 1.5, z + r * 1.1]], 0.05, { col: c, surf: [0.9, 0, 0.08, 0] });
+      for (const e of [-1, 1]) k.clay(ball([x + e * r * 0.32, y + r * 0.18, z + r * 0.92], r * 0.13), [[x + e * r * 0.32 - 0.04, y - 0.02, z + r * 0.7], [x + e * r * 0.32 + 0.04, y + 0.09, z + r * 1.1]], 0.022, { col: INK, surf: GLOSS });
+    }
+    k.tube([[0.02, 1.66, 0], [0.02, 1.48, 0]], 0.02, { col: '#dfe6ff', surf: METAL });
+    k.box(0, 1.68, 0, 0.9, 0.24, 0.92, { col: '#ff4f9a', r: 0.05, div: 0.3, surf: lit(0.5) });
+    k.neon('CLAW', -0.33, 1.72, 0.475, 0.15, '#fff3cf', 0.016, 0.95, 0.9);
+    // A panel to lean on, a stick, and a button that has been pressed too hard for years.
+    k.at([0, 0.86, 0.5], () => k.box(0, -0.04, 0, 0.8, 0.07, 0.26, { col: '#1b2148', r: 0.02 }), { rx: 0.3 });
+    k.tube([[-0.2, 0.86, 0.5], [-0.18, 1, 0.53]], 0.018, { col: '#dfe6ff', surf: METAL });
+    k.clay(ball([-0.18, 1.02, 0.53], 0.05), [[-0.25, 0.95, 0.46], [-0.11, 1.09, 0.6]], 0.03, { col: '#ff3b4e', surf: GLOSS });
+    k.post(0.18, 0.86, 0.52, 0.06, 0.055, 0.05, { col: '#ffd45c', surf: lit(0.5), seg: 12 });
+    k.box(0.12, 0.2, 0.455, 0.44, 0.34, 0.02, { col: '#0d1030', r: 0.02 });
+    for (let i = 0; i < 5; i++) k.box(-0.34 + i * 0.17, 0.66, 0.458, 0.08, 0.08, 0.012, { col: i % 2 ? '#ffd45c' : '#6ff2cf', r: 0, surf: lit(0.5) });
+  },
+  slots(k) {
+    const red: Col = (_x, y) => tint('#c8213f', '#6a1030', 0.75 * (1 - smooth(0, 1.4, y)));
+    k.box(0, 0.05, 0, 1.62, 2.02, 0.8, { col: red, r: 0.1, div: 0.3, surf: [0.25, 0.1, 0, 0] });
+    k.box(0, 0, 0, 1.5, 0.06, 0.72, { col: INK, r: 0 });
+    for (const x of [-0.8, 0.8]) k.box(x, 0.1, 0.34, 0.08, 1.9, 0.12, { col: '#ffcf4a', r: 0.03, surf: GOLD });
+    // Three reels, not one of them on your side.
+    k.box(0, 1.02, 0.39, 1.36, 0.66, 0.05, { col: '#ffcf4a', r: 0.03, surf: GOLD });
+    for (let i = 0; i < 3; i++) {
+      const x = -0.42 + i * 0.42;
+      k.box(x, 1.08, 0.41, 0.37, 0.54, 0.05, { col: (_x, y) => tint('#fffbe8', '#b9a9c8', smooth(0.16, 0.3, abs(y - 1.35))), r: 0.01, surf: lit(0.35) });
+      if (i === 1) k.clay(blend(0.04, egg([x, 1.3, 0.47], [0.12, 0.08, 0.05]), ball([x + 0.07, 1.42, 0.47], 0.06), egg([x + 0.14, 1.41, 0.48], [0.05, 0.02, 0.03])), [[x - 0.16, 1.2, 0.4], [x + 0.2, 1.5, 0.55]], 0.03, { col: (a) => (a > x + 0.125 ? '#ff7a2c' : '#ffd23f'), surf: [0.3, 0, 0.12, 0] });
+      else for (const [a, b, c, d] of [[-0.09, 1.45, 0.09, 1.45], [0.09, 1.45, -0.02, 1.2]] as const) k.tube([[x + a, b, 0.47], [x + c, d, 0.47]], 0.03, { col: '#e8203c', surf: lit(0.3), seg: 6 });
+    }
+    k.box(0, 0.62, 0.42, 1.2, 0.2, 0.18, { col: '#ffcf4a', r: 0.05, surf: GOLD });
+    k.box(0, 0.7, 0.5, 1, 0.12, 0.08, { col: '#1a0a1e', r: 0.02 });
+    for (let i = 0; i < 9; i++) k.post(-0.42 + i * 0.105, 0.68 + (i % 3) * 0.02, 0.5, 0.055, 0.055, 0.02, { col: '#ffd45c', surf: GOLD, seg: 10 });
+    for (let i = 0; i < 4; i++) k.post(-0.45 + i * 0.3, 0.9, 0.42, 0.07, 0.06, 0.05, { col: ['#6ff2cf', '#ffd45c', '#ff5fa8', '#8fb8ff'][i]!, surf: lit(0.6), seg: 12 });
+    // The arm. People have dislocated things.
+    k.tube([[0.84, 0.95, 0.05], [0.96, 0.98, 0.08], [0.98, 1.6, 0.14]], 0.045, { col: '#dfe6ff', surf: METAL });
+    k.clay(ball([0.98, 1.68, 0.14], 0.12), [[0.84, 1.54, 0], [1.12, 1.82, 0.28]], 0.05, { col: '#ff2d4a', surf: GLOSS });
+    // And a sunrise on top, with a word nobody has seen it mean.
+    k.clay(both(egg([0, 2.0, 0], [0.8, 0.58, 0.3]), (_x, y) => 2.02 - y), [[-0.84, 1.98, -0.34], [0.84, 2.62, 0.34]], 0.07, { col: (x, y) => tint('#ff9d2e', '#ffd45c', smooth(2.0, 2.5, y) * (floor(atan2(y - 1.9, x) * 5) % 2 ? 1 : 0.3)), surf: lit(0.28) });
+    k.neon('LUCKY', -0.52, 2.1, 0.32, 0.27, '#fff3cf', 0.024, 0.95, 0.95);
+  },
+  speaker(k) {
+    k.box(0, 0.02, 0, 1.08, 1.96, 1.06, { col: (_x, y) => tint('#2a2550', '#15122e', 1 - smooth(0, 1, y)), r: 0.07, div: 0.4, surf: [0.8, 0, 0, 0] });
+    const cone = (y: number, r: number) => k.at([0, y, 0.52], () => {
+      k.turned(0, 0, 0, [[r * 1.12, 0], [r * 1.12, 0.04], [r, 0.05], [r * 0.9, 0.01], [r * 0.34, -0.12], [r * 0.3, -0.06], [0, -0.03]], { col: (x, _y, z) => tint('#3d3870', '#0f0d24', smooth(r * 0.95, r * 0.3, hypot(x, z))), seg: 26, surf: [0.6, 0, 0, 0] });
+      k.turned(0, 0.052, 0, [[r * 1.1, 0], [r * 1.02, 0.012]], { col: '#ff5fa8', surf: lit(0.8), seg: 26 });
+    }, { rx: PI / 2 });
+    cone(0.62, 0.4);
+    cone(1.5, 0.25);
+    for (const s of [-1, 1]) for (const y of [0.09, 1.9]) k.box(s * 0.5, y, 0.5, 0.12, 0.1, 0.1, { col: '#8f97c8', r: 0.03, surf: METAL });
+  },
+  ticket(k) {
+    k.box(0, 0, 0, 0.64, 0.08, 0.54, { col: '#2b3158', r: 0.02 });
+    k.box(0, 0.06, 0, 0.56, 1.16, 0.44, { col: (_x, y) => tint('#ffc233', '#a96a1c', 0.7 * (1 - smooth(0, 0.6, y))), r: 0.06, div: 0.3, surf: [0.3, 0, 0, 0] });
+    k.box(0, 0.8, 0.215, 0.4, 0.24, 0.03, { col: '#10204a', r: 0.02 });
+    k.box(0, 0.83, 0.228, 0.34, 0.18, 0.015, { col: '#6ff2cf', r: 0, surf: lit(0.55) });
+    k.post(0, 0.56, 0.2, 0.1, 0.09, 0.05, { col: '#e8203c', surf: lit(0.35), seg: 16 });
+    k.box(0, 0.34, 0.215, 0.3, 0.06, 0.03, { col: INK, r: 0.01 });
+    k.at([0.02, 0.36, 0.25], () => k.box(0, -0.2, 0, 0.2, 0.2, 0.012, { col: '#fffbe8', r: 0 }), { rx: -0.35 });
+    k.at([0, 1.36, 0], () => {
+      k.box(0, -0.18, 0, 0.44, 0.44, 0.1, { col: '#2f6fe8', r: 0.06, surf: lit(0.3) });
+      k.neon('P', -0.08, -0.12, 0.06, 0.3, '#ffffff', 0.032, 0.95, 1);
+      k.neon('P', -0.08, -0.12, -0.06, 0.3, '#ffffff', 0.032, 0.95, 1);
+    });
+  },
+  /** Hangs from its middle: the cable is up, the business end is down. */
+  claw(k) {
+    k.turned(0, 0, 0, [[0, 0], [0.3, 0], [0.36, 0.08], [0.36, 0.2], [0.24, 0.34], [0.12, 0.44], [0.1, 0.62], [0, 0.62]], { col: (_x, y) => (floor(y * 9) % 2 ? '#ffcf4a' : '#ff4f9a'), surf: [0.28, 0.6, 0, 0], seg: 20 });
+    k.clay(ball([0, -0.02, 0], 0.14), [[-0.18, -0.2, -0.18], [0.18, 0.16, 0.18]], 0.05, { col: '#ff3b4e', surf: lit(0.6) });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * PI * 2 + PI / 4;
+      const [c, d] = [cos(a), sin(a)];
+      k.clay(vine([[c * 0.24, 0.06, d * 0.24], [c * 0.72, -0.12, d * 0.72], [c * 0.78, -0.55, d * 0.78], [c * 0.4, -0.86, d * 0.4]], [0.07, 0.075, 0.07, 0.045], 0.03), [[min(c, 0) * 0.92 - 0.1, -0.98, min(d, 0) * 0.92 - 0.1], [max(c, 0) * 0.92 + 0.1, 0.18, max(d, 0) * 0.92 + 0.1]], 0.055, { col: '#d6defa', surf: [0.25, 0.85, 0, 0] });
+    }
+  },
+  /** Hangs from its middle as well, and weighs what it looks like. */
+  ball(k) {
+    k.clay(relief(ball([0, 0, 0], 0.78), (x, y, z) => 0.012 * abs(sin(x * 9 + 2) * sin(y * 8) * sin(z * 9))), [[-0.84, -0.84, -0.84], [0.84, 0.84, 0.84]], 0.11, { col: (x, y, z) => tint(tint('#565f86', '#2b3052', 0.8 * (1 - smooth(-0.6, 0.6, y))), '#a0563c', 0.55 * smooth(0.55, 0.85, speck(x, y, z, 4))), surf: [0.42, 0.6, 0, 0] });
+    k.turned(0, -0.09, 0, [[0.77, 0], [0.82, 0.03], [0.82, 0.15], [0.77, 0.18]], { col: (x, _y, z) => (floor((atan2(z, x) / PI) * 8 + 40) % 2 ? '#ffcb45' : '#1c2142'), seg: 32, surf: [0.5, 0.2, 0, 0] });
+    k.post(0, 0.72, 0, 0.2, 0.16, 0.2, { col: '#8f97c8', surf: METAL, seg: 14 });
+    k.tube(Array.from({ length: 13 }, (_, i) => [cos((i / 12) * PI * 2) * 0.13, 1.02 + sin((i / 12) * PI * 2) * 0.13, 0] as V3), 0.04, { col: '#c9d2f2', surf: METAL });
+  },
   lamp(k) {
     lampPost(k, false);
   },

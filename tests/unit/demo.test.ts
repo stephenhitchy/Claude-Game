@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { TRICK_SCENES } from '../../scripts/film/tricks.ts';
 import { YARD_SCENES } from '../../scripts/film/yard.ts';
 import { aloft } from '../../src/shared/sim/movement.ts';
 import type { ChaosWorld } from '../../src/shared/sim/chaos/world.ts';
 
 /** Plays a scene and calls `see` after every tick. */
 function play(name: string, seconds: number, see: (w: ChaosWorld, t: number) => void = () => {}) {
-  const { street: s, inputs } = YARD_SCENES[name]!();
+  const { street: s, inputs } = (YARD_SCENES[name] ?? TRICK_SCENES[name])!();
   for (let i = 0; i < seconds * 30; i++) {
     s.run(1 / 30, () => inputs(i));
     see(s.w, i / 30);
@@ -90,4 +91,45 @@ describe('the first playable demo, one thing at a time', () => {
     assert.ok(high > 6 && high > far, `${far.toFixed(1)} along, ${high.toFixed(1)} up`);
     assert.equal(play('boom', 4).of('hit').filter((h) => h.m === 'blast').length, 3, 'and not the one upstairs');
   });
+});
+
+describe('what each street does that no other street does, one thing at a time', () => {
+  /** How high each of them got. */
+  const tops = (name: string, seconds: number) => {
+    const top: number[] = [];
+    const s = play(name, seconds, (w) => {
+      for (const f of w.fighters.values()) top[f.slot] = Math.max(top[f.slot] ?? 0, f.body.z);
+    });
+    return { s, top, gigs: s.of('gig').map((e) => `${e.id}${e.s}`) };
+  };
+  test('the night train', () => {
+    const { s, top } = tops('grate', 5);
+    assert.ok(top[0]! > 2.5 && top[1]! > 2.5 && top[2]! > 2.5 && top[3] === 0, top.join());
+    assert.equal(s.of('hit').length, 0, 'which is only air');
+  });
+  test('the claw', () => {
+    const { s, top, gigs } = tops('claw', 7);
+    assert.deepEqual(gigs, ['coin0', 'claw0', 'claw1', 'claw2']);
+    assert.ok(top[1]! > 2.5 && s.of('hit').every((h) => h.p === 1 && h.by === 0), 'whoever paid is to blame');
+  });
+  test('the slot machine', () => {
+    const { s, gigs } = tops('slots', 4);
+    assert.deepEqual(gigs, ['slots0', 'slots1']);
+    assert.equal(s.of('gig')[1]!.n, 2, 'tonight, the jackpot');
+  });
+  test('the golden duck', () => assert.ok(tops('lean', 6).s.of('hit').length > 1));
+  test('the wrecking ball', () => {
+    const { gigs, top } = tops('ball', 6);
+    assert.ok(gigs.includes('ball1') && top[0]! > 1.5);
+  });
+  test('the conveyor belt', () => {
+    const x: number[] = [];
+    play('belt', 4, (w) => x.push(w.fighters.get(1)!.body.x));
+    assert.ok(x.at(-1)! > 13.8, 'off the far end of it, without taking a step');
+  });
+  test('the bass', () => {
+    const { top } = tops('bass', 5);
+    assert.ok([0, 1, 2, 3, 4].every((i) => top[i]! > 3) && top[5] === 0, top.join());
+  });
+  test('the valet', () => assert.ok(tops('valet', 5).s.of('hit').some((h) => h.by === 0 && h.p === 3)));
 });

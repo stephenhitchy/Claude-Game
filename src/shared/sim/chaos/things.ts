@@ -1,5 +1,5 @@
 import { TICK_DT } from '../../constants.ts';
-import { ARENA, type Solid } from '../arena.ts';
+import { ARENA, type Gust, type Solid } from '../arena.ts';
 import { weapon, type WeaponId } from './weapons.ts';
 
 /**
@@ -38,6 +38,8 @@ export interface ThingSpec {
   holds?: 'snacks' | 'rubbish';
   /** Complains, loudly, about being touched. */
   alarm?: boolean;
+  /** Does something when it is hit. */
+  machine?: boolean;
   /** Still in the way after breaking. */
   stands?: boolean;
   weapon?: WeaponId;
@@ -104,6 +106,14 @@ export const THINGS = {
   scaffold: { a: 'some scaffolding', mass: 40, radius: 1, height: 0.25, bounce: 0.2, drag: 30, hp: 150, value: 2600, hurt: 1, onBreak: 'collapse', slab: true },
   post: { a: 'a scaffolding pole', mass: 14, radius: 0.16, height: 2.1, bounce: 0.3, drag: 20, hp: 34, value: 90, hurt: 1, onBreak: 'rubble', metal: true },
   plank: { a: 'a plank', mass: 2.6, radius: 0.42, height: 0.2, bounce: 0.25, drag: 9, hp: 30, value: 20, hurt: 1.5, onBreak: 'rubble', burns: true, ttl: 16 },
+
+  // Each street's own. The first four are for hitting (gigs.ts); the last two are never in anybody's way, only over them.
+  cabinet: { a: 'an arcade machine', mass: 40, radius: 0.6, height: 1.9, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 0.9, d: 1 }, stands: true, metal: true, machine: true },
+  slots: { a: 'a slot machine', mass: 50, radius: 0.9, height: 2.6, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 1.7, d: 0.9 }, stands: true, metal: true, machine: true },
+  speaker: { a: 'a very large speaker', mass: 50, radius: 0.7, height: 2, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 1.1, d: 1.1 }, stands: true, machine: true },
+  ticket: { a: 'a ticket machine', mass: 40, radius: 0.4, height: 1.5, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 0.7, d: 0.6 }, stands: true, metal: true, machine: true },
+  claw: { a: 'the claw', mass: 90, radius: 0.7, height: 1, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+  ball: { a: 'a wrecking ball', mass: 90, radius: 0.8, height: 1.6, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -125,11 +135,18 @@ export interface Placed {
   slope?: { x: number; y: number };
   /** There and back again, for ever. Everybody works out where it is from the clock. */
   path?: Path;
+  /** Terrain that does something. Bounces you, carries you, blows you upwards, or slows you down. */
+  spring?: number;
+  belt?: { x: number; y: number };
+  gust?: Gust;
+  slow?: number;
+  /** Water: carries current of the other kind as well. */
+  wet?: boolean;
   /** `leg` holds up whatever has the same name in `stands`. Lose half the legs and it comes down. */
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -221,14 +238,17 @@ export const LAYOUT: readonly Placed[] = [
 /** Ids from here up are things that appeared during the round. */
 export const FIRST_LOOSE_ID = 300;
 
-export function footprint(p: { kind: ThingKind; x: number; y: number; z?: number; size?: Placed['size']; slope?: Placed['slope'] }): Solid {
+export function footprint(p: Pick<Placed, 'kind' | 'x' | 'y'> & Partial<Placed>): Solid {
   const s = thingSpec(p.kind);
   const rect = p.size ?? s.rect;
   const z = p.z ? { z: p.z } : {};
   // `prop` is only used by the Classic renderer; Mayhem draws from the thing.
-  if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}) };
+  if (rect) return { kind: 'rect', prop: 'planter', x: p.x - rect.w / 2, y: p.y - rect.d / 2, w: rect.w, d: rect.d, h: p.size?.h ?? s.height, ...z, ...(p.slope ? { slope: p.slope } : {}), ...tricksOf(p) };
   return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
 }
+const tricksOf = (p: Partial<Placed>) => ({
+  ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}),
+});
 /** The moving floors of a street, where they are at this tick. */
 export function movers(layout: readonly Placed[], tick: number): Solid[] {
   const out: Solid[] = [];

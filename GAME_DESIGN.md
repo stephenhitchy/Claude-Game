@@ -208,7 +208,17 @@ proof.
 
 **The Roost District** is for six or more: 40 x 32, on three floors, and still plain boxes (TERRAIN.md).
 
-**The Yard (test)** is a fourth, for trying floors, ramps, a lift and a scaffold (TERRAIN.md). Auto never picks it.
+**The Building Site** (it was called The Yard) has ramps, a lift and a scaffold (TERRAIN.md).
+
+**What only this street does.** Every street has at least two, and `gigs.test.ts` fails if one ever does not. They follow the
+same rules as everything else: they can be hit, thrown at and blamed on somebody.
+
+| Street | Tricks of its own |
+| --- | --- |
+| The Corner | **The claw**: every 13 to 21 seconds the arcade's claw picks somebody, shows a ring, comes down and carries them off. Hit it and it lets go. Hit the machine by the arcade and it comes now, on your account. **The night train**: three gratings in the ground blow for 1.3 seconds out of every 13, and lift whoever is on them to 4.6 |
+| The Strip | **The slot machine**, outside the casino: hit it for nothing (26%), four coins (34%), fourteen (12%), three rubber ducks (18%) or a fridge at high speed (10%). **The golden duck** on the roof, below |
+| The Building Site | **The wrecking ball** never stops swinging. Hit it and it swings harder, and what it does next is yours. **The conveyor belt** along the front carries people, bombs and coins off its far end |
+| The Roost District | **The bass**: hit either speaker and, three quarters of a second later, everybody on the dance floor leaves it, upwards. **The valet**: hit the ticket machine and your car is brought round, by air |
 
 The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the
