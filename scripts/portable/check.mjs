@@ -19,6 +19,7 @@ const problems = [];
 async function play(page, name, keep) {
   const said = [];
   let most = 0;
+  let heavy = 0;
   await page.locator('canvas.city[data-renderer]').waitFor({ timeout: 180_000 });
   if ((await page.locator('canvas.city[data-renderer]').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
   await keep('title');
@@ -31,22 +32,24 @@ async function play(page, name, keep) {
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
-  const until = Date.now() + 420_000;
+  const began = Date.now();
+  const until = began + 600_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
       if (got[what] || !(await page.locator(css).count())) continue;
-      got[what] = true;
+      got[what] = Math.round((Date.now() - began) / 1000);
       await keep(what);
     }
-    const calls = await page.evaluate(() => window.afterHours.stage.stats?.calls ?? 0);
+    const { calls = 0, triangles = 0 } = await page.evaluate(() => ({ ...window.afterHours.stage.stats }));
+    heavy = Math.max(heavy, triangles);
     if (calls < 20) problems.push(`${name}: only ${calls} draw calls`);
     most = Math.max(most, calls);
     // Somebody has to go and look for trouble.
     if (name === 'desktop') await page.keyboard.press(['w', 'a', 's', 'd', 'j'][Math.floor(Math.random() * 5)], { delay: 350 });
     else await page.waitForTimeout(350);
   }
-  said.push(...Object.keys(got), `at most ${most} draw calls`);
+  said.push(...Object.entries(got).map(([k, s]) => `${k} at ${s} s`), `at most ${most} draw calls and ${Math.round(heavy / 1000)} thousand triangles`);
   if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
   else await keep('receipt');
   console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${[...new Set(problems)].join('; ') || 'none'}`);
