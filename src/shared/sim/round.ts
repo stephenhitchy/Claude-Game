@@ -52,6 +52,12 @@ export type ZoneKind = (typeof ZONE_KINDS)[number];
 /** [id, x, y, value, holder or -1, progress 0-100, state, ms until it lands, height if not on the ground]; x, y and height are x100. States are in prize.ts. */
 export type PrizeRow = [id: number, x: number, y: number, v: number, holder: number, progress: number, state: number, landing: number, z?: number];
 
+/**
+ * Something is happening to everybody: which (chaos/shows.ts), 0 coming, 1 on or 2 between two goes, ms left of that, where, which way,
+ * how many goes it has had, and ms since it began this one. Places and angles are x100.
+ */
+export type ShowRow = [kind: number, stage: number, ms: number, x: number, y: number, a: number, n: number, on: number];
+
 export type RoundEvent =
   | { k: 'grab'; p: number; id: number; v: number }
   | { k: 'bump'; by: number; p: number; lost: number }
@@ -96,6 +102,8 @@ export type RoundEvent =
   | { k: 'fx'; id: string; x: number; y: number; z?: number }
   /** Something only this street does: which, how far it has got, where, and to whom. See chaos/gigs.ts. */
   | { k: 'gig'; id: string; s: number; x: number; y: number; z: number; n?: number; p?: number }
+  /** One of the big ones: s is 0 announced, 1 begun, 2 each time it does what it does, 3 over. */
+  | { k: 'show'; id: string; s: number; x: number; y: number; z: number; n: number }
   | KillEvent
   | { k: 'say'; line: string; v?: number; o?: number };
 
@@ -165,6 +173,8 @@ export interface RoundSnapshot {
   w?: PrizeRow;
   /** The cash van, in every snapshot while it is about. */
   v?: VanRow;
+  /** Whatever is happening to everybody, in every snapshot while it is. */
+  h?: ShowRow;
   /** Food, when any of it comes, goes or falls. */
   f?: SnackRow[];
   /** Gravity multiplier when it is not 1. */

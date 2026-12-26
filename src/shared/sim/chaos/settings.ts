@@ -22,6 +22,8 @@ export interface ChaosSettings {
   rareDeaths: number;
   /** Things that happen to the whole street, per minute. */
   events: number;
+  /** The big ones, in a two-minute round. See shows.ts. */
+  shows: number;
 }
 
 export const CHAOS_IDS = ['competitive', 'party', 'chaos', 'wth'] as const;
@@ -31,22 +33,22 @@ export const CHAOS: Record<ChaosId, { name: string; blurb: string; settings: Cha
   competitive: {
     name: 'Competitive',
     blurb: 'Predictable fights. No surprises.',
-    settings: { gravity: 1, knockback: 1, projectileSpeed: 1, ricochets: 2, toughness: 1.3, blastRadius: 0.9, weirdness: 0, malfunction: 0, selfDamage: 1, rareDeaths: 1, events: 0 },
+    settings: { gravity: 1, knockback: 1, projectileSpeed: 1, ricochets: 2, toughness: 1.3, blastRadius: 0.9, weirdness: 0, malfunction: 0, selfDamage: 1, rareDeaths: 1, events: 0, shows: 0 },
   },
   party: {
     name: 'Party',
     blurb: 'Fair, but the street has opinions.',
-    settings: { gravity: 1, knockback: 1.15, projectileSpeed: 1, ricochets: 3, toughness: 1, blastRadius: 1, weirdness: 0.14, malfunction: 0.08, selfDamage: 1, rareDeaths: 1, events: 1 },
+    settings: { gravity: 1, knockback: 1.15, projectileSpeed: 1, ricochets: 3, toughness: 1, blastRadius: 1, weirdness: 0.14, malfunction: 0.08, selfDamage: 1, rareDeaths: 1, events: 1, shows: 2 },
   },
   chaos: {
     name: 'Absolute Chaos',
     blurb: 'Everything breaks. Everyone flies.',
-    settings: { gravity: 0.85, knockback: 1.5, projectileSpeed: 1.2, ricochets: 5, toughness: 0.7, blastRadius: 1.3, weirdness: 0.28, malfunction: 0.16, selfDamage: 1, rareDeaths: 2.5, events: 3 },
+    settings: { gravity: 0.85, knockback: 1.5, projectileSpeed: 1.2, ricochets: 5, toughness: 0.7, blastRadius: 1.3, weirdness: 0.28, malfunction: 0.16, selfDamage: 1, rareDeaths: 2.5, events: 3, shows: 3 },
   },
   wth: {
     name: 'What The Hell',
     blurb: 'Physics has left the building.',
-    settings: { gravity: 0.55, knockback: 2.1, projectileSpeed: 1.4, ricochets: 8, toughness: 0.45, blastRadius: 1.6, weirdness: 0.5, malfunction: 0.3, selfDamage: 1, rareDeaths: 6, events: 6 },
+    settings: { gravity: 0.55, knockback: 2.1, projectileSpeed: 1.4, ricochets: 8, toughness: 0.45, blastRadius: 1.6, weirdness: 0.5, malfunction: 0.3, selfDamage: 1, rareDeaths: 6, events: 6, shows: 4 },
   },
 };
 
@@ -63,6 +65,7 @@ export const CHAOS_RANGES: Record<keyof ChaosSettings, { name: string; min: numb
   selfDamage: { name: 'Self damage', min: 0, max: 2, step: 0.1 },
   rareDeaths: { name: 'Rare deaths', min: 0, max: 10, step: 0.5 },
   events: { name: 'Street events a minute', min: 0, max: 10, step: 1 },
+  shows: { name: 'Big events a round', min: 0, max: 5, step: 1 },
 };
 export const CHAOS_KEYS = Object.keys(CHAOS_RANGES) as Array<keyof ChaosSettings>;
 

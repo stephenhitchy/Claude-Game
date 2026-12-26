@@ -1,5 +1,6 @@
 import type { Rng } from '../rng.ts';
 import type { ChaosSettings } from './settings.ts';
+import { SHOW_IDS } from './shows.ts';
 import type { ChaosWorld } from './world.ts';
 
 /**
@@ -105,6 +106,15 @@ export const ODDITIES = {
     backfire: true,
     run(w, slot, cause) {
       w.magnet = { slot, left: 2.6, cause };
+    },
+  },
+  showtime: {
+    title: 'That one was not for you',
+    weight: 9,
+    run(w, _slot, cause) {
+      if (w.shows.now) return;
+      const ids = SHOW_IDS;
+      w.shows.start(ids[Math.floor(w.rng() * ids.length)]!, cause);
     },
   },
   selfDestruct: {

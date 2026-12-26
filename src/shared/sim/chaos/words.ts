@@ -6,6 +6,7 @@ const OTHER: Record<string, string> = {
   owl: 'another owl', edge: 'the edge of the street', wall: 'a wall', pavement: 'the pavement', railing: 'a railing', shoulder: 'a shoulder', fire: 'an unattended fire',
   sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
   claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge', cannonball: 'a cannonball', barge: 'a barge',
+  geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
 };
 /** "a frying pan", for sentences. */
 export function phrase(what: string): string {
@@ -36,7 +37,7 @@ const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   bite: (w) => `${w} got angry`,
   drop: (w, c) => (c.what === 'valet' ? 'the valet brought the car round' : `${w} came down`),
   press: (w) => `somebody pressed ${w}`,
-  event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : 'fate intervened'),
+  event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : c.what === 'geese' ? 'geese flew over' : c.what === 'laser' ? 'somebody aimed the laser show' : c.what === 'pigeons' ? 'the pigeons came back' : c.what === 'slipper' ? 'somebody woke his mother' : c.what === 'parcel' ? 'a care package was sent' : 'fate intervened'),
 };
 /** One link of a chain in plain words. {0}-{7} stand for player slots. */
 export function describe(c: Cause): string {
