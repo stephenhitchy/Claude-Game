@@ -34,6 +34,8 @@ export function landing(o: OwlView, world: Pick<WorldView, 'gravity' | 'floorAt'
     x += vx * STEP;
     y += vy * STEP;
     const floor = floorAt(x, y, from);
+    // They are not coming down anywhere. No ring is what says so.
+    if (z < -0.5) return null;
     if (vz <= 0 && z <= floor) return { x, y, z: floor, t, speed: -vz };
   }
   return null;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
-import { Float32BufferAttribute, type Mesh, PlaneGeometry, Scene, type Object3D } from 'three';
+import { Float32BufferAttribute, type Mesh, PlaneGeometry, Scene, type Object3D, Texture } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import type { ThingView } from '../../src/client/net/things.ts';
 import { Extras } from '../../src/client/render3d/extras.ts';
@@ -32,7 +32,7 @@ describe('what has been done to the street, in 3D', () => {
     const scene = new Scene();
     const shaft = new PlaneGeometry(1.3, 3.1, 2, 2);
     shaft.setAttribute('color', new Float32BufferAttribute(new Array(shaft.attributes.position!.count * 3).fill(1), 3));
-    const e = new Extras(scene, lib, fx, shaft);
+    const e = new Extras(scene, lib, fx, shaft, new Texture());
     const step = (w: WorldView, seconds = 1 / 30, calm = false) => {
       for (let t = 0; t < seconds; t += 1 / 30) e.update(1 / 30, w, calm, () => 1.5);
       scene.updateMatrixWorld(true);

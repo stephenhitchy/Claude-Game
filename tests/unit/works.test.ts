@@ -84,10 +84,10 @@ describe('what a building does', () => {
     s.run(0.6);
     assert.ok(s.owl(1).body.z > 0, 'it is a perfectly good floor');
     s.click(0, -Math.PI / 2, 'attack', 1.4);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge' && h.by === 0));
+    assert.ok(s.over(1) && s.run(3).kill(1)?.by === 0);
     s.put(2, 5.6, 25, 100, 0.06);
     s.run(1.3);
-    assert.ok(s.of('hit').some((h) => h.p === 2 && h.m === 'edge'));
+    assert.ok(s.over(2));
     s.run(9);
     assert.ok(s.w.map.layout.every((p, i) => p.look !== 'rotten' || wall(s, i)), 'and they are put back');
   });
@@ -206,10 +206,12 @@ describe('The Understory, further in', () => {
   });
   test('two bad colds, one doormat', () => {
     const s = wood();
-    let [far, i] = [0, 0];
     s.put(0, 26.75, 13.4);
-    for (; i < 10 * TICK_HZ; i++) { s.run(1 / TICK_HZ); far = Math.max(far, s.owl(0).body.y); if (far > 17) break; }
-    assert.ok(far > 17, `off the path and over the river, to ${far.toFixed(1)}`);
+    s.run(10);
+    assert.ok(s.owl(0).body.y > 16.4 && !s.over(0), `off the path and on to the very edge of the river, at ${s.owl(0).body.y.toFixed(1)}`);
+    s.put(0, 26.75, 13.4);
+    s.run(10, () => ({ 0: { x: 0, y: s.owl(0).body.y > 13.6 ? 1 : 0 } }));
+    assert.ok(s.over(0), 'and in, for anybody who was already going that way');
   });
   test('the vine goes over the river, and you can let go of it', () => {
     const s = wood();
@@ -239,7 +241,7 @@ describe('The Understory, further in', () => {
     assert.ok(s.owl(0).body.y > 21 && !s.kill(0));
     s.put(1, 24.05, 18.8, 100, 0.06);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and does not if they stop to look');
+    assert.ok(s.over(1), 'and does not if they stop to look');
   });
 });
 
@@ -256,7 +258,7 @@ describe('The Penthouse, both halves of it', () => {
     assert.ok(s.owl(1).body.x > 13.4 && s.owl(1).body.x < 14.4, 'most of the time it only drifts');
     s.click(0, Math.PI / 2, 'attack', 3.4);
     assert.ok(gigs(s, 'works', 1).length === 1);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), `over, from ${s.owl(1).body.x.toFixed(1)}`);
+    assert.ok(s.over(1), `over, from ${s.owl(1).body.x.toFixed(1)}`);
   });
   test('the rotor is slow, and then it is not', () => {
     const r = PENTHOUSE_GIGS.spinners![0]!;
@@ -281,7 +283,7 @@ describe('The Penthouse, both halves of it', () => {
     assert.ok(s.owl(0).body.x > 24 && !s.kill(0), 'at a run it is a bridge');
     s.put(1, 21.7, 17.3, 100, 0.1);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'standing on it to look down is a different matter');
+    assert.ok(s.over(1), 'standing on it to look down is a different matter');
   });
   test('you do not stop in the freezer when you want to', () => {
     const after = (x: number, y: number, z: number) => {
@@ -355,7 +357,7 @@ describe('The Canal, and what is off to the sides of it', () => {
     s.run(1.2);
     assert.ok(Math.hypot(s.owl(1).body.x - PIER.x, s.owl(1).body.y - PIER.y) < 2.1, 'usually it is very restful');
     s.click(0, -Math.PI / 2, 'attack', 3);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and then it is not');
+    assert.ok(s.over(1), 'and then it is not');
   });
   test('the crane sweeps the roofs, but not the top one', () => {
     const s = dock(3);
@@ -430,7 +432,7 @@ describe('The Building Site, such as it is', () => {
     assert.ok(gigs(s, 'spinner').some((e) => e.p === 1));
     s.put(0, (TRENCH.x0 + TRENCH.x1) / 2, 17.4, 100, 0.06);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge'));
+    assert.ok(s.over(0));
   });
   test('rubbish goes down the chute', () => {
     const s = lot();
@@ -487,7 +489,7 @@ describe('Gate 13', () => {
     s.put(0, ENGINE.x1 + 3.4, 21.35); s.put(1, 7, 21.35);
     s.run(10);
     assert.ok(gigs(s, 'passage', 0).some((e) => e.p === 0), 'in');
-    for (const i of [0, 1]) assert.ok(s.of('hit').some((h) => h.p === i && h.m === 'edge'), `${i} out, and off`);
+    for (const i of [0, 1]) assert.ok(s.over(i), `${i} out, and off`);
   });
   test('additional screening', () => {
     const s = gate();
@@ -531,7 +533,7 @@ describe('High Noon', () => {
     s.run(14);
     assert.ok(gigs(s, 'gale').length >= 1 && gigs(s, 'boulder').length >= 1);
     assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'crush'), 'it found the one in the middle');
-    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge') || s.owl(0).body.x > 16, 'and the one at the side has moved along');
+    assert.ok(s.over(0) || s.owl(0).body.x > 16, 'and the one at the side has moved along');
   });
   test('the plunger opens the bank, from the other side of the street', () => {
     const s = noon();
@@ -752,7 +754,7 @@ describe('The Scrapyard', () => {
   test('the shredder is a hole with opinions', () => {
     const s = yard();
     s.put(0, (SHREDDER.x0 + SHREDDER.x1) / 2, (SHREDDER.y0 + SHREDDER.y1) / 2, 30);
-    s.run(1);
+    s.run(3.5);
     assert.ok(s.owl(0).dead > 0);
   });
 });

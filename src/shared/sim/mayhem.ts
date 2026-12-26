@@ -7,7 +7,7 @@ import { pickDeath } from './chaos/deaths.ts';
 import { Larder } from './chaos/food.ts';
 import { Highlights } from './chaos/highlights.ts';
 import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
-import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
+import { Announcer, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
 import { VAN_PHASE } from './chaos/van.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
@@ -466,8 +466,10 @@ export class Mayhem implements Round {
 
     const anim = pickDeath({ kind: d.kind, what: d.what, self, speed: d.speed, chain, airborne: height(f.body) > 0.4 }, this.flair, this.chaos.rareDeaths);
     const c = (n: number) => Math.round(n * 100);
+    // The edge did not do that by itself.
+    const sent = d.what === 'edge' || d.what === 'pit' ? world.causes.chain(d.cause).slice(0, -1).findLast((q) => q.kind !== 'event')?.what : undefined;
     world.emit({
-      k: 'kill', p: f.slot, by: d.by, what: d.what, n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
+      k: 'kill', p: f.slot, by: d.by, what: d.what, ...(sent ? { via: sent } : {}), n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
       a: c(Math.atan2(f.body.vy, f.body.vx)), f: c(d.speed), line: announcer.comment(tags, { killer: !!killer }),
     });
     if (killer) {
@@ -477,7 +479,6 @@ export class Mayhem implements Round {
     t.dignity = Math.min(t.dignity, cert.dignity);
     this.films.died(this.tickCount, d.by, cert, d.what);
     if (this.deaths.length < LIMITS.deathRecords) this.deaths.push(cert);
-    this.headline(d, chain, starter === f.slot);
   }
 
   /** Somebody is on their way somewhere, and it was not their idea. Not every time: it is a crowded street. */
@@ -486,23 +487,6 @@ export class Mayhem implements Round {
     this.headlineAt = this.world.tick;
     const line = this.announcer.comment([what], { killer: false });
     this.world.emit({ k: 'say', line, v: slot, o: by });
-  }
-
-  private headline(d: Death, chain: number, loop: boolean): void {
-    const inc = this.world.causes.incident(d.cause);
-    if (!inc) return;
-    const killer = d.by >= 0 && d.by !== d.victim.slot ? this.world.fighters.get(d.by) : undefined;
-    const kind: keyof typeof HEADLINES | null =
-      loop && chain >= 3 ? 'loop'
-      : inc.victims.size >= 3 && inc.victims.size > inc.announced ? 'multi'
-      : chain >= 5 ? 'chain'
-      : inc.property >= 11_000 && !inc.announced ? 'property'
-      : killer && killer.stats.streak === 5 ? 'streak'
-      : null;
-    if (!kind || this.world.tick - this.headlineAt < secs(4)) return;
-    this.headlineAt = this.world.tick;
-    inc.announced = inc.victims.size;
-    this.world.emit({ k: 'say', line: this.announcer.headline(kind) });
   }
 
   /* ---------- reporting ---------- */

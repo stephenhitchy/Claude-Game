@@ -201,7 +201,9 @@ describe('odd weapons', () => {
     s.put(0, 4, 7);
     s.put(1, 11, 7, 5000);
     s.give(0, 'eyes');
-    s.click(0, RIGHT, 'attack', 12);
+    s.click(0, RIGHT, 'attack', 0.5);
+    // Whoever it is after keeps coming back, however far it sends them.
+    for (let i = 0; i < 23; i++) s.put(1, 11, 7, 5000) && s.run(0.5);
     if (!t.broken) {
       assert.ok(t.fixed);
       assert.ok(Math.hypot(t.x - 5.2, t.y - 7) > 2);

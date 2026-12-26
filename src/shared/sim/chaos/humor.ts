@@ -123,16 +123,11 @@ export const LINES: Record<Tag, readonly Line[]> = {
 
 /** Shouted across the screen for exceptional incidents. */
 export const HEADLINES = {
-  multi: ['Everybody down', 'Family discount', 'Mass eviction'],
-  chain: ['One thing led to several others', 'That escalated considerably', 'Physics has entered the chat', 'Nobody could have predicted that'],
-  loop: ['Technically, that was your fault', 'Instant karma', 'Task failed successfully'],
-  property: ['Nobody is getting their deposit back', 'The insurance company has hung up'],
   vanHere: ['The cash van has broken down', 'Unattended money in the road', 'The bank is closed. The van is not'],
   vanCracked: ['That was somebody\'s pension', 'Withdrawal complete', 'Security has left the building'],
   vanGone: ['The van got away with it', 'Everybody froze. The van did not'],
   duckLean: ['That duck just moved', 'Has the duck always leaned like that'],
   duckFell: ['The duck has left the building', 'Lucky Duck is under new management', 'Nobody bolt anything down ever again'],
-  streak: ['Somebody stop this owl', 'This is getting personal'],
 } as const;
 
 /** Picks lines without repeating itself, using a random stream of its own. */

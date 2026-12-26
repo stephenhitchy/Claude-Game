@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type PlaneGeometry, type Scene } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Texture } from 'three';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, type Rarity } from '../../shared/sim/chaos/weapons.ts';
@@ -6,7 +6,7 @@ import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import { Signals } from '../signals.ts';
-import { audience, type Fx } from './fx.ts';
+import { audience, type Fx, pane } from './fx.ts';
 import type { Library } from './library.ts';
 import { ribbon } from './outline.ts';
 import { Ropes } from './ropes.ts';
@@ -18,8 +18,10 @@ const BEAMS = 40;
 const LANDINGS = 8;
 const FLOORS = 3;
 const WEDGES = 10;
-/** How tall the light over a weapon is, and how bright, by tier. Nothing for a frying pan. */
-const SHINE: Record<Rarity, readonly [tall: number, bright: number]> = { common: [0, 0], uncommon: [0.55, 0.4], rare: [0.85, 0.6], epic: [1.35, 0.85], legendary: [2, 1.05] };
+/** How tall the light over a weapon is, and how bright, by tier. Even a frying pan gets one: from behind somebody it is a long way off and lying down. */
+const SHINE: Record<Rarity, readonly [tall: number, bright: number]> = { common: [0.75, 0.5], uncommon: [0.95, 0.62], rare: [1.2, 0.75], epic: [1.6, 0.95], legendary: [2.2, 1.15] };
+/** The ring and the glow it stands in. */
+const SPOTS = 40;
 const TILES = ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf', '#c77dff'].map((c) => new Color(c));
 const circle = (r: number, n = 56) => Array.from({ length: n }, (_, i) => [sin((i / n) * TAU) * r, cos((i / n) * TAU) * r] as const);
 const paint = (color: string, opacity: number, order: number) =>
@@ -48,6 +50,8 @@ interface Landing {
 export class Extras {
   readonly signals = new Signals();
   private readonly beams: InstancedMesh;
+  /** Under every weapon that is lying about: a ring, and a soft pool of the same colour. */
+  private readonly spots: InstancedMesh[];
   private readonly landings: Landing[] = [];
   private readonly floors: Array<{ root: Group; tiles: Mesh[]; ball: Mesh; shown: number }> = [];
   private readonly ropes: Ropes;
@@ -66,6 +70,7 @@ export class Extras {
     private readonly lib: Library,
     private readonly fx: Fx,
     shaft: PlaneGeometry,
+    soft: Texture,
   ) {
     this.toy = toyMaterial({ rim: 0.7 });
     this.toy.toy.uGlow.value = 1;
@@ -77,6 +82,14 @@ export class Extras {
     scene.add(this.beams);
 
     const flat = (r: number, wide: number) => ribbon(circle(r), wide).rotateX(-Math.PI / 2);
+    const glow = new MeshBasicMaterial({ map: soft, color: '#ffffff', opacity: 0.5, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
+    this.spots = [new InstancedMesh(flat(1, 0.17), paint('#ffffff', 0.95, 1), SPOTS), new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow, SPOTS)];
+    for (const q of this.spots) {
+      q.setColorAt(0, this.tint.set('#ffffff'));
+      q.frustumCulled = false;
+      q.count = 0;
+      scene.add(q);
+    }
     const [near, far] = [flat(0.62, 0.11), flat(1, 0.1)];
     for (let i = 0; i < LANDINGS; i++) {
       const root = new Group();
@@ -132,11 +145,10 @@ export class Extras {
   /* ---------- deliveries ---------- */
 
   private light(world: WorldView, dt: number, calm: boolean): void {
-    let n = 0;
+    let [n, s] = [0, 0];
     const put = (x: number, y: number, z: number, tier: Rarity, wide: number, high: number, k: number) => {
       if (n >= BEAMS) return;
-      this.m.makeScale(wide, high, wide).setPosition(x, z + 0.03, y);
-      this.beams.setMatrixAt(n, this.m);
+      this.beams.setMatrixAt(n, pane(this.m, wide, high, x, y, z + 0.03));
       this.beams.setColorAt(n++, this.tint.set(RARITY[tier].color).multiplyScalar(k));
     };
     for (const t of world.things ?? []) {
@@ -145,9 +157,22 @@ export class Extras {
       if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1) continue;
       const tier = weapon(id).rarity;
       const [high, bright] = SHINE[tier];
-      if (!high) continue;
+      if (s < SPOTS) {
+        const wide = (0.5 + high * 0.09) * (calm ? 1 : 1 + 0.05 * sin(this.time * 3.2 + t.id));
+        this.spots.forEach((q, i) => {
+          this.m.makeScale(i ? wide * 2.5 : wide, 1, i ? wide * 2.5 : wide).setPosition(t.x, floor + 0.034 - i * 0.008, t.y);
+          q.setMatrixAt(s, this.m);
+          q.setColorAt(s, this.tint.set(RARITY[tier].color));
+        });
+        s++;
+      }
       put(t.x, t.y, floor, tier, 0.75 + high * 0.2, high, bright * (calm ? 1 : 0.9 + 0.1 * sin(this.time * 4 + t.id)));
       if (!calm && random() < dt * high * 5) this.fx.emit('spark', t.x + (random() - 0.5) * 0.7, t.y + (random() - 0.5) * 0.7, floor + 0.2 + random() * high, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: RARITY[tier].color });
+    }
+    for (const q of this.spots) {
+      q.count = s;
+      q.instanceMatrix.needsUpdate = true;
+      if (q.instanceColor) q.instanceColor.needsUpdate = true;
     }
     this.landings.forEach((l, i) => {
       const b = this.signals.beacons[i];

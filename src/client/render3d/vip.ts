@@ -2,7 +2,7 @@ import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Group, Mesh, MeshB
 import { colorHex, type Look } from '../../shared/looks.ts';
 import { FEATHER, LANDING, PRIZE_STATE, RING } from '../../shared/sim/prize.ts';
 import type { PrizeRow } from '../../shared/sim/round.ts';
-import type { Fx } from './fx.ts';
+import { audience, type Fx } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { ribbon } from './outline.ts';
@@ -145,6 +145,7 @@ export class Vip {
     this.rail.rotation.y = calm ? 0 : -time * 2.4;
     this.carpet.material.color.set('#c2204f').lerp(contested ? RED : colour, contested ? 0.6 : state === S.held ? 0.42 : 0);
     this.carpet.material.opacity = 0.46 + (contested && !calm ? 0.16 * Math.sin(time * 16) : 0) + (state === S.held ? 0.1 : 0);
+    this.beam.rotation.y = audience.yaw - Math.PI / 4;
     const beam = this.beam.material as MeshBasicMaterial;
     beam.color.set(v >= FEATHER ? '#ffb52e' : '#5fd6ff');
     beam.opacity = (landing ? 0.3 + 0.3 * Math.max(0, Math.sin(time * 14)) : 0.62) * this.shown;

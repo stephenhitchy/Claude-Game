@@ -74,6 +74,10 @@ export class Street {
   of<K extends RoundEvent['k']>(k: K): Array<Extract<RoundEvent, { k: K }>> {
     return this.events.filter((e): e is Extract<RoundEvent, { k: K }> => e.k === k);
   }
+  /** Went over the edge, or down a hole, and is not coming back from it. */
+  over(slot: number): boolean {
+    return this.of('fx').some((e) => e.id === 'over' && e.p === slot);
+  }
   kill(slot: number): KillEvent | undefined {
     return this.of('kill').find((k) => k.p === slot);
   }

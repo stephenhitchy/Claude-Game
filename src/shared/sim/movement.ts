@@ -95,6 +95,43 @@ export function boost(b: Body, by = 0.02): void {
   b.z = Math.max(b.z, b.floor + by);
 }
 
+/** This far past the end of the ground there is no more ground. */
+export const LIP = 0.35;
+/** Where the floor is when there is not one. */
+export const ABYSS = -40;
+/** The fastest anybody goes down, and how soon they stop going along. */
+const PLUMMET = 11;
+const FLAIL = 1.7;
+/** Off the edge, or over a hole: is there nothing at all here? */
+export function gap(env: Pick<MoveEnv, 'solids' | 'size'>, x: number, y: number): boolean {
+  const { w, d } = env.size ?? ARENA;
+  return x > w + LIP || y > d + LIP || !!footing(env.solids, x, y, 0.02, 0).on?.pit;
+}
+/** Too late for wings. Past here it is only a matter of time. */
+export const gone = (b: { z: number }): boolean => b.z < -0.05;
+/** What is under your feet, allowing for there being nothing. */
+export function beneath(env: Pick<MoveEnv, 'solids' | 'size' | 'open'>, x: number, y: number, z: number, ...rest: [r?: number, rests?: number]): ReturnType<typeof footing> {
+  const f = footing(env.solids, x, y, z, ...rest);
+  return env.open && f.z <= 0.02 && gap(env, x, y) ? { z: ABYSS, on: null } : f;
+}
+/** All the way down. The stick does nothing, and neither does anything else. */
+function plummet(b: Body, dt: number, env: MoveEnv): void {
+  const k = Math.exp(-FLAIL * dt);
+  b.vx *= k;
+  b.vy *= k;
+  // The side of the block is a wall from here.
+  if (gap(env, b.x + b.vx * dt, b.y)) b.x += b.vx * dt;
+  else b.vx = 0;
+  if (gap(env, b.x, b.y + b.vy * dt)) b.y += b.vy * dt;
+  else b.vy = 0;
+  const { w, d } = env.size ?? ARENA;
+  b.x = Math.max(BODY_RADIUS, Math.min(w + FAR, b.x));
+  b.y = Math.max(BODY_RADIUS, Math.min(d + FAR, b.y));
+  b.vz = Math.max(-PLUMMET, b.vz - env.gravity * dt);
+  b.z += b.vz * dt;
+  Object.assign(b, { floor: ABYSS, stun: Math.max(b.stun, 0.2), dash: 0, hop: false, wings: false, ride: 0, buffer: 0, coyote: 0 });
+}
+
 /** The parts of a body that only its own screen needs, in one number. */
 export function packAir(b: Body): number {
   return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14) | (b.ride << 15) | (b.rode << 20) | (b.rest << 27) | (b.spent ? SPENT : 0);
@@ -165,6 +202,7 @@ export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
  * a prediction, so it must depend only on its arguments and the static arena.
  */
 export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASSIC_ENV): void {
+  if (env.open && gone(b)) return plummet(b, dt, env);
   let ix = Number.isFinite(input.x) ? input.x : 0;
   let iy = Number.isFinite(input.y) ? input.y : 0;
   const mag = Math.hypot(ix, iy);
@@ -193,7 +231,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     let under: Footing | null = null;
     if (!aloft(b)) {
       // Floors move, and floors go away. Find out which before anything else.
-      under = footing(env.solids, b.x, b.y, b.z);
+      under = beneath(env, b.x, b.y, b.z);
       const on = under.on?.kind === 'rect' ? under.on : undefined;
       if (on?.vel && running(on, env.tick ?? 0)) {
         b.x += on.vel.x * dt;
@@ -311,7 +349,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     resolveStatics(b, env);
     if (!env.open || up) continue;
     // Feet follow the floor, up a ramp and down a kerb, until there is not one.
-    const f = footing(env.solids, b.x, b.y, b.z);
+    const f = beneath(env, b.x, b.y, b.z);
     b.floor = f.z;
     if (b.vz > 0) up = true;
     else if (f.z >= b.z - STICK) b.z = f.z;
@@ -428,10 +466,10 @@ function rise(b: Body, dt: number, env: MoveEnv): boolean {
       env.onImpact?.(b.vz, 0, 0);
       b.vz *= -0.15;
     }
-    b.floor = footing(env.solids, b.x, b.y, b.z, undefined, 0).z;
+    b.floor = beneath(env, b.x, b.y, b.z, undefined, 0).z;
     return true;
   }
-  const f = footing(env.solids, b.x, b.y, from);
+  const f = beneath(env, b.x, b.y, from);
   b.floor = f.z;
   if (b.z > f.z) return true;
   b.z = f.z;
@@ -512,10 +550,15 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
     }
   }
   // Nobody jumps off the block by accident. Other people have to do it for them.
-  const flying = env.open && b.z > RAILING && aloft(b) && !(b.hop && b.stun <= 0);
   const { w, d } = env.size ?? ARENA;
-  const x = Math.max(r, Math.min(flying ? w + 4 : w - r, b.x));
-  const y = Math.max(r, Math.min(flying ? d + 4 : d - r, b.y));
+  // Once they are out there they are out there, whatever it was that they meant.
+  const past = b.x > w + LIP || b.y > d + LIP;
+  // Backwards over the railing, if it was a proper hit. It is only waist high.
+  const tipped = b.stun > 0 && ((b.x > w - r && b.vx > TIPS) || (b.y > d - r && b.vy > TIPS));
+  if (env.open && tipped && b.z < RAILING) b.vz = Math.max(b.vz, 5.2);
+  const flying = env.open && (past || tipped || (b.z > RAILING && aloft(b) && (b.x > w || b.y > d || !(b.hop && b.stun <= 0))));
+  const x = Math.max(r, Math.min(flying ? w + FAR : w - r, b.x));
+  const y = Math.max(r, Math.min(flying ? d + FAR : d - r, b.y));
   if (x !== b.x) {
     env.onImpact?.(Math.abs(b.vx), Math.sign(x - b.x), 0);
     b.vx *= -spring;
@@ -527,6 +570,10 @@ export function resolveStatics(b: Body, env: MoveEnv = CLASSIC_ENV): void {
   b.x = x;
   b.y = y;
 }
+/** As far out as anybody gets, however hard they were hit. */
+const FAR = 14;
+/** How fast somebody has to be going when they meet the railing for it to be the wrong height. */
+const TIPS = 9;
 /** Anything higher than this clears the railing at the front of the block. */
 export const RAILING = 0.7;
 

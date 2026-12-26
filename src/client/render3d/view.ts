@@ -247,7 +247,7 @@ export class Follow {
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
       // Off a roof, the floor is suddenly a long way down. You are not there yet. After a flap it comes up with you, or the pin over your head goes off the top.
-      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, me.z - (sent ? 3 : me.flapped ? 0.9 : 1.5));
+      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, -1.2, me.z - (sent ? 3 : me.flapped ? 0.9 : 1.5));
       this.gz.to(this.base + (flying ? Math.min(3.4, (me.z - this.base) * 0.55) : 0), calm ? 0.12 : 0.34, dt);
       if (me.dead <= 0) this.leash(me, t, aspect);
     }

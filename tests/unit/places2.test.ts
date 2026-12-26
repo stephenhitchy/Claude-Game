@@ -23,16 +23,15 @@ describe('holes', () => {
     assert.ok(s.owl(0).dead <= 0 && s.owl(0).body.z > 0.1, 'the bridge holds');
     s.put(0, HOLE.x0 + 1, 14.5, 30);
     s.run(0.4);
-    assert.ok(s.owl(0).dead > 0, 'and next to it is nothing');
-    s.put(1, HOLE.x0 + 1, 14.5, 100);
-    s.run(0.4);
-    assert.ok(s.owl(1).dead <= 0 && s.owl(1).lifeDamage > 100 && Math.abs(s.owl(1).body.x - HOLE.x0 - 1) > 2, 'in the best of health, you come out of a drain with a good deal of it gone');
+    assert.ok(s.over(0), 'and next to it is nothing');
+    s.run(3);
+    assert.ok(s.owl(0).dead > 0);
     const f = new Street({ map: 'forest', slots: [0, 1], real: true });
     const [, bank] = RIVER[0];
     f.put(0, 5.2, bank - 1.4); f.put(1, 5.2, bank - 0.55, 30);
     // A shove, not a bat: a bat would put them down on the other side.
     f.w.hurt(f.owl(1), { amount: 5, kind: 'object', cause: f.w.note('swing', 'wing', 0, -1), dx: 0, dy: 1, knock: 6, lift: 2, stun: 0.3, key: 'shove' });
-    f.run(1);
+    f.run(4);
     assert.ok(f.owl(1).dead > 0);
     assert.equal(f.owl(0).stats.kills, 1);
   });

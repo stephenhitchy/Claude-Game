@@ -4,8 +4,8 @@ import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { Solid } from '../../shared/sim/arena.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
-import { footing, opaque, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
-import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
+import { opaque, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
+import { beneath, BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { CHEST, type Pull } from '../../shared/sim/rope.ts';
 import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
@@ -305,7 +305,7 @@ export class GameClient {
     }
     const truth = toBody(row, s.q?.find((r) => r[0] === this.slot));
     this.tick = s.k;
-    truth.floor = this.mayhem ? footing(this.at(s.k).solids, truth.x, truth.y, truth.z).z : 0;
+    truth.floor = this.mayhem ? beneath(this.at(s.k), truth.x, truth.y, truth.z).z : 0;
     if (this.isDead) {
       this.pending = [];
       this.body = truth;
@@ -405,7 +405,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => (this.mayhem ? beneath({ solids: this.floors, size: this.map, open: true }, x, y, z).z : 0), wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>
@@ -441,10 +441,10 @@ export class GameClient {
   private ground(owls: OwlView[], then: number, now: number): void {
     const [was, is] = this.map.tall ? [movers(this.map.layout, then), movers(this.map.layout, now)] : [[], []];
     this.floors = this.map.tall ? [...this.things.solids, ...is] : this.things.solids;
-    stand(owls, was.length ? [...this.things.solids, ...was] : this.things.solids, this.slot);
+    stand(owls, was.length ? [...this.things.solids, ...was] : this.things.solids, this.slot, this.map);
     if (was.length && then !== now) for (const o of owls) if (o.slot !== this.slot) ride(o, was, is);
     const me = owls.find((o) => o.slot === this.slot);
-    if (me) me.ground = this.body ? this.body.floor : footing(this.floors, me.x, me.y, me.z).z;
+    if (me) me.ground = this.body ? this.body.floor : beneath({ solids: this.floors, size: this.map, open: true }, me.x, me.y, me.z).z;
   }
 
   private owlView(p: PlayerRow, q: PlayerRow, f: number, c0?: CombatRow, c1?: CombatRow): OwlView {
@@ -520,8 +520,8 @@ export class GameClient {
 }
 
 /** What each of them is standing on, or over. */
-export function stand(owls: readonly OwlView[], solids: readonly Solid[], except: number | null = null): void {
-  for (const o of owls) if (o.slot !== except) o.ground = footing(solids, o.x, o.y, o.z + 0.05).z;
+export function stand(owls: readonly OwlView[], solids: readonly Solid[], except: number | null = null, size?: { w: number; d: number }): void {
+  for (const o of owls) if (o.slot !== except) o.ground = beneath({ solids, open: !!size, ...(size ? { size } : {}) }, o.x, o.y, o.z + 0.05).z;
 }
 /** Everybody else is drawn a moment ago. Moving floors are drawn now. Whoever is on one goes with it. */
 function ride(o: OwlView, was: readonly Solid[], is: readonly Solid[]): void {

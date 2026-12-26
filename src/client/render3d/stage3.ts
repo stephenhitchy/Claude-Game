@@ -21,6 +21,7 @@ import { weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/
 import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
 import { Chase, solidness } from './chase.ts';
+import { depthOf, type Drop, isSea, sinking } from './plunge.ts';
 import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
@@ -550,6 +551,7 @@ export class Stage3 implements StageLike {
       if (d.fresh) this.reset();
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
     } else world = this.ending(src, src.world(), dt);
+    world = sinking(world, this.map.id, this.falling);
 
     this.settle(src, world);
     this.aimCamera(src, world, src.film ? real : dt);
@@ -810,6 +812,10 @@ export class Stage3 implements StageLike {
       this.actors.delete(slot);
     }
   }
+  /** Whoever is on the way down, and how far away that makes them look. */
+  private readonly falling = new Map<number, Drop>();
+  /** Who is in the water already, so that it is one splash each. */
+  private readonly soaked = new Set<number>();
   /** How much of each owl there is. Usually one. */
   private readonly swollen = new Map<number, number>();
   private blob(i: number, x: number, y: number, up: number, r: number, floor = 0): void {
@@ -853,7 +859,10 @@ export class Stage3 implements StageLike {
       const around: Surroundings = { threat: nearestThreat(o, threats, world), other: nearestOwl(o, world.owls), leading, won: won || glad || !!o.dancing, calm: src.calm };
       const puffed = this.swollen.get(o.slot) ?? 1;
       this.swollen.set(o.slot, puffed + ((o.big ? BIG.scale : 1) - puffed) * Math.min(1, dt * 9));
-      a.root.scale.setScalar(this.swollen.get(o.slot)!);
+      const drop = this.falling.get(o.slot);
+      const far = drop?.size ?? 1;
+      this.wade(o, drop?.wet ?? 0, dt);
+      a.root.scale.setScalar(this.swollen.get(o.slot)! * far);
       // The winner turns to face the room.
       const me = o.slot === mine && (src.scene === 'arena' || src.scene === 'lobby');
       const mirror = me && src.dressing != null;
@@ -865,11 +874,11 @@ export class Stage3 implements StageLike {
       this.read(a, o, o.slot === mine, dt, src.calm);
       a.reveal(me && !results);
       // As thick on the screen from close to as from far away, and gone when you are.
-      a.outline(me && !results && !mirror && a.here > 0.6, eye ? 0.0066 * Math.min(6, eye.dist) : 0.0034 * this.lens.shot.tall);
+      a.outline(me && !results && !mirror && !drop?.wet, eye ? 0.0066 * Math.min(6, eye.dist) : 0.0034 * this.lens.shot.tall);
       const floor = o.ground ?? 0;
       const up = lifted(o);
       this.fx.low = floor;
-      this.blob(blobs++, o.x, o.y, up, a.persona.tall * 0.42 * puffed, floor);
+      if (!this.falling.has(o.slot)) this.blob(blobs++, o.x, o.y, up, a.persona.tall * 0.42 * puffed, floor);
       if (!src.calm) {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
@@ -1331,7 +1340,36 @@ export class Stage3 implements StageLike {
     }
   }
 
+  /** In, and then under. */
+  private wade(o: OwlView, wet: number, dt: number): void {
+    const { fx } = this;
+    if (!wet) return void this.soaked.delete(o.slot);
+    fx.low = -depthOf(this.map.id) + 0.06;
+    if (!this.soaked.has(o.slot)) {
+      this.soaked.add(o.slot);
+      fx.drops(o.x, o.y, 0.1, 34, 7);
+      for (const [r, life] of [[1.5, 0.5], [2.9, 0.9]] as const) fx.ring(o.x, o.y, r, '#d8f1ff', life);
+      this.overlay.say('SPLOOSH', o.x, o.y, fx.low + 1.2, '#8fe8ff', 0.8);
+    } else if (Math.random() < dt * 9) {
+      fx.drops(o.x, o.y, 0.05, wet < 12 ? 3 : 1, 2.4);
+      if (Math.random() < 0.4) fx.ring(o.x, o.y, 0.9, '#bfe4ff', 0.6);
+    }
+    fx.low = 0;
+  }
+  /** The far end of a long way down: a small puff, or a ring on the water. */
+  private bottom(x: number, y: number): void {
+    const { fx } = this;
+    fx.low = -depthOf(this.map.id) + 0.15;
+    if (isSea(this.map.id)) fx.ring(x, y, 1.6, '#bfe4ff', 0.9);
+    else {
+      for (let i = 0; i < 7; i++) fx.smoke(x, y, 0.5, '#e8e2ff', 0.9);
+      fx.ring(x, y, 1.1, '#ffffff', 0.5);
+    }
+    fx.low = 0;
+  }
   private die(e: KillEvent, look: Look, me: boolean, calm: boolean): void {
+    // Everybody has been watching that one for some time already.
+    if (e.what === 'edge' || e.what === 'pit') return this.bottom(e.x / 100, e.y / 100);
     const a = e.a / 100;
     const x = Math.max(-0.5, Math.min(this.map.w + 0.8, e.x / 100));
     const y = Math.max(-0.5, Math.min(this.map.d + 0.8, e.y / 100));

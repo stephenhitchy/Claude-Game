@@ -42,8 +42,6 @@ export interface StreetMap {
   strip?: boolean;
   /** Nowhere near the corner. It has its own ground and its own view, and everybody waits for it outside The Roost. */
   away?: boolean;
-  /** What going over the edge costs, if it is farther down than usual. */
-  drop?: number;
   /** The things that only happen here. */
   gigs?: Gigs;
   /** The casino still has its duck. */
@@ -83,19 +81,19 @@ export const MAPS: Record<MapId, StreetMap> = {
     spawns: YARD_SPAWNS, food: YARD_FOOD, feast: [9.4, 15.2],
   },
   site: {
-    id: 'site', name: 'The Building Site', blurb: 'Three floors, half of them in, and a show home made of plasterboard', w: 34, d: 28, layout: SITE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: SITE_GIGS,
+    id: 'site', name: 'The Building Site', blurb: 'Three floors, half of them in, and a show home made of plasterboard', w: 34, d: 28, layout: SITE, solids: [], away: true, tall: true, shut: true, gigs: SITE_GIGS,
     holes: SITE_HOLES, spawns: SITE_SPAWNS, food: SITE_FOOD, feast: [1.6, 2.4, 7.2],
   },
   airport: {
-    id: 'airport', name: 'Gate 13', blurb: 'One airplane, one engine, and an emergency slide that ends in it', w: 38, d: 30, layout: AIRPORT, solids: [], away: true, tall: true, shut: true, drop: 110, gigs: AIRPORT_GIGS,
+    id: 'airport', name: 'Gate 13', blurb: 'One airplane, one engine, and an emergency slide that ends in it', w: 38, d: 30, layout: AIRPORT, solids: [], away: true, tall: true, shut: true, gigs: AIRPORT_GIGS,
     holes: AIRPORT_HOLES, spawns: AIRPORT_SPAWNS, food: AIRPORT_FOOD, feast: [34.6, 14.9, 5.6],
   },
   desert: {
-    id: 'desert', name: 'High Noon', blurb: 'A saloon, a tomb, a canyon, and a train that does not stop', w: 38, d: 30, layout: DESERT, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: DESERT_GIGS,
+    id: 'desert', name: 'High Noon', blurb: 'A saloon, a tomb, a canyon, and a train that does not stop', w: 38, d: 30, layout: DESERT, solids: [], away: true, tall: true, shut: true, gigs: DESERT_GIGS,
     holes: DESERT_HOLES, spawns: DESERT_SPAWNS, food: DESERT_FOOD, feast: [19, 2.2],
   },
   casino: {
-    id: 'casino', name: 'All In', blurb: 'Inside the Lucky Duck: roulette to stand on, and a pinball machine that needs a ball', w: 36, d: 30, layout: CASINO, solids: [], away: true, tall: true, shut: true, drop: 110, gigs: CASINO_GIGS,
+    id: 'casino', name: 'All In', blurb: 'Inside the Lucky Duck: roulette to stand on, and a pinball machine that needs a ball', w: 36, d: 30, layout: CASINO, solids: [], away: true, tall: true, shut: true, gigs: CASINO_GIGS,
     holes: CASINO_HOLES, spawns: CASINO_SPAWNS, food: CASINO_FOOD, feast: [28, 2.6, 0.6],
   },
   corner: {
@@ -111,7 +109,7 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26, 0.14],
   },
   penthouse: {
-    id: 'penthouse', name: 'The Penthouse', blurb: 'Two towers, a helipad, and a pool with one side missing', w: 36, d: 28, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, drop: 190, gigs: PENTHOUSE_GIGS,
+    id: 'penthouse', name: 'The Penthouse', blurb: 'Two towers, a helipad, and a pool with one side missing', w: 36, d: 28, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, gigs: PENTHOUSE_GIGS,
     holes: PENTHOUSE_HOLES, spawns: PENTHOUSE_SPAWNS, food: PENTHOUSE_FOOD, feast: [34.6, 15.4],
   },
   canal: {
@@ -119,11 +117,11 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [25.9, 6.3, 1.2],
   },
   mine: {
-    id: 'mine', name: 'Fool\'s Gold', blurb: 'Three levels, runaway carts and a nervous ceiling', w: 36, d: 28, layout: MINE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: MINE_GIGS,
+    id: 'mine', name: 'Fool\'s Gold', blurb: 'Three levels, runaway carts and a nervous ceiling', w: 36, d: 28, layout: MINE, solids: [], away: true, tall: true, shut: true, gigs: MINE_GIGS,
     holes: MINE_HOLES, spawns: MINE_SPAWNS, food: MINE_FOOD, feast: [30, 16.4],
   },
   forest: {
-    id: 'forest', name: 'The Understory', blurb: 'A river, a road through the treetops, and one boulder', w: 36, d: 30, layout: FOREST, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: FOREST_GIGS,
+    id: 'forest', name: 'The Understory', blurb: 'A river, a road through the treetops, and one boulder', w: 36, d: 30, layout: FOREST, solids: [], away: true, tall: true, shut: true, gigs: FOREST_GIGS,
     holes: FOREST_HOLES, spawns: FOREST_SPAWNS, food: FOREST_FOOD, feast: [26.8, 6.7, 1.2],
   },
   manor: {

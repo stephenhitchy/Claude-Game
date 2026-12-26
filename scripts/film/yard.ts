@@ -88,6 +88,21 @@ export const YARD_SCENES: Record<string, () => Staged> = {
   }, {
     0: [wait(0.6), go(10.8, 3.4), (me, t) => (t > 0.15 && !aloft(me.body) ? null : { ...towards(me, 10.4, 9), buttons: t < 0.08 || (t > 0.62 && t < 1.4) ? jump : 0 }), wait(3)],
   }),
+  /** One of everything, on the ground, across the street. Can you see what you want from here? */
+  shop: on('corner', 2, (s) => {
+    s.put(0, 3.2, 7); s.put(1, 15.8, 11.4);
+    (['pan', 'bat', 'plunger', 'mic', 'duck', 'eyes', 'soda'] as const).forEach((k, i) => s.w.spawn(k, 6 + i * 1.5, 7 + (i % 2 ? 1.1 : -1.1), 0, -1));
+  }, { 0: [wait(1.2, { aim: 0 }), go(5.4, 6.3), wait(1.4, { aim: 0 }), go(8.6, 6.9), wait(5, { aim: 0 })] }),
+  /** One bat, one edge, and a long time to think about it. Off the corner, off a tower, and into the canal. */
+  over: on('corner', 3, (s) => {
+    s.put(0, 9.6, 12.2, 100); s.put(1, 9.6, 11.25); s.put(2, 11.4, 9.6); s.give(1, 'bat'); s.give(2, 'pan');
+  }, { 1: [wait(0.9, { aim: Math.PI / 2 }), press(attack, Math.PI / 2), wait(6, { aim: Math.PI / 2 })] }),
+  tower: on('penthouse', 3, (s) => {
+    s.put(0, 35.2, 18.6, 100); s.put(1, 34.25, 18.6); s.put(2, 31.6, 17); s.give(1, 'bat');
+  }, { 1: [wait(0.9, { aim: 0 }), press(attack, 0), wait(6, { aim: 0 })] }),
+  splash: on('canal', 3, (s) => {
+    s.put(0, 10, 27.1, 100, 2); s.put(1, 10, 26.15, 100, 2); s.put(2, 12, 25, 100, 2); s.give(1, 'bat');
+  }, { 1: [wait(0.9, { aim: Math.PI / 2 }), press(attack, Math.PI / 2), wait(6, { aim: Math.PI / 2 })] }),
   /** Off the roof, and on to somebody. */
   flop: yard(4, (s) => {
     s.put(0, 12.6, 1.7, 100, 2.4); s.put(1, 12.6, 4.6); s.put(2, 13.4, 5.2); s.put(3, 15.4, 5.4);

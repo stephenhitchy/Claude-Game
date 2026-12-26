@@ -1,17 +1,19 @@
 import { playEvent, unlock } from '../../src/client/audio.ts';
 import { conduct, rehearse } from '../../src/client/music/index.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
+import { drawWeapon } from '../../src/client/render/gear.ts';
 import { LocalRound, type Think } from '../../src/client/net/local.ts';
 import { Stage } from '../../src/client/render/stage.ts';
 import { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { app } from '../../src/client/store.ts';
 import type { StageLike, StageSource } from '../../src/client/stageTypes.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
-import { BIRD_IDS, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
+import { BIRD_IDS, colorHex, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
 import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
+import { type WeaponId, WEAPONS } from '../../src/shared/sim/chaos/weapons.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
 import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
@@ -191,7 +193,7 @@ async function open(shot: Shot): Promise<unknown> {
   out.width = shot.width;
   out.height = shot.height;
   const c = out.getContext('2d')!;
-  const feed: Array<{ at: number; joke: string }> = [];
+  const feed: Array<{ at: number; e: Extract<RoundEvent, { k: 'kill' }> }> = [];
   let headline: { at: number; text: string } | null = null;
   const called = (slot: number) => NAMES[slot] ?? 'Somebody';
 
@@ -199,9 +201,55 @@ async function open(shot: Shot): Promise<unknown> {
     playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
     if (e.k === 'lastcall') lastCall = true;
     if (e.k === 'say') headline = { at: now, text: e.line.replaceAll('{v}', called(e.v ?? -1)).replaceAll('{k}', called(e.o ?? -1)) };
-    if (e.k !== 'kill' || !e.line) return;
-    const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
-    feed.push({ at: now, joke: joke.charAt(0).toUpperCase() + joke.slice(1) });
+    if (e.k === 'kill') feed.push({ at: now, e });
+  };
+  /** The game's own feed, near enough: who, with what, whom. */
+  const killed = (e: Extract<RoundEvent, { k: 'kill' }>, y: number) => {
+    const off = e.what === 'edge' || e.what === 'pit';
+    const bits: Array<{ text?: string; color?: string; gear?: WeaponId; fell?: boolean }> = [];
+    const tint = (slot: number) => `color-mix(in srgb, ${colorHex(lookOf(slot).color)} 62%, #fff)`;
+    if (e.by >= 0 && e.by !== e.p) bits.push({ text: called(e.by), color: tint(e.by) });
+    const how = off ? e.via : e.what;
+    if (how && how in WEAPONS && how !== 'wing') bits.push({ gear: how as WeaponId });
+    else if (how) bits.push({ text: how === 'wing' ? 'slap' : phrase(how).replace(/^(a|an|the|his|her) /, ''), color: '#c3cdf2' });
+    if (off) bits.push({ fell: true });
+    bits.push({ text: called(e.p), color: tint(e.p) });
+    c.font = '700 19px "Fira Sans", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const wide = bits.map((b) => (b.text ? c.measureText(b.text).width : 30));
+    let x = shot.width - 22 - wide.reduce((a, b) => a + b + 11, 0);
+    c.fillStyle = e.p === shot.you ? 'rgba(120,18,48,.88)' : 'rgba(10,14,34,.78)';
+    c.beginPath();
+    c.roundRect(x - 13, y - 17, shot.width - 9 - (x - 13), 34, 5);
+    c.fill();
+    bits.forEach((b, i) => {
+      if (b.text) {
+        c.fillStyle = b.color!;
+        c.fillText(b.text, x, y + 1);
+      } else if (b.gear) {
+        c.save();
+        c.translate(x + 15, y);
+        c.scale(21, 21);
+        c.rotate(-0.7);
+        c.translate(-0.45, 0);
+        drawWeapon(c, b.gear, 0.4);
+        c.restore();
+      } else {
+        c.strokeStyle = '#fff';
+        c.lineWidth = 3.4;
+        c.lineCap = c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(x + 15, y - 11);
+        c.lineTo(x + 15, y + 7);
+        c.moveTo(x + 8, y);
+        c.lineTo(x + 15, y + 8);
+        c.lineTo(x + 22, y);
+        c.stroke();
+      }
+      x += wide[i]! + 11;
+    });
+    c.textBaseline = 'alphabetic';
   };
   const words = (text: string, x: number, y: number, size: number, fill: string, align: CanvasTextAlign) => {
     c.font = `${size}px Anton`;
@@ -249,7 +297,7 @@ async function open(shot: Shot): Promise<unknown> {
       words('Now', wide + 20, 40, 26, '#fff', 'left');
     }
     if (!shot.bare) {
-      feed.filter((f) => now - f.at < 3600).slice(-3).forEach((f, i) => words(f.joke, shot.width - 22, 44 + i * 34, 21, '#fff', 'right'));
+      feed.filter((f) => now - f.at < 5000).slice(-5).forEach((f, i) => killed(f.e, 34 + i * 38));
       if (headline && now - headline.at < 2300) words(headline.text, shot.width / 2, shot.height - 46, 34, '#ffd45c', 'center');
     }
     return out.toDataURL('image/jpeg', 0.92);

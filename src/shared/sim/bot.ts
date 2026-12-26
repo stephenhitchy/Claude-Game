@@ -92,8 +92,9 @@ export class Bot {
         const left = this.leap ? Math.hypot(this.leap.x - me[1] / 100, this.leap.y - me[2] / 100) : 0;
         // Held from the start, it is a glide. Let go and pressed again, it is a panic, so that is kept for when it is one.
         const short = !!this.leap && my[2] < 0 && left > 0.5 && my[1] / 100 < this.leap.z + 0.25;
-        press = this.leap ? left > 0.5 : my[2] < -700;
-        if (short && this.sprung && ((my[11] ?? 0) & SPENT) === 0) press = false;
+        const over = !!ways?.hole(me[1] / 100, me[2] / 100, my[1] / 100);
+        press = this.leap ? left > 0.5 : my[2] < -700 || (over && my[2] < 0);
+        if ((short || (over && my[1] < 130 && my[2] < 0)) && this.sprung && ((my[11] ?? 0) & SPENT) === 0) press = false;
       } else if (this.want && !this.sprung && me[8] <= 0) {
         press = true;
         this.leap = this.want;
@@ -104,6 +105,8 @@ export class Bot {
     return press ? BUTTON.jump : 0;
   }
   private want: Step | null = null;
+  /** The last place that was definitely a floor. */
+  private firm: [number, number] | null = null;
   /** Where the food was, last anybody mentioned it. */
   private menu: readonly SnackRow[] = [];
   /** The best it has ever felt. Not a constant: rooms made for testing hand out less. */
@@ -329,10 +332,19 @@ export class Bot {
       this.detour -= Math.sign(this.detour) * dt;
     }
     // Look before walking. Leaping is different: that is on purpose.
-    if (ways && my && my[2] === 0 && !this.want && !this.leap && ways.hole(mx + Math.cos(a) * 0.8, my2 + Math.sin(a) * 0.8, mz)) {
-      const turn = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4].find((q) => !ways.hole(mx + Math.cos(a + q) * 0.8, my2 + Math.sin(a + q) * 0.8, mz));
-      a += turn ?? Math.PI;
-      dash = false;
+    if (ways && my && !this.want && !this.leap) {
+      const [vx, vy] = [me[3] / 100, me[4] / 100];
+      const hole = (x: number, y: number) => ways.hole(x, y, mz);
+      const drop = (q: number, far: readonly number[]) => far.some((r) => hole(mx + Math.cos(q) * r, my2 + Math.sin(q) * r));
+      if (my[2] === 0) {
+        if (!hole(mx, my2)) this.firm = [mx, my2];
+        // Where they are pointed, and where they are going anyway.
+        if (drop(a, [0.7, 1.3]) || hole(mx + vx * 0.22, my2 + vy * 0.22)) {
+          const turn = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4].find((q) => !drop(a + q, [0.7, 1.3]));
+          a = hole(mx + vx * 0.22, my2 + vy * 0.22) ? Math.atan2(-vy, -vx) : a + (turn ?? Math.PI);
+          dash = false;
+        } else if (dash && drop(a, [2, 3, 4])) dash = false;
+      } else if (this.firm && (hole(mx, my2) || hole(mx + vx * 0.4, my2 + vy * 0.4))) a = Math.atan2(this.firm[1] - my2, this.firm[0] - mx);
     }
     const pace = this.holding ? 0.25 : this.leap && Math.hypot(tx - mx, ty - my2) < 0.35 ? 0.2 : 1;
     return { x: Math.cos(a) * pace, y: Math.sin(a) * pace, dash };

@@ -154,7 +154,7 @@ export class Actor {
     this.time = seed * 7.3;
     this.model = lib.owl(look.bird);
     this.skin = skinOf(this.model);
-    this.toy = toyMaterial({ accent: colorHex(look.color), rim: 0.62, cutaway: this.gives });
+    this.toy = toyMaterial({ accent: colorHex(look.color), rim: 0.62, cutaway: this.gives, airy: true });
     if (this.persona.tone) this.toy.color.set(this.persona.tone);
     if (this.persona.lit) {
       this.toy.color.multiplyScalar(this.persona.lit[0]);
@@ -281,7 +281,7 @@ export class Actor {
         if (o instanceof Mesh && o.material === shared) o.material = this.kit;
       });
     }
-    if (this.edge) this.edge.visible = this.claimed!.visible = on;
+    if (this.edge) this.edge.visible = this.claimed!.visible = on && this.here > 0.6;
   }
   /** You never make room for yourself. */
   private readonly gives: Cutaway = { ...crowd };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { colorHex, type Look } from '../../shared/looks.ts';
+import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
@@ -59,7 +59,6 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       {mayhem && !tv && !out ? <Alarm /> : null}
       {mayhem && !tv ? <Kit room={room} out={out !== null} /> : null}
       {out && !tv ? <Out room={room} card={out} /> : null}
-      {mayhem && !tv && !out && room.phase === 'playing' ? <Got room={room} feed={feed} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
       {room.phase === 'countdown' ? <Countdown room={room} tv={tv} mayhem={mayhem} /> : null}
       {banner && room.phase === 'playing' ? (
@@ -76,8 +75,6 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
 interface FeedItem {
   id: number;
   e: KillEvent;
-  /** Whether the joke is shown, or just who did what. */
-  told: boolean;
 }
 type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend' | 'siren';
 let announce: (text: string, tone?: Tone) => void = () => {};
@@ -104,7 +101,6 @@ function useNews(room: RoomView) {
   useEffect(() => {
     let n = 0;
     let timer: ReturnType<typeof setTimeout>;
-    let lastJoke = 0;
     let busyUntil = 0;
     let sirenUntil = 0;
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -120,16 +116,14 @@ function useNews(room: RoomView) {
     };
     took = (p, v) => announce(p === game.slot ? `Yours. Plus ${v}` : `${nameOf(room, p)} took the ${v >= FEATHER ? 'feather' : 'diamond'}`, 'gem');
     report = (e) => {
-      const now = performance.now();
-      // Jokes are for you, for long chains, and now and then for no reason.
-      const told = now - lastJoke > 2500 && (e.p === game.slot || e.by === game.slot || e.n >= 3 || Math.random() < 0.3);
-      if (told) lastJoke = now;
+      // You got somebody. You should hear about it.
+      if (e.by === game.slot && e.p !== game.slot) sfx.ready();
       const id = ++n;
-      setFeed((f) => [...f.slice(-2), { id, e, told }]);
+      setFeed((f) => [...f.slice(1 - FEED), { id, e }]);
       const t = setTimeout(() => {
         timers.delete(t);
         setFeed((f) => f.filter((x) => x.id !== id));
-      }, 5200);
+      }, 6500);
       timers.add(t);
     };
     return () => {
@@ -150,29 +144,36 @@ export function fill(line: string, room: RoomView, e: { p: number; by: number; w
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-const lookOf = (room: RoomView, slot: number): Look => room.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
-function Who({ room, slot }: { room: RoomView; slot: number }) {
-  return (
-    <span className="who-tag" style={{ '--c': colorOf(room, slot) }}>
-      <Owl look={lookOf(room, slot)} size={34} face />
-      <strong>{nameOf(room, slot)}</strong>
-    </span>
-  );
+/** As many as there is room to read. */
+const FEED = 5;
+/** Somebody small, over an edge. */
+const Fell = () => (
+  <svg viewBox="0 0 30 26" width="27" height="24" aria-hidden="true">
+    <path d="M1 5h11v20H1z" fill="#8b95c4" />
+    <path d="M21 4v13m-5.5-5l5.5 6 5.5-6" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M17 24h9" stroke="#8b95c4" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
+/** What did it, as a picture if there is one, and otherwise in as few words as it can be said. */
+function How({ what }: { what: string }) {
+  if (what in WEAPONS && what !== 'wing') return <Gear id={what as WeaponId} size={30} />;
+  return <span className="feed-how">{what === 'wing' ? 'slap' : phrase(what).replace(/^(a|an|the|some) /, '')}</span>;
 }
+/** Who, with what, whom. That is all of it, and it is the only place it is said. */
 function Feed({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
+  const name = (slot: number) => <strong style={{ '--c': colorOf(room, slot) }}>{nameOf(room, slot)}</strong>;
   return (
     <ol className="feed" aria-live="polite">
-      {feed.map(({ id, e, told }) => (
-        <li key={id} className={e.p === game.slot ? 'lost' : e.by === game.slot ? 'won' : ''}>
-          <p className="feed-who">
-            {e.by >= 0 && e.by !== e.p ? <Who room={room} slot={e.by} /> : null}
-            {e.what in WEAPONS && e.what !== 'wing' ? <Gear id={e.what as WeaponId} size={34} /> : <span className="feed-how">{e.what === 'wing' ? 'slapped' : phrase(e.what).replace(/^(a|an|the) /, '')}</span>}
-            <Who room={room} slot={e.p} />
-            {e.n >= 4 ? <em>x{e.n}</em> : null}
-          </p>
-          {told && e.line ? <p className="feed-joke">{fill(e.line, room, e)}</p> : null}
-        </li>
-      ))}
+      {feed.map(({ id, e }) => {
+        const off = e.what === 'edge' || e.what === 'pit';
+        return (
+          <li key={id} className={e.p === game.slot ? 'lost' : e.by === game.slot ? 'won' : ''}>
+            {e.by >= 0 && e.by !== e.p ? name(e.by) : null}
+            {off ? <>{e.via ? <How what={e.via} /> : null}<Fell /></> : <How what={e.what} />}
+            {name(e.p)}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -439,69 +440,27 @@ function Alarm() {
   );
 }
 
-/** You got somebody. You should hear about it. */
-function Got({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
-  const mine = feed.findLast((f) => f.e.by === game.slot && f.e.p !== game.slot);
-  const [old, setOld] = useState(0);
-  useEffect(() => {
-    if (!mine) return;
-    sfx.ready();
-    const t = setTimeout(() => setOld(mine.id), 1700);
-    return () => clearTimeout(t);
-  }, [mine?.id]);
-  if (!mine || mine.id === old) return null;
-  return (
-    <p key={mine.id} className="got-one">
-      Knocked out <strong>{nameOf(room, mine.e.p)}</strong>
-    </p>
-  );
-}
-
-/** Ten seconds of consequences. */
+/** You are out. The feed says how, and this only says for how long. */
 function Out({ room, card }: { room: RoomView; card: OutCard }) {
   const { e, scene } = card;
   const ring = useRef<HTMLDivElement | null>(null);
   const n = useRef<HTMLElement | null>(null);
-  const [left] = useState(() => game.view().owls.find((o) => o.slot === e.by)?.hp ?? null);
   useFrame(() => {
     const s = (game.combat.find((r) => r[0] === game.slot)?.[9] ?? RESPAWN * 1000) / 1000;
     ring.current?.style.setProperty('--left', (s / RESPAWN).toFixed(3));
     const text = String(Math.max(1, Math.ceil(s)));
     if (n.current && n.current.textContent !== text) n.current.textContent = text;
   });
-  const by = e.by >= 0 && e.by !== e.p ? e.by : -1;
-  const [hint] = useState(() => tip(room.map));
   return (
-    <section className={`out out-is-${scene}`} role="status">
+    <section className={`out out-is-${scene}`}>
       <div className="out-flash" />
+      <p className="sr-only" role="status">{e.by >= 0 && e.by !== e.p ? `Knocked out by ${nameOf(room, e.by)}` : 'Knocked out'}</p>
       {scene === 'film' ? (
-        <div className="out-cam" aria-hidden="true">
-          <p>
-            <i />
-            How it happened
-          </p>
-        </div>
-      ) : null}
-      <h2>{scene === 'back' ? 'Back you go' : 'Knocked out'}</h2>
-      <div className="out-by">
-        {by >= 0 ? <Owl look={lookOf(room, by)} size={64} happy /> : null}
-        <p>
-          <strong>{by >= 0 ? nameOf(room, by) : e.by === e.p ? 'You did that' : 'Nobody did that'}</strong>
-          <span>{`${by < 0 ? '' : e.what in WEAPONS ? 'with' : 'and'} ${phrase(e.what)}`.trim().replace(/^./, (c) => c.toUpperCase())}</span>
-          {by >= 0 && left !== null ? (
-            <span className="out-left">
-              <i style={{ '--hpn': (left / HEALTH).toFixed(2) }} />
-              {left > 0 ? `${left} health left` : 'Also knocked out'}
-            </span>
-          ) : null}
+        <p className="out-cam" aria-hidden="true">
+          <i />
+          Kill cam
         </p>
-        {e.what in WEAPONS && e.what !== 'wing' ? <Gear id={e.what as WeaponId} size={60} /> : null}
-      </div>
-      {e.line ? <p className="out-line">{fill(e.line, room, e)}</p> : null}
-      <p className="out-tip">
-        <span>Next time</span>
-        {hint}
-      </p>
+      ) : null}
       <div ref={ring} className="out-ring">
         <strong ref={n}>{RESPAWN}</strong>
       </div>

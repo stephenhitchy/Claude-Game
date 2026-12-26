@@ -13,6 +13,8 @@ export interface Legs {
   across: number;
   gap: number;
 }
+/** How far anybody would rather walk than jump over nothing at all. */
+const BOTTOMLESS = 9;
 export const LEGS: Legs = { up: 1.9, across: 6, gap: 3.4 };
 const HOP = 2.4;
 
@@ -178,7 +180,8 @@ export class Nav {
         const q = this.spots[b]!;
         const up = q[2] - z;
         if (up > most || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > gap - (Math.max(0, up) * 0.9 * UP) / most || !this.clear(p, q, Math.max(1.1, boost * 0.8))) continue;
-        add(b, n * CELL + HOP, true);
+        // With nothing underneath it had better be worth it.
+        add(b, n * CELL + HOP + (this.hole((x + q[0]) / 2, (y + q[1]) / 2, Math.min(z, q[2])) ? BOTTOMLESS : 0), true);
       }
     }
   }

@@ -154,11 +154,6 @@ export class Block {
     this.uncover(i, z.cause);
     return all[i]!;
   }
-  /** Fell off the street and into the plumbing. Comes up wherever that comes up. */
-  wash(f: Fighter, cause: number): void {
-    const { x, y } = f.body;
-    this.swallow(f, { x, y, cause }, 0);
-  }
   private swallow(f: Fighter, z: Pick<Zone, 'x' | 'y' | 'cause'>, sting = 6): void {
     const { world } = this;
     const b = f.body;

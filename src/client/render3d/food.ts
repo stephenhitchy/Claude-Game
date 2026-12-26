@@ -1,7 +1,7 @@
 import { AdditiveBlending, Color, DoubleSide, InstancedMesh, Matrix4, MeshBasicMaterial, Object3D, type PlaneGeometry, RingGeometry, type Scene } from 'three';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import type { WorldView } from '../net/game.ts';
-import type { Fx } from './fx.ts';
+import { type Fx, pane } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { toyMaterial } from './toy.ts';
@@ -70,7 +70,7 @@ export class Food {
       o.updateMatrix();
       this.meals[s.kind]!.setMatrixAt(n[s.kind]!++, o.matrix);
       const tall = big ? 1.2 : 0.62;
-      this.beams.setMatrixAt(b, m.makeScale(wide * 1.1, tall, wide * 1.1).setPosition(s.x, s.z + 0.03, s.y));
+      this.beams.setMatrixAt(b, pane(m, wide * 1.1, tall, s.x, s.y, s.z + 0.03));
       this.beams.setColorAt(b++, WELL);
       if (!calm && Math.random() < dt * (big ? 9 : 3.5)) this.fx.emit('spark', s.x + (Math.random() - 0.5) * wide, s.y + (Math.random() - 0.5) * wide, s.z + 0.2, { vz: 1.1, g: 0, life: 0.7, size: 0.05, color: '#9ff7de' });
     }

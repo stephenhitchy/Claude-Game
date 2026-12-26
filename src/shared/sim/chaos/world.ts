@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, gone, GRAVITY, height, HIGH, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -27,8 +27,8 @@ import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Ra
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
-/** What the railing takes off you on the way past. A third of a fresh owl. */
-const OVERBOARD = 110;
+/** How long the way down is, in seconds, once there is no way back. */
+const PLUNGE = 2.6;
 /** The most that being knocked off a roof costs. Being up there has to be worth something to whoever is not. */
 const ROOF_FALL = 60;
 /** How much further you go for being nearly finished, sideways and upward. Fresh owls are heavier. */
@@ -96,6 +96,8 @@ export interface Fighter {
   away: boolean;
   /** Seconds until respawn; 0 when alive. */
   dead: number;
+  /** Seconds since they left the map, on the way down. 0 when there is something under them, or could be. */
+  plunge: number;
   safe: number;
   /** Seconds during which stuns barely work, so nobody gets juggled forever. */
   grit: number;
@@ -381,7 +383,7 @@ export class ChaosWorld {
     }
     const [x, y, z = 0] = this.spawns[slot % this.spawns.length]!;
     this.fighters.set(slot, {
-      slot, body: { ...makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), z, floor: z }, hp: this.rules.health, away: false, dead: 0,
+      slot, body: { ...makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), z, floor: z }, hp: this.rules.health, away: false, dead: 0, plunge: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
@@ -407,7 +409,7 @@ export class ChaosWorld {
   }
   /** Can take part right now: hit, be hit, pick things up. */
   active(f: Fighter): boolean {
-    return !f.away && f.dead <= 0;
+    return !f.away && f.dead <= 0 && f.plunge === 0;
   }
   living(): Fighter[] {
     return [...this.fighters.values()].filter((f) => this.active(f));
@@ -510,10 +512,7 @@ export class ChaosWorld {
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
-    if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6 || this.sunk(b)) {
-      this.overboard(f);
-      return;
-    }
+    if (gone(b)) return this.overboard(f);
 
     if (f.ticking > 0) {
       f.ticking -= DT;
@@ -886,18 +885,19 @@ export class ChaosWorld {
    * Who answers for this? Whoever last acted in the chain; failing that,
    * whoever shoved the victim into it a moment ago.
    */
-  private creditFor(t: Fighter, cause: number): number {
+  private creditFor(t: Fighter, cause: number, within = 3): number {
     const by = this.causes.credit(cause);
-    if (by !== NOBODY) return by;
-    let best = NOBODY;
-    let when = this.tick - secs(3);
+    // Off the edge it is whoever hit them last, even if they then did the rest themselves.
+    if (by !== NOBODY && !(by === t.slot && within === Infinity)) return by;
+    let best = by;
+    let when = this.tick - within * TICK_HZ;
     for (const [slot, r] of t.recent) if (slot !== t.slot && r.tick > when) [best, when] = [slot, r.tick];
     return best;
   }
 
-  private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }): void {
+  private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }, within = 3): void {
     if (t.dead > 0) return;
-    const by = this.creditFor(t, how.cause);
+    const by = this.creditFor(t, how.cause, within);
     const helpers = new Set(this.causes.hands(how.cause));
     for (const [slot, r] of t.recent) if (this.tick - r.tick < secs(6) && r.damage >= 10) helpers.add(slot);
     helpers.delete(by);
@@ -950,7 +950,7 @@ export class ChaosWorld {
     const z = this.floorAt(best[0], best[1], best[2] ?? 0);
     f.body = { ...makeBody(best[0], best[1], Math.atan2(this.map.d / 2 - best[1], this.map.w / 2 - best[0])), z, floor: z };
     f.peak = f.stood = z;
-    f.flopRest = 0;
+    f.plunge = f.flopRest = 0;
     f.hp = this.rules.health;
     f.safe = this.rules.spawnShield;
     f.grit = f.cool = f.itemCool = f.ticking = 0;
@@ -967,18 +967,35 @@ export class ChaosWorld {
   }
 
   /**
-   * Off the end of the street. It hurts, and if there is not enough of you left
-   * for that, it is the end. Otherwise what goes over the railing lands in the
-   * drains, and everything down there is one sewer.
+   * Off the end of the street, and past the point where wings are any use. They go down for as long as it takes to think
+   * about it, and then that is the end of them, however well they were. Whoever hit them last did it, however long ago.
    */
   private overboard(f: Fighter): void {
     const b = f.body;
-    const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
-    const cause = this.causes.add('crash', this.sunk(b) ? 'pit' : 'edge', NOBODY, f.thrown, this.tick);
-    this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: c100(b.z) });
-    if (f.safe <= 0) this.hurt(f, { amount: this.map.drop ?? OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
-    if (f.dead > 0) return;
-    this.block.wash(f, cause);
+    if (f.plunge === 0) {
+      const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
+      this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: 0, p: f.slot });
+      f.decision = 'looking down';
+      f.swing = null;
+      f.press = f.float = f.dance = f.ticking = 0;
+      f.flop = NOBODY;
+      this.washer.drop(f);
+      this.tricks.release(f);
+    }
+    f.plunge += DT;
+    if (f.plunge < PLUNGE) return;
+    const cause = this.causes.add('crash', b.x > this.map.w || b.y > this.map.d ? 'edge' : 'pit', NOBODY, f.thrown, this.tick);
+    const by = this.creditFor(f, cause, Infinity);
+    const left = Math.max(1, Math.round(f.hp));
+    f.stats.taken += left;
+    const a = by >= 0 && by !== f.slot ? this.fighters.get(by) : undefined;
+    if (a) {
+      a.stats.dealt += left;
+      this.against(a, f.slot).damage += left;
+    }
+    this.kill(f, { cause, kind: 'edge', speed: Math.hypot(b.vx, b.vy) }, Infinity);
+    // The fall comes out of the ten seconds. Nobody is made to wait twice.
+    f.dead = Math.max(1, f.dead - PLUNGE);
   }
 
   /** The wall that somebody has just left through, and how fast. */

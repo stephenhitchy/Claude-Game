@@ -104,7 +104,8 @@ export type RoundEvent =
   | { k: 'ate'; p: number; d: number; s: number; x: number; y: number; z: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
-  | { k: 'fx'; id: string; x: number; y: number; z?: number }
+  /** `p` is whoever it is about, when it is about somebody. */
+  | { k: 'fx'; id: string; x: number; y: number; z?: number; p?: number }
   /** Something only this street does: which, how far it has got, where, and to whom. See chaos/gigs.ts. */
   | { k: 'gig'; id: string; s: number; x: number; y: number; z: number; n?: number; p?: number }
   /** One of the big ones: s is 0 announced, 1 begun, 2 each time it does what it does, 3 over. */
@@ -119,6 +120,8 @@ export interface KillEvent {
   by: number;
   /** What finally did it: a thing, weapon or hazard id. */
   what: string;
+  /** For somebody who went over the edge: what sent them, if anything did. */
+  via?: string;
   /** Links in the chain that led here. */
   n: number;
   anim: string;

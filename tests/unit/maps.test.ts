@@ -115,7 +115,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
       }
       for (const t of m.world.things.values()) if (t.id >= FIRST_LOOSE_ID) turned.add(t.kind);
       for (const f of m.world.fighters.values()) {
-        assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 5 && f.body.y < map.d + 5);
+        assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 15 && f.body.y < map.d + 15);
         if (m.tickCount % TICK_HZ === 0 && f.dead <= 0) seen.add(`${Math.floor(f.body.x / 3)},${Math.floor(f.body.y / 3)}`);
       }
       for (const [, x, y] of loot) assert.ok(x / 100 < map.w && y / 100 < map.d);

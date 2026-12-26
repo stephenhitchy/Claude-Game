@@ -1,7 +1,7 @@
 import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
-import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { type DamageKind, RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { WorldView } from '../net/game.ts';
 import { STYLE } from '../render/comic.ts';
@@ -218,6 +218,7 @@ export class Overlay {
     }
     if (o.names) this.names(dt, lens, world, o, shelf);
     if (mine && this.level.heaps) this.worth(dt, lens, mine, o.heaps, shelf);
+    if (mine) this.within(dt, lens, world, mine, shelf);
 
     c.textBaseline = 'middle';
     this.bubble(dt, lens, o.calm);
@@ -437,6 +438,33 @@ export class Overlay {
     void dt;
     c.globalAlpha = 1;
   }
+
+  /** What the nearest thing worth picking up is called, once you are nearly on it. One at a time, and small. */
+  private within(dt: number, lens: Lens, world: WorldView, me: WorldView['owls'][number], shelf: Shelf): void {
+    let [best, d] = [null as NonNullable<WorldView['things']>[number] | null, 3.4];
+    for (const t of world.things ?? []) {
+      if (!thingSpec(t.kind).weapon || t.fuse > 0 || t.thrown || t.z - (t.ground ?? 0) > 1) continue;
+      const far = Math.hypot(t.x - me.x, t.y - me.y, (t.z - me.z) * 1.6);
+      if (far < d) [best, d] = [t, far];
+    }
+    if (best && best.id !== this.lying?.id) this.fades.delete('lying');
+    this.lying = best ?? this.lying;
+    const k = this.fade('lying', best ? 1 : 0, dt);
+    if (!this.lying || k < 0.03) return;
+    const { x, y, z, kind } = best ?? this.lying;
+    const spec = weapon(thingSpec(kind).weapon!);
+    const at = lens.project(x, y, z + 1.78);
+    const size = Math.max(14, Math.min(lens.h * 0.024, 26));
+    const { c } = this;
+    c.font = `${size}px Anton, Impact, sans-serif`;
+    c.textBaseline = 'middle';
+    const w = c.measureText(spec.name).width;
+    if (!shelf.take({ x: at.x - w / 2, y: at.y - size / 2, w, h: size })) return;
+    c.globalAlpha = k;
+    this.text(spec.name, at.x, at.y, size, RARITY[spec.rarity].color, INK);
+    c.globalAlpha = 1;
+  }
+  private lying: NonNullable<WorldView['things']>[number] | null = null;
 
   private fear = 0;
   private dread: Peril['what'] | null = null;

@@ -43,6 +43,10 @@ const STARS = 48;
 const TOWARD = new Quaternion().setFromEuler(new Euler(-ELEVATION, Math.PI / 4, 0, 'YXZ'));
 /** Where the audience is, as a turn and a tilt. Overhead it never moves. From behind somebody it is wherever they are not looking. */
 export const audience = { yaw: Math.PI / 4, tilt: ELEVATION };
+/** A soft pane of light is only a pane: turn it to whoever is looking. The panes are made facing the overhead camera. */
+export const pane = (m: Matrix4, wide: number, tall: number, x: number, y: number, z: number): Matrix4 =>
+  m.makeRotationY(audience.yaw - Math.PI / 4).scale(SIZE.set(wide, tall, wide)).setPosition(x, z, y);
+const SIZE = new Vector3();
 export function sitAt(yaw: number, tilt: number): void {
   if (audience.yaw === yaw && audience.tilt === tilt) return;
   Object.assign(audience, { yaw, tilt });

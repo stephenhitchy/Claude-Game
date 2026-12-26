@@ -336,7 +336,18 @@ export const sfx = {
     (big ? [392, 523, 659, 784] : [523, 784]).forEach((f, i) => tone({ f, at: 0.26 + i * 0.07, len: 0.2, gain: 0.2 }));
   },
   /** Off the end of the street, getting smaller. */
-  over: () => tone({ f: 900, to: 130, type: 'sine', len: 0.8, gain: 0.3 }),
+  /** A whistle that goes down for as long as they do. Yours is the loud one. */
+  over: (me: boolean) => {
+    const k = me ? 1 : 0.42;
+    tone({ f: 1500, to: 170, type: 'sine', len: 2.45, gain: 0.24 * k, vib: [6, 16] });
+    if (me) hiss({ from: 300, to: 1500, len: 2.4, gain: 0.16, type: 'bandpass', q: 0.7 });
+  },
+  /** And the far end of it, from up here. */
+  bottom: (me: boolean) => {
+    const k = me ? 1 : 0.5;
+    hiss({ from: 380, to: 90, len: 0.32, gain: 0.4 * k, type: 'lowpass', q: 0.5 });
+    tone({ f: 96, to: 40, type: 'sine', len: 0.26, gain: 0.42 * k });
+  },
   take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
 
   hit: (kind: DamageKind, amount: number, near: boolean) => {
@@ -609,6 +620,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.slip();
       break;
     case 'kill':
+      if (e.what === 'edge' || e.what === 'pit') {
+        sfx.bottom(e.p === me || all);
+        break;
+      }
       sfx.death(e.anim, e.p === me || all);
       if (e.p === me && e.by === me) sfx.sad();
       else if (e.n >= 4) sfx.laugh();
@@ -653,7 +668,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       else if (e.id === 'gulp') sfx.gulp();
       else if (e.id === 'flop') sfx.flop();
       else if (e.id === 'alarm') sfx.alarm();
-      else if (e.id === 'over') sfx.over();
+      else if (e.id === 'over') sfx.over(e.p === me);
       break;
     case 'show':
       show(e.id, e.s, e.n);

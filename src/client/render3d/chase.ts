@@ -41,11 +41,35 @@ export class Chase {
   /** How much of the way back there is room for, 0 to 1. */
   private room = 1;
   private started = false;
+  /** Over the edge: 0 to 1, from wherever it was to looking straight down after you. */
+  private down = 0;
+  private was: Eye | null = null;
 
   cut(): void {
     this.started = false;
+    this.was = null;
+    this.down = 0;
   }
   update(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
+    if (me.z < -0.05 && this.was) return this.after(dt, me, yaw, solid);
+    if (this.down) this.started = false;
+    this.down = 0;
+    return (this.was = this.behind(dt, me, yaw, pitch, zoom, solid, floorAt, calm));
+  }
+  /** You are not coming back, so it does not come with you. It leans out over the edge and watches. */
+  private after(dt: number, me: Subject, yaw: number, solid: Solidity): Eye {
+    const a = this.was!;
+    this.down = Math.min(1, this.down + dt * 2.2);
+    const k = this.down * this.down * (3 - 2 * this.down);
+    const [x, y] = [me.x - Math.cos(yaw) * 0.7, me.y - Math.sin(yaw) * 0.7];
+    let z = 2.9;
+    while (z < 9 && solid(x, y, z)) z += 0.4;
+    const mix = (p: number, q: number) => p + (q - p) * k;
+    const e = { x: mix(a.x, x), y: mix(a.y, y), z: mix(a.z, z) };
+    const [flat, up] = [Math.max(0.05, (me.x - e.x) * Math.cos(yaw) + (me.y - e.y) * Math.sin(yaw)), e.z - me.z - 0.5];
+    return { ...e, yaw, pitch: mix(a.pitch, Math.min(1.42, Math.atan2(up, flat))), fov: a.fov, dist: Math.hypot(flat, up) };
+  }
+  private behind(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
     const far = Math.hypot(me.x - this.x.x, me.y - this.y.x) > 7;
     if (!this.started || far) {
       [this.x.x, this.y.x, this.z.x] = [me.x, me.y, me.z];

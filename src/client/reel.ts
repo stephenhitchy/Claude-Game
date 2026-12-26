@@ -115,6 +115,8 @@ export class Reel {
 const [DOWN, BACK] = [2.5, 1.1];
 /** What is on the film, either side of it. */
 const [LEAD, TAIL] = [3.3, 1.1];
+/** A fall is two and a half seconds of nothing being done about it. The part worth seeing is before that. */
+const FALL = 2.6;
 
 export interface OutCard {
   e: KillEvent;
@@ -162,10 +164,11 @@ export class KillCam {
     if (left < BACK) this.show('back');
     else if (!this.film && this.card?.scene === 'down') {
       const at = this.tape.fell(this.e.p);
-      const clip = { from: at - LEAD * 30, at, to: at + TAIL * 30 };
+      const off = this.e.what === 'edge' || this.e.what === 'pit';
+      const clip = { from: at - (LEAD + (off ? FALL - 0.9 : 0)) * 30, at: off ? at - Math.round(FALL * 30) : at, to: at + (off ? 14 : TAIL * 30) };
       if (at < 0 || !this.tape.has(clip)) return;
       // However long the film is, it ends when you get up.
-      const spare = left - BACK - (LEAD + TAIL);
+      const spare = left - BACK - (clip.to - clip.from) / 30;
       this.film = new Replay(this.tape, this.map, clip, this.calm, Math.max(0.12, Math.min(1, 0.52 / (0.52 + Math.max(0, spare)))));
       this.film.onEvents = (e) => this.on.events(e);
       this.take = takes++;
