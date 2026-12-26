@@ -98,6 +98,8 @@ New in PR 15 (thirteen maps, each its own shape; the whole list is in MAPS.md):
 - **Everything older rebuilt or added to**: rooms with doors, two to five floors, holes, secret passages. The old yard is now **The Scrapyard**, twice the size and with a dog in it
 - **About sixty new tricks**, from pieces any map can use: levers, trapdoors, walls you can be knocked through, falling bookcases, turntables, ice, side winds, wires, vines
 - **Computer players pull levers, hit bells and go looking for a fight.** Before, half the machines only went off if you did it
+- **One thing to try**, about the map you are on, before a round and in the ten seconds you wait to come back
+- **The one-file build is half the size** and holds every map: 19 MB (`scripts/portable/pack.ts`)
 - **Fixed**: diamond rings could land over a hole, nearly half the time in the forest. Some arrival points were in front of a mine cart or under a crane. Barrels were grey boxes on five maps
 
 New in PR 14 (three places further out):

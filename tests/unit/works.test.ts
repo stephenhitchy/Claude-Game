@@ -655,9 +655,20 @@ describe('The Scrapyard', () => {
     const s = yard();
     s.run(4);
     s.w.spawn('trash', PRESSED.x, PRESSED.y, 0.1, -1);
-    until(s, 'down'); s.run(0.2);
+    // Not what the belt was bringing.
+    until(s, 'down', () => { for (const t of s.w.things.values()) if (t.spec.weapon) s.w.remove(t); });
+    s.run(0.2);
     assert.equal(gigs(s, 'press', 3).length, 1);
     assert.ok([...s.w.things.values()].some((t) => t.kind === 'can'));
+  });
+  test('something ordinary is on the belt every third time, and nobody has to do anything', () => {
+    const s = yard();
+    s.run(12);
+    const out = gigs(s, 'press', 2);
+    assert.equal(out.length, 1);
+    assert.equal(weapon(weaponFromCode(out[0]!.n!)!).rarity, 'uncommon');
+    const t = [...s.w.things.values()].find((o) => o.spec.weapon === weaponFromCode(out[0]!.n!))!;
+    assert.ok(t && t.z < 0.1 && t.y > 18 && t.y < 22, 'where somebody can get at it');
   });
   test('it does the same for whoever is holding it, and for whoever is not', () => {
     const s = yard();
@@ -669,6 +680,8 @@ describe('The Scrapyard', () => {
     assert.equal(weapon(s.owl(0).hand!.id).rarity, 'uncommon');
     assert.equal(s.owl(1).hand, null);
     assert.ok([0, 1].every((p) => s.owl(p).body.y > PRESSED.y + PRESSED.d / 2), 'out of the side');
+    s.run(2);
+    assert.ok([0, 1].every((p) => s.owl(p).dead <= 0 && s.owl(p).body.z < 0.1), 'and no farther than the yard');
   });
   test('the dog sleeps until somebody is loud, goes as far as the chain goes, and lies down again', () => {
     const s = yard();

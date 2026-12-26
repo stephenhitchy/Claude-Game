@@ -32,7 +32,7 @@ things, and as many mechanics and odd ideas as possible. That is the standard fo
   round and jump off. A **car wash** that does not check you are a car. A footbridge over the traffic, a car parked upstairs
 - **The Scrapyard.** **Biscuit**, a dog on a chain: loud noises wake him, and he goes exactly as far as the chain does. **Throw him anything and he is
   your dog** for 18 seconds, and what he bites is your doing. **The compactor** comes down every nine seconds: what is under it is flattened, and a weapon comes out
-  **one tier better**, including the one in your hand. **The magnet** takes anything metal and whoever is holding it, and drops it in the compactor; you can always
+  **one tier better**, including the one in your hand. The belt brings it a frying pan or a bat every 27 seconds; get to it first. **The magnet** takes anything metal and whoever is holding it, and drops it in the compactor; you can always
   let go. An **ejector seat** puts you on the highest roof. A shredder, a wrecking ball, a bus with a horn
 - **The Roost District.** The **bass** clears the dance floor. The **valet** throws cars. The dance floor is a **record** and goes round. The **disco ball** hangs on one
   string. A subway with three doors. A corner of rotten boards
@@ -83,6 +83,7 @@ Computer players see levers, bells and hollow walls (`toys.ts`) and cannot leave
 2. Add it to `MAPS` and `TURNS` (`maps.ts`), `PLANS` (`client/plan.ts`), `BLOCKS` and `BOUNDS` (`client/render/city.ts`), `PLACES` (`render3d/library.ts`) and `LAMPS` (`street.ts`).
 3. `npm test`. It says what cannot be walked to.
 4. Sculpt it: copy `scripts/models/site.ts`. Floors, walls and things that move come from the plan by themselves; a new `look` needs one function in `floors3.ts` or `floors4.ts` and a colour in both `slabs.ts`. Under 260,000 triangles.
-5. A scene for each trick in `scripts/film/tricks.ts`, what should happen in `tests/unit/demo.test.ts`, a caption in `scripts/portable/page.ts`.
+5. Five or six things to try, in `client/tips.ts`. They are shown before a round and while you wait to come back, best first.
+6. A scene for each trick in `scripts/film/tricks.ts`, what should happen in `tests/unit/demo.test.ts`, a caption in `scripts/portable/page.ts`.
 
 Limits that have bitten: a ledge needs to be about 1.4 wide for a bot to believe in it; steps up to 1.0 can be jumped; a corridor needs 1.3 between its walls; edges of holes go on quarters of a tile.

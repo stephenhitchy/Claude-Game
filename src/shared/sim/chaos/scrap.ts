@@ -35,6 +35,8 @@ export interface Press {
   /** Where it all comes out, and how fast. */
   out: At;
   v: At;
+  /** Where something ordinary is dropped every third time, on its way in. Somebody ought to get to it first. */
+  feed?: At;
 }
 /** How high it waits, how long it shudders first, how fast it comes, how long it stays, how slowly it goes back. */
 export const PRESS = { up: 2.7, low: 0.22, warn: 1.2, slam: 0.17, hold: 0.6, rise: 2.4, dmg: 74 } as const;
@@ -93,7 +95,9 @@ export class Scrap {
     if (was === now) return;
     if (now === 'warn') this.say('press', 0, { x: p.x, y: p.y, z: 1 });
     if (now === 'down') this.squash(p);
+    if (now === 'rise' && p.feed && this.times++ % 3 === 0) this.world.supply.order(this.world.rng() < 0.5 ? 'pan' : 'bat', ...(p.feed as [number, number, number]));
   }
+  private times = 0;
   private squash(p: Press): void {
     const { world } = this;
     const base = p.z ?? 0;
@@ -138,7 +142,7 @@ export class Scrap {
     const id = best && this.better(best);
     const t = id ? world.supply.unpack(id, 'none', ox, oy, oz + 0.6) : world.spawn('can', ox, oy, oz + 0.6, NOBODY);
     if (!t) return;
-    Object.assign(t, { vx: (p.v[0] / v) * 5, vy: (p.v[1] / v) * 5, vz: 7, dirty: true });
+    Object.assign(t, { vx: (p.v[0] / v) * 3, vy: (p.v[1] / v) * 3, vz: 7, dirty: true });
     this.say('press', id ? 2 : 3, { x: ox, y: oy, z: oz }, { n: weaponCode(id) });
   }
   /** Something from the next shelf up. */

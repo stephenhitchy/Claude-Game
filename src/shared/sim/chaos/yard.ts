@@ -105,7 +105,7 @@ export const YARD: readonly Placed[] = [
   slab('deck', 31.6, 2.6, 0.55, 2, 2, 0.5, { look: 'tires', round: true, spring: 12.5 }),
 
   /* ---------- the press ---------- */
-  slab('deck', 25, 15.2, 0, 7.4, 1.2, 0.26, { look: 'belt', belt: { x: 3.2, y: 0 } }),
+  slab('deck', 25.5, 15.2, 0, 8.4, 1.2, 0.26, { look: 'belt', belt: { x: 3.2, y: 0 } }),
   ...along(28.7, 13.4, 17, [[14.5, 15.9]], PEN),
   ...across(13.6, 28.9, 32.3, [], PEN),
   ...along(32.1, 13.8, 17, [], PEN),
@@ -180,7 +180,7 @@ export const YARD: readonly Placed[] = [
 
 export const YARD_GIGS: Gigs = {
   ball: { x: 5.2, y: 5.9, rope: 7.4, way: 'x' },
-  press: { ...PRESSED, every: 9, from: 0, out: [30.4, 18, 0], v: [0, 15, 9] },
+  press: { ...PRESSED, every: 9, from: 0, out: [30.4, 18, 0], v: [2.2, 8.5, 9], feed: [22.4, 15.2, 0.26] },
   dog: { x: DOGHOUSE.x, y: DOGHOUSE.y, chain: DOGHOUSE.chain, kennel: [11.3, 16.5] },
   magnet: { name: 'magnet', way: [[25.8, 8.4], [30.4, 15.2]], z: 3.7, r: 2.1 },
   clock: [{ name: 'magnet', every: 31, from: 12 }],
