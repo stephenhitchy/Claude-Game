@@ -271,7 +271,7 @@ export class Street {
     // Ground a step darker than the birds, so the birds win.
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    const far = toyMaterial({ rim: 0 });
+    const far = toyMaterial({ rim: 0, far: true });
     let duck: Mesh | null = null;
     g.traverse((o) => {
       if (!(o instanceof Mesh)) return;
@@ -428,7 +428,7 @@ export class Street {
         const props = new Map<string, BufferGeometry>();
         const flat = toyMaterial({ rim: 0.02 });
         flat.color.set('#c2b9d2');
-        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0 })];
+        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0, far: true })];
         for (const o of [...file.children]) {
           if (!(o instanceof Mesh)) continue;
           const part = o.name.slice(id.length + 1);
@@ -459,7 +459,7 @@ export class Street {
     const { ground, behind, far } = awayGeometry(map);
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0 })]] as const) {
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0, far: true })]] as const) {
       const m: Mesh = new Mesh(shape, material);
       m.name = name;
       m.receiveShadow = shape !== far;

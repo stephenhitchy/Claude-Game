@@ -15,6 +15,8 @@ export interface ToyOptions {
   accent?: string;
   /** Draws a see-through hole around the local player. For tall scenery, or for smoke, which has its own switch. */
   cutaway?: boolean | Cutaway;
+  /** A long way off. Still water that far away shows you the lamp in the photographer's studio, so nothing in it is a mirror. */
+  far?: boolean;
   /** Per-instance colour and fade, for pooled props. */
   rim?: number;
 }
@@ -64,7 +66,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
     uDrain: { value: 0 },
   };
   const cut = !!o.cutaway;
-  m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
+  m.customProgramCacheKey = () => (cut ? 'toy-cut' : o.far ? 'toy-far' : 'toy');
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
@@ -112,7 +114,7 @@ float soot = uSoot * smoothstep(0.1, 0.3, vSurface.r);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.024), soot);
 diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.5, 0.48, 0.72), uDrain);`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurface.r, 0.95, soot);')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(${o.far ? 'max(vSurface.r, 0.6)' : 'vSurface.r'}, 0.95, soot);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.g * (1.0 - soot);')
       .replace(
         '#include <emissivemap_fragment>',

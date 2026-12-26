@@ -84,6 +84,7 @@ Found by watching the 1.96 films, and fixed:
 - **Pure black round floors and ramp sides** on every map until the real models arrived, and for good through the gaps in The
   Penthouse's dance floor. `quad` in `slabs.ts` could not tell which way a triangle faced.
 - With its back to a wall the camera filled the picture with the back of your head. It looks over you, and you go see-through.
+- An orange rectangle on the water at The Canal and Gate 13: the studio light, in water as smooth as glass (`far` in `toy.ts`).
 - Painted floors flickered at a distance, because the camera's near plane was much nearer than it needed to be.
 
 - None known in the game.
