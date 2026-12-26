@@ -36,7 +36,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     assert.ok(map.layout.length < FIRST_LOOSE_ID, 'ids for new things start after the last of these');
     for (const [i, a] of map.layout.entries()) {
       const what = `${a.kind} at ${a.x}, ${a.y}`;
-      if (a.wall) continue;
+      // Something on a loop says where it goes, not where it is.
+      if (a.wall || a.path?.loop) continue;
       if (a.size || map.tall) {
         assert.ok(a.x - (a.size?.w ?? 0) / 2 > -0.05 && a.y - (a.size?.d ?? 0) / 2 > -0.05 && a.x + (a.size?.w ?? 0) / 2 <= map.w && a.y + (a.size?.d ?? 0) / 2 <= map.d, what);
         continue;
@@ -63,8 +64,11 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
       const home = map.spawns[0]!;
       const lost = ways.spots.filter((p) => ways.far([home[0], home[1], home[2] ?? 0], p) === Infinity);
       assert.ok(lost.length < ways.spots.length * 0.03, `${lost.length} of ${ways.spots.length} spots cannot be reached: ${JSON.stringify(lost.slice(0, 12))}`);
-      const stuck = ways.spots.filter((p) => ways.far(p, [home[0], home[1], home[2] ?? 0]) === Infinity);
-      assert.equal(stuck.length, 0, `nowhere is a trap: ${JSON.stringify(stuck.slice(0, 12))}`);
+      const stuck = ways.spots.filter((p) => ways.far(p, [home[0], home[1], home[2] ?? 0]) === Infinity && !lost.includes(p));
+      // A room with the door shut is not a trap if there is a wall in it that gives, or a way through that is on no plan.
+      const out = [...map.layout.filter((p) => p.gives && (p.gives.on === 'hit' || p.gives.on === 'stood')).map((p) => [p.x, p.y, p.z ?? 0, Math.max(p.size!.w, p.size!.d) / 2] as const), ...(map.gigs?.passages ?? []).map((q) => [...q.at, q.r] as const)];
+      const trapped = stuck.filter((p) => !out.some(([x, y, z, r]) => ways.spots.some((q) => Math.hypot(q[0] - x, q[1] - y) < r + 0.8 && Math.abs(q[2] - z) < 1.3 && ways.far(p, q) < Infinity)));
+      assert.equal(trapped.length, 0, `nowhere is a trap: ${JSON.stringify(trapped.slice(0, 12))}`);
       return;
     }
     const go = reachable(id);
@@ -122,12 +126,12 @@ test('auto picks by how many came, and goes somewhere else every round', () => {
   assert.equal(chooseMap('strip', 2, 5), 'strip');
   assert.equal(chooseMap('corner', 8, 1), 'corner');
   for (const n of [2, 4, 8]) {
-    const night = [0, 1, 2, 3, 4, 5, 6].map((r) => chooseMap('auto', n, r));
-    assert.equal(new Set(night).size, 7, night.join());
-    assert.equal(chooseMap('auto', n, 7), night[0]);
+    const night = Array.from({ length: 10 }, (_, r) => chooseMap('auto', n, r));
+    assert.equal(new Set(night).size, 10, night.join());
+    assert.ok([10, 11, 12, 13].some((r) => chooseMap('auto', n, r) === night[0]), 'and round again');
   }
   // Between them, everywhere gets a turn.
-  assert.equal(new Set([2, 4, 8].flatMap((n) => [0, 1, 2, 3, 4, 5, 6].map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
+  assert.equal(new Set([2, 4, 8].flatMap((n) => Array.from({ length: 13 }, (_, r) => r).map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
 });
 
 describe('The Roost District, upstairs', () => {

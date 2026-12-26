@@ -505,6 +505,23 @@ function climb(j: Job): void {
       for (let i = 1; i <= 2; i++) for (const q of [-1, 1]) k.box(-long / 2 + (long * i) / 2.2, 0, q * (wide / 2 - 0.1), 0.09, (up * i) / 2.2 - 0.1, 0.09, { col: '#8d97c8', r: 0.01, surf: METAL });
       return;
     }
+    if (p.look === 'bridge') {
+      // A gangway: plates, two rails, and a truss under it that is doing its best.
+      k.at([0, up / 2, 0], () => {
+        const n = Math.round(run / 0.42);
+        for (let i = 0; i < n; i++) k.box(-run / 2 + ((i + 0.5) * run) / n, -0.05, 0, run / n - 0.02, 0.05, wide - 0.16, { col: mottle(tint('#8b95c8', i % 5 === 2 ? '#6f79ae' : '#a3aede', rnd() * 0.6), 0.2), r: 0.01, div: 0.5, surf: [0.55, 0.35, 0, 0] });
+        for (let i = 0; i < n; i += 2) k.box(-run / 2 + ((i + 1) * run) / n, 0, 0, 0.05, 0.022, wide - 0.5, { col: '#c5cdf2', r: 0.006, surf: METAL });
+        for (const q of [-1, 1]) {
+          k.box(0, -0.2, q * (wide / 2 - 0.05), run, 0.21, 0.1, { col: '#5d68a0', r: 0.015, div: 0.6, surf: STEEL });
+          k.box(0, 0.008, q * (wide / 2 - 0.05), run - 0.02, 0.022, 0.105, { col: EDGE, r: 0.008, surf: [0.62, 0, 0.03, 0] });
+        }
+        const bays = max(1, Math.round(run / 0.9));
+        const bay = run / bays;
+        k.box(0, -0.62, seen * (wide / 2 - 0.06), run - bay, 0.07, 0.07, { col: '#6c77b0', r: 0.01, div: 0.8, surf: STEEL });
+        for (let i = 0; i < bays; i++) for (const q of [-1, 1]) k.at([-run / 2 + (i + 0.5 + q * 0.25) * bay, -0.38, seen * (wide / 2 - 0.06)], () => k.box(0, -0.27, 0, 0.055, 0.54, 0.055, { col: '#7f8ac2', r: 0.008, surf: STEEL }), { rz: -q * atan2(bay / 2, 0.45) });
+      }, { rz: slope });
+      return;
+    }
     k.at([0, up / 2, 0], () => {
       if (p.look === 'boards' || !p.look) {
         const n = Math.round(run / 0.29);

@@ -61,6 +61,8 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   root: ['#4a3a30', '#6f5a44'],
   nugget: ['#c98a1c', '#ffcf4a'],
   tin: ['#5a6080', '#8e98b8'],
+  phone: ['#5a3fc0', '#8a6fe8'],
+  wash: ['#3f8fd8', '#8fd0ee'],
   chip: ['#e8485e', '#ff7a8a'],
   felt: ['#6a3a2a', '#1f7a55'],
   rail: ['#c98a2c', '#ffb13b'],

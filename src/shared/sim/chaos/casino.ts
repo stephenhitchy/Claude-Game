@@ -63,11 +63,10 @@ export const CASINO: readonly Placed[] = [
   floor(16.2, 4.4, 18.4, 6.2, VIP, 'glass'),
 
   /* ---------- the machines ---------- */
-  at('slots', 14.2, 6.4),
-  at('slots', 16.2, 6.4),
-  at('slots', 18.2, 6.4),
-  at('slots', 20.2, 6.4),
-  at('slots', 22.2, 6.4),
+  at('slots', 14.7, 6.4),
+  at('slots', 16.7, 6.4),
+  at('slots', 18.7, 6.4),
+  at('slots', 20.7, 6.4),
 
   /* ---------- the vault ---------- */
   ...along(24, 0.2, 7, [], STEEL),

@@ -54,7 +54,7 @@ export interface Spinner {
   every?: number;
   lasts?: number;
   from?: number;
-  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar' | 'flipper';
+  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar' | 'flipper' | 'brush';
 }
 export const SPINNER = { thick: 0.35, tall: 0.45, slow: 2.2 } as const;
 /** Which way the first arm points at this tick, and how fast it is going. */
@@ -73,7 +73,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb' | 'magic';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb' | 'magic' | 'phone';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }
@@ -318,6 +318,8 @@ export class Works {
       Object.assign(this.boulder, { mood: 'rumble', t: ROLL.rumble, cause: world.note('press', boulder.what ?? 'boulder', NOBODY, cause) });
       this.say('boulder', 0, this.boulder);
     }
+    // It was always coming. Now it is coming now.
+    if (name === 'taxi' && !world.map.shut) world.taxiIn = min(world.taxiIn, 0.4);
     for (const c of charges ?? []) if (c.name === name) world.addBlast(c.x, c.y, c.r, c.power, cause, 'barrel', c.z);
     if (recital?.name === name) {
       this.say('recital', 0, recital);

@@ -11,15 +11,23 @@ const gigs = (s: Street, id: string, step?: number) => s.of('gig').filter((e) =>
 /** What a street has that is not just furniture, by name. */
 function tricksOf(id: MapId): Set<string> {
   const map = MAPS[id];
-  const out = new Set<string>(Object.keys(map.gigs ?? {}));
+  const out = new Set<string>();
+  for (const [k, v] of Object.entries(map.gigs ?? {})) {
+    if (k === 'boulder') out.add(`boulder:${map.gigs!.boulder!.what ?? 'boulder'}`);
+    else if (Array.isArray(v) && v.some((q: { look?: string }) => q.look)) for (const q of v as Array<{ look?: string }>) out.add(`${k}:${q.look}`);
+    else out.add(k);
+  }
   if (map.duck) out.add('duck');
   for (const p of map.layout) {
     if (p.kind === 'slots') out.add('slots');
-    if (p.gust) out.add(p.look ?? 'gust');
-    if (p.spring) out.add(p.look ?? 'spring');
-    if (p.belt) out.add(p.look ?? 'belt');
+    if (p.pulls) out.add(`pulls:${p.pulls}`);
+    if (p.gust) out.add(`gust:${p.look}`);
+    if (p.spring) out.add(`spring:${p.look}`);
+    if (p.belt) out.add(`belt:${p.look}`);
+    if (p.slip) out.add(`slip:${p.look}`);
+    if (p.turns) out.add(`turns:${p.look}`);
     if (p.stands) out.add('collapse');
-    if (p.path) out.add(p.path.z ? 'lift' : (p.look ?? 'mover'));
+    if (p.path) out.add(p.path.z ? `lift:${p.look}` : `mover:${p.look}`);
   }
   return out;
 }

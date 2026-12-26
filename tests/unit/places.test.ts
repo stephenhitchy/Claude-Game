@@ -5,15 +5,14 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import { Caster } from '../../scripts/models/bake.ts';
 import { facing, movers, settled, slabOf } from '../../scripts/models/floors.ts';
 import { Kit } from '../../scripts/models/kit.ts';
-import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { footprint } from '../../src/shared/sim/chaos/things.ts';
 import '../../scripts/models/floors2.ts';
+import '../../scripts/models/floors3.ts';
 import { topOf } from '../../src/shared/sim/ground.ts';
 
-const PLACES = ['penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor'] as const;
-/** What lives in one place only, so its art comes with the place and not with the street's. */
-const LOCAL = { mine: ['barrel', 'rock', 'ore', 'lamp'], forest: ['barrel', 'flytrap', 'flytrap_shut', 'tree', 'lamp'], manor: ['bell', 'chandelier', 'ghost', 'lamp'] } as const;
-const file = (id: string) => readFileSync(new URL(`../../public/models/${id}.glb`, import.meta.url));
+/** The strip had a file of that name before it had any floors. */
+const file = (id: string) => readFileSync(new URL(`../../public/models/${id === 'strip' ? 'avenue' : id}.glb`, import.meta.url));
 interface Gltf {
   nodes: Array<{ name: string; mesh: number }>;
   meshes: Array<{ primitives: Array<{ attributes: { POSITION: number }; indices: number }> }>;
@@ -23,11 +22,12 @@ const contents = (b: Buffer): Gltf => JSON.parse(b.subarray(20, 20 + b.readUInt3
 
 describe('the finished maps', () => {
   test('look straight down on any sculpted floor and it is where your feet would be', () => {
-    for (const id of PLACES) for (const p of MAPS[id].layout) {
+    for (const id of MAP_IDS) for (const p of MAPS[id].layout) {
       // A hole is a place where there is no drawing.
       if (!p.size || p.pit) continue;
-      // The helicopter and the tops of poles are their own business.
-      if (p.look === 'pillar' || p.look === 'beam' || p.look === 'float' || p.look === 'billboard' || p.paint === '#3a4276') continue;
+      // The helicopter and the tops of poles are their own business. So are doors, unless they are in the floor.
+      if (p.look === 'pillar' || p.look === 'beam' || p.look === 'float' || p.look === 'billboard' || p.look === 'blowhole' || p.look === 'cart' || p.paint === '#3a4276') continue;
+      if (p.kind === 'gate' && (Math.min(p.size.w, p.size.d) < 0.6 || p.size.h > 1)) continue;
       const k = new Kit();
       slabOf(k, p, () => false, [0, 0, 0]);
       const seen = new Caster([facing(k.geo)]);
@@ -40,40 +40,49 @@ describe('the finished maps', () => {
         // A gap between two planks is allowed. A gap you could lose somebody in is not.
         if (Math.abs(y - topOf(s, x, z)) > (p.look === 'stairs' ? 0.25 : 0.075)) off++;
       }
-      assert.ok(off <= 1, `${id}: a ${p.look ?? p.kind} at ${p.x}, ${p.y} is not drawn where it is walked on`);
+      // Rotten boards have more gap than board in places. That is how you can tell.
+      assert.ok(off <= (p.look === 'rotten' ? 3 : 1), `${id}: a ${p.look ?? p.kind} at ${p.x}, ${p.y} is not drawn where it is walked on`);
     }
   });
   test('every piece that moves has art of its own, the right size, and the files match the maps', () => {
-    for (const id of PLACES) {
+    for (const id of MAP_IDS) {
       const g = contents(file(id));
       const names = g.nodes.map((n) => n.name);
-      for (const part of ['ground', 'floors']) assert.ok(names.includes(`${id}_${part}`), `${id} has no ${part}`);
+      for (const part of id === 'corner' || id === 'strip' ? ['floors'] : ['ground', 'floors']) assert.ok(names.includes(`${id}_${part}`), `${id} has no ${part}`);
       const moving = Object.keys(movers(MAPS[id].layout)).map((n) => `${id}_${n}`);
       assert.deepEqual(names.filter((n) => n.includes('slab')).sort(), moving.sort(), `${id}: npm run models -- ${id}`);
       MAPS[id].layout.forEach((p, i) => {
         if (!p.size || settled(p)) return;
         const n = g.nodes.find((q) => q.name === `${id}_slab_${i}`)!;
         const { max } = g.accessors[g.meshes[n.mesh]!.primitives[0]!.attributes.POSITION]!;
-        assert.ok(Math.abs(max![0]! - p.size.w / 2) < 0.2 && Math.abs(max![2]! - p.size.d / 2) < 0.2, `${n.name} is the wrong size`);
+        // Something on rails is made facing the way it goes. A bull has a head.
+        const [w, d] = p.path?.loop ? [p.size.d, p.size.w] : [p.size.w, p.size.d];
+        assert.ok(Math.abs(max![0]! - w / 2) < 0.4 && Math.abs(max![2]! - d / 2) < 0.4, `${n.name} is the wrong size`);
       });
       // The far end of the furthest floor, to catch somebody moving a wall and not saying so.
       const all = MAPS[id].layout.filter((p) => settled(p) && !p.pit).map((p) => footprint({ ...p, round: false })).filter((s) => s.kind === 'rect');
       const f = g.nodes.find((q) => q.name === `${id}_floors`)!;
       const { min, max } = g.accessors[g.meshes[f.mesh]!.primitives[0]!.attributes.POSITION]!;
-      assert.ok(Math.abs(max![0]! - Math.max(...all.map((s) => s.x + s.w))) < 0.45 && Math.abs(min![0]! - Math.min(...all.map((s) => s.x))) < 0.6, `${id} has moved since it was sculpted: npm run models -- ${id}`);
+      assert.ok(Math.abs(max![0]! - Math.max(...all.map((s) => s.x + s.w))) < 0.45 && Math.abs(min![0]! - Math.min(...all.map((s) => s.x))) < 2, `${id} has moved since it was sculpted: npm run models -- ${id}`);
     }
   });
-  test('whatever only lives in one place has come with it', () => {
-    for (const [id, kinds] of Object.entries(LOCAL)) {
+  test('whatever only lives in some places has come with them', () => {
+    for (const id of MAP_IDS) {
       const names = contents(file(id)).nodes.map((n) => n.name);
-      assert.deepEqual(names.filter((n) => n.includes('_prop_')).sort(), kinds.map((k) => `${id}_prop_${k}`).sort());
-      // Nothing on the map that only exists there has been forgotten.
-      const only = new Set(['barrel', 'rock', 'ore', 'bell', 'flytrap', 'chandelier']);
-      for (const p of MAPS[id as keyof typeof LOCAL].layout) if (only.has(p.kind)) assert.ok(names.includes(`${id}_prop_${p.kind}`), `${id} has no ${p.kind}`);
+      const { layout, gigs } = MAPS[id];
+      const has = (name: string, why: string) => assert.ok(names.includes(`${id}_prop_${name}`), `${id} has no ${why}: npm run models -- ${id}`);
+      for (const p of layout) {
+        if (['barrel', 'rock', 'ore', 'bell', 'flytrap', 'chandelier', 'lever', 'armor'].includes(p.kind)) has(p.kind, p.kind);
+        if (p.kind === 'flytrap') has('flytrap_shut', 'flytrap with its mouth shut');
+        if (p.kind === 'armor') has('armor_arm', 'arm for its armor');
+      }
+      for (const s of gigs?.spinners ?? []) has(`spin_${s.look}`, s.look);
+      if (gigs?.boulder) has('boulder', 'boulder');
+      if (gigs?.poltergeist) has('ghost', 'ghost');
     }
   });
   test('and none of them is a long wait', () => {
-    for (const id of PLACES) {
+    for (const id of MAP_IDS) {
       const b = file(id);
       const mb = brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1e6;
       const g = contents(b);

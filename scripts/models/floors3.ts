@@ -411,12 +411,16 @@ LOOKS.mire = ({ k, w, d, h }: Job) => {
 /** It goes over, and it comes back. */
 LOOKS.leaf = (j: Job) => {
   const { k, w, d, h } = j;
-  const at = (a: number, r: number): [number, number, number] => [sin(a) * w * 0.52 * r, h - 0.04 + 0.13 * r ** 6, Math.cos(a) * d * 0.52 * r];
+  // Squarer than a real one, so that where it looks as if you can stand, you can.
+  const at = (a: number, r: number): [number, number, number] => {
+    const q = (0.52 * r) / (sin(a) ** 4 + Math.cos(a) ** 4) ** 0.25;
+    return [sin(a) * w * q, h - 0.04 + 0.1 * r ** 8, Math.cos(a) * d * q];
+  };
   for (let i = 0; i < 28; i++) {
     const [a0, a1] = [0.2 + (i / 28) * (2 * PI - 0.4), 0.2 + ((i + 1) / 28) * (2 * PI - 0.4)];
     for (const [r0, r1] of [[0, 0.55], [0.55, 0.9], [0.9, 1]] as const) k.poly([at(a0, r0), at(a0, r1), at(a1, r1), at(a1, r0)], [0, 1, 0], { col: tint(i % 4 === 0 ? '#8fd06a' : '#57b05f', '#2f7a50', r1 > 0.95 ? 0.4 : i % 2 ? 0.12 : 0), surf: [0.4, 0, 0.02, 0] });
     k.poly([at(a0, 1), [at(a0, 1)[0] * 0.98, 0, at(a0, 1)[2] * 0.98], [at(a1, 1)[0] * 0.98, 0, at(a1, 1)[2] * 0.98], at(a1, 1)], [sin(a0), 0, Math.cos(a0)], { col: '#2f7a50' });
   }
-  k.turned(w * 0.28, h, d * 0.2, [[0, 0], [0.2, 0.05], [0.16, 0.16], [0, 0.12]], { col: '#ff9ec2', seg: 9, surf: [0.5, 0, 0.1, 0] });
+  k.turned(w * 0.1, h, d * -0.22, [[0, 0], [0.2, 0.05], [0.16, 0.16], [0, 0.12]], { col: '#ff9ec2', seg: 9, surf: [0.5, 0, 0.1, 0] });
 };
 void abs;

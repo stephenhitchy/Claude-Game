@@ -19,7 +19,9 @@ export interface Library {
   place(id: string): Promise<Group>;
 }
 /** The places that have a file of their own. */
-export const PLACES: ReadonlySet<string> = new Set(['penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino']);
+export const PLACES: ReadonlySet<string> = new Set(['penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino', 'corner', 'strip']);
+/** The Strip has had a file of its own since before places did. This is what was put on it afterwards. */
+const FILE: Record<string, string> = { strip: 'avenue' };
 
 /** Models from other tools have materials and textures, not painted surfaces. Translate them. */
 export function painted(mesh: Mesh): BufferGeometry {
@@ -65,7 +67,7 @@ export function loadLibrary(): Promise<Library> {
       }
       return p;
     };
-    return { strip: () => place('strip'), place, city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
+    return { strip: () => place('strip'), place: (id) => place(FILE[id] ?? id), city: city!, props: shelf, bouncer: bouncer!, owl: (bird) => clone(owls[BIRD_IDS.indexOf(bird)]!) as Group };
   })();
   // A failed download may be retried; a finished one never needs to be.
   pending.catch(() => (pending = null));

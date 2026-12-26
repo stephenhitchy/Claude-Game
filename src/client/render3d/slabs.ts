@@ -125,6 +125,8 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   root: { side: '#4a3a30', top: '#6f5a44', finish: MATT },
   nugget: { side: '#c98a1c', top: '#ffcf4a', finish: MATT },
   tin: { side: '#5a6080', top: '#8e98b8', finish: MATT },
+  phone: { side: '#5a3fc0', top: '#8a6fe8', finish: MATT },
+  wash: { side: '#3f8fd8', top: '#8fd0ee', finish: MATT },
   chip: { side: '#e8485e', top: '#ff7a8a', finish: MATT },
   felt: { side: '#6a3a2a', top: '#1f7a55', finish: MATT },
   rail: { side: '#c98a2c', top: '#ffb13b', finish: MATT },

@@ -203,7 +203,7 @@ export const CANAL_GIGS: Gigs = {
   spinners: [{ x: 24.4, y: 4, z: ROOF + 0.3, r: 4.4, arms: 2, pace: 0.55, boost: 2.5, every: 14, lasts: 6, from: 0, look: 'jib' }],
   passages: [
     // Where the lock drains to. It is the drinking fountain.
-    { at: [17, 21.9, 0], r: 0.95, to: [9.2, 23.9, QUAY], v: [1.5, 1.5, 13], look: 'hatch', behind: 'sluice' },
+    { at: [17, 21.9, 0], r: 1.3, to: [9.2, 23.9, QUAY], v: [1.5, 1.5, 13], look: 'hatch', behind: 'sluice' },
     // Where the cellar drains to. It is the same water.
     { at: [30.4, 23.6, QUAY], r: 0.85, to: [1.4, 11.8, 0.3], v: [6, 0, 6], look: 'hatch', behind: 'cellar' },
   ],

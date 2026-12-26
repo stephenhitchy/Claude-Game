@@ -11,6 +11,7 @@ import { airport } from './airport.ts';
 import { canal } from './canal.ts';
 import { bouncer } from './owls/bouncer.ts';
 import { casino } from './casino.ts';
+import { avenue, corner } from './corner.ts';
 import { desert } from './desert.ts';
 import { district } from './district.ts';
 import { forest } from './forest.ts';
@@ -39,7 +40,7 @@ const owl = (make: () => Sculpture) => (): Buffer => {
   const parts: Part[] = [{ name: 'body', geo: s.geo }];
   return writeGlb({ parts, bones: s.bones });
 };
-const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), strip: () => writeGlb({ parts: strip() }), props: () => writeGlb({ parts: props() }), penthouse: () => writeGlb({ parts: penthouse() }), canal: () => writeGlb({ parts: canal() }), district: () => writeGlb({ parts: district() }), yard: () => writeGlb({ parts: yard() }), mine: () => writeGlb({ parts: mine() }), forest: () => writeGlb({ parts: forest() }), manor: () => writeGlb({ parts: manor() }), site: () => writeGlb({ parts: site() }), airport: () => writeGlb({ parts: airport() }), desert: () => writeGlb({ parts: desert() }), casino: () => writeGlb({ parts: casino() }) };
+const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), strip: () => writeGlb({ parts: strip() }), props: () => writeGlb({ parts: props() }), penthouse: () => writeGlb({ parts: penthouse() }), canal: () => writeGlb({ parts: canal() }), district: () => writeGlb({ parts: district() }), yard: () => writeGlb({ parts: yard() }), mine: () => writeGlb({ parts: mine() }), forest: () => writeGlb({ parts: forest() }), manor: () => writeGlb({ parts: manor() }), site: () => writeGlb({ parts: site() }), airport: () => writeGlb({ parts: airport() }), desert: () => writeGlb({ parts: desert() }), casino: () => writeGlb({ parts: casino() }), corner: () => writeGlb({ parts: corner() }), avenue: () => writeGlb({ parts: avenue() }) };
 
 for (const [name, make] of Object.entries(MODELS)) {
   if (only.length && !only.includes(name)) continue;

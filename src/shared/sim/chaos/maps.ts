@@ -58,6 +58,8 @@ export type MapChoice = (typeof MAP_CHOICES)[number];
 /** Over the night train. It goes by every thirteen seconds, and so does whatever was standing on it. */
 const TRAIN = { up: 4.6, every: 13, lasts: 1.3, from: 6 } as const;
 const grate = (x: number, y: number, w: number, d: number) => slab('deck', x, y, 0, w, d, 0.03, { look: 'grate', gust: TRAIN });
+/** Two of them, on the same line. */
+const PHONES = [[7.2, 12.4], [17.4, 12.4]] as const;
 /** What the corner has that nobody else does: the train underneath, and the arcade's idea of a prize. */
 const CORNER: readonly Placed[] = [
   ...LAYOUT,
@@ -65,6 +67,12 @@ const CORNER: readonly Placed[] = [
   grate(14.6, 1.95, 1.2, 1.1),
   grate(12.95, 9.65, 1.3, 1),
   at('cabinet', 0.6, 12.4),
+  // The awnings have been repaired. With what, nobody has asked.
+  slab('deck', 7.2, 0.8, 1.6, 3.4, 1.4, 0.16, { look: 'awning', paint: '#c93a2c', spring: 10.5 }),
+  slab('deck', 15.2, 0.8, 1.6, 2.4, 1.4, 0.16, { look: 'awning', paint: '#2f9a8a', spring: 10.5 }),
+  // They still work. Nobody knows who is paying for them.
+  ...PHONES.map(([x, y]) => slab('deck', x, y, 0, 0.95, 0.8, 1.95, { look: 'phone', paint: '#5a3fc0' })),
+  at('lever', 10.4, 9.35, { pulls: 'taxi' }),
 ];
 
 /**
@@ -115,11 +123,17 @@ const STRIP: readonly Placed[] = [
   at('newsstand', 29, 10.4),
   at('truck', 24.4, 18.9),
   loose('cone', 18.4, 15.1),
-  loose('cone', 25.6, 15.2),
   loose('cone', 29.2, 15.1),
   loose('mailbox', 15.4, 9.8),
   // Outside the casino, for people who were not going to make it to the door.
   at('slots', 19.6, 2.95),
+  // For children, until ten, and for everybody else after that.
+  slab('deck', 2.5, 16.7, 0, 2.6, 2.6, 0.16, { look: 'tile', paint: '#5fd0ff', round: true, turns: 2 }),
+  // In one end, through the brushes, and out of the other. It does not check that you are a car.
+  slab('deck', 25.4, 15.1, 0, 5, 1.9, 0.05, { look: 'wash', slip: 0.2, belt: { x: 3, y: 0 }, gust: { up: 2.6, every: 6, lasts: 0.8 } }),
+  slab('deck', 25.4, 14.05, 0, 5, 0.2, 1.1, { look: 'wash', paint: '#3f8fd8' }),
+  slab('deck', 25.4, 16.15, 0, 5, 0.2, 1.1, { look: 'wash', paint: '#3f8fd8' }),
+  at('lever', 11, 13.1, { pulls: 'taxi' }),
 ];
 
 /**
@@ -194,14 +208,14 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: CASINO_HOLES, spawns: CASINO_SPAWNS, food: CASINO_FOOD, feast: [28, 2.6, 0.6],
   },
   corner: {
-    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: CORNER, spawns: MAYHEM_SPAWNS, gigs: { claw: { x0: 1.5, y0: 4.6, x1: 10, y1: 12.3, home: [1, 11.4] } }, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
+    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: CORNER, spawns: MAYHEM_SPAWNS, gigs: { claw: { x0: 1.5, y0: 4.6, x1: 10, y1: 12.3, home: [1, 11.4] }, passages: PHONES.map(([x, y], i) => ({ at: [x, y - 0.68, 0], r: 0.42, to: [PHONES[1 - i]![0], PHONES[1 - i]![1] - 1.6, 0], v: [0, -4, 5], look: 'phone' })) }, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
   },
   strip: {
-    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, strip: true, duck: true, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
-    food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [28.6, 9.6], [4, 18.4], [18.4, 15.4]], feast: [14.6, 7.2],
+    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, strip: true, duck: true, gigs: { spinners: [{ x: 24.4, y: 14.75, z: 0.15, r: 0.75, arms: 4, pace: 5, look: 'brush' }, { x: 26.2, y: 15.5, z: 0.15, r: 0.75, arms: 4, pace: -5, look: 'brush' }] }, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
+    food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [27.4, 9.6], [4, 18.4], [18.4, 15.4]], feast: [14.6, 7.2],
     spawns: [
-      [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [24, 15], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
+      [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [20.4, 15.1], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
     ],
   },
   district: {

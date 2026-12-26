@@ -44,7 +44,7 @@ function horse(k: Kit, col: string, up: number): void {
   k.at([-0.4, up + 0.4, 0], () => k.box(0, -0.34, 0, 0.09, 0.36, 0.1, { col: '#5a3048', r: 0.04 }), { rz: -0.5 });
 }
 /** The same idea, for people who are four. */
-function roundabout(j: Job): void {
+export function roundabout(j: Job): void {
   const { k, w, h } = j;
   const r = w / 2;
   k.turned(0, 0, 0, [[r, 0], [r, h - 0.02], [r - 0.03, h - 0.004]], { col: '#3f6fc4', seg: 40, surf: GLOSS });

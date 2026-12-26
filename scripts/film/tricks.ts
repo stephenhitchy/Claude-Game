@@ -17,32 +17,32 @@ const over = (x: number, y: number, near = 0.7): Step => (me) => (Math.hypot(x -
 export const TRICK_SCENES: Record<string, () => Staged> = {
   /** They go round, and they have never once stopped. */
   cart: on('mine', 5, (s) => {
-    s.put(0, 14.2, 5.9); s.put(1, 8.7, 5.9, 100, 0.95); s.put(2, 16.6, 4.4); s.put(3, 21, 11.4); s.put(4, 22.6, 5.2);
+    s.put(0, 15.4, 4.7); s.put(1, 7.5, 4.7, 100, 0.95); s.put(2, 17.6, 6.8); s.put(3, 21, 8.6); s.put(4, 12.4, 7);
   }, { 0: [wait(1.4), wait(3)], 2: [wait(0.6, { aim: PI }), wait(4)] }),
   /** Nobody has found the bottom. Several have looked. */
   hole: on('mine', 4, (s) => {
-    s.put(0, 9.3, 10.4); s.put(1, 10.15, 10.4); s.put(2, 13.9, 10.4, 100, 0.14); s.put(3, 21.8, 9.4);
-  }, { 0: [wait(0.8, { aim: 0 }), press(attack, 0), wait(4)], 2: [wait(2.2), go(13.9, 5.6), wait(2)] }),
+    s.put(0, 12.4, 14.2); s.put(1, 13.3, 14.2); s.put(2, 16.8, 12.4, 100, 0.14); s.put(3, 22.8, 13);
+  }, { 0: [wait(0.8, { aim: 0 }), press(attack, 0), wait(4)], 2: [wait(2.2), go(16.8, 17.6), wait(2)] }),
   /** Loud noises, underground, among barrels. */
   cavein: on('mine', 5, (s) => {
-    s.put(0, 6.4, 6.9); s.put(1, 4.2, 10); s.put(2, 5, 8); s.put(3, 6.9, 11.2); s.put(4, 2, 9.2);
-  }, { 0: [wait(0.7, { aim: PI / 2 }), press(attack, PI / 2), wait(0.4), press(attack, PI / 2), wait(4)] }),
+    s.put(0, 30.6, 5.6); s.put(1, 28.6, 4.6); s.put(2, 29, 2.2); s.put(3, 31.6, 2.4); s.put(4, 27.6, 4);
+  }, { 0: [wait(0.7, { aim: -PI / 2 + 0.3 }), press(attack, -PI / 2 + 0.3), wait(0.4), press(attack, -PI / 2 + 0.3), wait(0.4), press(attack, -PI / 2 - 0.4), wait(4)] }),
   /** There is a log. Nobody is using the log. */
   hop: on('forest', 4, (s) => {
-    s.put(0, 9, 15); s.put(1, 4.1, 12.4, 100, 0.14); s.put(2, 26.4, 14.8); s.put(3, 13.4, 6.4);
-  }, { 0: [wait(0.5), (me, t) => (t > 0.2 ? null : { ...towards(me, 9, 11.6), buttons: jump }), over(9, 11.6), over(12.7, 10), over(16.4, 11.7), over(20.3, 10.2), over(24, 11.6), go(26, 14.8), wait(3)] }),
+    s.put(0, 7.4, 17); s.put(1, 3.6, 12.4, 100, 0.14); s.put(2, 20.6, 13.6); s.put(3, 16.4, 11.4);
+  }, { 0: [wait(0.5), (me, t) => (t > 0.2 ? null : { ...towards(me, 10.7, 17), buttons: jump }), over(10.7, 17), over(15.8, 18.7), over(20, 18.4), go(22.2, 14.6), wait(3)] }),
   /** It has been here longer than the path has. */
   flytrap: on('forest', 4, (s) => {
-    s.put(0, 17.4, 16.2); s.put(1, 12.2, 16); s.put(2, 14.8, 18.4); s.put(3, 19.4, 15.2);
-  }, { 0: [wait(0.6), go(15.3, 15.7, 0.2), wait(5)], 1: [wait(3.6), go(13.9, 15.7, 0.2), wait(3)] }),
+    s.put(0, 14.4, 5.6); s.put(1, 9.2, 7.8); s.put(2, 11.6, 9.6 - 1.2); s.put(3, 16.6, 6.2 + 1.4);
+  }, { 0: [wait(0.6), go(12.2, 6.7, 0.2), wait(5)], 1: [wait(3.6), go(11.2, 6.7, 0.2), wait(3)] }),
   /** Three tiers, forty candles and one nail. */
   chandelier: on('manor', 6, (s) => {
-    s.put(0, 18.3, 8.5); s.put(1, 13.5, 10.4); s.put(2, 12.4, 11.4); s.put(3, 15.8, 12.2); s.put(4, 11, 8.6); s.put(5, 9.4, 1.6, 100, 2.4);
+    s.put(0, 13, 9.5); s.put(1, 18, 10.4); s.put(2, 17, 11.4); s.put(3, 19.2, 11.2); s.put(4, 18.4, 9.6); s.put(5, 20, 1.6, 100, 2.6);
   }, { 0: [wait(0.7, { aim: -PI / 2 }), press(attack, -PI / 2), wait(4)] }),
   /** The first owner would like a word. */
   ghost: on('manor', 5, (s) => {
-    s.put(0, 22.7, 7.6); s.put(1, 20.4, 7.4); s.put(2, 25.2, 6.6); s.put(3, 21.6, 2.2); s.put(4, 24.8, 2.2);
-  }, {}, { gigs: true, from: 6, seed: 8 }),
+    s.put(0, 27.6, 5.8); s.put(1, 26, 3.6); s.put(2, 31, 5.2); s.put(3, 26.6, 6.6); s.put(4, 30, 7);
+  }, {}, { gigs: true, from: 6, seed: 27 }),
   /** The night train goes under the corner every thirteen seconds. */
   grate: on('corner', 4, (s) => {
     s.put(0, 6.1, 11.1); s.put(1, 6.8, 11.2); s.put(2, 4.4, 11.6); s.put(3, 8.4, 10.4); s.w.spawn('trash', 6.4, 10.9, 0, -1);
@@ -78,28 +78,28 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   }, { 0: [wait(0.5, { aim: -PI / 2 }), press(attack, -PI / 2), wait(5)] }),
   /** The high board, held down, and everybody who was having a quiet swim. */
   board: on('penthouse', 5, (s) => {
-    s.put(0, 19.2, 10.4, 100, 2.6); s.put(1, 13.4, 9.6, 100, 0.04); s.put(2, 14.6, 11.4, 100, 0.04); s.put(3, 12.2, 10.8, 100, 0.04); s.put(4, 11.4, 6.8, 100, 0.9);
-  }, { 0: [wait(0.5), go(16.4, 10.4), (_me, t) => (t > 0.9 ? null : { buttons: jump }), (me, t) => (t > 1.6 ? null : { ...towards(me, 13.6, 10.4) }), wait(3)] }),
+    s.put(0, 5.7, 9.3, 100, 2.6); s.put(1, 9.9, 11.3, 100, 0.04); s.put(2, 10.7, 10.3, 100, 0.04); s.put(3, 9.2, 10.6, 100, 0.04); s.put(4, 13.6, 6.4, 100, 0.9);
+  }, { 0: [wait(0.5), go(8.5, 9.35), (_me, t) => (t > 0.9 ? null : { buttons: jump }), (me, t) => (t > 1.6 ? null : { ...towards(me, 11.4, 10.8) }), wait(3)] }),
   /** It says not to on the sign. */
   toaster: on('penthouse', 5, (s) => {
-    s.put(0, 9.3, 6.4, 100, 0.9); s.put(1, 12, 9.4, 100, 0.04); s.put(2, 13.6, 10.8, 100, 0.04); s.put(3, 10.8, 11, 100, 0.04); s.put(4, 6.4, 8.6, 100, 0.9);
+    s.put(0, 9.4, 6.4, 100, 0.9); s.put(1, 13.2, 10.4, 100, 0.04); s.put(2, 14.6, 9.6, 100, 0.04); s.put(3, 9.8, 10.8, 100, 0.04); s.put(4, 6.4, 8.6, 100, 0.9);
   }, { 0: [wait(0.5, { aim: PI / 2 }), press(interact, PI / 2), wait(0.8, { aim: 1.1 }), press(attack, 1.1), wait(4)] }),
   /** The quick way up to the bar. */
   awning: on('penthouse', 4, (s) => {
-    s.put(0, 23.2, 6.4); s.put(1, 21.6, 1.8, 100, 2.5); s.put(2, 24.4, 1.6, 100, 2.5); s.put(3, 21, 7.4);
-  }, { 0: [wait(0.6), leap(23.2, 4.1, 0.2), (_me, t) => (t > 0.12 ? null : {}), (me, t) => (t > 1.6 ? null : { ...towards(me, 23, 1.6), buttons: t < 0.5 ? jump : 0 }), wait(2)] }),
+    s.put(0, 29.6, 7.4, 100, 1.2); s.put(1, 27, 12.6, 100, 2.6); s.put(2, 31, 11.4, 100, 2.6); s.put(3, 27.6, 6.4, 100, 1.2);
+  }, { 0: [wait(0.6), leap(29.6, 9.4, 0.2), (_me, t) => (t > 0.12 ? null : {}), (me, t) => (t > 1.6 ? null : { ...towards(me, 29.4, 12), buttons: t < 0.5 ? jump : 0 }), wait(2)] }),
   /** Forty floors of kitchens have to breathe out somewhere. */
   fan: on('penthouse', 4, (s) => {
-    s.put(0, 23.4, 7.4); s.put(1, 21, 9.6); s.put(2, 25, 7); s.put(3, 23.3, 9.2);
-  }, { 0: [wait(1), go(23.4, 9.2, 0.15), wait(1.4), go(22.6, 14, 0.4)] }),
+    s.put(0, 2, 10.4); s.put(1, 3.2, 8.2); s.put(2, 3.8, 12.6); s.put(3, 2, 12.4);
+  }, { 0: [wait(1), go(2, 12.3, 0.15), wait(1.4), go(2, 15.4, 0.4)] }),
   /** In at one end and out at the other. */
   weir: on('canal', 4, (s) => {
-    s.put(0, 21.4, 12.8, 100, 0.04); s.put(1, 3.4, 6.4, 100, 1.2); s.put(2, 24.6, 10.6, 100, 0.04); s.put(3, 6, 5, 100, 1.2);
+    s.put(0, 29.6, 12.4, 100, 0.04); s.put(1, 3.4, 8, 100, 1.2); s.put(2, 31.8, 11.4, 100, 0.04); s.put(3, 9.6, 6.2, 100, 1.2);
   }, {}),
   /** The bridge goes up, the barge goes under, and nobody was asked. */
   bridge: on('canal', 6, (s) => {
-    s.put(0, 13.4, 11.4, 100, 1.6); s.put(1, 14.2, 13.4, 100, 1.6); s.put(2, 4.6, 12.4, 100, 1.05); s.put(3, 10.6, 7.6, 100, 1.2); s.put(4, 12.6, 12.6, 100, 0.04); s.put(5, 17.4, 8, 100, 1.2);
-  }, { 4: [go(7.4, 12.5), wait(4)] }, { from: 2.4 }),
+    s.put(0, 11.3, 11, 100, 1.6); s.put(1, 12.1, 13, 100, 1.6); s.put(2, 4.6, 11.9, 100, 1.05); s.put(3, 9, 6.6, 100, 1.2); s.put(4, 10.6, 12.2, 100, 0.04); s.put(5, 15.4, 8, 100, 1.2);
+  }, { 4: [go(6.4, 12), wait(4)] }, { from: 2.4 }),
   /* ---------- the big ones, each on a different map ---------- */
   geese: on('district', 6, (s) => {
     s.put(0, 9, 26); s.put(1, 11.4, 24); s.put(2, 6.8, 27.6); s.put(3, 13, 28); s.put(4, 8.4, 23.4); s.put(5, 16, 22.4);
@@ -116,16 +116,104 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
     s.w.shows.start('pigeons');
   }, { 0: [wait(3.4), ...Array.from({ length: 16 }, (_, i): Step => (_me, t) => (t > 0.75 ? null : { aim: i * 1.9, buttons: t < 0.1 ? attack : 0 }))] }),
   parcel: on('canal', 5, (s) => {
-    s.put(0, 13.4, 6.8, 100, 1.2); s.put(1, 16.4, 6.9, 100, 1.2); s.put(2, 8.4, 6.2, 100, 1.2); s.put(3, 15.6, 5, 100, 1.2); s.put(4, 12.4, 5, 100, 1.2); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
+    s.put(0, 9.6, 6, 100, 1.2); s.put(1, 13.4, 7.4, 100, 1.2); s.put(2, 9.6, 3.4, 100, 1.2); s.put(3, 13.2, 5.8, 100, 1.2); s.put(4, 11.6, 2.6, 100, 1.2); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
     s.w.shows.start('parcel');
-    Object.assign(s.w.shows.now!, { x: 14.9, y: 6.8 });
-  }, { 0: [wait(8), go(13.7, 6.8, 0.12), ...Array.from({ length: 16 }, (): Step => (me, t, w) => {
+    Object.assign(s.w.shows.now!, { x: 11.2, y: 6.2 });
+  }, { 0: [wait(8), go(10, 6.2, 0.12), ...Array.from({ length: 16 }, (): Step => (me, t, w) => {
     // It slides when it is hit, so go after it.
     const box = [...w.things.values()].find((q) => q.kind === 'parcel');
     return t > 0.6 || !box ? null : { ...towards(me, box.x, box.y), buttons: t < 0.1 ? attack : 0 };
   })] }),
   slipper: on('penthouse', 6, (s) => {
-    s.put(0, 12.4, 14.4, 100, 0.9); s.put(1, 14, 15.2, 100, 0.9); s.put(2, 10, 5.4, 100, 0.9); s.put(3, 17.4, 14, 100, 0.9); s.put(4, 12, 18.6); s.put(5, 6.4, 9, 100, 0.9);
+    s.put(0, 11.4, 13.9, 100, 0.9); s.put(1, 13.4, 13.9, 100, 0.9); s.put(2, 9.4, 5.4, 100, 0.9); s.put(3, 16, 13.8, 100, 0.9); s.put(4, 12, 18.6); s.put(5, 7.2, 11, 100, 0.9);
     s.w.shows.start('slipper');
-  }, { 0: [wait(3.6), go(16.6, 14.6), go(10, 14.2), go(16.6, 14.4), go(10, 14.2), go(16, 14.4)] }),
+  }, { 0: [wait(3.6), go(16, 13.9), go(10.4, 13.9), go(16, 13.9), go(10.4, 13.9), go(15.6, 13.9)] }),
+
+  /* ---------- rooms, and what is wrong with them ---------- */
+  /** One bookcase takes the rest with it. */
+  dominoes: on('manor', 4, (s) => {
+    s.put(0, 0.9, 8.3); s.put(1, 7.4, 8); s.put(2, 5.8, 8.8); s.put(3, 5, 5.4);
+  }, { 0: [wait(0.6, { aim: 0 }), ...[0, 1, 2].flatMap(() => [press(attack, 0), wait(0.45)]), wait(3)] }),
+  /** There is nobody in there. */
+  armor: on('manor', 4, (s) => {
+    const suit = s.w.map.layout.find((p) => p.kind === 'armor')!;
+    const a = suit.turn ?? 0;
+    s.put(0, suit.x + Math.cos(a) * 3.6, suit.y + Math.sin(a) * 3.6, 100, suit.z ?? 0); s.put(1, 11, 10); s.put(2, 14, 10); s.put(3, 16, 13);
+  }, { 0: [wait(0.8), (me, t, w) => { const p = w.map.layout.find((q) => q.kind === 'armor')!; return t > 0.5 ? null : towards(me, p.x, p.y); }, wait(4)] }),
+  /** It belongs in a museum. */
+  boulder: on('forest', 4, (s) => {
+    s.put(0, 26.8, 6.4 - 0.4); s.put(1, 22.2, 5.2); s.put(2, 24.6, 9.5); s.put(3, 26.4, 14.6);
+  }, { 0: [wait(0.5), go(26.8, 5.3, 0.2), wait(6)], 1: [wait(1.9), go(22.2, 9.4), go(26.6, 9.6), go(26.8, 13)] }),
+  /** Over the river, on something that is holding on to something. */
+  vine: on('forest', 3, (s) => {
+    s.put(0, 6.6, 7.4); s.put(1, 9.2, 7.4); s.put(2, 5, 16);
+  }, { 0: [wait(0.6), go(6.6, 8.4, 0.2), (me, t) => (t > 0.2 ? null : { ...towards(me, 6.6, 9.4), buttons: jump }), wait(4)] }),
+  /** The pool goes all the way to the edge. So does the wave. */
+  wave: on('penthouse', 6, (s) => {
+    s.put(0, 14.2, 6.1, 100, 0.9); s.put(1, 12.4, 9.4, 100, 0.04); s.put(2, 13.8, 11.4, 100, 0.04); s.put(3, 11.2, 10.8, 100, 0.04); s.put(4, 16, 9.2, 100, 0.04); s.put(5, 10.4, 6.4, 100, 0.9);
+  }, { 0: [wait(1, { aim: PI / 2 }), press(attack, PI / 2), wait(6)] }),
+  /** It is only parked. */
+  rotor: on('penthouse', 5, (s) => {
+    s.put(0, 27.6, 4.6, 100, 1.2); s.put(1, 31.6, 5.4, 100, 1.2); s.put(2, 29.4, 6.8, 100, 1.2); s.put(3, 30, 2.4, 100, 1.2); s.put(4, 30.4, 11.6, 100, 2.6);
+  }, {}, { from: 12 }),
+  /** One lever, one lock, no water. */
+  sluice: on('canal', 5, (s) => {
+    s.put(0, 17, 23.1, 100, 1.2); s.put(1, 15.6, 15.2, 100, 1.2); s.put(2, 16, 20.6, 100, 0.04); s.put(3, 18.6, 15.2, 100, 1.2); s.put(4, 19.2, 18, 100, 0.04);
+  }, { 0: [wait(0.8, { aim: PI / 2 }), press(attack, PI / 2), wait(6)] }),
+  /** Faster, please. */
+  carousel: on('canal', 5, (s) => {
+    s.put(0, 29.4, 6.6, 100, 1.2); s.put(1, 33.1, 2.2, 100, 1.35); s.put(2, 34.8, 4.4, 100, 1.35); s.put(3, 32.4, 5.8, 100, 1.35); s.put(4, 28.2, 3.8, 100, 1.2);
+  }, { 0: [wait(1.6, { aim: -PI / 2 }), press(attack, -PI / 2), wait(5)] }),
+  /** In the show home, everything is plasterboard. */
+  walls: on('site', 5, (s) => {
+    s.put(0, 22.6, 17.4); s.put(1, 21.7, 17.5); s.put(2, 27, 18); s.put(3, 21, 20); s.put(4, 17.9, 19.6); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
+  }, { 0: [wait(0.9, { aim: PI }), press(attack, PI), wait(1, { aim: PI }), go(23.6, 17.9), wait(0.2, { aim: 0 }), (me, t) => (t > 0.5 ? null : { x: 1, y: 0.05, dash: t < 0.1, aim: 0 }), wait(3)] }),
+  /** The driver is at lunch. */
+  digger: on('site', 5, (s) => {
+    s.put(0, 13.4, 20.4); s.put(1, 10.6, 23.4); s.put(2, 8.8, 21.4); s.put(3, 12.4, 18); s.put(4, 11, 20.8, 100, 0.44);
+  }, {}, { from: 10 }),
+  /** Three doors, one toilet. */
+  loos: on('site', 3, (s) => {
+    s.put(0, 9.8, 15.4); s.put(1, 11.4, 15); s.put(2, 12.6, 17.4);
+  }, { 0: [wait(0.5), (me, t) => (t > 5.5 ? null : me.body.y > 26 ? {} : towards(me, ...(me.body.x < 7.8 ? [6.3, 21.4] as const : me.body.x < 14 ? [8.6, 12.9] as const : [25.6, 24.3] as const)))] }),
+  /** It is only held up by the one string. */
+  disco: on('district', 6, (s) => {
+    s.put(0, 1.6, 28.6, 100, 1.2); s.put(1, 11.6, 26.4); s.put(2, 8.6, 27.4, 100, 0.14); s.put(3, 13.6, 25.4); s.put(4, 6.4, 25, 100, 0); s.put(5, 11, 22.4);
+  }, { 0: [wait(0.9, { aim: PI }), press(attack, PI), wait(6)] }),
+  /** Doors to manual. */
+  exit: on('airport', 6, (s) => {
+    s.put(0, 17.4, 15.8, 100, 1.6); s.put(1, 8.6, 17.4, 100, 1.6); s.put(2, 14, 17.2, 100, 1.6); s.put(3, 11.4, 17.4, 100, 1.6); s.put(4, 19.6, 23); s.put(5, 11.4, 20, 100, 1.6);
+  }, { 0: [wait(1, { aim: 0 }), press(attack, 0), wait(8)] }, { from: 6 }),
+  /** Please stand behind the yellow line. */
+  engine: on('airport', 5, (s) => {
+    s.put(0, 16.4, 21.4); s.put(1, 7.6, 21); s.put(2, 17.2, 20.6); s.put(3, 14.8, 24.4); s.put(4, 11.2, 23.6, 100, 1.6);
+  }, {}, { from: 7.6 }),
+  /** Same time as the wind. They have an understanding. */
+  tumble: on('desert', 5, (s) => {
+    s.put(0, 14.4, 9.6, 100, 0.03); s.put(1, 2.6, 10.9, 100, 0.03); s.put(2, 6.4, 11, 100, 0.03); s.put(3, 15.4, 13.4); s.put(4, 9.4, 13.2);
+  }, {}, { from: 8 }),
+  /** It has thrown the mayor. */
+  bull: on('desert', 5, (s) => {
+    s.put(0, 10.2, 6.4); s.put(1, 8.8, 6.4, 100, 0.75); s.put(2, 5.4, 6.8); s.put(3, 6.4, 5.2); s.put(4, 9, 1.4, 100, 2.4);
+  }, { 0: [wait(1.4, { aim: -PI / 2 }), press(attack, -PI / 2), wait(5)] }),
+  /** It does not stop. It has never stopped. */
+  train: on('desert', 5, (s) => {
+    s.put(0, 21, 21.9); s.put(1, 27, 22.4); s.put(2, 19.6, 19.6); s.put(3, 23.2, 23.4); s.put(4, 12, 20);
+  }, { 4: [wait(1.4), go(12, 21.8), wait(3)] }),
+  /** No more bets. */
+  roulette: on('casino', 6, (s) => {
+    s.put(0, 9.9, 11, 100, 0); s.put(1, 7.8, 12.4, 100, 0.22); s.put(2, 4.4, 14.6, 100, 0.22); s.put(3, 4, 10.8, 100, 0.22); s.put(4, 6.4, 10, 100, 0.22); s.put(5, 11.4, 14.6);
+  }, { 0: [wait(1.6, { aim: -PI / 2 }), press(attack, -PI / 2), wait(6)] }),
+  /** Somebody has to be the ball. */
+  pinball: on('casino', 4, (s) => {
+    s.put(0, 17, 18.9, 100, 0.05); s.put(1, 21.9, 27.6, 100, 0.05); s.put(2, 14, 21.8, 100, 0.05); s.put(3, 11.4, 20);
+  }, { 0: [wait(0.5), (_me, t) => (t > 6 ? null : { x: 0.2, y: 1 })], 2: [wait(1), (_me, t) => (t > 6 ? null : { x: 0.7, y: -0.6 })] }),
+  /** Both sixes, until they stop. */
+  dice: on('casino', 5, (s) => {
+    s.put(0, 24, 14.8); s.put(1, 30, 11.4, 100, 0.9); s.put(2, 32.4, 10.8, 100, 0.9); s.put(3, 34.6, 16.4); s.put(4, 27.6, 14.6);
+  }, { 0: [wait(0.8, { aim: -PI / 2 }), press(attack, -PI / 2), wait(6)] }),
+  /** It does not check that you are a car. */
+  wash: on('strip', 4, (s) => {
+    s.put(0, 21.4, 15.1); s.put(1, 20.4, 14.6); s.put(2, 29, 14.4); s.put(3, 19.4, 15.6);
+  }, { 0: [wait(0.5), go(23.4, 15.1), wait(4)], 1: [wait(1.4), go(23.4, 15.3), wait(4)] }),
 };
