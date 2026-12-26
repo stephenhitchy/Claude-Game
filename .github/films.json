@@ -1,9 +1,6 @@
 [
-  {"name": "jump-before-after", "run": "git fetch --depth 1 origin feat/phase-1.95-rooms-and-levels && git worktree add /tmp/old FETCH_HEAD && ln -s $PWD/node_modules /tmp/old/node_modules && cp scripts/film/yard.ts /tmp/old/scripts/film/yard.ts && (cd /tmp/old && npm run film -- staged:panic --you=3 --seconds=4.6 --size=640x480 --fps=24 --out=/tmp/a.mp4) && npm run film -- staged:panic --you=3 --seconds=4.6 --size=640x480 --fps=24 --out=/tmp/b.mp4 && ffmpeg -y -loglevel error -i /tmp/a.mp4 -i /tmp/b.mp4 -filter_complex '[0:v][1:v]hstack[v]' -map '[v]' -map 1:a -c:v libx264 -crf 20 -pix_fmt yuv420p films/jump-before-after.mp4 && echo done"},
   {"name": "flap-rescue", "args": "staged:rescue --you=0 --camera=behind --seconds=4.5"},
-  {"name": "tied", "args": "staged:tied --you=1 --seconds=6"},
   {"name": "tied-behind", "args": "staged:tied --you=2 --camera=behind --seconds=6"},
-  {"name": "taxi", "args": "staged:taxi --you=1 --seconds=5"},
   {"name": "taxi-behind", "args": "staged:taxi --you=1 --camera=behind --seconds=5"},
   {"name": "gondola", "args": "staged:gondola --you=1 --camera=behind --seconds=8"},
   {"name": "washed", "args": "staged:washed --you=0 --camera=behind --seconds=7"},

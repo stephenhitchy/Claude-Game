@@ -35,7 +35,8 @@ class Maker {
   readonly shape: Shape = { position: [], normal: [], color: [], surface: [] };
   /** Four corners, going round so that the front faces you, in one colour. */
   quad(a: P3, b: P3, c: P3, d: P3, col: P3, f: Finish = MATT): void {
-    const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const, [d[0] - a[0], d[1] - a[1], d[2] - a[2]] as const];
+    // From corner to corner across it, not along two edges: a triangle is a quad with a corner said twice, and one of those edges is no length at all. That way up is no way up, and is drawn black.
+    const [u, v] = [[c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const, [d[0] - b[0], d[1] - b[1], d[2] - b[2]] as const];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const;
     const l = Math.hypot(...n) || 1;
     for (const p of [a, b, c, a, c, d]) {

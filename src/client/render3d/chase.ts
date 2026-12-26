@@ -23,7 +23,11 @@ const FOV = (58 * Math.PI) / 180;
 /** Over their head, and off to the right, so there is something to aim at besides the back of a hat. */
 const HEAD = 1.3;
 const SHOULDER = 0.55;
-const NEAREST = 0.9;
+/** With a wall at its back it looks over the top of you, not into the back of your head. This much higher, from close to. */
+const OVER = 0.55;
+/** Nearer than the first of these and you start to go see-through; at the second you are mostly not there. */
+const THIN = { from: 2.1, to: 0.6, least: 0.12 } as const;
+export const solidness = (dist: number): number => Math.max(THIN.least, Math.min(1, THIN.least + ((1 - THIN.least) * (dist - THIN.to)) / (THIN.from - THIN.to)));
 /** Tiles back, for the closest and the farthest the wheel goes. */
 const BACK = { near: 3.1, far: 8.2 } as const;
 export const back = (zoom: number): number => BACK.near + ((Math.max(5.8, Math.min(14, zoom)) - 5.8) / 8.2) * (BACK.far - BACK.near);
@@ -77,7 +81,12 @@ export class Chase {
     }
     // In at once, or it is inside the wall for a moment. Out again slowly.
     this.room = room < this.room ? room : Math.min(room, this.room + dt * 1.6);
-    const d = Math.max(NEAREST, dist * this.room);
-    return { x: px - c * cp * d, y: py - s * cp * d, z: head + sp * d, yaw, pitch, fov, dist: d };
+    const d = dist * this.room;
+    const [ex, ey, ez] = [px - c * cp * d, py - s * cp * d, head + sp * d];
+    const most = OVER * Math.max(0, Math.min(1, (2.6 - d) / 1.7));
+    // Up as far as the first thing in the way, which might be a ceiling and might be a ledge.
+    let over = 0;
+    while (over < most && !solid(ex, ey, ez + over + 0.25)) over = Math.min(most, over + 0.05);
+    return { x: ex, y: ey, z: ez + over, yaw, pitch, fov, dist: d };
   }
 }

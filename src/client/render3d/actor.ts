@@ -569,10 +569,13 @@ export class Actor {
     const u = this.toy.toy;
     u.uFlashAmount.value = this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
     u.uSoot.value = (pose.soot ?? 0) * 0.85;
-    u.uFade.value = o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1;
+    u.uFade.value = (o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1) * this.here;
+    if (this.kit) this.kit.toy.uFade.value = this.here;
     this.mixer?.update(dt);
   }
   private readonly e = new Euler();
+  /** 1, or less when the camera has been backed into you and you are in your own way. */
+  here = 1;
   /** Seconds left of making a scene about a second jump, and whether it has been had. */
   panic = 0;
   private flapped = false;

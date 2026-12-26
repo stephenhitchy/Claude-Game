@@ -58,7 +58,11 @@ export class Lens {
 
   /** Pixels to a tile, where you are standing. */
   get scale(): number {
-    return this.eye ? this.reach / Math.max(1.5, this.eye.dist) : this.h / this.shot.tall;
+    return this.eye ? this.reach / this.standing : this.h / this.shot.tall;
+  }
+  /** How far away you are for the purposes of lettering, which does not get enormous when the camera has its back to a wall. */
+  private get standing(): number {
+    return Math.max(3.4, this.eye!.dist);
   }
   /** Pixels to a tile, one tile away. */
   private get reach(): number {
@@ -74,7 +78,7 @@ export class Lens {
   }
   /** How many times smaller something there is than it would be where you stand. 1 from overhead, where nothing is. */
   shrink(x: number, y: number, z = 0): number {
-    return this.eye ? Math.max(0, Math.min(1.6, this.eye.dist / Math.max(0.4, this.from(x, y, z)[0]))) : 1;
+    return this.eye ? Math.max(0, Math.min(1.6, this.standing / Math.max(0.4, this.from(x, y, z)[0]))) : 1;
   }
   /** Simulation point to screen pixel. */
   project(x: number, y: number, z = 0): { x: number; y: number } {

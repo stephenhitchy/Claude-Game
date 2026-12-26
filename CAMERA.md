@@ -13,7 +13,7 @@ before that, is still there: Settings, Picture, Camera, Overhead. Everything fro
 | Walking | Forward is the way you are looking | `stickToWorld` |
 | Aiming | A cross in the middle. What you hit is worked out from what is under it, because you are not standing where the camera is | `aimAhead` in `stage3.ts` |
 | Up and down | Only looking. The rules aim along the ground, and tip shots at somebody on another floor by themselves | |
-| Walls | It comes in close at once rather than go through one, and out again slowly. Lamp posts and bins do not count | `opaque` in `ground.ts` |
+| Walls | It comes in close at once rather than go through one, and out again slowly. Lamp posts and bins do not count. With no room at all it looks over your head and you go see-through, unless there is a ceiling; names and health stay the size they were | `opaque` in `ground.ts`, `solidness` in `chase.ts` |
 | Hidden things | The see-through hole round you still works. **Names and health do not show through walls**, which they did from overhead, where there are none | `overlay.ts` `inSight` |
 | Launches | It drops back by up to half and widens a little | |
 | When | In a round, on your feet. The lobby, the kill cam, the highlights, the title and the TV are still from overhead | `settle` in `main.tsx` |

@@ -20,7 +20,7 @@ import { BIG } from '../../shared/sim/chaos/tricks.ts';
 import { weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
-import { Chase } from './chase.ts';
+import { Chase, solidness } from './chase.ts';
 import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
@@ -859,10 +859,13 @@ export class Stage3 implements StageLike {
       const mirror = me && src.dressing != null;
       const home = src.scene === 'lobby' && src.room && !mirror ? homeOf(o.slot, src.room.players) : null;
       a.home = !!home?.own && Math.hypot(o.x - home.x, o.y - home.y) < 0.5;
+      const eye = me ? this.lens.eye : null;
+      a.here = eye ? solidness(eye.dist) : 1;
       a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : mirror ? Math.PI / 4 + src.dressing! : a.hanging ? home!.face : undefined);
       this.read(a, o, o.slot === mine, dt, src.calm);
       a.reveal(me && !results);
-      a.outline(me && !results && !mirror, 0.0034 * this.lens.shot.tall);
+      // As thick on the screen from close to as from far away, and gone when you are.
+      a.outline(me && !results && !mirror && a.here > 0.6, eye ? 0.0066 * Math.min(6, eye.dist) : 0.0034 * this.lens.shot.tall);
       const floor = o.ground ?? 0;
       const up = lifted(o);
       this.fx.low = floor;

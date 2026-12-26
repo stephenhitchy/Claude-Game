@@ -203,7 +203,7 @@ let refused = false;
 let heldSince = -999;
 /** We are the ones letting go, so it does not mean anything. */
 let letting = false;
-export const holding = (): boolean => document.pointerLockElement !== null;
+export const holding = (): boolean => !!document.pointerLockElement;
 /** Take hold of the mouse. False if there is no such thing here. */
 function grab(): boolean {
   if (refused || !document.body.requestPointerLock) return false;
@@ -219,5 +219,5 @@ function grab(): boolean {
 export function letMouseGo(): void {
   if (!holding()) return;
   letting = true;
-  document.exitPointerLock();
+  document.exitPointerLock?.();
 }

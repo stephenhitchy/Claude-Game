@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 import { face, gaze, PITCH, stickToWorld, turnBy } from '../../src/client/gaze.ts';
-import { back, Chase } from '../../src/client/render3d/chase.ts';
+import { back, Chase, solidness } from '../../src/client/render3d/chase.ts';
 import { Lens } from '../../src/client/render3d/view.ts';
 import { MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { movers, planned } from '../../src/shared/sim/chaos/things.ts';
@@ -69,6 +69,18 @@ describe('the camera behind you', () => {
     }
     assert.ok(back(5.8) < back(7.8) && back(7.8) < back(14));
   });
+  test('with its back to a wall it looks over you, and you thin out, unless there is a ceiling', () => {
+    const wall = (x: number) => x < 19.2;
+    const e = settle(new Chase(), me(20, 20), 0, 0.26, wall);
+    const lens = Object.assign(new Lens(), { w: 1280, h: 720, eye: e });
+    assert.ok(e.x >= 19.2 && e.dist < 0.9 && e.z > 1.85, `${e.x}, ${e.dist} back, ${e.z} up`);
+    assert.ok(lens.project(20, 20, 1.3).y > 360, 'the head is below the middle of the picture');
+    assert.ok(solidness(e.dist) < 0.5);
+    assert.equal(solidness(4.6), 1);
+    const tunnel = (x: number, _y: number, z: number) => x < 19.2 || z > 1.9;
+    const low = settle(new Chase(), me(20, 20), 0, 0.26, tunnel);
+    assert.ok(low.z < 1.9, `${low.z} under a roof at 1.9`);
+  });
   test('never goes through a wall or the floor, and comes in close instead', () => {
     // A wall a tile and a half behind them.
     const wall = (x: number) => x < 18.5;
@@ -97,8 +109,8 @@ describe('the camera behind you', () => {
       const solid = (x: number, y: number, z: number) => x < 0.12 || y < 0.12 || opaque(solids, x, y, z);
       for (const [x, y, z = 0] of map.spawns) for (let i = 0; i < 8; i++) {
         const e = new Chase().update(DT, me(x, y, z), (i * Math.PI) / 4, 0.26, 7.8, solid, (a, b, c) => footing(solids, a, b, c).z, false);
-        assert.ok(e.dist >= 0.9 && e.dist < 6, `${id}`);
-        assert.ok(e.dist < 1 || !solid(e.x, e.y, e.z), `${id}: in a wall at ${e.x.toFixed(1)}, ${e.y.toFixed(1)}, ${e.z.toFixed(1)}, from ${x}, ${y}, ${z}`);
+        assert.ok(e.dist < 6, `${id}`);
+        assert.ok(!solid(e.x, e.y, e.z), `${id}: in a wall at ${e.x.toFixed(1)}, ${e.y.toFixed(1)}, ${e.z.toFixed(1)}, from ${x}, ${y}, ${z}`);
       }
     }
   });
@@ -115,5 +127,21 @@ describe('the camera behind you', () => {
     assert.ok(lens.shrink(20, 18, 0) < 0.6);
     const above = Object.assign(new Lens(), { w: 1280, h: 720 });
     assert.equal(above.shrink(3, 3), 1);
+  });
+});
+
+describe('a browser with no mouse to hold on to', () => {
+  // Safari on an iPhone has neither the lock nor the way out of it, and undefined is not null.
+  test('is never holding one, and letting go of it is not an error', async () => {
+    const g = globalThis as { document?: unknown; matchMedia?: unknown };
+    const was = { document: g.document, matchMedia: g.matchMedia };
+    Object.assign(g, { document: { body: {} }, matchMedia: () => ({ matches: true }) });
+    try {
+      const { holding, letMouseGo } = await import('../../src/client/input.ts');
+      assert.equal(holding(), false);
+      letMouseGo();
+    } finally {
+      Object.assign(g, was);
+    }
   });
 });

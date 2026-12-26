@@ -77,6 +77,15 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 ## Open bugs
 
+Found by watching the 1.96 films, and fixed:
+
+- **iPhones could not steer.** Safari on a phone has no pointer lock, and the new camera asked it to let go of one. CI knew
+  (`phone-layout`, which does not turn the run red: look at it by name).
+- **Pure black round floors and ramp sides** on every map until the real models arrived, and for good through the gaps in The
+  Penthouse's dance floor. `quad` in `slabs.ts` could not tell which way a triangle faced.
+- With its back to a wall the camera filled the picture with the back of your head. It looks over you, and you go see-through.
+- Painted floors flickered at a distance, because the camera's near plane was much nearer than it needed to be.
+
 - None known in the game.
 - **Watch:** the network test "two players walk up to each other and fight" timed out once on GitHub (26 December, on a commit that changed only documents) and then hung until
   the 40-minute limit. It now waits longer, and a test that fails like that ends by itself. If it comes back, the two owls are not finding each other: look at what has been added near where they arrive.
