@@ -305,6 +305,10 @@ outright would punish pressing early, and adding to it would reward mashing.
 **90. The bat's flight is pinned to the inch.** Jumping changed and he likes the bat, so a test holds the bat at 15.1 tiles and the pan at 5.9 up, the numbers from before. Launches never used `JUMP_SPEED`. A flap by somebody
 who was sent turns them less, and only gives them their feet back once they are slower than a run.
 
+**91. Fewer weapons, and the same odds.** Cutting the number by making good ones rarer would have kept the clutter and lost the fun. The cap, the wait, how long one lies there and how likely a repeat is are four separate
+numbers in one table, and none of them is `weirdness`. Rarity is still drawn first; a tier whose things have all just been loses the square root of what they lost, so a shelf with one thing on it (the duck)
+does not come up over and over, and the odds stay within five points of the table in WEAPONS.md.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

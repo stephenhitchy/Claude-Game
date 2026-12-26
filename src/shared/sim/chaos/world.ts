@@ -706,6 +706,7 @@ export class ChaosWorld {
         t.bounces = this.chaos.ricochets;
         t.charges = f.hand.charges - 1;
         if (n > 1 && i > 0) t.charges = 0;
+        t.ttl = this.supply.waits(f.hand.id);
       }
       this.emit({ k: 'toss', p: f.slot, w: weaponCode(w.id as WeaponId), id: t.id });
     }
@@ -769,6 +770,7 @@ export class ChaosWorld {
     t.vz = 3;
     t.charges = h.charges;
     t.mut = h.mut;
+    t.ttl = this.supply.waits(h.id);
   }
   private dropHeld(f: Fighter): void {
     if (f.hand) this.dropGear(f, f.hand);
@@ -1234,7 +1236,9 @@ export class ChaosWorld {
     if (t.drive) return this.driveTaxi(t);
     if (Number.isFinite(t.ttl)) {
       t.ttl -= DT;
-      if (t.ttl <= 0) return this.retire(t);
+      // A weapon is not taken away from under somebody's nose. It goes when they have gone, or a few seconds later.
+      const wanted = t.ttl <= 0 && t.spec.weapon && t.ttl > -6 && this.living().some((f) => !f.away && Math.hypot(f.body.x - t.x, f.body.y - t.y, (f.body.z - t.z) * 2) < 3.2);
+      if (t.ttl <= 0 && !wanted) return this.retire(t);
     }
     if (t.rocket > 0) {
       this.tricks.fizz(t);

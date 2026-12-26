@@ -79,7 +79,7 @@ describe('the ring in a round', () => {
     m.world.fighters.get(slot)!.safe = 0;
   };
   test('holding it pays exactly what it is worth, once', () => {
-    const { m, events } = play(30, 5, (g) => inRing(g, 0));
+    const { m, events } = play(30, 6, (g) => inRing(g, 0));
     const won = events.filter((e) => e.k === 'capture');
     assert.ok(won.length >= 1);
     assert.ok(won.every((e) => e.k === 'capture' && e.p === 0));

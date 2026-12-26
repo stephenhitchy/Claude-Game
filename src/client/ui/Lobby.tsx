@@ -3,6 +3,7 @@ import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { ModeId, PlayerView, RoomView } from '../../shared/protocol.ts';
 import { chooseMap, MAP_IDS, MAPS } from '../../shared/sim/chaos/maps.ts';
+import { SUPPLY, SUPPLY_IDS } from '../../shared/sim/chaos/supply.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
@@ -254,6 +255,10 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
           <Choice
             label="Humor" value={s.humor} disabled={!isHost} onPick={(humor) => net.settings({ humor })}
             options={HUMOR_IDS.map((id) => ({ id, name: HUMOR[id].name, hint: HUMOR[id].blurb }))}
+          />
+          <Choice
+            label="Weapons" value={s.supply} disabled={!isHost} onPick={(supply) => net.settings({ supply })}
+            options={SUPPLY_IDS.map((id) => ({ id, name: SUPPLY[id].name, hint: SUPPLY[id].blurb }))}
           />
           <Choice label="Panic Flap" value={s.flap ? 'on' : 'off'} options={FLAPS} disabled={!isHost} onPick={(flap) => net.settings({ flap: flap === 'on' })} />
         </>

@@ -95,7 +95,7 @@ export class Scrap {
     if (was === now) return;
     if (now === 'warn') this.say('press', 0, { x: p.x, y: p.y, z: 1 });
     if (now === 'down') this.squash(p);
-    if (now === 'rise' && p.feed && this.times++ % 3 === 0) this.world.supply.order(this.world.rng() < 0.5 ? 'pan' : 'bat', ...(p.feed as [number, number, number]));
+    if (now === 'rise' && p.feed && this.times++ % 3 === 0) this.world.supply.feed(this.world.rng() < 0.5 ? 'pan' : 'bat', ...(p.feed as [number, number, number]));
   }
   private times = 0;
   private squash(p: Press): void {

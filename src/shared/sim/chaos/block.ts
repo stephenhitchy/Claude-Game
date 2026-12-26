@@ -261,7 +261,7 @@ export class Block {
       if (r < 0.5) out('can', 9, 3);
       else if (r < 0.62) world.spill(t.x, t.y + 1, 1, NOBODY, t.z);
       else if (r < 0.68) out('raccoon', 4, 4);
-      else if (r < 0.74) world.supply.unpack(world.supply.pick(), 'none', t.x, t.y + 1.2, t.z + 0.6);
+      else if (r < 0.74 && !world.supply.scrounge(t, t.x, t.y + 1.2, t.z + 0.6)) out('can', 9, 3);
       return;
     }
     t.emptied = world.tick + 40;
@@ -271,8 +271,9 @@ export class Block {
     else if (r < 0.66) out('tire', 6, 5);
     else if (r < 0.82) world.spill(t.x, t.y, 2, NOBODY, t.z);
     else {
-      const w = world.supply.unpack(world.supply.pick(), 'none', t.x, t.y, t.z + 1.2);
+      const w = world.supply.scrounge(t, t.x, t.y, t.z + 1.2);
       if (w) Object.assign(w, { vx: (world.rng() - 0.5) * 6, vy: 4, vz: 5 });
+      else out('boot', 7, 5);
     }
   }
 

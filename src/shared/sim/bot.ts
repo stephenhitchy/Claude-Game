@@ -179,7 +179,7 @@ export class Bot {
       const full = (my[10] ?? -1) >= 0;
       if (full ? near < 7.5 : my[1] > 110 && my[2] !== 0 && !w ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
       // Nothing to hand. Something will be.
-      else if (!full && !w && this.random() < 0.05) buttons |= BUTTON.interact;
+      else if (!full && !w && this.random() < 0.1) buttons |= BUTTON.interact;
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
       if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
       if (this.random() < 0.002) buttons |= BUTTON.taunt;

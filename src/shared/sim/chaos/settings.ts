@@ -1,3 +1,5 @@
+import type { SupplyId } from './supply.ts';
+
 /**
  * How silly a round is allowed to get. The host picks a preset and may adjust
  * single values. Every number here changes the simulation, so it travels with
@@ -106,6 +108,8 @@ export interface CombatRules {
   weapons?: number;
   /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */
   luck?: number;
+  /** How many weapons arrive, and how often. Balanced, unless told otherwise. */
+  supply?: SupplyId;
   /** A second jump in the air. On, unless told otherwise. */
   flap?: boolean;
 }
