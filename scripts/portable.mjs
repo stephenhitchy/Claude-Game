@@ -5,15 +5,18 @@
  * package; all the rest is inside.
  *   npm run portable [-- --out=after-hours.html]
  *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
+ *   npm run portable -- --flat    the game without its 3D view, so it needs neither Three.js nor the internet. For tests
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import * as esbuild from 'esbuild';
+import { pack } from './portable/pack.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const yard = process.argv.includes('--yard');
-const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (yard ? 'after-hours-yard.html' : 'after-hours.html');
+const flat = process.argv.includes('--flat');
+const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (yard ? 'after-hours-yard.html' : flat ? 'after-hours-flat.html' : 'after-hours.html');
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).dependencies.three;
 const cdn = `https://cdn.jsdelivr.net/npm/three@${version}`;
 
@@ -33,6 +36,8 @@ const options = {
       setup(b) {
         b.onResolve({ filter: /^(node:crypto|ws)$/ }, (a) => ({ path: a.path, namespace: 'browser' }));
         b.onLoad({ filter: /.*/, namespace: 'browser' }, (a) => ({ contents: BROWSER[a.path], loader: 'js' }));
+        // What happens on a machine without WebGL: the flat view takes over.
+        if (flat) b.onLoad({ filter: /render3d\/(stage3|portrait)\.ts$/ }, () => ({ contents: "throw new Error('Built without the 3D view')", loader: 'js' }));
       },
     },
   ],
@@ -44,8 +49,10 @@ const code = outputFiles[0].text.replaceAll('</script', '<\\/script');
 const read = (f) => readFile(path.join(root, f));
 let look = await readFile(path.join(root, 'src/client/styles.css'), 'utf8');
 for (const [url] of look.matchAll(/\/fonts\/[\w.-]+/g)) look = look.replace(url, `data:font/woff;base64,${(await read(`public${url}`)).toString('base64')}`);
-const models = await Promise.all(['city', 'props', 'strip', 'penthouse', 'canal', 'district', 'yard', 'mine', 'forest', 'manor', 'bouncer', 'greg', 'kevin', 'mochi', 'pablo', 'tony', 'twoguys', 'vex', 'win98'].map(async (n) => {
-  const packed = gzipSync(await read(`public/models/${n}.glb`), { level: 9 });
+// Everything there is, so that a new place cannot be left behind again.
+const names = (await readdir(path.join(root, 'public/models'))).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4));
+const models = await Promise.all(names.map(async (n) => {
+  const packed = gzipSync(pack(await read(`public/models/${n}.glb`)), { level: 9 });
   return `<script type="text/plain" id="m-${n}">${packed.toString('base64')}</script>`;
 }));
 const WAIT = '#wait{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;text-align:center;font:26px Anton,sans-serif;background:#191a44;color:#fff1c9}';

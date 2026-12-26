@@ -31,31 +31,59 @@ import { YARD_SCENES } from '../film/yard.ts';
 
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
+  ['dog', 'The Scrapyard: his name is Biscuit', 6, 0],
+  ['fetch', 'The Scrapyard: throw him something and he is your dog', 6, 0],
+  ['compactor', 'The Scrapyard: a frying pan goes in, and something worse comes out', 6, 0],
+  ['magnet', 'The Scrapyard: you can always let go of it', 7, 1],
+  ['ejector', 'The Scrapyard: do not sit in it', 4, 0],
+  ['shredder', 'The Scrapyard: confidential', 4, 0],
+  ['exit', 'Gate 13: doors to manual', 8, 1],
+  ['engine', 'Gate 13: please stand behind the yellow line', 7, 0],
+  ['tumble', 'High Noon: here it comes', 7, 1],
+  ['bull', 'High Noon: it has thrown the mayor', 5, 1],
+  ['train', 'High Noon: the train does not stop', 7, 0],
+  ['roulette', 'All In: no more bets', 6, 1],
+  ['pinball', 'All In: somebody has to be the ball', 7, 0],
+  ['dice', 'All In: both of them are looking at you', 6, 1],
+  ['walls', 'The Building Site: it is only plasterboard', 5, 0],
+  ['digger', 'The Building Site: the driver is at lunch', 5, 0],
+  ['loos', 'The Building Site: three doors, one toilet', 6, 0],
   ['cart', "Fool's Gold: mind the carts", 5.6, 0],
   ['hole', "Fool's Gold: nobody has found the bottom", 6, 1],
   ['cavein', "Fool's Gold: loud noises, underground, among barrels", 5.4, 3],
-  ['hop', 'The Understory: over the gorge on mushrooms', 8, 0],
+  ['hop', 'The Understory: over the river on mushrooms', 8, 0],
+  ['vine', 'The Understory: a vine', 4, 0],
+  ['boulder', 'The Understory: somebody stood on the wrong stone', 8, 0],
   ['flytrap', 'The Understory: a very large plant', 7, 0],
   ['chandelier', 'Quiet Hours: somebody has pulled the bell', 5, 1],
   ['ghost', 'Quiet Hours: the furniture has opinions', 5, 3],
+  ['armor', 'Quiet Hours: there is nobody in there', 5, 0],
+  ['dominoes', 'Quiet Hours: the library', 5, 1],
   ['geese', 'Any map, any time: a goose air strike', 12.4, 0],
   ['laser', 'Any map, any time: somebody has aimed the laser show', 9, 0],
   ['pigeons', 'Any map, any time: zombie pigeons', 13, 0],
   ['parcel', 'Any map, any time: a care package', 18, 0],
   ['slipper', 'Any map, any time: you woke his mother', 13.6, 0],
   ['board', 'The Penthouse: the high board, and everybody who was having a quiet swim', 5, 0],
+  ['wave', 'The Penthouse: the wave machine, and no far side to the pool', 6, 1],
   ['toaster', 'The Penthouse: a toaster, in the pool', 5.6, 2],
+  ['rotor', 'The Penthouse: a parked helicopter', 5, 0],
   ['awning', 'The Penthouse: the quick way up to the bar', 3.6, 0],
   ['fan', 'The Penthouse: hot air', 5, 3],
   ['bridge', 'The Canal: the bridge goes up for the barge', 7.4, 0],
   ['weir', 'The Canal: over the weir, and out of a pipe', 4.6, 0],
+  ['sluice', 'The Canal: somebody has opened the lock', 5, 1],
+  ['carousel', 'The Canal: faster', 6, 0],
   ['claw', 'The Corner: somebody has put a coin in', 6.4, 1],
   ['grate', 'The Corner: the night train, underneath', 4.4, 0],
   ['slots', 'The Strip: the slot machine', 4.4, 0],
+  ['wheel', 'The Strip: twice round', 11, 0],
+  ['wash', 'The Strip: it does not check that you are a car', 6, 0],
   ['lean', 'The Strip: the golden duck', 6, 0],
-  ['ball', 'The Building Site: the wrecking ball', 6, 0],
-  ['belt', 'The Building Site: the conveyor belt', 4.6, 1],
+  ['ball', 'The Scrapyard: the wrecking ball', 6, 0],
+  ['belt', 'The Scrapyard: the conveyor belt', 4.6, 1],
   ['bass', 'The Roost District: the bass', 5, 2],
+  ['disco', 'The Roost District: mind the disco ball', 6, 1],
   ['valet', 'The Roost District: you asked for a car', 5, 0],
   ['ramp', 'Walking up a ramp', 3.6, 0],
   ['climb', 'A car, then a container, then the one on top', 4.6, 0],
@@ -132,7 +160,7 @@ function best(): void {
   const tape = new Tape();
   const keep = record(tape, m);
   keep(m.snapshot(true));
-  const r = new LocalRound(m, (v, loot, gear, _t, ways) => new Map(bots.map((b, i) => [i, b.think(v, loot, TICK_DT, gear, ways)])));
+  const r = new LocalRound(m, (v, loot, gear, _t, ways, toys) => new Map(bots.map((b, i) => [i, b.think(v, loot, TICK_DT, gear, ways, toys)])));
   r.onTick = keep;
   while (!r.over) world = r.step(TICK_DT).world;
   round = r;
@@ -163,14 +191,14 @@ function play(): void {
   const tape = new Tape();
   const keep = record(tape, m);
   keep(m.snapshot(true));
-  round = new LocalRound(m, (v, loot, gear, _t, ways) => {
+  round = new LocalRound(m, (v, loot, gear, _t, ways, toys) => {
     mine = readInput(() => {
       const o = world?.owls.find((q) => q.slot === 0);
       return pointer.at && o && stage ? stage.aimAt(pointer.at.x, pointer.at.y, o) : null;
     });
     // Without a mouse, face where you are going.
     if (!pointer.at && (mine.x || mine.y)) mine = { ...mine, aim: Math.atan2(mine.y, mine.x) };
-    return new Map(bots.map((b, i) => [i, i === 0 ? mine : b.think(v, loot, TICK_DT, gear, ways)]));
+    return new Map(bots.map((b, i) => [i, i === 0 ? mine : b.think(v, loot, TICK_DT, gear, ways, toys)]));
   });
   round.onTick = keep;
   // Into the awards, and then straight into another.

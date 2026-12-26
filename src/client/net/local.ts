@@ -1,5 +1,6 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
+import { type Toy, toysOf } from '../../shared/sim/chaos/toys.ts';
 import type { Mayhem } from '../../shared/sim/mayhem.ts';
 import type { Lying } from '../../shared/sim/bot.ts';
 import type { Input } from '../../shared/sim/movement.ts';
@@ -13,7 +14,7 @@ import { ThingStore } from './things.ts';
 
 type Snap = ReturnType<Mayhem['snapshot']>;
 /** Decides what everyone does this tick, from what a player could see. */
-export type Think = (view: Pick<Snap, 'p' | 'q' | 'w' | 'f'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null) => Map<number, Input>;
+export type Think = (view: Pick<Snap, 'p' | 'q' | 'w' | 'f'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null, toys: readonly Toy[]) => Map<number, Input>;
 
 /**
  * A round that runs right here, with no server. The title screen uses it, and
@@ -68,7 +69,7 @@ export class LocalRound {
       this.clock += TICK_DT * 1000;
       const gear: Lying[] = [];
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways));
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways, toysOf(this.round.world.map)));
       const s = this.round.snapshot(false);
       this.onTick?.(s);
       if (s.l) this.loot = s.l;

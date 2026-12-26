@@ -29,7 +29,7 @@ test('one person and seven regulars is a party: they fight, they score, and ever
   await h.until(() => h.idling.length > 30, 'the street outside');
   h.send({ t: 'start' });
   await h.phase('playing');
-  assert.equal(h.room!.map, 'district', 'they count as a crowd');
+  assert.equal(h.room!.map, 'casino', 'they count as a crowd');
   await h.until(() => h.room!.phase === 'results', 'results', 9000);
   const events = h.snaps.flatMap((s) => s.e ?? []);
   assert.ok(events.some((e) => e.k === 'swing'), 'nobody swung at anybody');

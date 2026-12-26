@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 test-results/
 playwright-report/
@@ -10,5 +10,5 @@ playwright-report/
 sheets/
 *.mp4
 baseline/
-after-hours-yard.html
+after-hours*.html
 films/

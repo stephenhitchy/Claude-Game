@@ -230,6 +230,9 @@ function react(e: RoundEvent): void {
     case 'say':
       hudBanner(e.line, 'news');
       break;
+    case 'gig':
+      if (e.id === 'wild') hudBanner('The machines have had enough', 'siren');
+      break;
     case 'show':
       if (e.s === 0) hudBanner(SHOWS[e.id as ShowId]?.title ?? 'Look up', 'siren');
       break;

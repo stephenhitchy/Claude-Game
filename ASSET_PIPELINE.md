@@ -8,7 +8,7 @@ made them.
 | `mochi` `greg` `twoguys` `tony` `vex` `kevin` `win98` `pablo` `.glb` | One skinned mesh and its skeleton each |
 | `city.glb` | One mesh per building, plus `ground`, `edge`, `landmark`, `skyline` |
 | `strip.glb` | The same for what The Strip adds. Only fetched to play there |
-| `penthouse.glb`, `canal.glb`, `district.glb`, `yard.glb`, `mine.glb`, `forest.glb`, `manor.glb` | One place each, fetched when somebody might be going there. `<id>_ground` (darker), `<id>_floors` (opens up round the player), `<id>_town` and `_edge`, `<id>_far` (no shadows), and `<id>_slab_<n>` for every piece of the map's layout that moves, about its own middle. `<id>_prop_<kind>` is a thing that only lives there, or that place's own version of a lamp or a tree (`scripts/models/beasts.ts`). Made by `scripts/models/<id>.ts`; every floor comes from the map's own layout through `scripts/models/floors.ts` and `floors2.ts`, so **after changing a layout run `npm run models -- <id>`**. `places.test.ts` fails if you forget. Until the file arrives the place is drawn as boxes and plays the same. Faces that point away from the camera are thrown out, because it never turns |
+| `penthouse.glb`, `canal.glb`, `district.glb`, `yard.glb`, `mine.glb`, `forest.glb`, `manor.glb`, `site.glb`, `airport.glb`, `desert.glb`, `casino.glb`; and `corner.glb` and `avenue.glb`, which are only what has been added to The Corner and The Strip | One place each, fetched when somebody might be going there. `<id>_ground` (darker), `<id>_floors` (opens up round the player), `<id>_town` and `_edge`, `<id>_far` (no shadows), and `<id>_slab_<n>` for every piece of the map's layout that moves, about its own middle. `<id>_prop_<kind>` is a thing that only lives there, or that place's own version of a lamp or a tree (`scripts/models/beasts.ts`, `beasts2.ts`). Made by `scripts/models/<id>.ts`; every floor comes from the map's own layout through `scripts/models/floors.ts` to `floors4.ts`, the shape of the edge from its holes (`shape.ts`), so **after changing a layout run `npm run models -- <id>`**. `places.test.ts` fails if you forget. Until the file arrives the place is drawn as boxes and plays the same. Faces that point away from the camera are thrown out, because it never turns |
 | `props.glb` | One mesh per object, named after it. Broken ones end in `_x` |
 
 ## Today: sculpted in code
@@ -16,8 +16,9 @@ made them.
 Blender was not available, so the models come from `scripts/models`: a small
 clay kit that blends shapes and turns them into smooth meshes, a cloth tool for
 coats, a hard-surface kit for buildings, and ray-traced contact shadows baked
-into the paint. `npm run models` rebuilds everything in about 40 seconds;
-`npm run models -- greg` just him. Commit the results.
+into the paint. `npm run models -- greg` rebuilds just him, and
+`npm run models -- casino` one map, in 20 to 40 seconds. `npm run models` does everything and takes minutes. Commit the result once,
+when it is finished: each version of a map adds megabytes to the repository for good.
 
 ## Tomorrow: Blender
 
@@ -57,8 +58,8 @@ and has not been tried with a real Blender file.*
 ## Shipping
 
 The build names the models folder by content, so browsers may keep it for ever,
-and leaves a Brotli copy beside each file for the server to send: 17 MB of
-models travels as about 3.4 MB. Positions snap to 1/2048 of a tile, which nobody can
+and leaves a Brotli copy beside each file for the server to send: 121 MB of
+models becomes 19 MB, of which a player gets about 5 MB to begin with and about 1.2 MB for each map they go to. Positions snap to 1/2048 of a tile, which nobody can
 see and which halves the download. glTF Transform (Meshopt, simplification) is
 the next step once models come from Blender; it was not installable here.
 

@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -71,6 +71,19 @@ export const LINES: Record<Tag, readonly Line[]> = {
   ghost: ['{v} was asked to keep it down.', 'The first owner would like {v} to check out.', '{v} does not believe in furniture. Furniture believes in {v}.', ['unfiltered', '{v} got killed by a dead guy. Think about it.']],
   rock: ['{v} was told not to shout.', 'The ceiling has come to {v}.', 'Part of the mine now, {v}.', '{v} struck something. In return.'],
   barrel: ['It did say on the side, {v}.', '{v} was standing next to the label.', 'One careful owner, {v}. Not any more.', ['unfiltered', '{v} got blown the hell up by a barrel.']],
+  boulder: ['{v} saw it coming. That was the worst part.', 'It belongs in a museum, {v}. So do you, now.', '{v} was flattened by local history.', 'Next time, {v}, step to one side.', ['unfiltered', '{v} ran from a big-ass rock in a straight line.']],
+  discoball: ['{v} was the life of the party, briefly.', 'Saturday night caught up with {v}.', '{v} reflected on this.', 'A thousand tiny {v}s, all flat.', ['unfiltered', '{v} got absolutely flattened by the seventies. Damn.']],
+  tumbleweed: ['It was mostly air, {v}.', '{v} lost to a plant that was not even trying.', 'This street was not big enough for {v} and a bush.', ['unfiltered', '{v} got run over by dead grass. Dead. Grass.']],
+  dice: ['{v} crapped out.', 'Snake eyes, {v}. Both of them were looking at you.', '{v} was not feeling lucky.', 'The house wins. {v} was under it.', ['unfiltered', 'That is a big-ass die, {v}.']],
+  spinner: ['What goes around, {v}.', '{v} stood where the thing goes.', 'It comes round every few seconds, {v}. Every few seconds.', '{v} got the hang of it, then the rest of it.', ['unfiltered', '{v} got smacked in the ass by circular motion.']],
+  press: ['{v} has been rounded down.', 'About the size of a suitcase, {v}. Easier to store.', '{v} was compact and practical, in the end.', 'It does this every nine seconds, {v}.', ['unfiltered', '{v} got turned into a goddamn coffee table.']],
+  dog: ['Good boy.', '{v} was told there was a dog.', 'He only wants to play, {v}. With your legs.', 'His name is Biscuit, {v}. He is very sorry. He is not.', ['unfiltered', 'Biscuit bit {v} right in the ass.']],
+  magnet: ['{v} could have let go of it.', '{v} was attractive, for once.', 'Opposites attract, {v}. So do frying pans.', ['dark', '{v} was picked up in a yard and dropped just as fast.']],
+  shredder: ['{v} is now several smaller {v}s.', 'Please shred {v} after reading.', '{v} has been declassified.', '{v} went in as a letter and came out as confetti.', ['unfiltered', '{v} walked into a shredder. What the hell, {v}.']],
+  armor: ['There is nobody in there, {v}. We checked.', '{v} was greeted by the staff.', '{v} stood too close to the exhibits.', 'Knight, {v}.', ['unfiltered', '{v} got wrecked by a damn coat stand.']],
+  gas: ['{v} lit up the room.', 'The canary did try to tell you, {v}.', '{v} said it did not smell that bad.', 'Something in the air, {v}. Mostly you.', ['unfiltered', '{v} blew up in a fart. A big one, but still.']],
+  shelf: ['{v} hit the books.', '{v} is overdue.', 'Heavy reading, {v}.', 'That was volume one, {v}.', '{v} has been shelved.'],
+  slammed: ['{v} was behind the door.', 'Knock knock, {v}.', '{v} should have used the other one.', '{k} made an entrance. {v} was in it.'],
   neighbour: ['Some people are trying to sleep, {v}.', '{v} was moderated from the first floor.', 'The neighbours have seen enough of {v}.', '{v} received {w} and a complaint.', ['unfiltered', 'Shut up, {v}. Signed, everybody upstairs.']],
   piano: ['{v} has been composed.', 'It took four people to get that piano up there, {v}.', '{v} went out on a low note.', ['unfiltered', 'A piano, {v}. An actual goddamn piano.']],
   crate: ['{v} signed for it.', 'Delivered to {v}. All of it.', '{v} was standing on the X.', 'Please rate your delivery, {v}.'],

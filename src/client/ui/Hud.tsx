@@ -6,6 +6,7 @@ import { phrase } from '../../shared/sim/chaos/words.ts';
 import { RARITY, weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
+import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.ts';
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
@@ -17,6 +18,7 @@ import type { OutCard } from '../reel.ts';
 import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
 import { useApp } from '../store.ts';
+import { tip } from '../tips.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
 
@@ -465,6 +467,7 @@ function Out({ room, card }: { room: RoomView; card: OutCard }) {
     if (n.current && n.current.textContent !== text) n.current.textContent = text;
   });
   const by = e.by >= 0 && e.by !== e.p ? e.by : -1;
+  const [hint] = useState(() => tip(room.map));
   return (
     <section className={`out out-is-${scene}`} role="status">
       <div className="out-flash" />
@@ -492,6 +495,10 @@ function Out({ room, card }: { room: RoomView; card: OutCard }) {
         {e.what in WEAPONS && e.what !== 'wing' ? <Gear id={e.what as WeaponId} size={60} /> : null}
       </div>
       {e.line ? <p className="out-line">{fill(e.line, room, e)}</p> : null}
+      <p className="out-tip">
+        <span>Next time</span>
+        {hint}
+      </p>
       <div ref={ring} className="out-ring">
         <strong ref={n}>{RESPAWN}</strong>
       </div>
@@ -679,12 +686,19 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
     }
   });
   const key = (a: Action) => <kbd>{prompt(a, pad)}</kbd>;
+  const [hint] = useState(() => (mayhem ? tip(room.map) : ''));
   return (
     <div className="countdown">
       <strong key={n} aria-live="assertive">
         {n}
       </strong>
       <p>Hold the most Hoot Loot when time runs out.{mayhem ? ' The rings pay best.' : ''}</p>
+      {hint ? (
+        <p className="here">
+          <span>{MAPS[room.map].name}</span>
+          {hint}
+        </p>
+      ) : null}
       {tv ? null : (
         <>
           <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack, jump or dash' : 'dash'}.</p>

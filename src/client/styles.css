@@ -256,6 +256,7 @@ kbd {
 .countdown { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 60px 24px 30px; }
 .countdown strong { font: 400 min(36vh, 170px)/1 var(--display); color: var(--lamp); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; animation: slam var(--settle); }
 @keyframes slam { from { transform: scale(2.4); opacity: 0; } }
+.countdown .here span { display: block; font: 400 22px/1.2 var(--display); color: var(--lamp); }
 .countdown p { font-weight: 700; font-size: 17px; background: var(--ink); padding: 5px 13px; border-radius: 8px; margin-top: 6px; max-width: 34ch; text-wrap: balance; }
 .banner {
   position: absolute; top: calc(var(--top) + 84px); left: 50%; font: 400 30px/1 var(--display); color: var(--ink); background: var(--lamp);
@@ -428,6 +429,11 @@ kbd {
 .out-left i { width: 90px; height: 10px; border: 2px solid var(--ink); background: linear-gradient(90deg, var(--rose-2) calc(var(--hpn) * 100%), var(--paper-2) 0); }
 .out-is-film .out-by { bottom: 10vh; }
 .out-line { position: absolute; left: 50%; bottom: 9%; width: min(80vw, 640px); transform: translateX(-50%); text-align: center; font: 400 22px/1.15 var(--display); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-wrap: balance; }
+.out-tip { position: absolute; left: 50%; top: 54%; z-index: 1; display: none; width: min(86vw, 620px); margin: 0; transform: translateX(-50%); text-align: center; font: 400 26px/1.15 var(--display); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-wrap: balance; animation: got-one var(--settle) 120ms backwards; }
+.out-tip span { display: block; margin-bottom: 4px; font-size: 17px; color: var(--mint); }
+.out-is-film .out-tip, .out-is-back .out-tip { display: block; }
+.out-is-film .out-tip { top: calc(8vh + 14px); width: min(46vw, 560px); font-size: 22px; }
+.out-is-film .out-tip span { font-size: 15px; }
 .out-is-film .out-line, .out-is-back .out-line, .out-is-back .out-by { display: none; }
 .out-ring { position: absolute; right: max(18px, var(--right)); bottom: max(18px, var(--bottom)); z-index: 1; display: grid; place-items: center; width: 92px; height: 92px; border: 5px solid var(--ink); border-radius: 50%; background: radial-gradient(circle, var(--ink) 57%, transparent 58%), conic-gradient(var(--mint) calc((1 - var(--left, 1)) * 360deg), var(--night-2) 0); }
 .out-ring strong { font: 400 40px/1 var(--display); }
@@ -663,6 +669,7 @@ p.again { display: block; text-align: center; }
 }
 @media (max-width: 559px), (max-aspect-ratio: 1/1) and (max-width: 899px) {
   .out-ring { right: auto; left: 50%; bottom: max(12px, var(--bottom)); transform: translateX(-50%); }
+  .out-is-film .out-tip { top: calc(8vh + 64px); width: 88vw; font-size: 20px; }
   .out-by, .out-is-film .out-by { bottom: calc(var(--bottom) + 122px); }
   .out-line { bottom: calc(var(--bottom) + 232px); width: 92vw; }
   .door { left: 0; top: 0; width: 100%; max-height: none; }

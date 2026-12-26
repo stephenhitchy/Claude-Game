@@ -2,11 +2,12 @@
  * Rounds between computer players, counted: how far apart people are, how long
  * until something happens, which floors they use, whether anywhere is too good
  * a place to stand, and what a tick costs.
- *   tsx scripts/crowd.ts district 8 [rounds]
+ *   npm run crowd -- district 8 [rounds]
  */
 import { Bot, type Lying } from '../src/shared/sim/bot.ts';
 import { TICK_DT, TICK_HZ } from '../src/shared/constants.ts';
 import { MAPS, type MapId } from '../src/shared/sim/chaos/maps.ts';
+import { toysOf } from '../src/shared/sim/chaos/toys.ts';
 import { Mayhem } from '../src/shared/sim/mayhem.ts';
 import { makeRng } from '../src/shared/sim/rng.ts';
 
@@ -30,7 +31,7 @@ for (let seed = 1; seed <= Number(rounds); seed++) {
   const first = new Map<number, number>();
   while (!m.over) {
     const gear: Lying[] = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.held < 0 && t.z < t.floor + 0.6).map((t) => [t.x, t.y, t.z] as const);
-    const inputs = new Map(bots.map((b, i) => [i, b.think({ ...seen, f: food } as never, loot, TICK_DT, gear, m.world.ways)]));
+    const inputs = new Map(bots.map((b, i) => [i, b.think({ ...seen, f: food } as never, loot, TICK_DT, gear, m.world.ways, toysOf(m.world.map))]));
     const t0 = performance.now();
     m.tick(inputs);
     if (m.tickCount % 2 === 0) seen = m.snapshot(false);

@@ -135,5 +135,5 @@ visit. The flat view gets fixes, not features: it draws one kind of owl.
 
 ## Next
 
-ROADMAP.md, 1.8. Deliberately not here: React Three Fiber, Drei,
+ROADMAP.md. Deliberately not here: React Three Fiber, Drei,
 a physics engine, screen-space effects, texture atlases.

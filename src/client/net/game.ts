@@ -50,6 +50,8 @@ export interface OwlView {
   ground?: number;
   /** Wings out, on the way down. */
   gliding?: boolean;
+  /** Hanging on to something: which, doubled, plus one, or two if it is going back. */
+  ride?: number;
   /** Seconds of that left in them. */
   wind?: number;
   /** On the way down on purpose, belly first. */
@@ -74,9 +76,10 @@ export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] =>
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'wind' | 'flopping' | 'hopping' | 'vz'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz'> => ({
   carry: r[10] ?? -1, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
-  gliding: ((r[11] ?? 0) & WINGS) !== 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
+  ride: ((r[11] ?? 0) >> 15) & 31,
+  gliding: ((r[11] ?? 0) & WINGS) !== 0 || (((r[11] ?? 0) >> 15) & 31) > 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
   hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100,
 });
 /**
@@ -234,7 +237,7 @@ export class GameClient {
       if (s.f) [this.food, this.foodAt] = [s.f, s.n];
       if (s.kd) this.tallies = s.kd;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
-      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, size: this.map };
+      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
     }
 
     // Learn how late snapshots tend to arrive, and draw others that far back.
@@ -447,7 +450,7 @@ export class GameClient {
         v.charges = mine[5];
         v.item = weaponFromCode(Math.floor(mine[6] / 10));
         v.itemCharges = mine[6] % 10;
-        Object.assign(v, stateOf(mine), { gliding: now.wings, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz });
+        Object.assign(v, stateOf(mine), { gliding: now.wings || now.ride > 0, ride: now.ride, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz });
         if (this.playing) v.aim = this.aim;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;

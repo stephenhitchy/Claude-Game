@@ -3,6 +3,8 @@ import { type Col, GLOSS, Kit, lit, METAL } from './kit.ts';
 import { floor, max, min, PI, sin, smooth, speck, tint, type V3 } from './sculpt.ts';
 
 /** What stands round the edges of a place: houses, what is on their roofs, and everything past them. */
+/** Which way it is, how far along, and from where to where. */
+import type { Side } from './shape.ts';
 export interface House {
   x: number;
   z: number;
@@ -194,6 +196,35 @@ export function cliff(k: Kit, w: number, d: number, down: number, col: string): 
         if (on && rnd() < 0.3) pane(k, right ? w + 0.024 : u, y, right ? u : d + 0.024, 0.22, 0.86, right, tint(pick(['#c2476a', '#8b5fc0', '#3d8a8a']), '#14183c', 1 - dim), 0.12);
       }
     }
+  }
+}
+/** The same outside, for a building that is not a rectangle: one side at a time, however many it has. */
+export function facade(k: Kit, sides: readonly Side[], down: number, col: string): void {
+  const rise = 1.55;
+  const rows = floor(down / rise);
+  const fade = (y: number) => smooth(0, -down, y);
+  for (const s of sides) {
+    const len = s.to - s.from;
+    k.at(s.face ? [s.at, 0, s.to] : [s.from, 0, s.at], () => {
+      k.box(len / 2, -down, -0.12, len, down - 0.02, 0.22, { col: (_x, y) => tint(col, '#0f1232', 0.86 * fade(y)), r: 0, div: 1.2 });
+      for (const [y, t, out, c] of [[-0.3, 0.26, 0.16, '#d9c4ee'], [-0.62, 0.12, 0.08, '#8f86c4'], [-2.05, 0.1, 0.07, '#8f86c4']] as const) k.box(len / 2, y, 0, len + out, t, out * 2, { col: c, r: 0.03, div: 1.6 });
+      const bays = max(1, floor((len - 0.3) / 1.42));
+      const gap = (len - 0.3) / bays;
+      for (let i = 0; i < bays; i++) {
+        const u = 0.15 + i * gap + (gap - 0.86) / 2;
+        if (i && i % 4 === 0) k.box(0.15 + i * gap, -down, 0.05, 0.16, down - 0.4, 0.14, { col: (_x, y) => tint(tint(col, '#ffffff', 0.12), '#0f1232', 0.86 * fade(y)), r: 0, div: 2.4 });
+        for (let j = 0; j < rows; j++) {
+          const y = -0.72 - (j + 1) * rise + 0.42;
+          const on = rnd() < 0.44;
+          const dim = 1 - 0.7 * fade(y);
+          const frame = tint(tint(col, '#ffffff', 0.32), '#0f1232', 0.86 * fade(y));
+          pane(k, u - 0.07, y - 0.08, 0.012, 1, 1.02, false, frame);
+          pane(k, u, y, 0.02, 0.86, 0.86, false, on ? tint(pick(['#ffc46b', '#ffd58a', '#e87fb0', '#ffb35c', '#8fc8ff']), '#14183c', 1 - dim) : tint('#1b2250', '#0c0f2a', fade(y)), on ? 0.5 * dim : 0);
+          pane(k, u + 0.41, y, 0.026, 0.04, 0.86, false, frame);
+          if (j < 4 && s.outer && rnd() < 0.14) k.at([u + 0.43, y - 0.12, 0], () => balcony(k, 0, 0, 1.1, '#aab4e6'));
+        }
+      }
+    }, { ry: s.face ? PI / 2 : 0 });
   }
 }
 const TONES = ['#2f3a7a', '#38337a', '#2a4678', '#42317a', '#28386a'];

@@ -1,4 +1,5 @@
 import { Caster, occlude } from './bake.ts';
+import { barrel } from './beasts.ts';
 import type { Part } from './glb.ts';
 import { type Col, GLOSS, GOLD, Kit, lit, METAL, wreck } from './kit.ts';
 import { abs, atan2, ball, blend, both, clamp, cos, egg, floor, type Geo, hypot, join, limb, max, min, mirror, PI, relief, type Sdf, sin, smooth, speck, tint, type V3, vine } from './sculpt.ts';
@@ -970,6 +971,8 @@ export function props(): Part[] {
     k.clay(blend(0.05, limb([0, 0, 0], [0.04, 0.7, 0.02], 0.17, 0.12), limb([0.02, 0.6, 0], [0.1, 0.98, 0.03], 0.06, 0.012), limb([0.04, 0.6, 0.04], [-0.06, 0.9, 0.06], 0.05, 0.012)), [[-0.3, -0.02, -0.26], [0.34, 1.04, 0.3]], 0.05, { col: (x, y, z) => tint(y > 0.66 ? '#d9a878' : '#6b4636', '#4a2e36', 0.7 * speck(floor(x * 9), floor(y * 5), floor(z * 9), 1)) });
     for (const [x, z, r] of [[0.7, 0.3, 0.3], [-0.6, 0.5, 0.26], [0.2, 0.8, 0.22]] as const) k.clay(relief(egg([x, r * 0.5, z], [r, r * 0.6, r]), (a, b, c) => 0.06 * abs(sin(a * 12) * sin(b * 11) * sin(c * 12))), [[x - r - 0.1, 0, z - r - 0.1], [x + r + 0.1, r * 1.2 + 0.1, z + r + 0.1]], 0.075, { col: '#2f7a5c' });
   }));
+  // Half of everywhere has one of these by now, and nobody has asked why.
+  add('barrel', merge(barrel()));
   add('bench_x', make((k) => heap(k, 2.2, 0.9, ['#c98a50', '#9a5f3c', '#333b70'], 18, 8)));
   add('trash_x', make((k) => heap(k, 0.7, 0.7, ['#a5afdb', '#f3ead7', '#c98a50'], 8, 3)));
   add('window_x', make((k) => {

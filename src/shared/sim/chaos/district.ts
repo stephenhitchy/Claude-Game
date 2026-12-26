@@ -1,5 +1,6 @@
 import type { Spot } from './maps.ts';
-import { block, floor, ramp, T } from './build.ts';
+import type { Gigs } from './gigs.ts';
+import { block, floor, pit, ramp, rotten, T } from './build.ts';
 import { at, LAYOUT, leg, loose, type Placed, slab } from './things.ts';
 
 /**
@@ -22,6 +23,10 @@ import { at, LAYOUT, leg, loose, type Placed, slab } from './things.ts';
  */
 const UP = 2.4;
 const ROOF = 4.8;
+/** In the middle of the dance floor, where the middle of the dance floor was. */
+export const RECORD = { x: 8.6, y: 26, r: 2.3 } as const;
+/** Down here, up there. */
+export const SUBWAY = [[13.7, 30.3], [31, 10.2], [33.2, 21.4]] as const;
 const pillar = (x: number, y: number, from = 0) => slab('deck', x, y, from, 0.5, 0.5, UP - T, { look: 'pillar' });
 
 /** The corner keeps everything that is not in the way of the ramp. */
@@ -61,6 +66,11 @@ export const DISTRICT: readonly Placed[] = [
   at('lamp', 9.6, 13.4),
   at('planter', 1.7, 13.35),
   loose('trash', 9.4, 19.2),
+  // The record. It has been playing since they opened, and there is a lever for people who like it faster.
+  slab('gate', RECORD.x, RECORD.y, 0, RECORD.r * 2, RECORD.r * 2, 0.14, { look: 'tile', paint: '#1a1430', round: true, turns: 0.75, gives: { on: 'pull', name: 'faster', after: 0.4, lasts: 6 }, opens: { turns: 3.9 } }),
+  at('lever', 1.2, 24.2, { z: 1.2, pulls: 'faster' }),
+  // It is only held up by the one string.
+  at('lever', 0.7, 28.6, { z: 1.2, pulls: 'disco' }),
   // A stage along the wall, a floor to dance on, and somewhere to watch from.
   block(0, 22.6, 3.4, 30, 1.2, 'boards', '#7c4fd0'),
   at('speaker', 2.7, 23.3, { z: 1.2 }),
@@ -153,20 +163,41 @@ export const DISTRICT: readonly Placed[] = [
   slab('scaffold', 36.9, 26.4, UP - T, 4.2, 4, T, { stands: 'site', look: 'boards' }),
   leg(35.1, 24.7, 'site'), leg(38.7, 24.7, 'site'), leg(35.1, 28.1, 'site'), leg(38.7, 28.1, 'site'),
   ramp(31, 28.8, 34.8, 30.2, 0, UP, 'x'),
-  floor(34.8, 28.4, 39, 30.2, UP, 'boards'),
+  floor(34.8, 28.4, 36.4, 30.2, UP, 'boards'),
+  // The corner of the site has gone. So have the boards that were over it, now and then.
+  pit(36.4, 28.6, 40, 32),
+  pit(33.6, 30.4, 36.4, 32),
+  { ...rotten(36.4, 28.4, 38.9, 30.2, { after: 0.5, lasts: 6 }, UP) },
+  floor(38.7, 24.6, 39.9, 28.4, UP, 'boards'),
   ramp(38.4, 20.4, 39.8, 24.4, 1.2, UP, 'y'),
   at('dumpster', 32.6, 22),
   at('lamp', 32.2, 31.2),
   loose('cone', 33.6, 27.4),
-  loose('cone', 36.8, 31.2),
   loose('trash', 35.8, 22.6),
   loose('cone', 36.4, 27, UP),
 ];
 
+export const DISTRICT_GIGS: Gigs = {
+  bass: { x: 8.6, y: 26, r: 6 },
+  valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 },
+  // You can see it from the whole street. You can feel it from about here.
+  spinners: [{ x: 38.1, y: 15.4, z: ROOF + 0.45, r: 1.9, arms: 2, pace: 0.8, boost: 3.4, every: 12, lasts: 5, from: 3, look: 'signpost' }],
+  // One pull, one ball, one way out.
+  boulder: { name: 'disco', what: 'discoball', pace: 8.4, way: [[1.2, 26.4, 1.2], [3.5, 26.4, 1.2], [4.5, 26.4, 0], [14.2, 26.4, 0], [14.2, 31.6, 0], [14.2, 34, -4]] },
+  passages: SUBWAY.map(([x, y], i) => {
+    const [a, b] = SUBWAY[(i + 1) % SUBWAY.length]!;
+    return { at: [x, y, 0], r: 0.6, to: [a + 0.2, b + (i === 2 ? -1.1 : 1.1), 0], v: [0, i === 2 ? -4 : 4, 6], look: 'hatch' };
+  }),
+  rides: [
+    { a: [36.7, 17, ROOF + 0.5], b: [32, 24.6, 0.9], secs: 1.9, sag: 0.3, look: 'wire', once: true },
+    { a: [17.6, 13.2, ROOF + 0.5], b: [9.4, 21.4, 0.9], secs: 2.3, sag: 0.4, look: 'wire', once: true },
+    { a: [29.4, 20.2, ROOF + 0.5], b: [19.6, 26.4, UP + 0.6], secs: 2.1, sag: 0.4, look: 'wire', once: true },
+  ],
+};
 /** All over, on every floor, and none of them looking down at another. */
 export const DISTRICT_SPAWNS: readonly Spot[] = [
-  [4.4, 3.4], [17, 2], [8.4, 2.6], [22, 2.4], [33, 3.6, UP], [28.6, 9.7], [2, 16.6], [10.4, 15], [15.4, 19], [6, 24.4], [11.4, 27.4], [1.4, 27.6, 1.2], [23.4, 21.4, UP], [19.4, 14.4, UP], [27.6, 16.8, UP],
-  [24.4, 12.8, ROOF], [33.6, 17, 1.2], [38.6, 11, 0], [20.6, 26.3, UP], [20, 23.4], [30.4, 31], [33.6, 25.4], [37.4, 31], [14.4, 31],
+  [4.4, 3.4], [17, 2], [8.4, 2.6], [22, 2.4], [33, 3.6, UP], [28.6, 9.7], [2, 16.6], [10.4, 15], [15.4, 19], [6, 24.4], [11.4, 27.4], [1.4, 28, 1.2], [23.4, 21.4, UP], [19.4, 14.4, UP], [27.6, 16.8, UP],
+  [24.4, 12.8, ROOF], [33.6, 17, 1.2], [38.6, 11, 0], [20.6, 26.3, UP], [20, 23.4], [30.4, 31], [33.6, 25.4], [32.6, 24.2], [11.2, 31],
 ];
 /** Fewer than there is room for. With twice as many, nobody was ever knocked out. */
 export const DISTRICT_FOOD: readonly Spot[] = [

@@ -10,6 +10,15 @@ export interface Gust {
   every: number;
   lasts: number;
   from?: number;
+  /** Blows this way along the ground instead, tiles a second. `up` is then how high it reaches. */
+  x?: number;
+  y?: number;
+}
+/** On for `lasts` seconds out of every `every`. */
+export interface Beat {
+  every: number;
+  lasts: number;
+  from?: number;
 }
 export interface RectSolid {
   kind: 'rect';
@@ -26,12 +35,18 @@ export interface RectSolid {
   slope?: { x: number; y: number };
   /** Tiles per second, for floors that go somewhere. */
   vel?: { x: number; y: number; z: number };
+  /** When it does. Omitted means always. */
+  when?: Beat;
   /** Throws you back up at least this fast, if you want it to. */
   spring?: number;
   /** Blows upwards. */
   gust?: Gust;
   /** Share of your usual speed, for wading. */
   slow?: number;
+  /** How much your feet can do about it. 1 is a floor, 0.1 is ice. */
+  slip?: number;
+  /** Goes round, radians a second, and takes everybody with it. */
+  turns?: number;
   /** Not a floor at all. Whoever gets to it is on the way down. */
   pit?: boolean;
 }
@@ -45,6 +60,22 @@ export interface CircleSolid {
   z?: number;
   /** As for a floor with corners. */
   spring?: number;
+  slip?: number;
+  turns?: number;
+  when?: Beat;
+  pit?: boolean;
+}
+/** Something to hang on to that goes from one place to another: a vine, a wire, a bell rope. */
+export interface Ride {
+  /** Where your feet are at each end. */
+  a: readonly [x: number, y: number, z: number];
+  b: readonly [x: number, y: number, z: number];
+  secs: number;
+  /** How far it dips in the middle. */
+  sag: number;
+  look: 'vine' | 'wire' | 'trapeze';
+  /** Only this way. */
+  once?: boolean;
 }
 export type Solid = RectSolid | CircleSolid;
 

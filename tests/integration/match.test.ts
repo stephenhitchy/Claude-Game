@@ -16,6 +16,7 @@ const wander = (c: SimClient, i: number) => {
     const k = Date.now() / 400 + i * 1.7;
     c.input(Math.cos(k), Math.sin(k * 0.7), Math.random() < 0.05);
   }, 33);
+  t.unref();
   return () => clearInterval(t);
 };
 

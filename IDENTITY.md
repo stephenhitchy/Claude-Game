@@ -46,8 +46,8 @@ and shorter, never longer.
 
 ## Checkpoints
 
-**Since 25 December 2026 terrain comes before the rest of this list**: jumping, floors and a new map, in checkpoints of their own,
-D1 to D6, in TERRAIN.md. Then E.
+**On 25 December 2026 he put terrain, maps and big events before the rest of this list.** They are built (TERRAIN.md, MAPS.md) and
+waiting for his verdict. Then E. His brief for the phase is whole in [PHASE_BRIEF.md](PHASE_BRIEF.md); ROADMAP.md has the state of everything.
 
 One at a time. Each ends with something playable, pictures from before and after
 (`npm run baseline`), and the owner's answer. **No racing and no other new modes until he
@@ -57,11 +57,11 @@ has approved the whole phase.** Nothing is merged or deployed without him.
 | --- | --- | --- |
 | A | Audit and baseline (AUDIT.md) | Done |
 | B | See yourself, see the danger: camera, clutter, effects | Done. The owner likes the camera |
-| C | The cast, one owl at a time: toys with better faces, opinions of each other, a disguise that fails | |
-| D | A street that joins in: chains through hydrants, lamps, dumpsters, signs, vending, and blame for all of it | Most of it built with the new weapons (COMBAT.md, WEAPONS.md), waiting for the owner. Left: rooftop decorations, balconies, building sites, traffic lights |
-| E | Two optional rule sets: **The Guest List** (bank loot at The Roost, in front of everybody) and **Act Natural** (do not let the bouncer see). Together, apart or neither | The Guest List is approved, and postponed until the terrain has been reviewed (GUEST_LIST.md) |
-| F | Paper from a night out: clipboard, ticket, stamp, incident report, security camera | |
-| G | Comedy that knows what just happened, from local templates. No paid AI | |
+| C | The cast, one owl at a time: toys with better faces, opinions of each other, a disguise that fails | Not started |
+| D | A street that joins in: chains through hydrants, lamps, dumpsters, signs, vending, and blame for all of it | Most of it built with the new weapons (COMBAT.md, WEAPONS.md), waiting for the owner. Left: rooftop decorations, balconies, traffic lights, karaoke machines |
+| E | Two optional rule sets: **The Guest List** (bank loot at The Roost, in front of everybody) and **Act Natural** (do not let the bouncer see). Together, apart or neither | The Guest List is approved, and postponed until the maps have been reviewed (GUEST_LIST.md). Not started |
+| F | Paper from a night out: clipboard, ticket, stamp, incident report, security camera | Not started |
+| G | Comedy that knows what just happened, from local templates. No paid AI | Not started |
 | H | **The Incident Report**: the worst moment of the round, played back, skippable, reusable | The playback is built, for three awards (COMBAT.md, Highlights). Following a whole chain is not |
 
 The existing scoring, modes, characters, reconnecting, controllers and the flat view all

@@ -1,155 +1,203 @@
-# Handoff, 25 December 2026
+# Handoff
 
-For a new Claude session, possibly on another account, that knows nothing about this
-project. Read this, then AGENTS.md, then IDENTITY.md. Open the rest when you need them.
+Checked against the repository on **26 December 2026**. For a new Claude session that knows nothing about this project. Read this
+whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PROGRESS.md](PROGRESS.md). Open the rest when you need it.
 
 ## Before anything else
 
-**`main` contains only a README. The newest game is on `feat/phase-1.95-highlights`.**
+**`main` holds one README and nothing else. The game is on `feat/phase-1.95-rooms-and-levels`**, the last of fifteen stacked branches.
 
-    git fetch origin '+refs/heads/*:refs/remotes/origin/*' && git checkout feat/phase-1.95-highlights
-    npm ci && npm run check && npm run dev     # http://localhost:3000
+    git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+    git checkout feat/phase-1.95-rooms-and-levels
+    npm ci && npm run check && npm run dev      # http://localhost:3000
 
-Node 24 is what CI uses; 22 works. If `npm ci` is refused, the owner has to allow package
-managers in Claude's settings under Capabilities and start a new chat.
+If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
+The last commit that changed the game is `11e1970`. Everything after it on that branch is tests, tools and documents.
+
+Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no other new
+mode until he approves all of Phase 1.95; one checkpoint at a time, then stop and show him.**
 
 ## What this is
 
-**After Hours**: a multiplayer party game for desktop browsers, for up to eight friends. Eight
-dysfunctional owls try to get into The Roost, a nightclub, on one increasingly disastrous night.
-An isometric 3D street (Three.js), an authoritative Node server, physics that write the jokes,
-React menus. No accounts, no database, no paid services, no secrets.
+**After Hours**: a multiplayer party game for desktop browsers, up to eight friends. Eight dysfunctional owls try to get into The Roost, a
+nightclub, on one increasingly disastrous night. Isometric 3D (Three.js), an authoritative Node server, physics that write the jokes, React
+menus. Thirteen maps, eight owls, eleven weapons, five big events. No accounts, database, paid services or secrets. The repository is public.
+
+## Branches and pull requests
+
+Fifteen, **all open, none merged, nothing deployed**. Each sits on the one above it, in a straight line: every branch contains all of the
+branches before it, so number 15 contains everything.
+
+| PR | Branch | Into | Holds |
+| --- | --- | --- | --- |
+| 1 | `feat/phase-1-multiplayer` | `main` | Server, rooms, reconnecting, Classic, Mayhem, combat, comedy |
+| 2 | `feat/phase-1.6-3d` | 1 | The 3D city, eight owls, animation, the ring, the lobby, the bouncer |
+| 3 | `feat/phase-1.9-map` | 2 | The Strip, cash van, golden duck, music, computer players, controllers |
+| 4 | `feat/phase-1.95-identity` | 3 | The audit, finding yourself, danger rings, closer camera, less clutter |
+| 5 | `feat/phase-1.95-weapons-street` | 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
+| 6 | `feat/phase-1.95-terrain` | 5 | Jumping, gliding, floors at any height, much bigger launches |
+| 7 | `feat/phase-1.95-highlights` | 6 | Three awards played back after a round, with points |
+| 8 | `feat/phase-1.95-survival` | 7 | 300 health, food, the ten-second kill cam, a new display, the game in one file |
+| 9 | `feat/phase-1.95-district` | 8 | The Roost District |
+| 10 | `feat/phase-1.95-map-tricks` | 9 | At least two tricks on every map that no other has |
+| 11 | `feat/phase-1.95-new-maps` | 10 | The Penthouse, The Canal, and Auto changing maps every round |
+| 12 | `feat/phase-1.95-big-events` | 11 | Five big events, on any map |
+| 13 | `feat/phase-1.95-finished-maps` | 12 | Finished art for the maps that were boxes |
+| 14 | `feat/phase-1.95-far-places` | 13 | Fool's Gold, The Understory, Quiet Hours |
+| 15 | `feat/phase-1.95-rooms-and-levels` | 14 | Every older map rebuilt or added to, and four more: Gate 13, High Noon, All In, The Building Site |
+
+- **Start new work on a new branch from number 15**, with a pull request into it.
+- **If he asks for merging:** in order, 1 to 15, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
+  branch is built on, and every later pull request conflicts. Or point number 15 at `main` and merge only that; it is the same code.
+- `scratch/pace-before` on GitHub is a leftover timing experiment of Claude's. Nothing needs it. It could not be deleted from the session; he can.
 
 ## Where it stands
 
-Thirteen pull requests, stacked. All open, **none merged, nothing deployed**.
+Phase 1.95 has eight checkpoints, A to H (IDENTITY.md). **A and B are done. Most of D is built. H is half built** (highlights). He then put terrain,
+maps and events first, and those are built as far as he has asked. **C, E, F, G and the rest of H have not been started.** What works, in detail, and what
+is left: PROGRESS.md and ROADMAP.md.
 
-| PR | Branch | Holds |
-| --- | --- | --- |
-| 1 | `feat/phase-1-multiplayer` into `main` | Server, rooms, reconnecting, Classic, Mayhem, combat, comedy |
-| 2 | `feat/phase-1.6-3d` into 1 | The 3D city, eight characters, animation, the ring, the lobby |
-| 3 | `feat/phase-1.9-map` into 2 | The Strip, cash van, golden duck, music, computer players, controllers |
-| 4 | `feat/phase-1.95-identity` into 3 | Audit, finding yourself, danger rings, closer camera, less clutter |
-| 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
-| 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
-| 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
-| 9 | `feat/phase-1.95-district` into 8 | The Roost District: 40 by 32, three floors |
-| 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
-| 10 | `feat/phase-1.95-map-tricks` into 9 | Two or more tricks on every street that no other street has |
-| 11 | `feat/phase-1.95-new-maps` into 10 | The Penthouse and The Canal, and Auto goes somewhere else every round |
-| 12 | `feat/phase-1.95-big-events` into 11 | Five big events that can happen on any map |
-| 13 | `feat/phase-1.95-finished-maps` into 12 | Finished art for The Penthouse, The Canal, The Roost District and The Building Site |
-| 14 | `feat/phase-1.95-far-places` into 13 | Fool's Gold (a mine), The Understory (a rain forest) and Quiet Hours (a haunted house) |
+**Waiting for him:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of
+the 26th he was sent the game, a tour and a sheet of pictures, and asked which map is his favorite and which is the weakest. **He has not answered yet.** Do not
+build further on the maps before he does.
 
-Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
-On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and
-TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest useful part of D2 are in PR 6, waiting for his verdict.
+## What the owner has said
 
-## Pick up here
+His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRIEF.md](TERRAIN_BRIEF.md). Since then, oldest first. These win over the briefs.
 
-1. **Watch PR 5 and PR 6 in 3D before anything else** (his Checkpoint 0). Two sessions in a row could not install the 3D library, so
-   nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
-   `npm run baseline -- after`. PROGRESS.md says where to look hardest.
-2. **Then what he says about the two new maps** (PR 11). "That looks great" was about the District, which he wants as one of several maps. He has not
-   said whether fights there are too rare. He then asked for maps that look finished and for big events on all of them: PR 12 and 13 are both. Then, on the night of
-   the 25th, for other kinds of place: "dresserts and rain forests airports casinos indoor locations ... or other fun places". PR 14 is the first three.
-   He was told an **airport, a desert and a casino floor** come after those. All of it waits for his verdict. One checkpoint at a time, and stop for him.
-3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
+| He said | So |
+| --- | --- |
+| "I like the camera" | **Approved. Keep it** (CAMERA.md) |
+| "I approve the guest list" | **Approved, then postponed** until he has reviewed the terrain and maps. Not dropped (GUEST_LIST.md) |
+| Interactions "with random things that you might not expect", "the more random the better", "be super random and funny" | Creative freedom, and use it |
+| Weapon arrivals "noticeable", "dramatic". "Common should be less common and rare epic and legendary should be more common" | Beams, crates, banners, and the odds in WEAPONS.md. **Keep them** |
+| Bat: "fly far backwards and upwards like your character is a baseball". Pan: "straight up". Everything with knockback "over emphasized" | TERRAIN.md, "How hard things hit" |
+| "**The bat is perfect for now**" | **Do not change how far it sends people**, by any route: its numbers, gravity, drag, health |
+| Gravity "a little more floaty", fast up, "slightly slower" down | `FALL` in `movement.ts` |
+| A highlight film like a final killcam: most damage, top killer, most killed, "a couple extra points" | Built (COMBAT.md, Highlights) |
+| "Much more space", "a lot of hp and a way to find more", health and cooldown bars, a pickup display | Built (PR 8) |
+| "A kill cam forcing you to watch your death and that's how long it takes to respawn ... maybe like 10 seconds" | **Ten seconds and unskippable is his choice**, not a bug |
+| About the District: "I want that to be only one of the maps", and "map unique interactions" on every map, "a couple" at least | A test insists on two that no other map has |
+| "Let's make maps look finished", and a random event "universal" to every map | PR 12 and 13 |
+| Deserts, rain forests, airports, casinos, indoors and outdoors, "fun places" like ones he named from other games | Places are inspiration only. Nothing copied (DECISIONS.md 77) |
+| "The more mechanics and niche creative implementations you can add the better". "Unique layouts / map shapes", "different amount of levels", "rooms and other various walls", "every part of the map doesn't need to be open" | The standard for every map (MAPS.md) |
 
-After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D
-footage** (never the flat view passed off as it), measurements and tests, known limits, what to do next.
+### How he likes to work
 
-He liked the yard and said **the bat is perfect: do not change how far it sends people**. He has no PC to test on yet, and looks at things on
-his phone, so send him files he can open there (`npm run portable`).
+- He reads on an **iPhone**, on a Pro plan. **He has no PC to test on**, so never ask him for frame rates or make a PC a condition. Send files that open on a phone.
+- Short replies, outcome first, plain words, one question at most. Save and push before anything slow.
+- **After a checkpoint, seven things:** what was built, what is not finished, before and after pictures, **real 3D footage** (never the flat view, or a still
+  from `npm run still`, passed off as it), measurements and tests, known limits, what to do next.
+- Say plainly what was not tested. Never claim that a test proves more than it does.
+- He gives creative freedom with *what*, not with *whether*: new modes, merging, spending and publishing are his.
 
-He also said, the same day: over-emphasise everything that knocks people about. More random, funnier, and creative freedom with both. Rare,
-epic and legendary weapons often, with some drama.
+### Keep these whatever else changes
 
-### What the owner asked of the other checkpoints
+The Corner and The Strip as places to play. Classic and Mayhem. All eight owls, equal in hitbox, timing and ability. Reconnecting. Controllers. The flat 2D
+view and touch controls. The three humor levels. The satisfying size of explosions. Everything marked approved above.
 
-- **C, the cast.** A collectible-toy look with deliberate materials and better faces. Review each owl
-  by itself. Mochi squishy, Greg worn out, Two Guys whose disguise fails, Tony heavy and vain, Vex
-  theatrical, Kevin late to everything, Windows 98 glitching, Pablo and his small companion reacting
-  separately. Anticipation, follow-through, eyes and heads that track, skids, airborne panic, visible
-  wear, recoveries. **Hitboxes, timing and abilities stay equal.**
-- **D, a street that joins in.** *Mostly built in PR 5; roof decorations, balconies, building sites, traffic lights and karaoke
-  machines are not.* Hydrants, electrical boxes, lamps, dumpsters, vending, vehicles,
-  manholes, roof decorations, kitchen gear, balconies, building sites, traffic lights, karaoke
-  machines. Believable properties, never scripted chains. Track who started it, what it went
-  through, who it hit, how long it was. No deaths nobody could have avoided.
-- **E, second half: Act Natural.** The bouncer turns suspicious and watches with an obvious cone of
-  vision. Violence he sees gets you thrown across the street. Behave, hide the weapon, bait
-  somebody. An innocent act for each character. Works alone, with The Guest List, or not at all.
-- **F, paper from a night out.** Dressing room, clipboard, VIP ticket, stamp, nightclub leaderboard,
-  incident reports, security-camera loading, portraits that react. No dashboard look. Keyboard,
-  controller and speed stay as good as now.
-- **G, comedy that knows what happened.** Bouncer lines and awards built from recorded events,
-  rivalries, who you are and what you broke. Local templates, no repeats, all three humor levels.
-- **H, The Incident Report.** A bounded rolling history, a scored best moment, a short skippable
-  security-camera replay, reusable by later modes. COMBAT.md has the first plan.
+Also his: original work only, no real brands or emblems; fun without alcohol, nothing asks anybody to drink (the bar says JUICE); no AI services
+during play; and not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
 
-## The owner's standing rules
+## Things a new session might undo by accident
 
-- **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a
-  pull request is fine.
-- **No racing (Phase 2) and no other new mode** until he approves all of 1.95.
-- One checkpoint at a time. Each ends playable and reports six things: what was built, before and after
-  pictures, footage, measurements, limits and untested guesses, what to do next.
-- Preserve what works: modes, characters, reconnecting, controllers, the 2D fallback, touch.
-- Say what was not tested. A browser with no graphics card proves nothing about frame rate.
-- Original or properly licensed work only. Fun without alcohol. No AI services during play.
-- Not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
-- He reads on an iPhone on a Pro plan. Short replies, no long waits. Save and push before anything slow.
+1. **The bat.** `terrain.test.ts` and `demo.test.ts` check a home run, but not to the inch. Anything that changes falling, drag or `SPENT` changes the bat.
+2. **Lists that travel**: `WEAPONS`, `THINGS`, `ZONE_KINDS`, `SNACKS`. They are sent by position. Add at the end, never sort or remove.
+3. **`PROTOCOL_VERSION`** (15) goes up whenever the shape of a message does.
+4. **A layout and its art are two files.** Change `sim/chaos/<map>.ts` and you must run `npm run models -- <map>` and commit the `.glb`. A test fails if you forget.
+5. **Shared coordinates.** The Strip and The Roost District contain The Corner at the same coordinates, and the lobby, bouncer and waiting places rely on it. The
+   Scrapyard contains the old test yard the same way, and about fifteen tests and eleven film scenes are staged on it.
+6. **Names that look wrong.** The Scrapyard's id is `yard`, Classic's file is `lastSlice.ts`, The Strip's added art is `avenue.glb`. Ids travel, so leave them.
+7. **Never script a pair.** No "when a taxi hits a hydrant". Give the thing a property (COMBAT.md, "The one rule").
+8. **Things that run on the clock are not sent.** Lifts, belts, trains, the press, the big wheel. They must stay a function of the tick alone.
+9. **`Rng`, never `Math.random`,** in `src/shared/sim`, and never a clock.
+10. **The four pinned chain reactions break when physics changes.** That is expected: `npm run chains` finds them again. Do not loosen the tests.
+11. **Limits** in `chaos/settings.ts` are there for the server's sake. Measure before raising one.
+12. **The flat view looks unfinished on purpose.** It is a fallback: fixes, not features.
+13. **`types/vendor.d.ts`** is a stand-in, not a mistake. Replace it only with the real packages, in a session that has npm.
+14. **The portable file loads Three.js from jsdelivr. The real game must not** load anything from other sites.
+15. **`.github/films.json`** starts several long GitHub jobs whenever it changes on a pushed branch. Change it only to film something.
+16. **The care package has a heart, not a red cross**, and Windows 98's screens are drawn for this game. Real emblems are not ours.
 
-## Fix soon
+## Installing, testing, filming
 
-Small, and worth doing before or alongside the next checkpoint.
+Node 24 is what GitHub uses; 22 works. `npm ci`, then:
 
-1. **Library types are written by hand** (`types/vendor.d.ts`) because npm was once blocked.
-   Swap in the real ones. The file says how.
-2. **Split `sim/chaos/world.ts` (about 2,100 lines)** and `render3d/stage3.ts` (about 1,170) when
-   convenient. PR 5 put its rules in files of their own (`tricks.ts`, `block.ts`, `supply.ts`) and only hooks in there.
-3. **Rooms start on Unfiltered humor**, which swears. Fine among friends. Decide before strangers get
-   a link.
+| To | Run |
+| --- | --- |
+| Check types, unit and network tests, and build | `npm run check` |
+| Run the browser tests | `npm run test:e2e` (first time `npx playwright install chromium`) |
+| Play | `npm run dev`, then `npm run bots -- CODE 7`, or add computer players in the lobby |
+| Make the file he plays on his phone | `npm run portable`, and `npm run portable -- --yard` for the tour of 65 scenes. Send both with their names unchanged |
+| Film | `npm run film -- staged:claw --you=1` for one scene, `-- round --map=casino --you=0` for a round. Needs ffmpeg |
+| Take pictures | the same with `--still=2,5` |
+| Compare before and after | `npm run baseline -- before`, then `-- after` |
 
-## Keep an eye on
+Scenes are in `scripts/film/tricks.ts` (54, one or more for every map), `yard.ts` (11) and `staged.ts` (weapons and the street). Every option is listed at the top of `scripts/film.ts`.
 
-1. **Nobody has played this.** Not one round, by a person, with friends. Every number for balance, pace and
-   fun comes from bots. One evening will teach more than another month of building.
-2. **Real speed is unknown.** It has only been drawn in software, at about a second a frame. If a PC
-   struggles, look first at antialiasing plus glow, then triangles (PERFORMANCE.md).
-3. **Seven unmerged pull requests.** The longer the stack, the worse a fix in PR 1 gets. Merge in order,
-   1 to 7, once he has looked.
-4. **Clutter will come back.** Checkpoints D and G add things to a screen that was only just calmed
-   down. Run `npm run baseline` before and after, and keep "You clear" from falling.
-5. **Jokes wear out.** HUMOR.md has the rules against repeating. Things players cause age better than lines.
-6. **Limits exist for a reason.** Everything is capped (`LIMITS` in `chaos/settings.ts`). D will want them
-   raised. Measure the server first; the free host has a small processor.
-7. **Rooms live in memory.** A restart, a deploy or a sleeping free server ends every game in progress.
-8. **Too many features.** He asked for progress not to be measured by counting them. When in doubt, make one
-   thing funnier.
+**Without a graphics card** 3D takes about a second a frame: film a few seconds, run it in the background, and keep the turn open until it ends.
 
-Never checked at all: 3D in Firefox or Safari, a real controller, music and sound by ear, rumble, a
-Blender model, deployment.
+**If npm is refused**, he can allow package managers in Claude's settings under Capabilities, and start a new chat. Do not go round it. Until then:
 
-## Things that cost time to learn
+- Look for `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules`, and link what is there into `node_modules`. Everything but Three.js was there on 25 and 26 December.
+- Then these work: all rules, server and network tests (**578 of 582; the four files that fail are `extras`, `finale`, `render3d` and `terrain3d`, because they need
+  Three.js**), `npm run models`, `npm run portable`, and three tools made for this: `npm run still -- casino` (a picture from the built models), `npm run plan -- manor`
+  (a floor plan as text, and what cannot be reached) and `npm run flat` (part of a round on every map in a real browser, in the flat view).
+- **GitHub does the rest.** It runs everything on every pull request, 25 to 35 minutes. To film there, edit `.github/films.json` and push. What a check complains about can be
+  read with `gh api repos/OWNER/REPO/check-runs/ID/annotations`. Films and logs could not be downloaded from inside those sessions; a person can, from the Actions
+  page, for 14 days. The newest set is the "Film" run on `f4d5886`, there until 9 January 2027: each has the phone file it was made from.
 
-- Films and tests of 3D take about a second a frame here. Film a few seconds, run long jobs in the
-  background, and keep the turn open until they finish.
-- `npm run film` cannot see everything. It never showed an error on the title screen that a real browser
-  did. Also start the real server and look.
-- GitHub draws less than one frame a second. 3D tests must not depend on the round clock.
-- The simulation is seeded, so the same seed is the same fight. Use that to compare builds.
-- To see the game before Phase 1.95 beside the new one: `git worktree add ../old 2e83812`, then
-  `cp -r scripts/film* scripts/baseline.ts ../old/scripts/`, `ln -s $PWD/node_modules ../old/`, and
-  run `npx tsx scripts/baseline.ts before` in there.
-- If npm is blocked, look in `/opt/npm-tools/node_modules` and `/opt/node-tools/node_modules` before giving up. Everything but Three.js
-  was there once, which is enough for the rules, the server, the flat view and `npm run models`.
-- No log or film can be downloaded from GitHub in a session without network access, but what a check complains about can be read: TESTING.md,
-  "Without Three.js or a log".
-- Lists that travel (`WEAPONS`, `THINGS`) are append-only. RENDERING_3D.md ends with the drawing traps.
+## How it is built
+
+One Node process serves the page and runs every room. `src/shared/sim` is the rules, with no screen, socket or clock, and runs on both sides. `src/server` owns rooms and the
+truth. `src/client` draws it, twice: `render3d` (the only code that imports Three.js) and `render` (flat). Clients send what is held down; the server decides everything else.
+30 ticks and 15 snapshots a second, JSON over one WebSocket, with prediction and interpolation. ARCHITECTURE.md is one page; then NETWORKING.md, COMBAT.md, MAPS.md, RENDERING_3D.md.
+
+| Runs with | Built and tested with |
+| --- | --- |
+| `express` 5.3.0, `ws` 8.21.3, `zod` 4.6.7, `react` and `react-dom` 19.2.8, `three` 0.188.0 | `typescript` 6.0.3, `esbuild` 0.28.2, `tsx` 4.23.15, `playwright` 1.63.0, `@types/node`, `@types/three`. ffmpeg for films |
+
+Exact versions, pinned. Everything drawn, sculpted or heard is made by code in this repository, except two open fonts (ASSET_LICENSES.md).
+
+## Decisions worth knowing
+
+All 88, with reasons, are in DECISIONS.md. The ones people ask about:
+
+- **Our own small physics** (13): identical results from identical input, and a cause on every contact, so blame can be traced.
+- **The server is the only truth** (2), so nobody can cheat and everybody sees the same joke.
+- **Two renderers behind one interface** (18, 19): 3D for the game, flat for machines without WebGL.
+- **Models are sculpted in code** (20, 21, 70): no Blender was available, there are no textures, and floors come from the same list people walk on.
+- **More health instead of less damage** (56), and **over the edge is a price, not a sentence** (57): because the bat may not change.
+- **The kill cam and highlights are your own browser's recording** (58): they cost the server nothing.
+- **A map is data** (35, 51, 63, 78, 79): floors, doors, levers and machines are properties any map can use.
+- **Big events belong to no map** (67), so a new map gets all five for free.
+- **Computer players pull levers** (81), because he plays alone.
+
+## Known bugs and worries
+
+**Bugs:** none known in the game. PROGRESS.md lists its limits. One test, "two players walk up to each other and fight", timed out once on a slow GitHub machine and then hung for 40
+minutes. It now waits longer and cannot hang.
+
+1. **The stack.** Fifteen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
+2. **Real speed in 3D is unknown.** Drawn in software: up to 233 draw calls and 1.24 million triangles on any map, against 400 allowed calls. If a PC struggles, look first at antialiasing plus glow, then triangles.
+3. **The server works harder than it did.** One full room now takes 10 to 13% of a core here (it was 9%), and 131 MB. The free host allows about 10% of one. Measure there first (TESTING.md).
+4. **The models are big**: 121 MB in the repository, 19 MB as sent, about 1.2 MB of that for each map when it is first played. Every rebuild adds megabytes to the history for good, so commit a `.glb` once, when it is finished.
+5. **Fights may be too rare on the bigger maps.** Between computer players, knock-outs a minute each: 1.9 on The Corner, 0.3 to 1.2 on the rest, The Canal lowest. People will differ.
+6. **Clutter comes back.** Every new thing competes with seeing yourself. Run `npm run baseline` and keep "You clear" from falling.
+7. **`world.ts` is about 2,270 lines and `stage3.ts` 1,300.** New rules go in files of their own.
+8. **Rooms start on Unfiltered humor**, which swears. Fine among friends; decide before strangers get a link. **Rooms live in memory**: a restart ends every game.
+
+## Never tested
+
+- **No two people have ever played it together.** He has played alone against computer players, on his phone. Fun, balance and pace come from bots.
+- **He has not said anything about PR 15's maps yet.** Since PR 5 no Claude session has watched the game move in 3D either: only stills of the models, the flat view, and
+  GitHub's word that every scene, and a whole round on all thirteen maps, ran without an error.
+- 3D on a real graphics card in a desktop browser, so frame rate; 3D in Firefox, Safari on a Mac, or Edge.
+- Sound and music by ear, rumble, and a real controller. A pretend one passes.
+- Deployment, the free host under load, real networks. Lag is simulated.
+- A model from Blender. The way in exists.
 
 ## What did not come along
 
-The earlier chat, its films and pictures, and the owner's original briefs. What the briefs asked for is in
-these documents, and the terrain brief is here whole (TERRAIN_BRIEF.md). The Phase 1.95 brief in full is worth attaching to the new chat.
+The earlier chats, and the films and pictures in them. Everything he asked for in them is on this page or in the two briefs. The last session's scratch tools that were worth
+keeping are `still`, `plan` and `flat`.

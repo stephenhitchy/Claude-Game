@@ -10,8 +10,9 @@ night in a miniature city full of owls.
 The Roost. Hold the most when time runs out. There are frying pans, bats,
 explosive ducks and a button nobody should press. Pick from eight owls, from
 Mochi (fragile) to Pablo (definitely an owl). Everything breaks, everything
-rolls, and the physics keeps receipts. There are two streets, a cash van to rob, and a
-very large golden duck that is not as attached to its roof as it looks. Mind the taxi.
+rolls, and the physics keeps receipts. There are thirteen maps, from
+a street corner to a casino, an airport and a haunted house, a cash van to rob, and a very large golden
+duck that is not as attached to its roof as it looks. Mind the taxi.
 
 | | |
 | --- | --- |
@@ -27,6 +28,8 @@ The city is in 3D and wants a browser with WebGL 2, which is every current one. 
 it is not there, a flat view takes over. All of it can be changed in Settings. Phones work too, with simpler controls.
 
 ## Run it
+
+**Not merged yet:** `main` has only a README. The newest branch is in [HANDOFF.md](HANDOFF.md).
 
 Needs Node 22 or newer (24 is what CI and Render use).
 
@@ -49,6 +52,7 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [AGENTS.md](AGENTS.md) | Working on the code: commands, structure, conventions |
 | [PROGRESS.md](PROGRESS.md) | What works, known problems, what to do next |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Rules, tuning numbers, planned modes |
+| [MAPS.md](MAPS.md) | Every map, what only it does, the parts they are made of, and how to make another |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit together |
 | [COMBAT.md](COMBAT.md) | Physics, blame, chain reactions, limits, replay plan |
 | [WEAPONS.md](WEAPONS.md) | What exists, how to add one, what might come next |
@@ -60,10 +64,11 @@ To show the whole street on a TV or laptop, open `/tv/ROOMCODE` on it.
 | [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) | Who the owls are, and who is next |
 | [ASSET_PIPELINE.md](ASSET_PIPELINE.md) | Making and replacing models, Blender rules |
 | [PERFORMANCE.md](PERFORMANCE.md) | What was measured, budgets, how to check a PC |
-| [HANDOFF.md](HANDOFF.md) | Taking over: where things stand and what to do next |
-| [IDENTITY.md](IDENTITY.md) | What makes it After Hours. Read this first |
+| [HANDOFF.md](HANDOFF.md) | Taking over: branches, pull requests, what the owner has said, what not to undo |
+| [IDENTITY.md](IDENTITY.md) | What makes it After Hours. The owner's brief for this phase is [PHASE_BRIEF.md](PHASE_BRIEF.md) |
 | [TERRAIN.md](TERRAIN.md) | Floors, jumping, the plan for the big map. The owner's brief is [TERRAIN_BRIEF.md](TERRAIN_BRIEF.md) |
-| [AUDIT.md](AUDIT.md) | What the game got wrong, with pictures you can retake |
+| [GUEST_LIST.md](GUEST_LIST.md) | The next set of rules: approved, not built |
+| [AUDIT.md](AUDIT.md) | What the game got wrong before Phase 1.95 |
 | [ART_DIRECTION.md](ART_DIRECTION.md) | Look, sound, motion and wording |
 | [ROADMAP.md](ROADMAP.md) | The twelve phases |
 | [TESTING.md](TESTING.md) | What is tested, and what is not |

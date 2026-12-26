@@ -4,7 +4,9 @@ import { type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene,
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import { Landings } from '../../src/client/render3d/landing.ts';
 import type { Fx } from '../../src/client/render3d/fx.ts';
+import { Fittings } from '../../src/client/render3d/fittings.ts';
 import { Rigs } from '../../src/client/render3d/rigs.ts';
+import { pressAt } from '../../src/shared/sim/chaos/scrap.ts';
 import { awayGeometry, partGeometry, ROUGHLY, slabGeometry, standIn } from '../../src/client/render3d/terrain.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { blocks, footprint, thingSpec, type ThingKind } from '../../src/shared/sim/chaos/things.ts';
@@ -82,6 +84,28 @@ describe('terrain, in 3D', () => {
     }
     assert.ok(sent.includes('emit puff') && sent.includes('emit spark') && sent.includes('emit drop'), [...new Set(sent)].join());
   });
+  test('spinners, wires, the press, the magnet, the dog and the big wheel can all be drawn, and leave nothing behind', () => {
+    const scene = new Scene();
+    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const box = standIn('bell');
+    const f = new Fittings(scene, fx, () => box);
+    for (const map of [...Object.values(MAPS), MAPS.corner]) {
+      f.setMap(map);
+      const { magnet, dog, press, wheel, spinners = [], rides = [] } = map.gigs ?? {};
+      for (let tick = 0; tick < 600; tick += 13) {
+        const things = [
+          ...(magnet ? [{ id: 295, kind: 'magnet', x: magnet.way[0][0] + tick / 200, y: magnet.way[0][1], z: magnet.z, a: 0, mode: 1 }] : []),
+          ...(dog ? [{ id: 294, kind: 'dog', x: dog.x + Math.sin(tick), y: dog.y, z: 0, a: tick / 9, mode: 2 }] : []),
+        ] as unknown as WorldView['things'];
+        f.update({ ...world(owl({ ride: rides.length ? 1 : 0 } as Partial<OwlView>)), map, things, tick }, 1 / 30, false);
+      }
+      const meshes = scene.children as Mesh[];
+      assert.equal(meshes.length, spinners.length + rides.length * 2 + (press ? 1 : 0) + (magnet ? 1 : 0) + (dog ? 1 : 0) + (wheel ? 1 : 0), map.name);
+      for (const m of meshes) assert.ok([...m.position.toArray(), ...m.scale.toArray(), ...m.quaternion.toArray()].every(Number.isFinite), map.name);
+      if (press) assert.ok(meshes.some((m) => Math.abs(m.position.x - press.x) < 0.1 && Math.abs(m.position.z - press.y) < 0.01 && Math.abs(m.position.y - pressAt(press, 598).z) < 0.01), 'the press is where the clock says');
+    }
+    assert.equal(scene.children.length, 0, 'nothing on The Corner goes round');
+  });
   test('a plant with its mouth full, a ghost with a table, and a chandelier making its mind up', () => {
     const scene = new Scene();
     const fx = new Proxy({}, { get: () => () => {} }) as Fx;
@@ -100,7 +124,7 @@ describe('terrain, in 3D', () => {
     assert.equal(scene.children.length, n + 1);
     const ghost = scene.children.at(-1) as Mesh;
     assert.ok(ghost.visible && Math.hypot(ghost.position.x - 6, ghost.position.z - 7) < 1.4, 'right behind it');
-    assert.equal(Math.max(...(scene.children as InstancedMesh[]).filter((o) => o.isInstancedMesh).map((o) => o.count)), 3, 'three rings on the floor');
+    assert.ok((scene.children as InstancedMesh[]).some((o) => o.isInstancedMesh && o.count === 3), 'three rings on the floor');
     gig('flytrap', 1, { n: 24 });
     step(3);
     assert.ok(!rigs.shut.has(24) && !ghost.visible, 'and both of them stop');

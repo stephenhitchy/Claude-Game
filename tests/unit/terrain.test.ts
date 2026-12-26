@@ -175,7 +175,7 @@ describe('floors', () => {
   test('nobody ends up inside anything, whatever they press', () => {
     const { layout } = MAPS.yard;
     const s = new Street({ map: 'yard', slots: [0] });
-    const solids = s.w.solids.filter((q) => !(q.kind === 'rect' && q.vel));
+    const solids = s.w.solids.filter((q) => !(q.kind === 'rect' && q.vel) && !q.pit);
     for (let k = 0; k < 40; k++) {
       const [x, y, z = 0] = MAPS.yard.spawns[k % MAPS.yard.spawns.length]!;
       const b = makeBody(x, y);
@@ -189,7 +189,7 @@ describe('floors', () => {
           const inside = b.x > q.x + 0.02 && b.x < q.x + q.w - 0.02 && b.y > q.y + 0.02 && b.y < q.y + q.d - 0.02;
           assert.ok(!inside || b.z >= topOf(q, b.x, b.y) - 0.3 || b.z + OWL_HEIGHT <= (q.z ?? 0) + 0.15, `inside something at ${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)} (run ${k}, tick ${i})`);
         }
-        assert.ok(b.z >= -1e-9 && b.x > 0 && b.y > 0 && b.x < 18 && b.y < 13);
+        assert.ok(b.z >= -1e-9 && b.x > 0 && b.y > 0 && b.x < MAPS.yard.w && b.y < MAPS.yard.d);
       }
     }
   });
@@ -369,7 +369,7 @@ describe('fighting on more than one floor', () => {
     }
     s.w.supply.order('eyes', 11, 1.2);
     s.run(4);
-    const crate = [...s.w.things.values()].find((t) => t.kind === 'crate' || t.kind === 'eyes');
+    const crate = [...s.w.things.values()].find((t) => (t.kind === 'crate' || t.kind === 'eyes') && t.x < 18);
     assert.ok(crate && crate.z >= 2.4, 'a delivery to the roof');
     for (const f of s.w.fighters.values()) {
       s.w.hurt(f, { amount: 999, kind: 'wall', cause: -1, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'test' });

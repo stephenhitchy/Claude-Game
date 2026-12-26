@@ -1,9 +1,11 @@
 # The Guest List
 
 Stage E, first half, with the first of stage F. **Approved by the owner on 25 December 2026. Not built yet.
-Postponed the same day, not cancelled:** terrain comes first (TERRAIN.md). Branch from whatever is newest by then.
+Postponed the same day, not cancelled:** terrain and maps come first. Branch from whatever is newest by then (HANDOFF.md).
 
-The numbers below were taken before the new weapons and before anybody could jump. Take them again with the real rules. Then ask
+The numbers below were taken before the new weapons, jumping, 300 health, ten seconds out, two-minute rounds and eleven of the maps. **Take them again
+with the real rules before building anything.** On maps away from the corner there is no Roost and no bouncer, so decide where the list is there, or offer the
+option only on The Corner, The Strip and The Roost District. Then ask
 what happens to somebody paying at the rope when a person lands on them, and keep the rope somewhere with a floor above it or none.
 
 ## The rules
@@ -57,10 +59,9 @@ The last column is still more settled than today with four or more. Look at it a
    door when you are carrying a lot, the bouncer writing you down and having an opinion of you.
 3. **Paper.** The scores become his clipboard, names written in as they pay. The room code becomes a ticket,
    Ready becomes a stamp. Keyboard, controller and speed as good as now. The flat view gets plain versions.
-4. **Report.** Baseline before and after, footage, measurements, limits, what next. PR 6.
+4. **Report.** Baseline before and after, footage, measurements, limits, what next. In a pull request of its own.
 
-Alongside: the camera leaving you off screen after a respawn (more trips to one corner make it worse), and the
-real library types, once npm works.
+Alongside: the real library types, once npm works.
 
 ## Who reads which number
 

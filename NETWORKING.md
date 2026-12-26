@@ -57,6 +57,10 @@ stage began. Geese, beam, shadow and marks are all worked out from it (`client/s
 
 **Places further out** (protocol 14) add no messages: new map ids, new kinds of thing, new causes and new `gig` ids (`cart`, `ore`, `cavein`, `bell`, `chandelier`, `ghost`, `flytrap`). The chandelier is a row like the claw (id 292; its angle is 1 while the chain creaks). For the ghost and the plants `n` is which thing. Carts are worked out from the tick, like lifts.
 
+**Rooms and machines** (protocol 15). A gate that is open is a thing that is `broken`, so walls and floors that come and go need nothing new. Being on a vine or a wire is packed into an
+owl's last number. Bad air is a zone, `gas`. The boulder, the dog and the magnet are rows (ids 293, 294 and 295); what mood the last two are in, and whose dog it is, sits above bit 10 of `state`
+(`mode` in `net/things.ts`). Spinners, the press, the big wheel, midnight and anything on a `clock` are worked out from the tick. New `gig` ids: MAPS.md and `client/gigs.ts`.
+
 **Food** (protocol 11) is `f`: id, kind, place and milliseconds until it is back, sent when any of it changes. Ids from 100 are spilt and do not come back.
 
 **Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the
@@ -66,7 +70,7 @@ round (`Tape`), a few megabytes at most, thrown away when the next one starts.
 left the ground, a jump pressed early, how much glide is left. Without it a replay would allow a jump the server did not. Lifts and
 other moving floors are **not sent**: `along(path, tick)` gives the same answer everywhere. Your own owl is predicted against
 where the floor will be when your input arrives; others are drawn standing on it where it is now. `tests/unit/sync.test.ts` plays
-the yard's scenes on two screens up to 170 ms away, with a two second dropout in mid-air and another on a lift.
+the old yard's scenes (now part of The Scrapyard) on two screens up to 170 ms away, with a two second dropout in mid-air and another on a lift.
 
 ## Dropping out and coming back
 

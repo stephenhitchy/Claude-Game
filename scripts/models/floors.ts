@@ -191,7 +191,7 @@ export const LOOKS: Partial<Record<NonNullable<Placed['look']> | 'lift', (j: Job
     const dim = tint(col, '#14122e', 0.35);
     const rust: Col = (x, y, z) => tint(tint(col, '#7a3a24', 0.75 * smooth(0.74, 0.9, speck(x, y, z, 2.3)) * (1 - smooth(0.1, 0.9, y))), '#ffffff', 0.05 * speck(x, y, z, 6));
     k.box(0, 0, 0, w, h - 0.03, d, { col: dim, r: 0.01, div: 0.5, surf: STEEL });
-    sides(j, 0.22, (u, len) => k.box(u, 0.12, 0.012, len * 0.56, h - 0.25, 0.05, { col: rust, r: 0, div: 0.6, surf: STEEL }));
+    sides(j, 0.28, (u, len) => k.box(u, 0.12, 0.012, len * 0.56, h - 0.25, 0.05, { col: rust, r: 0, div: 1.1, surf: STEEL }));
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1]] as const) {
       k.box(x * (w / 2 - 0.03), 0, z * (d / 2 - 0.03), 0.15, h - 0.02, 0.15, { col, r: 0.02, surf: STEEL, div: 0.6 });
       for (const y of [0, h - 0.17]) k.box(x * (w / 2 - 0.03), y, z * (d / 2 - 0.03), 0.2, 0.15, 0.2, { col: '#dfe5ff', r: 0.02, surf: STEEL });
@@ -477,24 +477,51 @@ function climb(j: Job): void {
   const seen = s.x > 0 ? 1 : s.x < 0 ? -1 : s.y > 0 ? -1 : 1;
   k.at([0, 0, 0], () => {
     if (p.look === 'stairs') {
+      const [c0, c1, t0, t1] = p.paint ? [tint(p.paint, '#1d1626', 0.18), tint(p.paint, '#1d1626', 0.38), tint(p.paint, '#ffffff', 0.22), tint(p.paint, '#ffffff', 0.08)] : ['#8d7ba4', '#6d5f8c', '#bcaccd', '#a898c2'];
       const n = max(3, Math.round(up / 0.2));
       const run = long / n;
       for (let i = 0; i < n; i++) {
         const x = -long / 2 + (i + 0.5) * run;
         const y = (up * (i + 1)) / n;
-        k.box(x, 0, 0, run + 0.002, y - 0.05, wide - 0.06, { col: worn(tint('#8d7ba4', '#6d5f8c', i % 2 ? 0.3 : 0), 0.4), r: 0, div: 0.5 });
-        k.box(x + 0.01, y - 0.06, 0, run + 0.03, 0.06, wide, { col: mottle(tint('#bcaccd', '#a898c2', rnd()), 0.2), r: 0.014, div: 0.5, surf: STONE });
+        k.box(x, 0, 0, run + 0.002, y - 0.05, wide - 0.06, { col: worn(tint(c0!, c1!, i % 2 ? 0.3 : 0), 0.4), r: 0, div: 0.5 });
+        k.box(x + 0.01, y - 0.06, 0, run + 0.03, 0.06, wide, { col: mottle(tint(t0!, t1!, rnd()), 0.2), r: 0.014, div: 0.5, surf: STONE });
         // The nose of every step, so they can be counted in the dark.
         k.box(-long / 2 + i * run + 0.035, y - 0.034, 0, 0.075, 0.04, wide + 0.012, { col: EDGE, r: 0.012, surf: [0.62, 0, 0.03, 0] });
       }
       for (const q of [1, -1]) if (q === seen) for (let i = 0; i < n; i += 2) {
         const y = (up * (i + 1)) / n;
-        if (y > 0.5) k.box(-long / 2 + (i + 1) * run, 0.06, q * (wide / 2 - 0.015), run * 2 - 0.05, y - 0.2, 0.03, { col: worn(tint('#9887b0', '#7d6a96', rnd()), 0.4), r: 0.01, div: 0.6 });
+        if (y > 0.5) k.box(-long / 2 + (i + 1) * run, 0.06, q * (wide / 2 - 0.015), run * 2 - 0.05, y - 0.2, 0.03, { col: worn(tint(c0!, c1!, rnd()), 0.4), r: 0.01, div: 0.6 });
       }
       return;
     }
     const slope = atan2(up, long);
     const run = hypot(long, up);
+    if (p.look === 'slide') {
+      // Polished daily, by children.
+      k.at([0, up / 2, 0], () => {
+        k.box(0, -0.08, 0, run, 0.08, wide - 0.2, { col: (x, _y, z) => tint('#ff5d6e', '#ffc0c8', 0.6 * smooth(0.2, 0, abs(z)) + 0.1 * speck(x, 0, z, 3)), r: 0, div: 0.2, surf: [0.12, 0.1, 0.02, 0] });
+        for (const q of [-1, 1]) k.box(0, -0.1, q * (wide / 2 - 0.06), run, 0.26, 0.12, { col: '#ffd45c', r: 0.04, div: 0.4, surf: GLOSS });
+      }, { rz: slope });
+      for (let i = 1; i <= 2; i++) for (const q of [-1, 1]) k.box(-long / 2 + (long * i) / 2.2, 0, q * (wide / 2 - 0.1), 0.09, (up * i) / 2.2 - 0.1, 0.09, { col: '#8d97c8', r: 0.01, surf: METAL });
+      return;
+    }
+    if (p.look === 'bridge') {
+      // A gangway: plates, two rails, and a truss under it that is doing its best.
+      k.at([0, up / 2, 0], () => {
+        const n = Math.round(run / 0.42);
+        for (let i = 0; i < n; i++) k.box(-run / 2 + ((i + 0.5) * run) / n, -0.05, 0, run / n - 0.02, 0.05, wide - 0.16, { col: mottle(tint('#8b95c8', i % 5 === 2 ? '#6f79ae' : '#a3aede', rnd() * 0.6), 0.2), r: 0.01, div: 0.5, surf: [0.55, 0.35, 0, 0] });
+        for (let i = 0; i < n; i += 2) k.box(-run / 2 + ((i + 1) * run) / n, 0, 0, 0.05, 0.022, wide - 0.5, { col: '#c5cdf2', r: 0.006, surf: METAL });
+        for (const q of [-1, 1]) {
+          k.box(0, -0.2, q * (wide / 2 - 0.05), run, 0.21, 0.1, { col: '#5d68a0', r: 0.015, div: 0.6, surf: STEEL });
+          k.box(0, 0.008, q * (wide / 2 - 0.05), run - 0.02, 0.022, 0.105, { col: EDGE, r: 0.008, surf: [0.62, 0, 0.03, 0] });
+        }
+        const bays = max(1, Math.round(run / 0.9));
+        const bay = run / bays;
+        k.box(0, -0.62, seen * (wide / 2 - 0.06), run - bay, 0.07, 0.07, { col: '#6c77b0', r: 0.01, div: 0.8, surf: STEEL });
+        for (let i = 0; i < bays; i++) for (const q of [-1, 1]) k.at([-run / 2 + (i + 0.5 + q * 0.25) * bay, -0.38, seen * (wide / 2 - 0.06)], () => k.box(0, -0.27, 0, 0.055, 0.54, 0.055, { col: '#7f8ac2', r: 0.008, surf: STEEL }), { rz: -q * atan2(bay / 2, 0.45) });
+      }, { rz: slope });
+      return;
+    }
     k.at([0, up / 2, 0], () => {
       if (p.look === 'boards' || !p.look) {
         const n = Math.round(run / 0.29);
@@ -549,21 +576,21 @@ LOOKS.tile = (j) => {
   lay(k, -w / 2, -d / 2, w, d, h, 0.9, 0.9, (i, n) => {
     const c = tint((i + n) % 2 ? '#d3c8ec' : '#c2b5e0', pick(['#ffffff', '#a99bd0', '#e8c9dc']), rnd() * 0.22);
     return (x, _y, z) => tint(c, '#7a6fae', 0.18 * speck(x, 1, z, 3));
-  }, { surf: [0.42, 0, 0, 0], skip: under(shut, h + 0.1), sink: 0.004 });
+  }, { flat: true, surf: [0.42, 0, 0, 0], skip: under(shut, h + 0.1), sink: 0.004 });
   lip(j, 0.13);
 };
 LOOKS.quay = (j) => {
   const { k, p, w, d, h, shut } = j;
   const col = p.paint ?? '#8a5a4c';
   // Dry above, and a tidemark, and what grows below it.
-  k.box(0, 0, 0, w - 0.02, h - 0.05, d - 0.02, { col: (x, y, z) => (y > 0.86 ? tint(col, '#1b1a3a', 0.1 * speck(x, y, z, 3)) : tint(tint(col, '#24483f', 0.75), '#101a30', 0.5 * speck(x, y, z, 2))), r: 0, div: 0.3 });
-  masonry(j, col, 0.8, h - 0.1, { share: 0.42, long: 0.5 });
-  masonry(j, '#35564c', 0.06, 0.76, { share: 0.22, long: 0.5, tones: ['#3f6b58', '#2c4a4a', '#547a5a'] });
-  lay(k, -w / 2 + 0.3, -d / 2 + 0.3, w - 0.6, d - 0.6, h, 1.35, 0.94, () => mottle(tint(tint('#8f8db4', '#a39ec0', rnd()), pick(['#b09cae', '#7f8bb0', '#a89f9c']), 0.4 * rnd()), 0.26, '#3f3c66'), { bond: true, skip: under(shut, h + 0.1) });
+  k.box(0, 0, 0, w - 0.02, h - 0.05, d - 0.02, { col: (x, y, z) => (y > 0.86 ? tint(col, '#1b1a3a', 0.1 * speck(x, y, z, 3)) : tint(tint(col, '#24483f', 0.75), '#101a30', 0.5 * speck(x, y, z, 2))), r: 0, div: 0.6 });
+  masonry(j, col, 0.8, h - 0.1, { share: 0.3, long: 0.6 });
+  masonry(j, '#35564c', 0.06, 0.76, { share: 0.14, long: 0.6, tones: ['#3f6b58', '#2c4a4a', '#547a5a'] });
+  lay(k, -w / 2 + 0.3, -d / 2 + 0.3, w - 0.6, d - 0.6, h, 1.35, 0.94, () => mottle(tint(tint('#8f8db4', '#a39ec0', rnd()), pick(['#b09cae', '#7f8bb0', '#a89f9c']), 0.4 * rnd()), 0.26, '#3f3c66'), { flat: true, bond: true, skip: under(shut, h + 0.1) });
   // Coping: longer, paler stones round the edge.
   for (const s of [-1, 1]) {
-    lay(k, -w / 2, s > 0 ? d / 2 - 0.3 : -d / 2, w, 0.3, h, 1.5, 0.3, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'));
-    lay(k, s > 0 ? w / 2 - 0.3 : -w / 2, -d / 2 + 0.3, 0.3, d - 0.6, h, 0.3, 1.5, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'));
+    lay(k, -w / 2, s > 0 ? d / 2 - 0.3 : -d / 2, w, 0.3, h, 1.5, 0.3, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'), { flat: true });
+    lay(k, s > 0 ? w / 2 - 0.3 : -w / 2, -d / 2 + 0.3, 0.3, d - 0.6, h, 0.3, 1.5, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'), { flat: true });
   }
   lip(j);
 };

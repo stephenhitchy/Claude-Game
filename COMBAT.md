@@ -92,7 +92,7 @@ The owner asked for all of this on 25 December 2026, after playing: a lot more h
   everything, once every 32 seconds, in one spot everybody knows. Broken vending machines and pizza trucks spill more. Nobody at full
   health can eat, so nobody can waste it. An energy drink heals 120 and coins 3 each.
 - **Being knocked off a roof** costs 14 a tile, up to 60. Jumping off is free.
-- **Going over the edge costs 110** and washes you up out of a manhole. It is only the end if that finishes you. With 300 health and the bat as
+- **Going over the edge, or into a hole, costs 110** (a map can say otherwise with `drop`: 120 on four of them, 190 off The Penthouse) and washes you up out of a manhole. It is only the end if that finishes you. With 300 health and the bat as
   it is, nine knock-outs in ten were otherwise falls, and health meant nothing.
 - **Knocked out is ten seconds** (`RESPAWN`), and this is what you get for them (`KillCam` in `client/reel.ts`): the street goes grey, a stamp,
   who, with what, and how much they had left; then the film of it from your own browser's recording, slowed to fit; then a second to get

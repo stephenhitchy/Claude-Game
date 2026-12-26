@@ -103,7 +103,7 @@ export const YARD_SCENES: Record<string, () => Staged> = {
   }, { 0: [(_me, t, w) => (t < 0.2 || w.floorAt(14.95, 1.7, 9) > 0.3 ? {} : null), go(14.9, 1.8), wait(3.6), go(12, 2.3)] }),
   /** Four people stand still for one bat. */
   homer: yard(4, (s) => {
-    s.put(0, 2.4, 5.4); s.put(1, 3.3, 5.35, 70); s.put(2, 9, 7); s.put(3, 6.4, 3.9); s.give(0, 'bat');
+    s.put(0, 2.4, 5.4); s.put(1, 3.3, 5.05, 70); s.put(2, 9, 7); s.put(3, 6.4, 3.9); s.give(0, 'bat');
   }, { 0: [wait(0.7, { aim: -0.05 }), press(attack, -0.05), wait(3)] }),
   /** A frying pan, from underneath. */
   uppercut: yard(4, (s) => {

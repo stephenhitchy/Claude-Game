@@ -6,6 +6,7 @@ npm run test:e2e     # desktop browser tests (first time: npx playwright install
 npm run load -- 5    # five full rooms of bots against the production build
 npm run film -- round --still=2 --you=0    # a picture of the real 3D view
 npm run chains       # after changing physics: repair the pinned chain reactions
+npm run crowd -- casino 8    # rounds between computer players, counted
 ```
 
 | More browsers | |
@@ -41,7 +42,10 @@ block nothing.
 | 3D models: bones, budgets, silhouettes that differ, a model for every object | Unit |
 | 3D animation: no broken skeletons, ragdoll handover, every death for every character | Unit |
 | Damage totals merge; warnings never mention other players | Unit |
-| Both streets: everything fits, every corner can be walked to, a round finds fights, weapons and taxis | Unit |
+| All thirteen maps: nothing overlaps, everywhere can be walked to, nowhere is a trap, nobody arrives in front of something that is coming, rings land where people can go, a round finds fights and weapons | Unit (`maps`, `places`, `places2`, `prize`) |
+| Every trick on every map, played out as a scene, and what should have happened | Unit (`demo`, `gigs`, `works`) |
+| The five big events, and machines that go off at the end of a round | Unit (`shows`, `works`) |
+| The one-file build unpacks to the same models | Unit (`pack`) |
 | The cash van and the duck: arriving, paying, blocking, leaving, and meeting taxis | Unit |
 | The music: five loops of one length, no clicks at the join, notes that fit the chords, what plays where | Unit |
 | Awards change from night to night | Unit |
@@ -60,7 +64,7 @@ block nothing.
 | Eight players at 1280x720, 1366x768, 1920x1080 and 2560x1440 | Browser |
 | Hit from where, health, food, pickup card, and a whole knock-out, with the wire told it happened | Browser |
 | Host settings reaching guests, reload mid-round, TV page | Browser |
-| 3D: a full match, a round in the yard, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
+| 3D: a full match, a round in The Scrapyard, mouse accuracy at three sizes, wheel zoom, live settings | Browser, software graphics |
 | 3D missing or lost mid-round: the flat view takes over and play continues | Browser |
 | Compressed models reach browsers that can read them | Real server |
 | Touch, and eight sizes from 320x568 up | Browser, optional |
@@ -68,8 +72,9 @@ block nothing.
 
 ## Without Three.js or a log
 
-If the 3D library cannot be installed, four files cannot run there (`extras`, `finale`, `render3d`, `terrain3d`) and types of 3D code
-are not checked. GitHub does both on every pull request, and failures are written where the API can read them (`tests/helpers/annotate.mjs`):
+If the 3D library cannot be installed, four files cannot run there (`extras`, `finale`, `render3d`, `terrain3d`), so 578 of 582 pass, and types of 3D code
+are not checked. `npm run still`, `npm run plan` and `npm run flat` were made for this: a picture of a map from its models, its floor plan as text, and part of a round on
+every map in a browser with the flat view. GitHub does both on every pull request, and failures are written where the API can read them (`tests/helpers/annotate.mjs`):
 `gh api repos/OWNER/REPO/check-runs/JOB/annotations`. Films: change `.github/films.json`, push, and they are drawn there.
 Their numbers come back the same way. The films themselves have to be downloaded.
 
@@ -84,18 +89,18 @@ been seen in Firefox.**
 
 ## Measured
 
-On a 2-core cloud machine, production build, bots fighting constantly in
-Mayhem. The five rooms were measured again on The Strip, with the same result. Classic uses about half of each.
+On a 2-core cloud machine, production build of the server, bots fighting constantly in Mayhem on the map Auto picks for eight (All In).
+26 December 2026, two runs of one room and one of five. In brackets, 24 December, when there were two small maps.
 
 | | 1 room, 8 players | 5 rooms, 40 players |
 | --- | --- | --- |
-| Server CPU | 8.9% of one core | 16-20% of one core |
-| Memory | 84 MB | 105 MB |
-| Download per player | 12.9 KB/s | 14.4 KB/s |
-| Gap between snapshots | 65 ms median, 82 ms p99 | 65 ms median, 82 ms p99 |
+| Server CPU | 10 to 13% of one core (8.9%) | 30% of one core (16-20%) |
+| Memory | 131 MB (84 MB) | 169 MB (105 MB) |
+| Download per player | 14 to 17 KB/s (12.9 KB/s) | 14.6 KB/s (14.4 KB/s) |
+| Gap between snapshots | 65 ms median, 83 ms p99 | 65 ms median, 83 ms p99 |
 
 Render's free plan is listed at 0.1 CPU and 512 MB. One busy room of eight is
-close to that CPU figure, on a different processor. **Expect to need to check
+at or over that CPU figure, on a different processor. **Expect to need to check
 this first after deploying.** If the round timer stutters for everyone at once,
 the smallest paid plan is the fix. More than one full room on the free plan is
 unlikely to be comfortable.
@@ -109,6 +114,7 @@ frame at 60 per second has 16.7 ms.
 - **Whether it is fun, and whether it is funny.** Only people know.
 - How it sounds. Levels were measured, not heard.
 - A real PC with a graphics card, and a real home network. Lag is simulated.
+- **All of it since PR 5, in motion, by a Claude session.** The owner has played it alone, on his phone.
 - Balance between people. The numbers come from bots, who are bad at taxis.
 - Real phones. CI's phone runs are desktop engines at phone size.
 

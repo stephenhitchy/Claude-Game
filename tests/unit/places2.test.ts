@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
-import { GORGE } from '../../src/shared/sim/chaos/forest.ts';
+import { RIVER } from '../../src/shared/sim/chaos/forest.ts';
 import { HOLE, TRACK } from '../../src/shared/sim/chaos/mine.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { along } from '../../src/shared/sim/chaos/things.ts';
@@ -18,17 +18,18 @@ const each = (s: Street, seconds: number, fn: () => void) => {
 describe('holes', () => {
   test('there is no floor in one, a bridge over it is a floor, and whoever knocked you in gets the credit', () => {
     const s = new Street({ map: 'mine', slots: [0, 1], real: true });
-    s.put(0, 13.9, 10.4, 100, 0.14);
+    s.put(0, 16.8, 14.5, 100, 0.14);
     s.run(0.5);
     assert.ok(s.owl(0).dead <= 0 && s.owl(0).body.z > 0.1, 'the bridge holds');
-    s.put(0, HOLE.x0 + 1, 10, 30);
+    s.put(0, HOLE.x0 + 1, 14.5, 30);
     s.run(0.4);
     assert.ok(s.owl(0).dead > 0, 'and next to it is nothing');
-    s.put(1, HOLE.x0 + 1, 10, 100);
+    s.put(1, HOLE.x0 + 1, 14.5, 100);
     s.run(0.4);
     assert.ok(s.owl(1).dead <= 0 && s.owl(1).lifeDamage > 100 && Math.abs(s.owl(1).body.x - HOLE.x0 - 1) > 2, 'in the best of health, you come out of a drain with a good deal of it gone');
     const f = new Street({ map: 'forest', slots: [0, 1], real: true });
-    f.put(0, 6.8, GORGE.y0 - 1.4); f.put(1, 6.8, GORGE.y0 - 0.55, 30);
+    const [, bank] = RIVER[0];
+    f.put(0, 5.2, bank - 1.4); f.put(1, 5.2, bank - 0.55, 30);
     // A shove, not a bat: a bat would put them down on the other side.
     f.w.hurt(f.owl(1), { amount: 5, kind: 'object', cause: f.w.note('swing', 'wing', 0, -1), dx: 0, dy: 1, knock: 6, lift: 2, stun: 0.3, key: 'shove' });
     f.run(1);
@@ -43,7 +44,7 @@ describe('holes', () => {
         const at = s.w.freeSpot(0.4, 1);
         if (at && at[2] < 0.05) assert.ok(Math.abs(at[0] - pit.x) > pit.size!.w / 2 || Math.abs(at[1] - pit.y) > pit.size!.d / 2, `${id}: ${at.join()}`);
       }
-      const t = s.w.spawn('trash', pit.x - 3.4, pit.y + 1.6, 2, -1)!;
+      const t = s.w.spawn('trash', pit.x - (id === 'mine' ? 3.2 : 1.2), pit.y + 1.6, 2, -1)!;
       s.run(1.5);
       assert.ok(!s.w.things.has(t.id), 'and what falls in is gone');
     }
@@ -89,8 +90,8 @@ describe('Fool\'s Gold', () => {
   test('a barrel, hit, fizzes for a moment and goes off wherever it has got to', () => {
     const s = new Street({ map: 'mine', slots: [0, 1], real: true });
     s.put(0, 3, 17, 100, 1.2);
-    s.put(1, 13.4, 18.4);
-    const t = [...s.w.things.values()].find((o) => o.kind === 'barrel' && Math.hypot(o.x - 13.4, o.y - 16.6) < 0.1)!;
+    s.put(1, 12, 15);
+    const t = [...s.w.things.values()].find((o) => o.kind === 'barrel' && Math.hypot(o.x - 12, o.y - 13.2) < 0.1)!;
     s.w.punish(t, 8, -1);
     s.run(0.5);
     assert.ok(t.fuse > 0 && s.of('boom').length === 0, 'long enough to do something about it');
