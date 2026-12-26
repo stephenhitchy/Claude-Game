@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { before, describe, test } from 'node:test';
-import { Group, type Mesh, type Object3D, type PointLight, Scene } from 'three';
+import { Group, type Mesh, type Object3D, Scene } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import type { ThingView } from '../../src/client/net/things.ts';
 import { Actor } from '../../src/client/render3d/actor.ts';
@@ -66,7 +66,7 @@ describe('3D models', () => {
     const scene = new Scene();
     const fx = new Proxy({}, { get: () => () => {} }) as Fx;
     const show = new Spectacle(scene, lib, fx);
-    const lit = () => scene.children.filter((o) => o.visible && !(o as PointLight).isPointLight).length;
+    const lit = () => scene.children.filter((o) => o.visible && o.type !== 'PointLight').length;
     for (const map of Object.values(MAPS)) for (const [i, id] of SHOW_IDS.entries()) {
       const world = (row: ShowRow | null): WorldView => ({ map, owls: [], loot: [], taxi: null, things: [], zones: [], gravity: 1, show: showView(row, 0), floorAt: () => 1.5 });
       let seen = 0;

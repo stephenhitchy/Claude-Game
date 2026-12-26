@@ -782,6 +782,14 @@ export class Street {
     }
     for (let i = w; i < this.water.length; i++) this.water[i]!.visible = false;
     for (let i = s; i < this.spouts.length; i++) this.spouts[i]!.visible = false;
+    const { glow } = this.spectacle;
+    if (glow) {
+      this.ember.color.copy(glow.color);
+      this.ember.position.set(glow.x, glow.z, glow.y);
+      this.ember.intensity = glow.power;
+      return;
+    }
+    this.ember.color.set('#ff8a3c');
     if (hot) this.ember.position.set(hot.x, hot.z + 0.9, hot.y);
     this.ember.intensity += ((hot ? 9 + (calm ? 0 : Math.sin(this.time * 17) * 2) : 0) - this.ember.intensity) * Math.min(1, dt * 8);
   }

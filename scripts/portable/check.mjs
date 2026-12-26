@@ -33,7 +33,8 @@ async function play(page, name, keep) {
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
   const began = Date.now();
-  const until = began + 600_000;
+  // Two hundred things and three quarters of a million triangles, drawn by a processor, take their time.
+  const until = began + 900_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
