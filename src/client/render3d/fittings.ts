@@ -53,9 +53,10 @@ export class Fittings {
     for (const o of this.spins.splice(0)) if (o.mesh) this.scene.remove(o.mesh);
     for (const s of map.gigs?.spinners ?? []) this.spins.push({ s, mesh: null });
     for (const ride of map.gigs?.rides ?? []) {
-      const vine = ride.look === 'vine';
-      const line = new Mesh(new CylinderGeometry(vine ? 0.045 : 0.015, vine ? 0.06 : 0.015, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color: vine ? '#4f8a48' : '#dfe6ff' }));
-      const grip = new Mesh(vine ? new ConeGeometry(0.17, 0.42, 7).translate(0, -0.1, 0) : new TorusGeometry(0.17, 0.035, 6, 14), toyMaterial({ rim: 0.5 }));
+      const vine = ride.look !== 'wire';
+      const bar = ride.look === 'trapeze';
+      const line = new Mesh(new CylinderGeometry(vine ? 0.045 : 0.015, vine ? 0.06 : 0.015, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color: bar ? '#ffe9ae' : vine ? '#4f8a48' : '#dfe6ff' }));
+      const grip = new Mesh(bar ? new CylinderGeometry(0.04, 0.04, 0.9, 8).rotateZ(PI / 2) : vine ? new ConeGeometry(0.17, 0.42, 7).translate(0, -0.1, 0) : new TorusGeometry(0.17, 0.035, 6, 14), toyMaterial({ rim: 0.5 }));
       if (!vine) grip.rotation.y = PI / 4;
       for (const m of [line, grip]) {
         m.frustumCulled = false;
@@ -125,7 +126,7 @@ export class Fittings {
   private swings(world: WorldView, dt: number, calm: boolean): void {
     for (const [i, r] of this.ropes.entries()) {
       const on = world.owls.find((o) => o.dead <= 0 && !!o.ride && (o.ride - 1) >> 1 === i);
-      const vine = r.ride.look === 'vine';
+      const vine = r.ride.look !== 'wire';
       if (on) r.at.set(on.x, on.z + HANDS, on.y);
       else if (vine) {
         // It hangs where it was left, and thinks about swinging back.

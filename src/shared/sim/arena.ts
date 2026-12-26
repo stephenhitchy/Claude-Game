@@ -73,7 +73,7 @@ export interface Ride {
   secs: number;
   /** How far it dips in the middle. */
   sag: number;
-  look: 'vine' | 'wire';
+  look: 'vine' | 'wire' | 'trapeze';
   /** Only this way. */
   once?: boolean;
 }

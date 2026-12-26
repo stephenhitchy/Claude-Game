@@ -7,7 +7,7 @@ const OTHER: Record<string, string> = {
   sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
   claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge', cannonball: 'a cannonball', barge: 'a barge',
   pit: 'a very deep hole', cart: 'a mine cart', flytrap: 'something with a very large mouth', chandelier: 'the chandelier', ghost: 'somebody who used to live here',
-  rotor: 'a parked helicopter', jib: 'the crane', signpost: 'a very large sign', mill: 'a water wheel', arm: 'something going round', radar: 'the radar',
+  rotor: 'a parked helicopter', jib: 'the crane', signpost: 'a very large sign', mill: 'a water wheel', arm: 'something going round', radar: 'the radar', flipper: 'a flipper', bumper: 'a bumper', dice: 'a very large die',
   discoball: 'the disco ball', tumbleweed: 'a tumbleweed', door: 'a door', shelf: 'a bookcase', floor: 'the floor', plate: 'a loose stone', gas: 'the air', spring: 'the springs',
   geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
 };
@@ -39,7 +39,7 @@ const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   burn: (w) => `${w} spread`,
   bite: (w) => `${w} got angry`,
   drop: (w, c) => (c.what === 'valet' ? 'the valet brought the car round' : `${w} came down`),
-  press: (w, c) => (c.what === 'boulder' ? 'a boulder started rolling' : c.what === 'discoball' ? 'somebody brought down the disco ball' : c.what === 'tumbleweed' ? 'the wind got up' : c.what === 'armor' ? 'an empty suit of armor moved' : c.what === 'lamp' ? 'a lamp was too close' : `somebody pressed ${w}`),
+  press: (w, c) => (c.what === 'boulder' ? 'a boulder started rolling' : c.what === 'discoball' ? 'somebody brought down the disco ball' : c.what === 'tumbleweed' ? 'the wind got up' : c.what === 'dice' ? 'somebody rolled the dice' : c.what === 'armor' ? 'an empty suit of armor moved' : c.what === 'lamp' ? 'a lamp was too close' : `somebody pressed ${w}`),
   event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : c.what === 'geese' ? 'geese flew over' : c.what === 'laser' ? 'somebody aimed the laser show' : c.what === 'pigeons' ? 'the pigeons came back' : c.what === 'slipper' ? 'somebody woke his mother' : c.what === 'parcel' ? 'a care package was sent' : c.what === 'gas' ? 'something started to smell' : 'fate intervened'),
 };
 /** One link of a chain in plain words. {0}-{7} stand for player slots. */

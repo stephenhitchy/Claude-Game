@@ -337,7 +337,7 @@ const REST = 15;
 export function rideAt(r: Ride, back: boolean, k: number): { x: number; y: number; z: number } {
   const [a, c] = back ? [r.b, r.a] : [r.a, r.b];
   // Slow to start, quick through the middle: it is a swing, or a wire with somebody on it.
-  const u = r.look === 'vine' ? 0.5 - 0.5 * Math.cos(k * Math.PI) : k * k * (1.6 - 0.6 * k);
+  const u = r.look !== 'wire' ? 0.5 - 0.5 * Math.cos(k * Math.PI) : k * k * (1.6 - 0.6 * k);
   return { x: a[0] + (c[0] - a[0]) * u, y: a[1] + (c[1] - a[1]) * u, z: a[2] + (c[2] - a[2]) * u - r.sag * 4 * u * (1 - u) };
 }
 /** Takes hold, holds on, lets go. True while it is the vine's business where you are. */

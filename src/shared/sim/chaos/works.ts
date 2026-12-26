@@ -35,6 +35,8 @@ export interface Building {
   clock?: ReadonlyArray<{ name: string; every: number; from: number }>;
   /** Long things that go round, and do not look where they are going. */
   spinners?: readonly Spinner[];
+  /** Round, lit, and very pleased to see you. */
+  bumpers?: ReadonlyArray<{ x: number; y: number; z: number; r: number }>;
   /** Vines, wires. */
   rides?: readonly Ride[];
 }
@@ -52,7 +54,7 @@ export interface Spinner {
   every?: number;
   lasts?: number;
   from?: number;
-  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar';
+  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar' | 'flipper';
 }
 export const SPINNER = { thick: 0.35, tall: 0.45, slow: 2.2 } as const;
 /** Which way the first arm points at this tick, and how fast it is going. */
@@ -71,7 +73,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb' | 'magic';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }
@@ -84,7 +86,7 @@ const ROLL = { rumble: 0.75, r: 0.95, dmg: 46, rest: 11, gain: 9 } as const;
 const GAS = { drift: 0.55, taste: 1.1 } as const;
 
 /** What a gate says it is, to anybody listening. */
-const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works' };
+const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works', target: 'target', vault: 'vault' };
 export const voice = (p: Placed): string => (p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
 
 interface Gate {
@@ -131,7 +133,7 @@ export class Works {
     const way = gigs?.boulder?.way;
     if (way) this.boulder = { mood: 'wait', t: 0, leg: 0, far: 0, rolled: 0, v: 0, x: way[0]![0], y: way[0]![1], z: way[0]![2], cause: NOBODY, hit: new Set() };
     this.gasIn = (gigs?.gas?.every ?? 0) * 0.55;
-    this.idle = !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight && !gigs?.spinners && !this.gales.length;
+    this.idle = !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight && !gigs?.spinners && !gigs?.bumpers && !this.gales.length;
   }
 
   step(): void {
@@ -144,6 +146,7 @@ export class Works {
     this.stepGas();
     for (const c of this.world.map.gigs?.clock ?? []) if ((this.world.tick + Math.round(c.from / DT)) % Math.round(c.every / DT) === 0) this.pull(c.name, NOBODY);
     for (const s of this.world.map.gigs?.spinners ?? []) this.sweep(s);
+    if (this.world.map.gigs?.bumpers) this.bump(this.world.map.gigs.bumpers);
     for (const { id, p } of this.gales) if (blowing(p.gust!, this.world.tick) && !blowing(p.gust!, this.world.tick - 1)) this.say('gale', p.look === 'flags' ? 0 : 1, { x: p.x - Math.sign(p.gust!.x ?? 0) * p.size!.w * 0.45, y: p.y - Math.sign(p.gust!.y ?? 0) * p.size!.d * 0.45, z: p.z ?? 0 }, { n: id });
     const m = this.world.map.gigs?.midnight;
     if (m && blowing(m, this.world.tick) && !blowing(m, this.world.tick - 1)) this.say('midnight', 0, { x: this.world.map.w / 2, y: this.world.map.d / 2, z: 2 });
@@ -484,6 +487,33 @@ export class Works {
       const k = (min(14, abs(v) * d) + 5) / Math.sqrt(max(1, t.spec.mass));
       const way = Math.sign(v);
       Object.assign(t, { vx: (-(t.y - s.y) / d) * way * k, vy: ((t.x - s.x) / d) * way * k, vz: 5, cool: 0.3, dirty: true });
+    }
+  }
+
+  /** Ding. */
+  private readonly dinged = new Map<number, number>();
+  private bump(all: NonNullable<Building['bumpers']>): void {
+    const { world } = this;
+    for (const f of world.living()) {
+      const b = f.body;
+      if (world.tick < (this.dinged.get(f.slot) ?? 0)) continue;
+      const i = all.findIndex((o) => b.z < o.z + 0.7 && b.z > o.z - 0.6 && hypot(b.x - o.x, b.y - o.y) < o.r + 0.5);
+      if (i < 0) continue;
+      const o = all[i]!;
+      const d = hypot(b.x - o.x, b.y - o.y) || 1;
+      this.dinged.set(f.slot, world.tick + 8);
+      world.hurt(f, { amount: 3, kind: 'object', cause: world.note('bounce', 'bumper', NOBODY, f.thrown, 'owl', f.slot), dx: (b.x - o.x) / d, dy: (b.y - o.y) / d, knock: 13, lift: 5, stun: 0.22, key: 'bumper' });
+      this.say('bumper', 0, { x: o.x, y: o.y, z: o.z + 0.7 }, { p: f.slot, n: i });
+      if (world.rng() < 0.35) world.spill(o.x + ((b.x - o.x) / d) * (o.r + 0.6), o.y + ((b.y - o.y) / d) * (o.r + 0.6), 1, NOBODY, o.z);
+    }
+    for (const t of world.things.values()) {
+      if (t.fixed || t.drive || t.held >= 0 || t.cool > 0 || t.spec.slab || t.z > 0.9) continue;
+      const o = all.find((q) => hypot(t.x - q.x, t.y - q.y) < q.r + t.spec.radius + 0.08);
+      if (!o) continue;
+      const d = hypot(t.x - o.x, t.y - o.y) || 1;
+      const k = 13 / Math.sqrt(max(1, t.spec.mass));
+      Object.assign(t, { vx: ((t.x - o.x) / d) * k, vy: ((t.y - o.y) / d) * k, vz: 3, cool: 0.2, dirty: true });
+      this.say('bumper', 1, { x: o.x, y: o.y, z: o.z + 0.7 }, { n: all.indexOf(o) });
     }
   }
 

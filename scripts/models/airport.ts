@@ -184,7 +184,7 @@ const biplane = (): Kit => {
   return k;
 };
 /** Ring for service. */
-const desk = (): Kit => {
+export const desk = (): Kit => {
   const k = new Kit();
   k.box(0, 0, 0, 0.9, 0.86, 0.6, { col: worn('#4f63b8', 0.3), r: 0.04, div: 0.4 });
   k.box(0, 0.86, 0, 1, 0.07, 0.7, { col: '#eef2ff', r: 0.02 });

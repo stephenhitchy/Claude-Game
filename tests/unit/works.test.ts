@@ -10,6 +10,7 @@ import { HOME, LOOS, MIXER, SITE_GIGS, TRENCH } from '../../src/shared/sim/chaos
 import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
 import { DESERT_GIGS, RAIL, TOMB } from '../../src/shared/sim/chaos/desert.ts';
+import { BUMPS, CASINO_GIGS, LANE, PIN, WHEEL } from '../../src/shared/sim/chaos/casino.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -562,5 +563,58 @@ describe('High Noon', () => {
     let [far, high] = [0, 0];
     for (let i = 0; i < 50; i++) { s.run(1 / TICK_HZ); far = Math.max(far, s.owl(2).body.x); high = Math.max(high, s.owl(2).body.z); }
     assert.ok(far > 15 && high > 3.5, `${far.toFixed(1)} along and ${high.toFixed(1)} up`);
+  });
+});
+
+describe('All In', () => {
+  const room = (n = 3) => {
+    const s = new Street({ map: 'casino', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 11 + i * 1.6, 8.6);
+    return s;
+  };
+  test('place your bets', () => {
+    const s = room();
+    s.put(1, WHEEL.x + 2.6, WHEEL.y, 100, 0.22); s.put(0, 9.9, 10.9);
+    s.run(1);
+    assert.ok(Math.hypot(s.owl(1).body.x - WHEEL.x, s.owl(1).body.y - WHEEL.y) < WHEEL.r, 'for now');
+    s.click(0, -Math.PI / 2, 'attack', 2.4);
+    assert.ok(Math.hypot(s.owl(1).body.x - WHEEL.x, s.owl(1).body.y - WHEEL.y) > WHEEL.r, 'no more bets');
+  });
+  test('somebody has to be the ball', () => {
+    const s = room();
+    s.put(0, BUMPS[1]![0], BUMPS[1]![1] + 1.35, 100, 0.05);
+    s.run(0.6, () => ({ 0: { x: 0, y: -1 } }));
+    assert.ok(gigs(s, 'bumper', 0).length >= 1, 'ding');
+    s.put(1, 17, 27.4, 100, 0.05);
+    let up = 99;
+    for (let i = 0; i < 90; i++) { s.run(1 / TICK_HZ); if (s.owl(1).body.x > LANE - 0.4) up = Math.min(up, s.owl(1).body.y); }
+    assert.ok(gigs(s, 'passage', 1).some((e) => e.p === 1), 'down the drain');
+    assert.ok(up < PIN.y0 + 5, `and back up the lane, to ${up.toFixed(1)}`);
+  });
+  test('craps', () => {
+    const s = room();
+    s.put(1, 30, 11.4, 100, 0.9); s.put(0, 24, 14.8);
+    s.click(0, -Math.PI / 2, 'attack', 3);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0 && h.m === 'crush'));
+  });
+  test('the great Hoodini', () => {
+    const s = room();
+    const p = CASINO_GIGS.passages![0]!;
+    s.put(0, p.at[0], p.at[1], 100, p.at[2]);
+    s.run(0.3);
+    assert.ok(gigs(s, 'passage', 1).some((e) => e.p === 0 && e.x > 3000));
+    s.put(1, 5, 2.4, 100, 1.24); s.put(0, 7.6, 1.9, 100, 1.2);
+    s.click(0, -Math.PI / 2, 'attack', 1);
+    assert.ok(gigs(s, 'passage', 1).some((e) => e.p === 1), 'and his assistant');
+  });
+  test('a trapeze goes both ways', () => {
+    const s = room();
+    const r = CASINO_GIGS.rides![0]!;
+    for (const [from, to] of [[r.a, r.b], [r.b, r.a]] as const) {
+      s.put(0, from[0], from[1], 100, from[2]);
+      Object.assign(s.owl(0).body, { vz: 1, rest: 0, ride: 0 });
+      s.run(1.75);
+      assert.ok(Math.hypot(s.owl(0).body.x - to[0], s.owl(0).body.y - to[1]) < 2.5);
+    }
   });
 });

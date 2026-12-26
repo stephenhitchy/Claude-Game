@@ -184,6 +184,18 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
       { x: -1, y: -1, w: 1, d: 9.4, h: 4.6, color: '#7a4e32', rows: 1, from: 1.4 },
     ],
   },
+  casino: {
+    past: 'city',
+    skin: { color: '#6a2a5a', down: 8, windows: true },
+    patches: [
+      { x0: 0, y0: 0, x1: 36, y1: 30, color: '#8a2a4a', joints: { every: 1.4, color: '#7a2442' } }, { x0: 24.2, y0: 0.2, x1: 32, y1: 6.9, color: '#7a7890', joints: { every: 0.8, color: '#6a6880' } },
+      { x0: 24.4, y0: 17.4, x1: 33.6, y1: 29.8, color: '#4a3a8a', joints: { every: 1, color: '#42347c' } },
+    ],
+    backdrops: [
+      { x: 0, y: -1, w: 32.4, d: 1, h: 5, color: '#7a2a5a', rows: 1, from: 3.4 },
+      { x: -1, y: -1, w: 1, d: 22.2, h: 5, color: '#6a2450', rows: 1, from: 1.6 },
+    ],
+  },
   manor: {
     past: 'dark',
     skin: { color: '#3b3560', down: 3 },

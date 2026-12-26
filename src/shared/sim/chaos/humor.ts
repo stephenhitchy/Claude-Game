@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'spinner', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -74,6 +74,7 @@ export const LINES: Record<Tag, readonly Line[]> = {
   boulder: ['{v} saw it coming. That was the worst part.', 'It belongs in a museum, {v}. So do you, now.', '{v} was flattened by local history.', 'Next time, {v}, step to one side.', ['unfiltered', '{v} ran from a big-ass rock in a straight line.']],
   discoball: ['{v} was the life of the party, briefly.', 'Saturday night caught up with {v}.', '{v} reflected on this.', 'A thousand tiny {v}s, all flat.', ['unfiltered', '{v} got absolutely flattened by the seventies. Damn.']],
   tumbleweed: ['It was mostly air, {v}.', '{v} lost to a plant that was not even trying.', 'This street was not big enough for {v} and a bush.', ['unfiltered', '{v} got run over by dead grass. Dead. Grass.']],
+  dice: ['{v} crapped out.', 'Snake eyes, {v}. Both of them were looking at you.', '{v} was not feeling lucky.', 'The house wins. {v} was under it.', ['unfiltered', 'That is a big-ass die, {v}.']],
   spinner: ['What goes around, {v}.', '{v} stood where the thing goes.', 'It comes round every few seconds, {v}. Every few seconds.', '{v} got the hang of it, then the rest of it.', ['unfiltered', '{v} got smacked in the ass by circular motion.']],
   armor: ['There is nobody in there, {v}. We checked.', '{v} was greeted by the staff.', '{v} stood too close to the exhibits.', 'Knight, {v}.', ['unfiltered', '{v} got wrecked by a damn coat stand.']],
   gas: ['{v} lit up the room.', 'The canary did try to tell you, {v}.', '{v} said it did not smell that bad.', 'Something in the air, {v}. Mostly you.', ['unfiltered', '{v} blew up in a fart. A big one, but still.']],
