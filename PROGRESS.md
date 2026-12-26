@@ -95,7 +95,7 @@ New in PR 5 (weapons and a street that joins in):
 New in PR 15 (thirteen maps, each its own shape; the whole list is in MAPS.md):
 
 - **Four more places**: Gate 13 (an airport), High Noon (a desert town), All In (inside the Lucky Duck) and a new Building Site
-- **Everything older rebuilt or added to**: rooms with doors, two to five floors, holes, secret passages. The old yard is now **The Scrapyard**, twice the size and with a dog in it
+- **Everything older rebuilt or added to**: rooms with doors, two to five floors, holes, secret passages. The old yard is now **The Scrapyard**, four times the size and with a dog in it
 - **About sixty new tricks**, from pieces any map can use: levers, trapdoors, walls you can be knocked through, falling bookcases, turntables, ice, side winds, wires, vines
 - **Computer players pull levers, hit bells and go looking for a fight.** Before, half the machines only went off if you did it
 - **The last twenty seconds**: every machine on the map goes off by itself, one after another
