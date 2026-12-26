@@ -275,15 +275,15 @@ describe('The Penthouse, both halves of it', () => {
     assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'standing on it to look down is a different matter');
   });
   test('you do not stop in the freezer when you want to', () => {
-    const slide = (from: number, y: number, z: number) => {
+    const after = (x: number, y: number, z: number) => {
       const s = top();
-      s.put(0, from, y, 100, z);
-      s.run(0.2, () => ({ 0: { x: 1, y: 0, dash: true, aim: 0 } }));
-      const x = s.owl(0).body.x;
-      s.run(0.35);
-      return s.owl(0).body.x - x;
+      s.put(0, x, y, 100, z);
+      s.run(z ? 0.9 : 0.4, () => ({ 0: { x: 1, y: 0 } }));
+      s.run(0.25);
+      return s.owl(0).body.vx;
     };
-    assert.ok(slide(30.6, 22.6, 0.05) > slide(9.6, 18, 0) + 0.8, `${slide(30.6, 22.6, 0.05).toFixed(1)} and ${slide(9.6, 18, 0).toFixed(1)}`);
+    assert.ok(after(30.6, 22.6, 0.05) > 1, 'still going');
+    assert.ok(Math.abs(after(9.6, 18.4, 0)) < 0.1, 'as opposed to everywhere else');
   });
   test('the wardrobe goes to the laundry, and the laundry is over the pool', () => {
     const s = top();
