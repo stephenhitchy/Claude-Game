@@ -1,3 +1,4 @@
 [
-  {"name": "quiet2", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Penthouse,none\" quiet"}
+  {"name": "pace-after", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Corner,none\""},
+  {"name": "pace-after-pent", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Penthouse,none\""}
 ]
