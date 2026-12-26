@@ -104,3 +104,17 @@ LOOKS.ejector = (j: Job) => {
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.box(s * (w / 2 - 0.03), 0, -d / 2 + ((i + 0.5) * d) / 6, 0.07, h, d / 6 + 0.002, { col: i % 2 ? '#ffcb45' : '#1c1a30', r: 0 });
   k.box(0, 0.02, 0, w - 0.13, h - 0.02, d - 0.13, { col: (x, _y, z) => tint('#d8344a', '#8a1a30', max(smooth(0.04, 0.01, abs(((x + 9) % 0.22) - 0.11)), smooth(0.04, 0.01, abs(((z + 9) % 0.22) - 0.11)))), r: 0.05, div: 0.05, surf: GLOSS });
 };
+/** Room for two, or for one with somewhere to put the prize. It hangs from an arm, on the side away from you. */
+LOOKS.gondola = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#ffcb45';
+  k.box(0, 0.02, 0, w - 0.06, h - 0.07, d - 0.06, { col: worn(col, 0.2), r: 0.04, div: 0.5, surf: GLOSS });
+  lay(k, -w / 2 + 0.05, -d / 2 + 0.05, w - 0.1, d - 0.1, h, 0.26, d, (i) => mottle(tint(i % 2 ? '#fff1c9' : '#f0d8a0', '#a8784a', 0.14 * rnd()), 0.2), { gap: 0.01, sink: 0.004, div: 0.6 });
+  // A lip to hold on to, on the two sides nobody gets off by.
+  k.box(-w / 2 + 0.04, h, 0, 0.09, 0.42, d - 0.04, { col: worn(col, 0.2), r: 0.03, div: 0.4, surf: GLOSS });
+  k.box(-w / 2 + 0.04, h + 0.4, 0, 0.12, 0.07, d, { col: '#fff1c9', r: 0.03, surf: GLOSS });
+  k.tube([[-w / 2 + 0.02, h, 0], [-w / 2 + 0.02, h + 1.3, 0], [-w / 2 + 0.16, h + 1.7, 0], [0, h + 1.85, 0]], 0.045, { col: '#eef2ff', seg: 7, surf: METAL });
+  k.turned(0, h + 1.79, 0, [[0, 0], [0.09, 0.03], [0.09, 0.1], [0, 0.13]], { col: '#ffcb45', seg: 10, surf: METAL });
+  for (let i = 0; i < 5; i++) k.turned(-w / 2 + 0.04, h + 0.5, -d / 2 + 0.16 + (i * (d - 0.32)) / 4, [[0, 0], [0.045, 0.02], [0, 0.08]], { col: ['#ffd58a', '#ff9ec2', '#7ff0ff'][i % 3]!, seg: 7, surf: lit(1) });
+  lip(j, 0.05);
+};

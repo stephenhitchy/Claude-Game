@@ -68,6 +68,7 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   bus: ['#ffc23b', '#ffe08a'],
   kennel: ['#d8705a', '#a84a3a'],
   ejector: ['#22222e', '#ff5d5d'],
+  gondola: ['#ffcb45', '#fff1c9'],
   chip: ['#e8485e', '#ff7a8a'],
   felt: ['#6a3a2a', '#1f7a55'],
   rail: ['#c98a2c', '#ffb13b'],

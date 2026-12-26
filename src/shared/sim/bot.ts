@@ -16,6 +16,8 @@ import type { RoundSnapshot, SnackRow } from './round.ts';
 export type Lying = readonly [x: number, y: number, z?: number];
 
 /** Seconds between urges, roughly, how far it will go for one, and how long before it forgets what it was doing. */
+/** How much farther than a coin somebody to hit has to be, before a coin is more interesting. */
+const HUNT = [0.2, 0.5, 0.3, 0.8, 0.25, 0.6, 0.35, 0.45] as const;
 const WHIM = { every: 11, near: 10, lasts: 6.5 } as const;
 
 export class Bot {
@@ -259,6 +261,15 @@ export class Bot {
       if (this.likes(van[0], van[1]) && d / 6 < best) {
         [best, tx, ty, tz] = [d / 6, van[0], van[1], 0];
         this.holding = d < 0.75;
+      }
+    }
+    // Armed, in one piece, and with nobody to show it to. Some of them go looking sooner than others, and all of them for whoever is limping.
+    if (my && my[4] && ill < 0.55 && !this.holding && ways) {
+      for (const r of snap.p) {
+        const q = snap.q!.find((c) => c[0] === r[0]);
+        if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || !this.likes(r[1] / 100, r[2] / 100)) continue;
+        const d = (Math.hypot(r[1] / 100 - mx, r[2] / 100 - my2) + climb(q[1] / 100)) * HUNT[this.slot % HUNT.length]! * (0.35 + (0.65 * q[3]) / this.most);
+        if (d < best) [best, tx, ty, tz] = [d, r[1] / 100, r[2] / 100, q[1] / 100];
       }
     }
     const toy = this.holding || ill > 0.6 ? null : this.fancy(mx, my2, mz, dt, toys);

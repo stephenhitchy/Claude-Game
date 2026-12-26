@@ -77,6 +77,7 @@ const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
   ['claw', 'The Corner: somebody has put a coin in', 6.4, 1],
   ['grate', 'The Corner: the night train, underneath', 4.4, 0],
   ['slots', 'The Strip: the slot machine', 4.4, 0],
+  ['wheel', 'The Strip: twice round', 11, 0],
   ['wash', 'The Strip: it does not check that you are a car', 6, 0],
   ['lean', 'The Strip: the golden duck', 6, 0],
   ['ball', 'The Scrapyard: the wrecking ball', 6, 0],

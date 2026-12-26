@@ -1,4 +1,5 @@
 import { type BufferGeometry, ConeGeometry, CylinderGeometry, Mesh, MeshBasicMaterial, Quaternion, type Scene, TorusGeometry, Vector3 } from 'three';
+import { TICK_DT } from '../../shared/constants.ts';
 import type { Ride } from '../../shared/sim/arena.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
@@ -36,6 +37,7 @@ export class Fittings {
   private head: Mesh | null = null;
   private cable: Mesh | null = null;
   private chain: Mesh | null = null;
+  private wheel: Mesh | null = null;
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly w = new Vector3();
@@ -57,8 +59,8 @@ export class Fittings {
     }
     for (const o of this.spins.splice(0)) if (o.mesh) this.scene.remove(o.mesh);
     for (const s of map.gigs?.spinners ?? []) this.spins.push({ s, mesh: null });
-    for (const m of [this.head, this.cable, this.chain]) if (m) this.scene.remove(m);
-    this.head = this.cable = this.chain = null;
+    for (const m of [this.head, this.cable, this.chain, this.wheel]) if (m) this.scene.remove(m);
+    this.head = this.cable = this.chain = this.wheel = null;
     const line = (r: number, color: string) => {
       const m = new Mesh(new CylinderGeometry(r, r, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color }));
       m.frustumCulled = false;
@@ -117,7 +119,17 @@ export class Fittings {
   }
   /** Something coming down, something hanging, and something on a chain. */
   private scrap(world: WorldView, dt: number, calm: boolean): void {
-    const { press, dog, magnet } = this.map?.gigs ?? {};
+    const { press, dog, magnet, wheel } = this.map?.gigs ?? {};
+    if (wheel) {
+      const g = this.wheel ? null : this.model('wheel');
+      if (g) {
+        this.wheel = new Mesh(g, toyMaterial({ rim: 0.3 }));
+        this.wheel.castShadow = true;
+        this.wheel.position.set(wheel.x, wheel.z, wheel.y);
+        this.scene.add(this.wheel);
+      }
+      if (this.wheel) this.wheel.rotation.x = -((world.tick ?? 0) * TICK_DT * wheel.pace);
+    }
     if (press) {
       if (!this.head) {
         const g = this.model('press');

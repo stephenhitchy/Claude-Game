@@ -132,6 +132,7 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   bus: { side: '#ffc23b', top: '#ffe08a', finish: MATT },
   kennel: { side: '#d8705a', top: '#a84a3a', finish: MATT },
   ejector: { side: '#22222e', top: '#ff5d5d', finish: LIT },
+  gondola: { side: '#ffcb45', top: '#fff1c9', finish: MATT },
   chip: { side: '#e8485e', top: '#ff7a8a', finish: MATT },
   felt: { side: '#6a3a2a', top: '#1f7a55', finish: MATT },
   rail: { side: '#c98a2c', top: '#ffb13b', finish: MATT },

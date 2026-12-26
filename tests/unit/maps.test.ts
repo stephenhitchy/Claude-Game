@@ -86,7 +86,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     for (const [x, y, z = 0] of map.spawns) {
       for (const p of map.layout) if (p.path && p.size) for (let t = 0; t < 1800; t += 3) {
         const m = along(p.path, t);
-        const [lo, hi] = [(p.z ?? 0) + m.z, (p.z ?? 0) + m.z + p.size.h];
+        const lo: number = (p.z ?? 0) + m.z;
+        const hi: number = lo + p.size.h;
         assert.ok(z >= hi - 0.05 || z + 1.2 <= lo || Math.abs(p.x + m.x - x) > p.size.w / 2 + 0.42 || Math.abs(p.y + m.y - y) > p.size.d / 2 + 0.42, `${x}, ${y} is in the way of a ${p.look} at ${t}`);
       }
       for (const s of map.gigs?.spinners ?? []) assert.ok(Math.hypot(s.x - x, s.y - y) > s.r + 0.4 || z >= s.z + 0.45 || z + 1.2 <= s.z, `${x}, ${y} is under the ${s.look}`);

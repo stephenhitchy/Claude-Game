@@ -42,6 +42,8 @@ export interface Gigs extends Building {
   chandelier?: { x: number; y: number; z: number; r: number };
   /** The furniture is not empty. Seconds between ideas. */
   poltergeist?: { every: readonly [number, number] };
+  /** A big wheel, for drawing. What you stand on is in the layout. */
+  wheel?: { x: number; y: number; z: number; r: number; n: number; pace: number };
   /** Where the valet throws cars from, and how hard. */
   valet?: { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 }

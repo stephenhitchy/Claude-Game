@@ -196,6 +196,10 @@ describe('what each street does that no other street does, one thing at a time',
     assert.ok(rider.x > 14 && Math.abs(rider.z - 1.05) < 0.02, 'still on deck, on the other side of it');
   });
   /** What has to have happened by the end of each of the new ones, and to whom. */
+  test('the big wheel goes all the way up, and you can get off there', () => {
+    const { s, top } = tops('wheel', 12);
+    assert.ok(top[0]! > 5.4 && s.owl(0).body.z < 1 && s.owl(0).body.x > 4, `${top[0]}`);
+  });
   test('do not sit in it', () => {
     const { s, top } = tops('ejector', 4);
     assert.ok(top[0]! > 5 && s.owl(0).body.z > 4.8, 'on top of the tank, which is where the wire starts');
@@ -206,7 +210,7 @@ describe('what each street does that no other street does, one thing at a time',
     walls: [5, ['plaster1'], [1]], digger: [5, ['spinner0'], []], loos: [6, ['passage1'], []], disco: [6, ['boulder0', 'boulder1'], [1]],
     exit: [8, ['works1', 'door1'], []], engine: [7, ['passage1'], [0, 1]], tumble: [7, ['gale1', 'boulder0'], []], bull: [5, ['works1'], []], train: [7, ['cart0'], [0]],
     roulette: [6, ['works1'], []], pinball: [7, ['bumper0'], []], dice: [6, ['boulder1'], [1]], wash: [6, ['spinner0'], []],
-    dog: [6, ['lever0', 'horn0', 'dog0', 'dog1'], []], fetch: [6, ['dog3', 'dog1'], []], compactor: [6, ['press1', 'press2'], [0]], magnet: [7, ['lever0', 'magnet0', 'magnet1', 'magnet2'], []], ejector: [4, [], []], shredder: [4, [], [0]],
+    dog: [6, ['lever0', 'horn0', 'dog0', 'dog1'], []], fetch: [6, ['dog3', 'dog1'], []], compactor: [6, ['press1', 'press2'], [0]], magnet: [7, ['lever0', 'magnet0', 'magnet1', 'magnet2'], []], ejector: [4, [], []], shredder: [4, [], [0]], wheel: [10, [], []],
   };
   for (const [name, [seconds, want, hit]] of Object.entries(NEW)) test(`${name}, on its own`, () => {
     const { s, gigs } = tops(name, seconds);

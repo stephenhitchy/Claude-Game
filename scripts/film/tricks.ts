@@ -240,4 +240,12 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   shredder: on('yard', 5, (s) => {
     s.put(0, 19.4, 23.7); s.put(1, 27.6, 21.4); s.put(2, 23.2, 25.4); s.put(3, 31.4, 24); s.put(4, 20.6, 22.2); s.give(1, 'mic');
   }, { 0: [wait(0.5), go(22, 23.7), wait(5)], 1: [wait(2.6, { aim: PI }), wait(3)] }),
+  /** Twice round. The view is good and the way down is quick. */
+  wheel: on('strip', 5, (s) => {
+    s.put(0, 3.4, 17.6); s.put(1, 5.4, 17); s.put(2, 6.6, 13.2); s.put(3, 8.4, 13); s.put(4, 4.3, 18.4, 100, 0.16);
+  }, { 0: [wait(0.2), (me) => (me.body.z > 0.2 && me.body.x < 1.9 ? null : towards(me, 1.45, gondolaY(me))), (me) => (me.body.z > 5.2 ? null : {}), leap(6.4, 14, 1.4), wait(2)] }),
 };
+/** Where the lowest seat is, near enough to walk on to. */
+function gondolaY(me: { body: { x: number; y: number } }): number {
+  return Math.max(15.6, Math.min(17.7, me.body.y));
+}

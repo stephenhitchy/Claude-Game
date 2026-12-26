@@ -1,14 +1,16 @@
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { STRIP_GIGS } from '../../src/shared/sim/chaos/strip.ts';
 import type { Placed } from '../../src/shared/sim/chaos/things.ts';
 import { lever } from './beasts2.ts';
 import { roundabout } from './canal.ts';
 import { rnd, reseed } from './city.ts';
 import { floors, type Job, lip, LOOKS, mottle, movers, worn } from './floors.ts';
 import './floors3.ts';
+import './floors4.ts';
 import type { Part } from './glb.ts';
 import { GLOSS, GOLD, Kit, lit, METAL } from './kit.ts';
 import { finish } from './place.ts';
-import { floor, PI, sin, smooth, tint } from './sculpt.ts';
+import { floor, PI, sin, smooth, tint, type V3 } from './sculpt.ts';
 
 /** What has been put on The Corner and The Strip since they were built. The street itself is in city.ts and strip.ts. */
 
@@ -50,6 +52,25 @@ const brush = (): Kit => {
   return k;
 };
 
+/** Eleven thousand bulbs, of which most. It faces along x, starts from the bottom, and is all on the far side of whoever is riding on it. */
+const wheel = (): Kit => {
+  const k = new Kit();
+  const { r, n } = STRIP_GIGS.wheel!;
+  const at = (a: number, q: number): V3 => [-0.74, -Math.cos(a) * q, sin(a) * q];
+  for (const q of [r, r * 0.62]) k.tube(Array.from({ length: 49 }, (_, i) => at((i / 48) * 2 * PI, q)), q === r ? 0.065 : 0.04, { col: q === r ? '#ff5d98' : '#eef2ff', seg: 7, surf: GLOSS });
+  for (let i = 0; i < n * 2; i++) k.tube([at((i / n / 2) * 2 * PI, 0.2), at((i / n / 2) * 2 * PI, r)], i % 2 ? 0.026 : 0.045, { col: '#eef2ff', seg: 5, surf: METAL });
+  for (let i = 0; i < n; i++) {
+    const [, y, z] = at((i / n) * 2 * PI, r);
+    k.tube([[-0.8, y, z], [0, y, z]], 0.05, { col: '#ffcb45', seg: 7, surf: METAL });
+  }
+  for (let i = 0; i < 48; i++) {
+    const [x, y, z] = at((i / 48) * 2 * PI, r);
+    k.turned(x + 0.07, y - 0.04, z, [[0, 0], [0.05, 0.03], [0, 0.09]], { col: ['#ffd58a', '#7ff0ff', '#ffffff'][i % 3]!, seg: 6, surf: lit(1) });
+  }
+  k.at([-0.62, 0, 0], () => k.turned(0, 0, 0, [[0.42, -0.2], [0.42, 0], [0.3, 0.06], [0, 0.08]], { col: '#ffcb45', seg: 18, surf: GOLD }), { rz: -PI / 2 });
+  return k;
+};
+
 const extras = (id: 'corner' | 'strip', more: (kit: (name: string) => Kit) => void, props: Record<string, Kit>): Part[] => {
   reseed(4242);
   const parts: Record<string, Kit> = {};
@@ -59,7 +80,7 @@ const extras = (id: 'corner' | 'strip', more: (kit: (name: string) => Kit) => vo
   floors(kit('floors'), layout, own);
   more(kit);
   Object.assign(parts, movers(layout, own), props);
-  return finish(id, parts, [...Object.keys(props).filter((n) => n.startsWith('prop_spin')), ...layout.flatMap((p, i) => (p.turns ? [`slab_${i}`] : []))]);
+  return finish(id, parts, [...Object.keys(props).filter((n) => n.startsWith('prop_spin') || n === 'prop_wheel'), ...layout.flatMap((p, i) => (p.turns ? [`slab_${i}`] : []))]);
 };
 /** A sign on two sticks, facing you. */
 const board = (k: Kit, x: number, z: number, y: number, text: string, h: number, col: string, back: string): void => k.at([x, y, z], () => {
@@ -76,4 +97,13 @@ export const avenue = (): Part[] => extras('strip', (kit) => {
   const f = kit('floors');
   for (const x of [23, 27.8]) for (const z of [14.05, 16.15]) f.box(x, 0, z, 0.12, 2.3, 0.12, { col: '#ffd45c', r: 0.02, surf: GOLD });
   board(f, 25.4, 14.05, 1.9, 'WASH ME', 0.42, '#6ff2cf', '#1f3a7a');
-}, { prop_lever: lever(), prop_spin_brush: brush() });
+  // What the wheel turns on, and who it belongs to.
+  const w = STRIP_GIGS.wheel!;
+  for (const s of [-1, 1]) f.tube([[w.x - 0.95, w.z, w.y], [w.x - 0.95, 0, w.y + s * 1.7]], 0.09, { col: '#c7cff2', seg: 8, surf: METAL });
+  f.tube([[w.x - 0.95, 1.5, w.y - 1.17], [w.x - 0.95, 1.5, w.y + 1.17]], 0.06, { col: '#c7cff2', seg: 7, surf: METAL });
+  for (const s of [-1, 1]) f.box(w.x - 0.95, 0, w.y + s * 1.7, 0.4, 0.16, 0.4, { col: '#5d6796', r: 0.03 });
+  // Somewhere to put your ticket, and a reason not to.
+  f.at([5.9, 0, 20.1], () => { f.box(0, 0, 0, 0.5, 0.9, 0.4, { col: worn('#ff5d98', 0.2), r: 0.04 }); f.box(0, 0.9, 0, 0.6, 0.1, 0.5, { col: '#fff1c9', r: 0.03 }); });
+  board(f, 20.8, 20.12, 1.62, 'PARK HERE', 0.34, '#ffcb45', '#2a2a52');
+  for (const x of [19.9, 21.7]) f.box(x, 0, 20.08, 0.07, 1.7, 0.07, { col: '#5d6796', r: 0.01 });
+}, { prop_lever: lever(), prop_spin_brush: brush(), prop_wheel: wheel() });

@@ -85,6 +85,37 @@ function face(c: Ctx, pts: ReadonlyArray<readonly [number, number]>, col: string
   c.fill();
   stroke(c, 0.07, INK);
 }
+/** The part of a big wheel that nobody stands on. */
+export function drawWheel(c: Ctx, w: NonNullable<StreetMap['gigs']>['wheel'] & object, tick: number): void {
+  const turn = (tick / 30) * w.pace;
+  const p = (a: number, r: number) => at(w.x - 0.74, w.y + Math.sin(a) * r, w.z - Math.cos(a) * r);
+  c.lineCap = c.lineJoin = 'round';
+  for (const s of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(...at(w.x - 0.95, w.y, w.z));
+    c.lineTo(...at(w.x - 0.95, w.y + s * 1.7, 0));
+    stroke(c, 0.26, INK);
+    stroke(c, 0.15, '#c7cff2');
+  }
+  for (let i = 0; i < w.n; i++) {
+    c.beginPath();
+    c.moveTo(...p(0, 0));
+    c.lineTo(...p(turn + (i / w.n) * TAU, w.r));
+    stroke(c, 0.15, INK);
+    stroke(c, 0.08, '#eef2ff');
+  }
+  for (const [r, wide, col] of [[w.r, 0.26, INK], [w.r, 0.15, '#ff5d98'], [w.r * 0.62, 0.08, '#eef2ff']] as const) {
+    c.beginPath();
+    for (let i = 0; i <= 36; i++) i ? c.lineTo(...p((i / 36) * TAU, r)) : c.moveTo(...p(0, r));
+    stroke(c, wide, col);
+  }
+  for (let i = 0; i < 24; i++) {
+    c.beginPath();
+    c.arc(...p(turn + (i / 24) * TAU, w.r), 0.07, 0, TAU);
+    c.fillStyle = i % 2 ? '#fff6c8' : '#7ff0ff';
+    c.fill();
+  }
+}
 /** The part that comes down. Stripes, because somebody was made to. */
 export function drawPress(c: Ctx, p: Press, tick: number): void {
   const { z, mood } = pressAt(p, tick);

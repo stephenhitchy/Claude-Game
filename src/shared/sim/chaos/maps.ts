@@ -10,8 +10,9 @@ import { MANOR, MANOR_FOOD, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './mano
 import { MINE, MINE_FOOD, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
 import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_HOLES, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { SITE, SITE_FOOD, SITE_GIGS, SITE_HOLES, SITE_SPAWNS } from './site.ts';
+import { STRIP, STRIP_FOOD, STRIP_GIGS, STRIP_HOLES, STRIP_SPAWNS } from './strip.ts';
 import { YARD, YARD_FOOD, YARD_GIGS, YARD_HOLES, YARD_SPAWNS } from './yard.ts';
-import { at, LAYOUT, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
+import { at, LAYOUT, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
 /** A street to fight on. The server, every client and both renderers read the same one. */
 export interface StreetMap {
@@ -76,67 +77,6 @@ const CORNER: readonly Placed[] = [
   at('lever', 10.4, 9.35, { pulls: 'taxi' }),
 ];
 
-/**
- * The Strip is the corner and everything next to it, at the same coordinates:
- * on along the shops past the casino to the diner, and forward over what used
- * to be the railing into the park and the car park.
- */
-const STRIP: readonly Placed[] = [
-  ...LAYOUT,
-  // Along the shops.
-  at('planter', 19.7, 1.05),
-  at('planter', 23.9, 1.05),
-  at('lamp', 20.4, 4.5),
-  at('lamp', 27, 4.5),
-  at('hydrant', 25.2, 4.6),
-  at('car', 22.6, 4.25),
-  at('vending', 25.55, 0.45),
-  at('window', 27.35, 0, { z: 0.55, wall: 'y', glass: [1.18, 2.1, 0.9] }),
-  loose('trash', 18.3, 0.75),
-  loose('table', 26.9, 1.7),
-  loose('table', 28.6, 1.55),
-  loose('mailbox', 29.2, 4.1),
-  // The park.
-  at('fountain', 7.2, 16.7),
-  at('bench', 3.6, 14.4),
-  at('bench', 10.6, 14.4),
-  at('bench', 7.2, 19.3),
-  at('tree', 14.2, 16.9),
-  at('tree', 13.1, 15.4),
-  at('tree', 3.2, 18.6),
-  at('tree', 11.7, 18.9),
-  at('lamp', 5, 13.4),
-  at('lamp', 9.6, 13.4),
-  at('planter', 1.7, 13.35),
-  loose('trash', 9.4, 19.2),
-  loose('trash', 13.6, 13.4),
-  // The car park, where everything is one spark from everything else.
-  at('lamp', 18.9, 9.5),
-  at('lamp', 25.3, 9.5),
-  at('lamp', 22.1, 15.1),
-  at('car', 20.2, 12.9),
-  at('car', 24, 12.9),
-  at('car', 27.8, 12.9),
-  at('car', 20.2, 17.3),
-  at('car', 27.8, 17.3),
-  at('hydrant', 16.2, 13.6),
-  at('dumpster', 17.3, 18.9),
-  at('newsstand', 29, 10.4),
-  at('truck', 24.4, 18.9),
-  loose('cone', 18.4, 15.1),
-  loose('cone', 29.2, 15.1),
-  loose('mailbox', 15.4, 9.8),
-  // Outside the casino, for people who were not going to make it to the door.
-  at('slots', 19.6, 2.95),
-  // For children, until ten, and for everybody else after that.
-  slab('deck', 2.5, 16.7, 0, 2.6, 2.6, 0.16, { look: 'tile', paint: '#5fd0ff', round: true, turns: 2 }),
-  // In one end, through the brushes, and out of the other. It does not check that you are a car.
-  slab('deck', 25.4, 15.1, 0, 5, 1.9, 0.05, { look: 'wash', slip: 0.2, belt: { x: 3, y: 0 }, gust: { up: 2.6, every: 6, lasts: 0.8 } }),
-  slab('deck', 25.4, 14.05, 0, 5, 0.2, 1.1, { look: 'wash', paint: '#3f8fd8' }),
-  slab('deck', 25.4, 16.15, 0, 5, 0.2, 1.1, { look: 'wash', paint: '#3f8fd8' }),
-  at('lever', 11, 13.1, { pulls: 'taxi' }),
-];
-
 export const MAPS: Record<MapId, StreetMap> = {
   yard: {
     id: 'yard', name: 'The Scrapyard', blurb: 'Mind the dog. Mind the magnet. Mind', away: true, w: 36, d: 28, layout: YARD, solids: [], holes: YARD_HOLES, shut: true, tall: true, gigs: YARD_GIGS,
@@ -163,11 +103,8 @@ export const MAPS: Record<MapId, StreetMap> = {
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
   },
   strip: {
-    id: 'strip', name: 'The Strip', blurb: 'Casino, park and car park', w: 30, d: 20.4, layout: STRIP, strip: true, duck: true, gigs: { spinners: [{ x: 24.4, y: 14.75, z: 0.15, r: 0.75, arms: 4, pace: 5, look: 'brush' }, { x: 26.2, y: 15.5, z: 0.15, r: 0.75, arms: 4, pace: -5, look: 'brush' }] }, solids: [], holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [22.2, 16.6]],
-    food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [27.4, 9.6], [4, 18.4], [18.4, 15.4]], feast: [14.6, 7.2],
-    spawns: [
-      [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [28.6, 3], [27.6, 7], [4.4, 16.6], [10.4, 17], [15.6, 16.4], [22.2, 11.2], [20.4, 15.1], [28.8, 19.2], [18.6, 7], [7.6, 6.9], [1.2, 19.4], [12.6, 11.4],
-    ],
+    id: 'strip', name: 'The Strip', blurb: 'Casino, park, car park, and a way over the road', w: 30, d: 20.4, layout: STRIP, strip: true, tall: true, duck: true, gigs: STRIP_GIGS, solids: [], holes: STRIP_HOLES,
+    spawns: STRIP_SPAWNS, food: STRIP_FOOD, feast: [13.8, 7.2],
   },
   district: {
     id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops, and room for everybody', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: DISTRICT_GIGS,

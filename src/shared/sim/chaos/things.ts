@@ -183,7 +183,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector' | 'gondola';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -225,6 +225,8 @@ export interface Path {
   /** Round and round instead: corners, from where the map put it, and tiles a second. `go` and `wait` are then not used. */
   loop?: ReadonlyArray<readonly [x: number, y: number]>;
   pace?: number;
+  /** Round and round the other way: a wheel this big, standing on its edge along y, starting from the bottom. `pace` is then radians a second. */
+  wheel?: number;
 }
 /** How far round each corner of a loop is, and all the way round. */
 const rounds = new WeakMap<object, number[]>();
@@ -251,6 +253,11 @@ function roundAbout(p: Path, tick: number): { x: number; y: number; z: number; v
 /** Where a moving floor has got to at this tick, from where the map put it, and how fast it is going. */
 export function along(p: Path, tick: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number } {
   if (p.loop) return roundAbout(p, tick);
+  if (p.wheel) {
+    const { wheel: r, pace = 0.5 } = p;
+    const a = (tick * TICK_DT + (p.from ?? 0)) * pace;
+    return { x: 0, y: r * Math.sin(a), z: r * (1 - Math.cos(a)), vx: 0, vy: r * pace * Math.cos(a), vz: r * pace * Math.sin(a) };
+  }
   const at = (n: number) => {
     const t = (n * TICK_DT + (p.from ?? 0)) % ((p.go + p.wait) * 2);
     const k = t < p.wait ? 0 : t < p.wait + p.go ? (t - p.wait) / p.go : t < p.wait * 2 + p.go ? 1 : 1 - (t - p.wait * 2 - p.go) / p.go;
