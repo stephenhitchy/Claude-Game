@@ -91,7 +91,7 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
   };
 });
 /** Every lamp on any street, once each: the bigger ones have the smaller one's. */
-export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout, ...MAPS.mine.layout, ...MAPS.forest.layout, ...MAPS.manor.layout, ...MAPS.site.layout, ...MAPS.airport.layout, ...MAPS.desert.layout, ...MAPS.casino.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
+export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout, ...MAPS.mine.layout, ...MAPS.forest.layout, ...MAPS.manor.layout, ...MAPS.site.layout, ...MAPS.airport.layout, ...MAPS.desert.layout, ...MAPS.casino.layout, ...MAPS.yard.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
 export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
 /** An untouched street, for the lobby. */
 
@@ -516,7 +516,7 @@ export class Street {
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     // What a place calls a lamp is its own business.
     const local = this.art.get(this.map.id)?.props;
-    const name = t.broken && (local?.has(`${t.kind}_x`) || this.lib.props.has(`${t.kind}_x`)) ? `${t.kind}_x` : t.kind === 'flytrap' && this.rigs.shut.has(t.id) ? 'flytrap_shut' : t.kind;
+    const name = t.broken && (local?.has(`${t.kind}_x`) || this.lib.props.has(`${t.kind}_x`)) ? `${t.kind}_x` : t.kind === 'flytrap' && this.rigs.shut.has(t.id) ? 'flytrap_shut' : t.kind === 'dog' && !((t.mode ?? 0) & 7) ? 'dog_asleep' : t.kind;
     return local?.has(name) ? `${this.map.id}:${name}` : name;
   }
   /** The local version, the usual version, or a box until one of them gets here. */
@@ -669,6 +669,21 @@ export class Street {
       this.v.set(0, -r, 0).applyEuler(mesh.rotation);
       mesh.position.set(t.x + this.v.x, t.z + r + this.v.y, t.y + this.v.z);
       if (Math.hypot(t.vx, t.vy) > 1 && !calm && Math.random() < dt * 30) this.fx.dust(t.x, t.y, 2, '#b8a488');
+      return;
+    }
+    if (t.kind === 'magnet') {
+      mesh.rotation.set(calm ? 0 : Math.sin(this.time * (t.mode ? 41 : 1.3)) * (t.mode ? 0.02 : 0.04), 0, calm ? 0 : Math.cos(this.time * 1.1) * 0.03);
+      return;
+    }
+    if (t.kind === 'dog') {
+      const [mood, v] = [(t.mode ?? 0) & 7, Math.hypot(t.vx, t.vy)];
+      const gait = calm ? 0 : this.time * 15;
+      mesh.rotation.set(0, -t.a, v > 1 ? Math.sin(gait) * 0.16 : mood === 1 ? Math.sin(this.time * 50) * 0.03 : 0, 'YXZ');
+      if (v > 1) mesh.position.y += Math.abs(Math.sin(gait)) * 0.16;
+      // In, and out.
+      const breath = !mood && !calm ? 1 + 0.03 * Math.sin(this.time * 1.8) : 1;
+      mesh.scale.set(1.3, 1.3 * breath, 1.3);
+      if (v > 4 && !calm && Math.random() < dt * 16) this.fx.dust(t.x, t.y);
       return;
     }
     if (t.kind === 'chandelier') {

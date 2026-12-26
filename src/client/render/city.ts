@@ -14,7 +14,7 @@ export interface Block { x0: number; y0: number; x1: number; y1: number; base: n
 export const BLOCKS: Record<MapId, Block> = {
   corner: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
   strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
-  yard: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
+  yard: { x0: -4, y0: -4, x1: 36, y1: 28, base: 5, roadEnd: 36 },
   district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
   penthouse: { x0: -4, y0: -4, x1: 36, y1: 28, base: 9, roadEnd: 36 },
   canal: { x0: -4, y0: -4, x1: 36, y1: 30, base: 2.6, roadEnd: 36 },
@@ -30,7 +30,7 @@ export const BLOCKS: Record<MapId, Block> = {
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
   corner: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
   strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
-  yard: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
+  yard: { left: -36, right: 42, top: -13, bottom: 45 },
   district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
   penthouse: { left: -36, right: 42, top: -13, bottom: 44 },
   canal: { left: -38, right: 42, top: -13, bottom: 45 },

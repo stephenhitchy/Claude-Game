@@ -146,6 +146,18 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
       { x: -4, y: 14, w: 4, d: 14, h: 3.6, color: '#2f5a44', rows: 0 },
     ],
   },
+  yard: {
+    past: 'city',
+    skin: { color: '#6a5a5a', down: 5 },
+    patches: [
+      { x0: 0, y0: 0, x1: 36, y1: 28, color: '#8a7a74' }, { x0: 0, y0: 0, x1: 18.2, y1: 13, color: '#8f7660' },
+      { x0: 8.6, y0: 13.2, x1: 17, y1: 21.6, color: '#a08a6c' }, { x0: 28.8, y0: 13.8, x1: 32, y1: 16.6, color: '#5a5668' },
+    ],
+    backdrops: [
+      { x: 0, y: -1, w: 33.8, d: 1, h: 2.6, color: '#8f6a74', rows: 0 },
+      { x: -1, y: -1, w: 1, d: 21, h: 2.6, color: '#7a5a68', rows: 0 },
+    ],
+  },
   site: {
     past: 'city',
     skin: { color: '#7a5f4c', down: 6 },

@@ -752,6 +752,36 @@ function gig(id: string, s: number, n: number): void {
       return tone({ f: 70, to: 180, type: 'sawtooth', len: 0.9, gain: 0.2, attack: 0.2 });
     case 'works2':
       return tone({ f: 170, to: 60, type: 'sawtooth', len: 0.7, gain: 0.16 });
+    case 'press0':
+      return [0, 0.3, 0.6].forEach((at) => tone({ f: 880, type: 'square', at, len: 0.14, gain: 0.12 }));
+    case 'press1':
+      hiss({ from: 2400, to: 200, len: 0.5, gain: 0.5, type: 'lowpass', attack: 0.001 });
+      tone({ f: 70, to: 30, type: 'square', len: 0.35, gain: 0.8, attack: 0.001 });
+      return tone({ f: 420, to: 90, type: 'sawtooth', at: 0.05, len: 0.4, gain: 0.2, vib: [31, 30] });
+    case 'press2':
+      return notes([523, 659, 784, 1047, 1319], 0.07, 'triangle', 0.22, 0.22);
+    case 'press3':
+      return tone({ f: 300, to: 900, type: 'sine', len: 0.09, gain: 0.4, attack: 0.001 });
+    case 'dog0':
+      return tone({ f: 92, to: 118, type: 'sawtooth', len: 0.75, gain: 0.34, attack: 0.08, vib: [27, 22] });
+    case 'dog1':
+      tone({ f: 340, to: 150, type: 'sawtooth', len: 0.12, gain: 0.45, attack: 0.002 });
+      return tone({ f: 380, to: 160, type: 'sawtooth', at: 0.2, len: 0.12, gain: 0.4, attack: 0.002 });
+    case 'dog2':
+      return tone({ f: 260, to: 120, type: 'sine', len: 0.9, gain: 0.16, attack: 0.25 });
+    case 'dog3':
+      tone({ f: 420, to: 640, type: 'triangle', len: 0.1, gain: 0.35, attack: 0.004 });
+      return tone({ f: 460, to: 760, type: 'triangle', at: 0.16, len: 0.14, gain: 0.35, attack: 0.004 });
+    case 'dog4':
+      return tone({ f: 900, to: 520, type: 'triangle', len: 0.13, gain: 0.3, attack: 0.003 });
+    case 'magnet0':
+      return tone({ f: 60, to: 122, type: 'sawtooth', len: 1.1, gain: 0.32, attack: 0.3, vib: [50, 6] });
+    case 'magnet1':
+      return [0, 0.05, 0.13, 0.2].forEach((at, i) => tone({ f: vary(700 + i * 190, 0.2), type: 'square', at, len: 0.18, gain: 0.2, attack: 0.001 }));
+    case 'magnet2':
+      return tone({ f: 130, to: 44, type: 'sawtooth', len: 0.5, gain: 0.3 });
+    case 'horn0':
+      return [311, 392].forEach((f) => tone({ f, type: 'sawtooth', len: 0.9, gain: 0.22, attack: 0.02 }));
     case 'boulder0':
       return tone({ f: 48, to: 60, type: 'sawtooth', len: 1.1, gain: 0.5, attack: 0.2, vib: [17, 12] });
     case 'boulder1':

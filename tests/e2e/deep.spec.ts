@@ -100,7 +100,7 @@ test('the yard plays in 3D: floors, ramps, a lift, people on all of them, and th
   }
   await expect(page.locator('.guest')).toHaveCount(4);
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Building Site', exact: true }).click();
+  await page.getByRole('radio', { name: 'The Scrapyard', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect.poll(() => w.room!.map).toBe('yard');
   await start(page);

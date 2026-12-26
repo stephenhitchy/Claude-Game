@@ -6,6 +6,7 @@ import { blowing, rideAt } from '../../shared/sim/movement.ts';
 import type { GigEvent } from '../gigs.ts';
 import type { WorldView } from '../net/game.ts';
 import type { Fx } from './fx.ts';
+import { DOG, pressAt } from '../../shared/sim/chaos/scrap.ts';
 import { spun, type Spinner } from '../../shared/sim/chaos/works.ts';
 import { toyMaterial } from './toy.ts';
 
@@ -31,6 +32,10 @@ export class Fittings {
   private readonly arms = new Map<number, { mesh: Mesh; t: number; mood: 0 | 1 | 2 }>();
   private readonly ropes: Array<{ ride: Ride; line: Mesh; grip: Mesh; at: Vector3; top: Vector3; home: Vector3 }> = [];
   private readonly spins: Array<{ s: Spinner; mesh: Mesh | null }> = [];
+  /** The head of the press, what the magnet hangs from, and what the dog would like to be off. */
+  private head: Mesh | null = null;
+  private cable: Mesh | null = null;
+  private chain: Mesh | null = null;
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly w = new Vector3();
@@ -52,6 +57,16 @@ export class Fittings {
     }
     for (const o of this.spins.splice(0)) if (o.mesh) this.scene.remove(o.mesh);
     for (const s of map.gigs?.spinners ?? []) this.spins.push({ s, mesh: null });
+    for (const m of [this.head, this.cable, this.chain]) if (m) this.scene.remove(m);
+    this.head = this.cable = this.chain = null;
+    const line = (r: number, color: string) => {
+      const m = new Mesh(new CylinderGeometry(r, r, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color }));
+      m.frustumCulled = false;
+      this.scene.add(m);
+      return m;
+    };
+    if (map.gigs?.magnet) this.cable = line(0.05, '#22222e');
+    if (map.gigs?.dog) this.chain = line(0.035, '#aab4dc');
     for (const ride of map.gigs?.rides ?? []) {
       const vine = ride.look !== 'wire';
       const bar = ride.look === 'trapeze';
@@ -92,6 +107,45 @@ export class Fittings {
     this.swings(world, dt, calm);
     this.air(world, dt, calm);
     this.rounds(world, dt, calm);
+    this.scrap(world, dt, calm);
+  }
+  private between(m: Mesh, a: Vector3, b: Vector3): void {
+    m.position.copy(a);
+    this.v.copy(b).sub(a);
+    m.scale.set(1, this.v.length(), 1);
+    m.quaternion.copy(this.q.setFromUnitVectors(UP, this.v.normalize()));
+  }
+  /** Something coming down, something hanging, and something on a chain. */
+  private scrap(world: WorldView, dt: number, calm: boolean): void {
+    const { press, dog, magnet } = this.map?.gigs ?? {};
+    if (press) {
+      if (!this.head) {
+        const g = this.model('press');
+        if (g) {
+          this.head = new Mesh(g, toyMaterial({ rim: 0.3 }));
+          this.head.castShadow = true;
+          this.scene.add(this.head);
+        }
+      }
+      const { z, mood } = pressAt(press, world.tick ?? 0);
+      const shake = mood === 'warn' && !calm ? 0.03 * sin(this.time * 60) : 0;
+      this.head?.position.set(press.x + shake, (press.z ?? 0) + z, press.y);
+      if (mood === 'warn' && !calm && Math.random() < dt * 20) this.fx.sparks(press.x + (Math.random() - 0.5) * press.w, press.y + press.d / 2, z, 1, '#ffcb45', 2);
+    }
+    const [m, d] = [world.things?.find((t) => t.kind === 'magnet'), world.things?.find((t) => t.kind === 'dog')];
+    if (this.cable && magnet) {
+      this.cable.visible = !!m;
+      if (m) this.between(this.cable, this.w.set(m.x, m.z + 0.6, m.y), new Vector3(m.x, magnet.z + 3.4, m.y));
+      if (m?.mode && !calm && Math.random() < dt * 26) {
+        const a = Math.random() * PI * 2;
+        this.fx.emit('spark', m.x + sin(a) * magnet.r * 0.8, m.y + cos(a) * magnet.r * 0.8, m.z - 2.4 * Math.random(), { color: '#8fb4ff', vz: 5, g: 0, size: 0.09, life: 0.4 });
+      }
+    }
+    if (this.chain && dog) {
+      this.chain.visible = !!d;
+      if (d) this.between(this.chain, this.w.set(dog.x, (dog.z ?? 0) + 0.22, dog.y), new Vector3(d.x + cos(d.a) * 0.18, d.z + ((d.mode ?? 0) & 7 ? 0.55 : 0.26), d.y + sin(d.a) * 0.18));
+      if (d && !calm && ((d.mode ?? 0) & 7) === DOG.asleep && Math.random() < dt * 1.2) this.fx.emit('puff', d.x + 0.5, d.y, d.z + 0.7, { color: '#cfe0ff', vz: 0.9, g: 0, size: 0.14, grow: 0.5, life: 1.3 });
+    }
   }
 
   private suits(world: WorldView, dt: number): void {

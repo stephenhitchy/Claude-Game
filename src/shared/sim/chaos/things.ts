@@ -131,6 +131,9 @@ export const THINGS = {
   lever: { a: 'a lever', mass: 40, radius: 0.32, height: 1.1, bounce: 0.2, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
   armor: { a: 'an empty suit of armor', mass: 60, radius: 0.42, height: 2, bounce: 0.1, drag: 30, hp: Infinity, value: 0, hurt: 1, stands: true, machine: true },
   boulder: { a: 'a boulder', mass: 200, radius: 0.95, height: 1.9, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+  // The scrapyard's (scrap.ts). Neither is ever in anybody's way. They come to you.
+  dog: { a: 'the dog', mass: 60, radius: 0.55, height: 1, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+  magnet: { a: 'a very large magnet', mass: 200, radius: 1, height: 0.7, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -180,7 +183,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;

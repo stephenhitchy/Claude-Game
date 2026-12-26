@@ -196,12 +196,17 @@ describe('what each street does that no other street does, one thing at a time',
     assert.ok(rider.x > 14 && Math.abs(rider.z - 1.05) < 0.02, 'still on deck, on the other side of it');
   });
   /** What has to have happened by the end of each of the new ones, and to whom. */
+  test('do not sit in it', () => {
+    const { s, top } = tops('ejector', 4);
+    assert.ok(top[0]! > 5 && s.owl(0).body.z > 4.8, 'on top of the tank, which is where the wire starts');
+  });
   const NEW: Record<string, readonly [seconds: number, gigs: readonly string[], hit: readonly number[]]> = {
     dominoes: [5, ['topple0'], [1]], armor: [5, ['armor0', 'armor1'], [0]], boulder: [8, ['plate0', 'boulder0', 'boulder1'], []], vine: [4, [], []],
     wave: [6, ['lever0', 'works1'], [1]], rotor: [5, ['spinner0'], []], sluice: [5, ['lever0', 'passage1'], []], carousel: [6, ['works1'], []],
     walls: [5, ['plaster1'], [1]], digger: [5, ['spinner0'], []], loos: [6, ['passage1'], []], disco: [6, ['boulder0', 'boulder1'], [1]],
     exit: [8, ['works1', 'door1'], []], engine: [7, ['passage1'], [0, 1]], tumble: [7, ['gale1', 'boulder0'], []], bull: [5, ['works1'], []], train: [7, ['cart0'], [0]],
     roulette: [6, ['works1'], []], pinball: [7, ['bumper0'], []], dice: [6, ['boulder1'], [1]], wash: [6, ['spinner0'], []],
+    dog: [6, ['lever0', 'horn0', 'dog0', 'dog1'], []], fetch: [6, ['dog3', 'dog1'], []], compactor: [6, ['press1', 'press2'], [0]], magnet: [7, ['lever0', 'magnet0', 'magnet1', 'magnet2'], []], ejector: [4, [], []], shredder: [4, [], [0]],
   };
   for (const [name, [seconds, want, hit]] of Object.entries(NEW)) test(`${name}, on its own`, () => {
     const { s, gigs } = tops(name, seconds);

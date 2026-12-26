@@ -4,6 +4,7 @@ import { outside, OWL_HEIGHT, topOf } from '../ground.ts';
 import { aloft, blowing, height } from '../movement.ts';
 import type { ThingRow } from '../round.ts';
 import { NOBODY } from './causes.ts';
+import { Scrap, type Scrapyard } from './scrap.ts';
 import { footprint, type Gives, kindCode, type Placed } from './things.ts';
 import type { ChaosWorld, Fighter, Thing } from './world.ts';
 
@@ -18,7 +19,7 @@ const c100 = (n: number) => Math.round(n * 100);
  * things off from the other side of the room. A map says what it has; nothing
  * here knows which map it is in. As ever, whoever started it owns it.
  */
-export interface Building {
+export interface Building extends Scrapyard {
   /** In here, out there. `v` is how fast you are going when you get there. */
   passages?: readonly Passage[];
   /** Rolls when its name is pulled, along these points, and goes wherever the last one is. */
@@ -54,7 +55,7 @@ export interface Spinner {
   every?: number;
   lasts?: number;
   from?: number;
-  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar' | 'flipper' | 'brush';
+  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar' | 'flipper' | 'brush' | 'teeth';
 }
 export const SPINNER = { thick: 0.35, tall: 0.45, slow: 2.2 } as const;
 /** Which way the first arm points at this tick, and how fast it is going. */
@@ -73,7 +74,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb' | 'magic' | 'phone';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine' | 'cannon' | 'tomb' | 'magic' | 'phone' | 'ejector';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }
@@ -86,7 +87,7 @@ const ROLL = { rumble: 0.75, r: 0.95, dmg: 46, rest: 11, gain: 9 } as const;
 const GAS = { drift: 0.55, taste: 1.1 } as const;
 
 /** What a gate says it is, to anybody listening. */
-const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works', target: 'target', vault: 'vault' };
+const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', scrap: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works', target: 'target', vault: 'vault' };
 export const voice = (p: Placed): string => (p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
 
 interface Gate {
@@ -118,6 +119,8 @@ export class Works {
   private readonly thingPassed = new Map<number, number>();
   boulder: { mood: 'wait' | 'rumble' | 'roll' | 'rest'; t: number; leg: number; far: number; rolled: number; v: number; x: number; y: number; z: number; cause: number; hit: Set<number> } | null = null;
   private readonly gales: Array<{ id: number; p: Placed }> = [];
+  /** Something that comes down, something that picks things up, and something on a chain. */
+  readonly scrap: Scrap;
   private gasIn: number;
   private seen = '';
   private readonly idle: boolean;
@@ -133,7 +136,8 @@ export class Works {
     const way = gigs?.boulder?.way;
     if (way) this.boulder = { mood: 'wait', t: 0, leg: 0, far: 0, rolled: 0, v: 0, x: way[0]![0], y: way[0]![1], z: way[0]![2], cause: NOBODY, hit: new Set() };
     this.gasIn = (gigs?.gas?.every ?? 0) * 0.55;
-    this.idle = !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight && !gigs?.spinners && !gigs?.bumpers && !this.gales.length;
+    this.scrap = new Scrap(world);
+    this.idle = !this.scrap.any && !this.gates.length && !this.plates.length && !this.suits.length && !way && !gigs?.passages && !gigs?.gas && !gigs?.midnight && !gigs?.spinners && !gigs?.bumpers && !this.gales.length;
   }
 
   step(): void {
@@ -144,6 +148,7 @@ export class Works {
     this.stepBoulder();
     this.stepPassages();
     this.stepGas();
+    this.scrap.step();
     for (const c of this.world.map.gigs?.clock ?? []) if ((this.world.tick + Math.round(c.from / DT)) % Math.round(c.every / DT) === 0) this.pull(c.name, NOBODY);
     for (const s of this.world.map.gigs?.spinners ?? []) this.sweep(s);
     if (this.world.map.gigs?.bumpers) this.bump(this.world.map.gigs.bumpers);
@@ -297,6 +302,10 @@ export class Works {
     this.rested.set(t.id, world.tick + 45);
     this.say('lever', 0, t, { n: t.id });
     this.pull(name, cause);
+    if (name === 'horn') {
+      this.say('horn', 0, t);
+      world.block.noise(t.x, t.y, 6, cause);
+    }
   }
   private stepPlates(): void {
     const { world } = this;
@@ -318,6 +327,7 @@ export class Works {
       Object.assign(this.boulder, { mood: 'rumble', t: ROLL.rumble, cause: world.note('press', boulder.what ?? 'boulder', NOBODY, cause) });
       this.say('boulder', 0, this.boulder);
     }
+    this.scrap.pull(name, cause);
     // It was always coming. Now it is coming now.
     if (name === 'taxi' && !world.map.shut) world.taxiIn = min(world.taxiIn, 0.4);
     for (const c of charges ?? []) if (c.name === name) world.addBlast(c.x, c.y, c.r, c.power, cause, 'barrel', c.z);
@@ -560,6 +570,7 @@ export class Works {
   }
   /** Metal on stone, in the wrong air. */
   swiped(f: Fighter, metal: boolean, cause: number): void {
+    this.scrap.poked(f, 1.5);
     if (!metal) return;
     for (const g of this.world.zones) if (g.kind === 'gas' && g.ttl > 0.2 && hypot(g.x - f.body.x, g.y - f.body.y) < g.r && abs(g.z - f.body.z) < 1.2 && height(f.body) < 1.5) this.light(g, cause);
   }
@@ -567,11 +578,12 @@ export class Works {
   /** Only while it is somewhere other than where it lives. */
   rows(full: boolean): ThingRow[] {
     const b = this.boulder;
-    if (!b) return [];
+    const out = this.scrap.rows(full);
+    if (!b) return out;
     const row: ThingRow = [BOULDER_ID, kindCode('boulder'), c100(b.x), c100(b.y), c100(b.z), c100(b.rolled % 1000), b.mood === 'rest' ? 1 : 0, 0];
     const text = row.join();
-    if (!full && text === this.seen) return [];
+    if (!full && text === this.seen) return out;
     if (!full) this.seen = text;
-    return [row];
+    return [...out, row];
   }
 }

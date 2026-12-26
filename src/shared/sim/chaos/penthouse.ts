@@ -205,7 +205,7 @@ export const PENTHOUSE_GIGS: Gigs = {
 /** The laundry chutes. */
 export const PENTHOUSE_HOLES: readonly Spot[] = [[4, 6.6], [30.4, 19.7]];
 export const PENTHOUSE_SPAWNS: readonly Spot[] = [
-  [2.6, 2.6], [8.2, 2.4], [16, 3.2], [10, 1, BAR], [27.6, 11.6, BAR], [30.6, 11.4, BAR], [27.2, 2.6, PAD.top], [31.6, 7.4, PAD.top], [14.6, 18.7], [10, 18.7], [5.6, 17.4], [1.9, 16.2, 2.5], [1.4, 7.6],
+  [2.6, 2.6], [8.2, 2.4], [16, 3.2], [10, 1, BAR], [27.6, 11.6, BAR], [30.6, 11.4, BAR], [26.5, 26.8], [18.5, 15.4, DECK], [14.6, 18.7], [10, 18.7], [5.6, 17.4], [1.9, 16.2, 2.5], [1.4, 7.6],
   [7.2, 11, DECK], [15.6, 5.6, DECK], [12.6, 13.9, DECK], [25.2, 18.6], [33.6, 17.6], [28.8, 21.8], [33, 25.2], [25.2, 23.6], [3.4, 23, TUB.top],
 ];
 export const PENTHOUSE_FOOD: readonly Spot[] = [

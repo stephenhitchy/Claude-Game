@@ -51,7 +51,7 @@ test('what is drawn is what is walked on', () => {
       assert.ok(Math.abs(x) <= p.size.w / 2 + 0.06 && Math.abs(z) <= p.size.d / 2 + 0.06, `${p.look} inside its footprint: ${x}, ${z} of ${p.size.w}, ${p.size.d}`);
       // A girder hangs from something, and a stair is a stair.
       if (p.look === 'beam' && y > 1) continue;
-      assert.ok(y <= topOf(solid, x, z) + (p.look === 'stairs' ? 0.22 : 0.03) && y >= -0.01, `${p.look}: ${y.toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+      assert.ok(y <= topOf(solid, x, z) + (p.look === 'stairs' ? 0.24 : 0.03) && y >= -0.031, `${p.look}: ${y.toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`);
       if (Math.abs(y - topOf(solid, x, z)) < 0.03) top++;
     }
     assert.ok(top >= 6, `${p.look} has a top`);

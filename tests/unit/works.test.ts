@@ -11,6 +11,9 @@ import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
 import { DESERT_GIGS, RAIL, TOMB } from '../../src/shared/sim/chaos/desert.ts';
 import { BUMPS, CASINO_GIGS, LANE, PIN, WHEEL } from '../../src/shared/sim/chaos/casino.ts';
+import { DOGHOUSE, PRESSED, SHREDDER, YARD_GIGS } from '../../src/shared/sim/chaos/yard.ts';
+import { DOG, PRESS, pressAt } from '../../src/shared/sim/chaos/scrap.ts';
+import { weapon, weaponFromCode } from '../../src/shared/sim/chaos/weapons.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -616,5 +619,127 @@ describe('All In', () => {
       s.run(1.75);
       assert.ok(Math.hypot(s.owl(0).body.x - to[0], s.owl(0).body.y - to[1]) < 2.5);
     }
+  });
+});
+
+describe('The Scrapyard', () => {
+  const yard = (n = 2) => {
+    const s = new Street({ map: 'yard', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 4 + i, 6);
+    return s;
+  };
+  const scrap = (s: Street) => s.w.machines.works.scrap;
+  /** Runs until the press is about to come down. */
+  const until = (s: Street, mood: string, each: () => void = () => {}) => {
+    for (let i = 0; i < 600 && pressAt(YARD_GIGS.press!, s.w.tick).mood !== mood; i++) { each(); s.run(1 / TICK_HZ); }
+  };
+  test('the press keeps its own time, warns you first, and is up for most of it', () => {
+    const moods = Array.from({ length: 9 * TICK_HZ }, (_, i) => pressAt(YARD_GIGS.press!, i));
+    assert.ok(moods.filter((m) => m.mood === 'up').length > moods.length * 0.45);
+    assert.ok(moods.filter((m) => m.mood === 'warn').length >= TICK_HZ);
+    assert.ok(moods.every((m) => m.z >= PRESS.low - 1e-9 && m.z <= PRESS.up + 1e-9));
+  });
+  test('what goes in as a bad idea comes out as a worse one', () => {
+    const s = yard();
+    s.run(4);
+    s.w.spawn('bat', PRESSED.x, PRESSED.y, 0.1, -1);
+    s.w.spawn('trash', PRESSED.x - 0.6, PRESSED.y + 0.3, 0.1, -1);
+    until(s, 'down'); s.run(0.2);
+    const out = gigs(s, 'press', 2);
+    assert.equal(out.length, 1);
+    assert.equal(weapon(weaponFromCode(out[0]!.n!)!).rarity, 'uncommon');
+    assert.ok(![...s.w.things.values()].some((t) => t.kind === 'bat' && Math.abs(t.x - PRESSED.x) < 1.5 && Math.abs(t.y - PRESSED.y) < 1.4), 'and the old one does not');
+    assert.ok([...s.w.things.values()].some((t) => t.spec.weapon === weaponFromCode(out[0]!.n!) && t.y > PRESSED.y + 1.4), 'it is on the ground outside');
+  });
+  test('rubbish comes out as smaller rubbish', () => {
+    const s = yard();
+    s.run(4);
+    s.w.spawn('trash', PRESSED.x, PRESSED.y, 0.1, -1);
+    until(s, 'down'); s.run(0.2);
+    assert.equal(gigs(s, 'press', 3).length, 1);
+    assert.ok([...s.w.things.values()].some((t) => t.kind === 'can'));
+  });
+  test('it does the same for whoever is holding it, and for whoever is not', () => {
+    const s = yard();
+    s.run(4);
+    s.give(0, 'pan');
+    until(s, 'down', () => { s.put(0, PRESSED.x, PRESSED.y); s.put(1, PRESSED.x + 0.9, PRESSED.y); s.give(0, 'pan'); });
+    s.run(0.3);
+    assert.ok([0, 1].every((p) => s.of('hit').some((h) => h.p === p && h.m === 'crush')));
+    assert.equal(weapon(s.owl(0).hand!.id).rarity, 'uncommon');
+    assert.equal(s.owl(1).hand, null);
+    assert.ok([0, 1].every((p) => s.owl(p).body.y > PRESSED.y + PRESSED.d / 2), 'out of the side');
+  });
+  test('the dog sleeps until somebody is loud, goes as far as the chain goes, and lies down again', () => {
+    const s = yard();
+    s.run(2);
+    assert.equal(scrap(s).dog!.mood, 'asleep');
+    s.put(0, 17.5, 23.4, 100, 0.22);
+    s.click(0, Math.PI / 2, 'attack', 0.3);
+    assert.equal(gigs(s, 'horn').length, 1);
+    assert.equal(scrap(s).dog!.mood, 'awake');
+    s.put(0, 4, 6);
+    s.put(1, DOGHOUSE.x + 2, DOGHOUSE.y + 1);
+    s.run(2.2);
+    assert.ok(gigs(s, 'dog', 1).some((e) => e.p === 1) && s.of('hit').some((h) => h.p === 1));
+    let far = 0;
+    for (let i = 0; i < 8 * TICK_HZ; i++) {
+      // Just out of reach, and it knows.
+      if (i < 90) s.put(1, DOGHOUSE.x + DOGHOUSE.chain + 1.4, DOGHOUSE.y);
+      else s.put(1, 4, 5);
+      s.run(1 / TICK_HZ);
+      const d = scrap(s).dog!;
+      far = Math.max(far, Math.hypot(d.x - DOGHOUSE.x, d.y - DOGHOUSE.y));
+    }
+    assert.ok(far <= DOGHOUSE.chain + 1e-6, `${far}`);
+    assert.equal(scrap(s).dog!.mood, 'asleep');
+    assert.equal(gigs(s, 'dog', 2).length, 1);
+  });
+  test('throw it something and it is your dog, and what it does is your doing', () => {
+    const s = yard();
+    s.run(1);
+    const { x, y } = scrap(s).dog!;
+    s.put(0, x, y + 3.6); s.give(0, 'pan');
+    s.click(0, -Math.PI / 2, 'alt', 0.6);
+    assert.ok(gigs(s, 'dog', 3).some((e) => e.p === 0));
+    s.put(1, DOGHOUSE.x + 1, DOGHOUSE.y + 1, 4);
+    s.run(2);
+    assert.ok(!s.of('hit').some((h) => h.p === 0), 'it does not bite you');
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0), 'it bites them, and that is on you');
+    const row = s.m.snapshot(true).o!.find((r) => r[0] === 294)!;
+    assert.equal((row[6] >> 10) & 7, DOG.friend);
+    assert.equal(row[6] >> 13, 1);
+  });
+  test('the magnet takes anything made of metal, whoever is holding it, and drops it under the press', () => {
+    const s = yard();
+    const [from, to] = YARD_GIGS.magnet!.way;
+    s.run(2);
+    s.put(0, 20.9, 8.4); s.put(1, from[0] + 0.6, from[1] + 0.4); s.give(1, 'pan');
+    s.click(0, -Math.PI / 2, 'attack', 2.4);
+    assert.equal(gigs(s, 'magnet', 1).length, 1);
+    assert.ok(s.owl(1).body.z > 1.5, 'up');
+    s.run(1.6);
+    assert.ok(Math.hypot(s.owl(1).body.x - to[0], s.owl(1).body.y - to[1]) < 1, 'and along');
+    s.run(1.5);
+    assert.equal(gigs(s, 'magnet', 2).length, 1);
+    assert.equal(scrap(s).magnet!.owls.size, 0);
+  });
+  test('you can always let go of it', () => {
+    const s = yard();
+    const [from] = YARD_GIGS.magnet!.way;
+    s.run(2);
+    s.put(0, 20.9, 8.4); s.put(1, from[0] + 0.6, from[1] + 0.4); s.give(1, 'pan');
+    s.click(0, -Math.PI / 2, 'attack', 2);
+    assert.ok(scrap(s).magnet!.owls.has(1));
+    s.click(1, 0, 'alt', 0.5);
+    assert.ok(!scrap(s).magnet!.owls.has(1));
+    s.run(1);
+    assert.ok(s.owl(1).body.z < 0.1);
+  });
+  test('the shredder is a hole with opinions', () => {
+    const s = yard();
+    s.put(0, (SHREDDER.x0 + SHREDDER.x1) / 2, (SHREDDER.y0 + SHREDDER.y1) / 2, 30);
+    s.run(1);
+    assert.ok(s.owl(0).dead > 0);
   });
 });

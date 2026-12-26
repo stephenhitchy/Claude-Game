@@ -34,7 +34,7 @@ import { drawRing } from './ring.ts';
 import { gigLook, marks, nowMap } from '../gigs.ts';
 import { drawOmens, drawOverhead } from './showtime.ts';
 import { midnightAt } from '../gigs.ts';
-import { drawArmor, drawBoulder, drawDark, drawLever, drawPassage, drawRides, drawSpinner, drawTurning } from './fittings.ts';
+import { drawArmor, drawBoulder, drawDark, drawDog, drawLever, drawMagnet, drawPress, drawPassage, drawRides, drawSpinner, drawTurning } from './fittings.ts';
 import { drawBall, drawChandelier, drawClaw, drawFlytrap, drawGhost, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
@@ -348,6 +348,8 @@ export class Stage implements StageLike {
     const now = nowMap(this.map, world.things);
     for (const p of now.layout) if (p.turns && p.size) items.push({ key: this.depth(p.x, p.y, (p.z ?? 0) + p.size.h, -0.35), draw: () => drawTurning(c, p.x, p.y, (p.z ?? 0) + p.size!.h, p.size!.w / 2, p.turns!, world.tick ?? 0) });
     for (const s of this.map.gigs?.spinners ?? []) items.push({ key: this.depth(s.x, s.y, s.z, 0.8), draw: () => drawSpinner(c, s, world.tick ?? 0) });
+    const press = this.map.gigs?.press;
+    if (press) items.push({ key: this.depth(press.x, press.y, 2, 0.6), draw: () => drawPress(c, press, world.tick ?? 0) });
     for (const m of marks(now, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
     this.wading(items, world);
     const { show } = world;
@@ -766,6 +768,14 @@ export class Stage implements StageLike {
         }
         if (t.kind === 'claw') {
           items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawClaw(c, t.x, t.y, t.z, t.a, world.floorAt?.(t.x, t.y, t.z) ?? 0, this.time) });
+          continue;
+        }
+        if (t.kind === 'magnet') {
+          items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawMagnet(c, t.x, t.y, t.z, !!t.mode, this.time) });
+          continue;
+        }
+        if (t.kind === 'dog') {
+          items.push({ key: this.depth(t.x, t.y, t.z, 0.2), draw: () => (this.raise(t.z, () => shadowAt(c, t.x, t.y, 0, 0.6)), drawDog(c, t, this.map.gigs?.dog, this.time)) });
           continue;
         }
         if (t.kind === 'boulder') {

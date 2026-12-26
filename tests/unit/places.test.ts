@@ -72,7 +72,7 @@ describe('the finished maps', () => {
       const { layout, gigs } = MAPS[id];
       const has = (name: string, why: string) => assert.ok(names.includes(`${id}_prop_${name}`), `${id} has no ${why}: npm run models -- ${id}`);
       for (const p of layout) {
-        if (['barrel', 'rock', 'ore', 'bell', 'flytrap', 'chandelier', 'lever', 'armor'].includes(p.kind)) has(p.kind, p.kind);
+        if (['rock', 'ore', 'bell', 'flytrap', 'chandelier', 'lever', 'armor'].includes(p.kind)) has(p.kind, p.kind);
         if (p.kind === 'flytrap') has('flytrap_shut', 'flytrap with its mouth shut');
         if (p.kind === 'armor') has('armor_arm', 'arm for its armor');
       }

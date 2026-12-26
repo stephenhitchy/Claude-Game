@@ -127,6 +127,11 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   tin: { side: '#5a6080', top: '#8e98b8', finish: MATT },
   phone: { side: '#5a3fc0', top: '#8a6fe8', finish: MATT },
   wash: { side: '#3f8fd8', top: '#8fd0ee', finish: MATT },
+  scrap: { side: '#c9566b', top: '#d88a94', finish: STEEL },
+  tires: { side: '#2a2a3c', top: '#4a4a62', finish: MATT },
+  bus: { side: '#ffc23b', top: '#ffe08a', finish: MATT },
+  kennel: { side: '#d8705a', top: '#a84a3a', finish: MATT },
+  ejector: { side: '#22222e', top: '#ff5d5d', finish: LIT },
   chip: { side: '#e8485e', top: '#ff7a8a', finish: MATT },
   felt: { side: '#6a3a2a', top: '#1f7a55', finish: MATT },
   rail: { side: '#c98a2c', top: '#ffb13b', finish: MATT },
@@ -305,7 +310,8 @@ export function away(w: number, d: number, plan: Plan): { ground: Shape; behind:
       if (x > -9 && z > -9 && x < w + 3 && z < d + 3) continue;
       const near = Math.max(x - w, z - d);
       if (Math.max(x - w, z - d) > 38 || rnd() < 0.08) continue;
-      const h = 2 + rnd() * (near > 8 ? 7.5 : 5);
+      // In front, never as high as the street. Nobody came to look at an office block.
+      const h = Math.min(2 + rnd() * (near > 8 ? 7.5 : 5), near > 2 ? -deep - 0.2 : 99);
       const [bw, bd] = [3.4 + rnd() * 1.6, 3.4 + rnd() * 1.6];
       o.box(x, deep, z, x + bw, deep + h, z + bd, paint(tones[Math.floor(rnd() * tones.length)]!), MATT, paint('#3a4384'));
       const floors = Math.floor(h / 0.9);

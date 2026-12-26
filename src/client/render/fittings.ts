@@ -1,5 +1,6 @@
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { rideAt } from '../../shared/sim/movement.ts';
+import { pressAt, type Press } from '../../shared/sim/chaos/scrap.ts';
 import { spun, type Spinner } from '../../shared/sim/chaos/works.ts';
 import type { OwlView } from '../net/game.ts';
 import { type Ctx, INK, isoX, isoY, Z } from './iso.ts';
@@ -74,6 +75,100 @@ export function drawSpinner(c: Ctx, s: Spinner, tick: number): void {
   c.fillStyle = '#eef2ff';
   c.fill();
   stroke(c, 0.06, INK);
+}
+const at = (x: number, y: number, z: number): readonly [number, number] => [isoX(x, y), isoY(x, y, z)];
+function face(c: Ctx, pts: ReadonlyArray<readonly [number, number]>, col: string): void {
+  c.beginPath();
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = col;
+  c.fill();
+  stroke(c, 0.07, INK);
+}
+/** The part that comes down. Stripes, because somebody was made to. */
+export function drawPress(c: Ctx, p: Press, tick: number): void {
+  const { z, mood } = pressAt(p, tick);
+  const [x0, x1, y0, y1] = [p.x - p.w / 2 + 0.1, p.x + p.w / 2 - 0.1, p.y - p.d / 2 + 0.1, p.y + p.d / 2 - 0.1];
+  const [lo, hi] = [z + (p.z ?? 0), z + (p.z ?? 0) + 0.8];
+  c.beginPath();
+  c.moveTo(...at(p.x, p.y, hi));
+  c.lineTo(...at(p.x, p.y, hi + 5));
+  stroke(c, 0.5, INK);
+  stroke(c, 0.36, '#c7cff2');
+  face(c, [at(x0, y1, lo), at(x1, y1, lo), at(x1, y1, hi), at(x0, y1, hi)], '#ffcb45');
+  face(c, [at(x1, y0, lo), at(x1, y1, lo), at(x1, y1, hi), at(x1, y0, hi)], '#d99a2c');
+  face(c, [at(x0, y0, hi), at(x1, y0, hi), at(x1, y1, hi), at(x0, y1, hi)], '#6a7096');
+  for (let i = 0; i < 5; i++) {
+    const [a, b] = [x0 + ((i + 0.15) / 5) * (x1 - x0), x0 + ((i + 0.55) / 5) * (x1 - x0)];
+    face(c, [at(a, y1, lo + 0.05), at(b, y1, lo + 0.05), at(b + 0.25, y1, hi - 0.05), at(a + 0.25, y1, hi - 0.05)], '#1c2142');
+  }
+  if (mood === 'warn' || mood === 'slam') {
+    c.beginPath();
+    for (const [i, q] of [at(x0, y0, 0.05), at(x1, y0, 0.05), at(x1, y1, 0.05), at(x0, y1, 0.05)].entries()) i ? c.lineTo(...q) : c.moveTo(...q);
+    c.closePath();
+    stroke(c, 0.14, Math.floor(tick / 5) % 2 ? '#ff5d3a' : '#ffcb45');
+  }
+}
+export function drawMagnet(c: Ctx, x: number, y: number, z: number, on: boolean, t: number): void {
+  const [sx, sy] = at(x, y, z);
+  c.beginPath();
+  c.moveTo(sx, sy - 0.5);
+  c.lineTo(sx, sy - 8);
+  stroke(c, 0.12, INK);
+  for (const [dy, r, col] of [[0, 1.05, '#c93a3a'], [-0.35, 1.05, '#e8485e'], [-0.42, 0.5, '#8d97c8']] as const) {
+    c.beginPath();
+    c.ellipse(sx, sy + dy, r, r * 0.5, 0, 0, TAU);
+    c.fillStyle = col;
+    c.fill();
+    stroke(c, 0.08, INK);
+  }
+  if (!on) return;
+  for (let i = 0; i < 3; i++) {
+    c.beginPath();
+    c.ellipse(sx, sy + 0.5 + ((t * 2 + i / 3) % 1) * 2.4, 0.9 + 0.3 * i, 0.4, 0, 0, Math.PI);
+    stroke(c, 0.07, '#8fb4ff');
+  }
+}
+/** Four legs, one collar, and a face like a dropped pie. */
+export function drawDog(c: Ctx, d: { x: number; y: number; z: number; a: number; mode?: number; vx: number; vy: number }, pin: { x: number; y: number } | undefined, t: number): void {
+  const mood = (d.mode ?? 0) & 7;
+  const running = Math.hypot(d.vx, d.vy) > 1;
+  const [sx, sy] = at(d.x, d.y, d.z);
+  if (pin) {
+    c.beginPath();
+    c.moveTo(...at(pin.x, pin.y, 0.2));
+    c.lineTo(sx, sy - 0.4);
+    stroke(c, 0.1, INK);
+    stroke(c, 0.05, '#aab4dc');
+  }
+  c.save();
+  c.translate(sx, sy - (running ? Math.abs(Math.sin(t * 15)) * 0.2 : 0));
+  // It looks where it is going, or at least to that side.
+  if (Math.cos(d.a) - Math.sin(d.a) < 0) c.scale(-1, 1);
+  const lie = mood === 0;
+  const blob = (x: number, y: number, rx: number, ry: number, col: string) => {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU);
+    c.fillStyle = col;
+    c.fill();
+    stroke(c, 0.07, INK);
+  };
+  if (!lie) for (const x of [-0.42, -0.2, 0.24, 0.44]) blob(x, -0.12, 0.1, 0.2, '#b98a5a');
+  blob(-0.05, lie ? -0.26 : -0.52, 0.66, lie ? 0.28 : 0.38, '#c99a68');
+  blob(0.5, lie ? -0.3 : -0.78, 0.36, 0.33, '#dbb080');
+  blob(0.7, lie ? -0.2 : -0.68, 0.2, 0.15, '#f0d8b0');
+  blob(0.3, lie ? -0.42 : -1, 0.12, 0.2, '#7a5238');
+  c.fillStyle = INK;
+  c.fillRect(0.78, lie ? -0.3 : -0.8, 0.12, 0.08);
+  if (lie) c.fillRect(0.46, -0.36, 0.16, 0.04);
+  else {
+    c.beginPath();
+    c.arc(0.54, -0.86, 0.06, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = mood === 4 ? '#6ff2cf' : '#e8485e';
+  c.fillRect(0.2, lie ? -0.3 : -0.7, 0.1, 0.3);
+  c.restore();
 }
 /** Marks on a floor that goes round, so that you can see that it does. */
 export function drawTurning(c: Ctx, x: number, y: number, z: number, r: number, turns: number, tick: number): void {

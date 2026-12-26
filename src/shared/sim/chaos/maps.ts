@@ -10,7 +10,8 @@ import { MANOR, MANOR_FOOD, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './mano
 import { MINE, MINE_FOOD, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
 import { PENTHOUSE, PENTHOUSE_FOOD, PENTHOUSE_GIGS, PENTHOUSE_HOLES, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { SITE, SITE_FOOD, SITE_GIGS, SITE_HOLES, SITE_SPAWNS } from './site.ts';
-import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
+import { YARD, YARD_FOOD, YARD_GIGS, YARD_HOLES, YARD_SPAWNS } from './yard.ts';
+import { at, LAYOUT, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
 /** A street to fight on. The server, every client and both renderers read the same one. */
 export interface StreetMap {
@@ -68,7 +69,7 @@ const CORNER: readonly Placed[] = [
   grate(12.95, 9.65, 1.3, 1),
   at('cabinet', 0.6, 12.4),
   // The awnings have been repaired. With what, nobody has asked.
-  slab('deck', 7.2, 0.8, 1.6, 3.4, 1.4, 0.16, { look: 'awning', paint: '#c93a2c', spring: 10.5 }),
+  slab('deck', 6.9, 0.8, 1.6, 2.8, 1.4, 0.16, { look: 'awning', paint: '#c93a2c', spring: 10.5 }),
   slab('deck', 15.2, 0.8, 1.6, 2.4, 1.4, 0.16, { look: 'awning', paint: '#2f9a8a', spring: 10.5 }),
   // They still work. Nobody knows who is paying for them.
   ...PHONES.map(([x, y]) => slab('deck', x, y, 0, 0.95, 0.8, 1.95, { look: 'phone', paint: '#5a3fc0' })),
@@ -136,60 +137,10 @@ const STRIP: readonly Placed[] = [
   at('lever', 11, 13.1, { pulls: 'taxi' }),
 ];
 
-/**
- * The Lot, called the yard everywhere in the code. The corner, after
- * the builders moved in and lost interest: every kind of floor there is, close
- * together, on five levels, and somebody left the wrecking ball going.
- */
-const YARD: readonly Placed[] = [
-  at('bouncer', 2.9, 1),
-  // The site office, its upstairs, and a tank nobody has checked.
-  slab('deck', 11.5, 1.55, 0, 5, 2.7, 2.4, { look: 'office', paint: '#d8705a' }),
-  slab('deck', 12.7, 1.05, 2.4, 2.4, 1.7, 1.3, { look: 'office', paint: '#e5a24d' }),
-  slab('deck', 13.25, 0.85, 3.7, 1.3, 1.3, 1.2, { look: 'container', paint: '#5a8fd6' }),
-  slab('ramp', 6.75, 1.5, 0, 4.5, 1.4, 0, { slope: { x: 2.4 / 4.5, y: 0 }, look: 'boards' }),
-  slab('lift', 14.95, 1.7, 0, 1.7, 1.7, 0.25, { path: { z: 2.15, go: 2.2, wait: 1.6 } }),
-  // Across the road, over everybody's head.
-  slab('deck', 10.2, 5.05, 2.15, 1.5, 4.5, 0.25, { look: 'bridge' }),
-  // Scaffolding, on four legs, for now.
-  slab('scaffold', 10.2, 8.7, 2.15, 3.4, 2.8, 0.25, { stands: 'a', look: 'boards' }),
-  leg(8.75, 7.55, 'a'),
-  leg(11.65, 7.55, 'a'),
-  leg(8.75, 9.85, 'a'),
-  leg(11.65, 9.85, 'a'),
-  slab('ramp', 6.75, 8.9, 0, 3.5, 1.3, 0, { slope: { x: 2.4 / 3.5, y: 0 }, look: 'stairs' }),
-  // Something to climb: a car, a container, and the one on top of that.
-  at('car', 13.55, 8.6),
-  slab('deck', 15.95, 8.3, 0, 1.9, 4.4, 2.1, { look: 'container', paint: '#3f9f8c' }),
-  slab('deck', 16.05, 7, 2.1, 1.6, 1.7, 1.25, { look: 'container', paint: '#c9566b' }),
-  // A girder on a crane that somebody left running.
-  slab('lift', 13.4, 11.7, 1.85, 2.4, 1.1, 0.2, { path: { x: -7.2, go: 4.2, wait: 1.2 }, look: 'beam' }),
-  slab('deck', 3.2, 11.2, 0, 2.6, 1.9, 1.2, { look: 'container', paint: '#d9a441' }),
-  // Goes to the skip, whatever is on it.
-  slab('deck', 9.6, 12.5, 0, 9, 0.9, 0.26, { look: 'belt', belt: { x: 3.4, y: 0 } }),
-  at('dumpster', 15.7, 11.9),
-  at('vending', 0.5, 8.3),
-  at('lamp', 3.4, 4.5),
-  at('lamp', 13.9, 4.5),
-  at('hydrant', 1.5, 6.4),
-  at('bench', 4.1, 7),
-  at('vending', 9.6, 0.65, { z: 2.4 }),
-  loose('trash', 4.75, 3.2),
-  loose('trash', 12.3, 11.2),
-  loose('cone', 7.6, 6.4),
-  loose('cone', 13.6, 6.6),
-  loose('mailbox', 17.2, 3.4),
-  { ...loose('table', 10.9, 2.1), z: 2.4 },
-  { ...loose('trash', 13, 2.4), z: 2.4 },
-  { ...loose('cone', 11.4, 8), z: 2.4 },
-  { ...loose('mailbox', 15.7, 9.9), z: 2.1 },
-];
-
 export const MAPS: Record<MapId, StreetMap> = {
   yard: {
-    id: 'yard', name: 'The Lot', blurb: 'The Corner, after the builders moved in and lost interest', w: ARENA.w, d: ARENA.d, layout: YARD, solids: [], holes: [[7.4, 5.6], [13, 10.4]], shut: true, tall: true, gigs: { ball: { x: 5.2, y: 5.9, rope: 7.4, way: 'x' } },
-    spawns: [[4.4, 3.8], [16.8, 5], [9.3, 2.2, 2.4], [1.2, 11.9], [11, 9.2, 2.4], [15.9, 9.4, 2.1], [6.2, 10.9], [12.6, 6.8], [1.6, 8], [13.3, 2.35, 2.4], [7.4, 4.3], [17.4, 11.2]],
-    food: [[1.6, 5.4], [12.4, 5.6], [9.9, 11.6], [17.2, 6.2], [10.2, 1.2, 2.4]], feast: [16, 6.9, 3.35],
+    id: 'yard', name: 'The Scrapyard', blurb: 'Mind the dog. Mind the magnet. Mind', away: true, w: 36, d: 28, layout: YARD, solids: [], holes: YARD_HOLES, shut: true, tall: true, gigs: YARD_GIGS,
+    spawns: YARD_SPAWNS, food: YARD_FOOD, feast: [9.4, 15.2],
   },
   site: {
     id: 'site', name: 'The Building Site', blurb: 'Three floors, half of them in, and a show home made of plasterboard', w: 34, d: 28, layout: SITE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: SITE_GIGS,
@@ -249,7 +200,7 @@ export const MOB = 6;
 /** Where a night goes, by how many came. A different street every round, and round again after the last. */
 const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
   few: ['corner', 'yard', 'manor', 'penthouse', 'site', 'mine', 'airport', 'canal', 'desert', 'casino', 'forest'],
-  some: ['strip', 'casino', 'desert', 'airport', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
+  some: ['strip', 'casino', 'yard', 'desert', 'airport', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
   many: ['district', 'casino', 'desert', 'airport', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
 };
 /** `round` is how many have been played already. */

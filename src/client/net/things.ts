@@ -23,6 +23,8 @@ export interface ThingView {
   /** Has eyes, and is using them. */
   alive?: boolean;
   alarm?: boolean;
+  /** What sort of mood it is in, for the few things that have moods (scrap.ts). */
+  mode?: number;
   /** The height of whatever is under it, for things that can move. Left out means the road. */
   ground?: number;
   /** Seconds left on the fuse, 0 when unlit. */
@@ -146,7 +148,7 @@ export class ThingStore {
       }
       const span = b.n - a.n;
       const f = span > 0 ? Math.max(0, Math.min(1, (t - a.n) / span)) : 1;
-      const turn = k.kind === 'taxi' ? Math.atan2(Math.sin(b.a - a.a), Math.cos(b.a - a.a)) : b.a - a.a;
+      const turn = k.kind === 'taxi' || k.kind === 'dog' ? Math.atan2(Math.sin(b.a - a.a), Math.cos(b.a - a.a)) : b.a - a.a;
       const [x, y, z] = [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f];
       const loose = (k.state & THING_STATE.fixed) === 0;
       out.push({
@@ -154,7 +156,7 @@ export class ThingStore {
         fixed: (k.state & THING_STATE.fixed) !== 0, broken: (k.state & THING_STATE.broken) !== 0, dented: (k.state & THING_STATE.dented) !== 0,
         thrown: (k.state & THING_STATE.thrown) !== 0, giant: (k.state & THING_STATE.giant) !== 0,
         burning: (k.state & THING_STATE.burning) !== 0, live: (k.state & THING_STATE.live) !== 0, floating: (k.state & THING_STATE.floating) !== 0,
-        alive: (k.state & THING_STATE.alive) !== 0, alarm: (k.state & THING_STATE.alarm) !== 0,
+        alive: (k.state & THING_STATE.alive) !== 0, alarm: (k.state & THING_STATE.alarm) !== 0, ...(k.state >> 10 ? { mode: k.state >> 10 } : {}),
         fuse: k.fuse > 0 ? Math.max(0.01, k.fuse - (t - k.fuseAt) / 1000) : 0,
         vx: span > 0 ? ((b.x - a.x) / span) * 1000 : 0, vy: span > 0 ? ((b.y - a.y) / span) * 1000 : 0,
       });

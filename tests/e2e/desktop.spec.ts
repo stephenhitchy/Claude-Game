@@ -328,7 +328,7 @@ test('Space jumps, and the yard has something to jump on', async ({ browser }) =
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Building Site', exact: true }).click();
+  await page.getByRole('radio', { name: 'The Scrapyard', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect.poll(() => w.room!.map).toBe('yard');
   const slot = slotOf(w, 'Priya');

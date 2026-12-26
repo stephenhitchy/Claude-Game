@@ -69,6 +69,26 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   gas: [{ text: 'PSSSST', color: '#b8e06a', size: 0.55 }, { text: 'WHUMPH', color: '#d8f28a', size: 1, ring: 3, kick: 0.6 }],
   midnight: [{ text: 'MIDNIGHT', color: '#b98aff', size: 1.1, kick: 0.2 }],
   recital: [{ text: 'BY REQUEST', color: PINK, size: 0.8, ring: 4 }],
+  press: [
+    { text: 'STAND CLEAR', color: '#ffcb45', size: 0.6, sparks: 6 },
+    { text: 'KA-CHUNK', color: '#ffffff', size: 1, ring: 3, kick: 0.6, sparks: 18 },
+    { text: 'UPGRADED', color: GOLD, size: 0.95, ring: 2, sparks: 30, confetti: true },
+    { text: 'POP', color: '#c9d2f2', size: 0.5, sparks: 6 },
+  ],
+  dog: [
+    { text: 'GRRRRR', color: '#ff8a6b', size: 0.7, kick: 0.15 },
+    { text: 'CHOMP', color: '#ffffff', size: 0.9, ring: 1.3, kick: 0.45 },
+    { text: 'ZZZ', color: '#a8c8ff', size: 0.45 },
+    { text: 'GOOD BOY', color: MINT, size: 0.85, ring: 1.6, sparks: 14, confetti: true },
+    { text: 'YIP', color: '#ffd98a', size: 0.5 },
+  ],
+  magnet: [
+    { text: 'MMMMMMM', color: '#8fb4ff', size: 0.7, ring: 2.1, sparks: 10 },
+    { text: 'CLANG', color: '#ffffff', size: 0.9, ring: 2.1, kick: 0.4, sparks: 24 },
+    { text: 'CLUNK', color: '#8fb4ff', size: 0.6, kick: 0.2 },
+    { text: 'NOTHING', color: '#c9d2f2', size: 0.45 },
+  ],
+  horn: [{ text: 'HOOOOONK', color: '#ffc23b', size: 1, ring: 2.4, kick: 0.3 }],
   flytrap: [{ text: 'CHOMP', color: '#ff7a9c', size: 0.85, ring: 1.3, kick: 0.35 }, { text: 'PTOOEY', color: '#a8e05a', size: 0.7 }],
 };
 const SPIN: Record<number, GigLook> = {

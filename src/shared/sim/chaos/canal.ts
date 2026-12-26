@@ -215,7 +215,7 @@ export const CANAL_GIGS: Gigs = {
 };
 export const CANAL_HOLES: readonly Spot[] = [[11, 5, QUAY], [20.6, 7.2, QUAY], [12.2, 18.2, QUAY], [21.8, 22.4, QUAY]];
 export const CANAL_SPAWNS: readonly Spot[] = [
-  [5.4, 1.4, LOFT], [2, 5.9, QUAY], [16, 3.4, QUAY], [18.2, 7.8, QUAY], [21.8, 1.6, 2.3], [24.6, 1.8, ROOF], [27.4, 1.6, 4.7], [27.6, 6.3, ROOF], [22.4, 5.8, QUAY], [28.8, 4, QUAY], [2, 16.6, QUAY], [6.2, 17.2, QUAY],
+  [5.4, 1.4, LOFT], [2, 5.9, QUAY], [16, 3.4, QUAY], [18.2, 7.8, QUAY], [21.8, 1.6, 2.3], [1.5, 22.9, QUAY], [27.4, 1.6, 4.7], [10.5, 4.4, QUAY], [22.4, 5.8, QUAY], [28.8, 4, QUAY], [2, 16.6, QUAY], [6.2, 17.2, QUAY],
   [12.2, 23, QUAY], [7, 25.4, QUAY], [11.4, 27, QUAY], [21.6, 16.4, QUAY], [28.6, 19.2, ROOF], [24.8, 23, QUAY], [31.9, 22.4, QUAY], [21.4, 20.8, QUAY], [16, 23.4, QUAY],
 ];
 export const CANAL_FOOD: readonly Spot[] = [

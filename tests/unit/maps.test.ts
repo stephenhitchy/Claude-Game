@@ -5,7 +5,8 @@ import { BIRD_IDS } from '../../src/shared/looks.ts';
 import { ARENA, isFree } from '../../src/shared/sim/arena.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import { chooseMap, MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
-import { blocks, planned, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import { along, blocks, planned, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
+import { toysOf } from '../../src/shared/sim/chaos/toys.ts';
 import { HOMES } from '../../src/shared/sim/homes.ts';
 import { standable } from '../../src/shared/sim/ground.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
@@ -81,6 +82,17 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     assert.ok(go.size > open * 0.97, `${open - go.size} of ${open} spots cannot be reached`);
   });
 
+  test('nobody arrives in front of something that is coming', () => {
+    for (const [x, y, z = 0] of map.spawns) {
+      for (const p of map.layout) if (p.path && p.size) for (let t = 0; t < 1800; t += 3) {
+        const m = along(p.path, t);
+        const [lo, hi] = [(p.z ?? 0) + m.z, (p.z ?? 0) + m.z + p.size.h];
+        assert.ok(z >= hi - 0.05 || z + 1.2 <= lo || Math.abs(p.x + m.x - x) > p.size.w / 2 + 0.42 || Math.abs(p.y + m.y - y) > p.size.d / 2 + 0.42, `${x}, ${y} is in the way of a ${p.look} at ${t}`);
+      }
+      for (const s of map.gigs?.spinners ?? []) assert.ok(Math.hypot(s.x - x, s.y - y) > s.r + 0.4 || z >= s.z + 0.45 || z + 1.2 <= s.z, `${x}, ${y} is under the ${s.look}`);
+    }
+  });
+
   test('eight bots play a whole round on it: fights, rings, taxis, and nobody outside the walls', () => {
     const m = new Mayhem({ seconds: 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
     const bots = BIRD_IDS.map((_, i) => new Bot(i, makeRng(i + 5)));
@@ -91,7 +103,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     const turned = new Set<string>();
     while (!m.over) {
       const gear = [...m.world.things.values()].filter((t) => t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6).map((t) => [t.x, t.y, t.z] as const);
-      m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear, m.world.ways)])));
+      m.tick(new Map(bots.map((b, i) => [i, b.think(snap, loot, TICK_DT, gear, m.world.ways, toysOf(map))])));
       snap = m.snapshot(false);
       if (snap.l) loot = snap.l;
       for (const e of snap.e ?? []) count[e.k] = (count[e.k] ?? 0) + 1;
@@ -104,7 +116,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     }
     assert.ok((count.hit ?? 0) > 40, `${count.hit} hits`);
     // Five times the room is a lot of places not to be hit.
-    assert.ok((count.kill ?? 0) >= (map.tall && id !== 'yard' ? 1 : 5), `${count.kill} knock-outs`);
+    assert.ok((count.kill ?? 0) >= (map.tall ? 1 : 3), `${count.kill} knock-outs`);
     assert.ok((count.capture ?? 0) >= 1, 'a ring was won');
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
     if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');

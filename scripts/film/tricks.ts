@@ -49,7 +49,7 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   }, { 0: [wait(4)], 2: [wait(1.9), go(6.4, 11.1)] }, { from: 4.6 }),
   /** Somebody puts a coin in. Somebody else is the prize. */
   claw: on('corner', 4, (s) => {
-    s.put(0, 1.7, 12.3); s.put(1, 5.2, 10.6); s.put(2, 7.6, 11.9); s.put(3, 8.6, 9.4);
+    s.put(0, 1.7, 12.3); s.put(1, 5.2, 10.6); s.put(2, 9, 11.2); s.put(3, 8.6, 9.4);
   }, { 0: [wait(0.5, { aim: PI }), press(attack, PI), wait(6)] }),
   /** Three reels, and no refunds. */
   slots: on('strip', 4, (s) => {
@@ -167,7 +167,7 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   /** In the show home, everything is plasterboard. */
   walls: on('site', 5, (s) => {
     s.put(0, 22.6, 17.4); s.put(1, 21.7, 17.5); s.put(2, 27, 18); s.put(3, 21, 20); s.put(4, 17.9, 19.6); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
-  }, { 0: [wait(0.9, { aim: PI }), press(attack, PI), wait(1, { aim: PI }), go(23.6, 17.9), wait(0.2, { aim: 0 }), (me, t) => (t > 0.5 ? null : { x: 1, y: 0.05, dash: t < 0.1, aim: 0 }), wait(3)] }),
+  }, { 0: [wait(0.9, { aim: PI }), press(attack, PI), wait(1, { aim: PI }), go(23.6, 17.9), wait(0.2, { aim: 0 }), (_me, t) => (t > 0.5 ? null : { x: 1, y: 0.05, dash: t < 0.1, aim: 0 }), wait(3)] }),
   /** The driver is at lunch. */
   digger: on('site', 5, (s) => {
     s.put(0, 13.4, 20.4); s.put(1, 10.6, 23.4); s.put(2, 8.8, 21.4); s.put(3, 12.4, 18); s.put(4, 11, 20.8, 100, 0.44);
@@ -175,7 +175,7 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   /** Three doors, one toilet. */
   loos: on('site', 3, (s) => {
     s.put(0, 9.8, 15.4); s.put(1, 11.4, 15); s.put(2, 12.6, 17.4);
-  }, { 0: [wait(0.5), (me, t) => (t > 5.5 ? null : me.body.y > 26 ? {} : towards(me, ...(me.body.x < 7.8 ? [6.3, 21.4] as const : me.body.x < 14 ? [8.6, 12.9] as const : [25.6, 24.3] as const)))] }),
+  }, { 0: [wait(0.5), (me, t) => (t > 5.5 ? null : me.body.y > 26 ? {} : me.body.x < 7.8 ? towards(me, 6.3, 21.4) : me.body.x < 14 ? towards(me, 8.6, 12.9) : towards(me, 25.6, 24.3))] }),
   /** It is only held up by the one string. */
   disco: on('district', 6, (s) => {
     s.put(0, 1.6, 28.6, 100, 1.2); s.put(1, 11.6, 26.4); s.put(2, 8.6, 27.4, 100, 0.14); s.put(3, 13.6, 25.4); s.put(4, 6.4, 25, 100, 0); s.put(5, 11, 22.4);
@@ -216,4 +216,28 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   wash: on('strip', 4, (s) => {
     s.put(0, 21.4, 15.1); s.put(1, 20.4, 14.6); s.put(2, 29, 14.4); s.put(3, 19.4, 15.6);
   }, { 0: [wait(0.5), go(23.4, 15.1), wait(4)], 1: [wait(1.4), go(23.4, 15.3), wait(4)] }),
+  /** His name is Biscuit. */
+  dog: on('yard', 5, (s) => {
+    s.put(0, 14.8, 19.2); s.put(1, 16.8, 24, 100, 0.22); s.put(2, 10.4, 19.6); s.put(3, 15.6, 16.6); s.put(4, 8.4, 18.6);
+  }, { 1: [wait(0.6), go(17, 24.2), wait(0.1, { aim: 0.5 }), press(attack, 0.5), wait(6)] }, { from: 1 }),
+  /** Anything will do. A pan will do. */
+  fetch: on('yard', 4, (s) => {
+    s.put(0, 11.3, 20.4); s.put(1, 14.6, 17); s.put(2, 14.8, 19.6); s.put(3, 9, 18.2); s.give(0, 'pan');
+  }, { 0: [wait(0.9, { aim: -PI / 2 }), press(BUTTON.alt, -PI / 2), wait(6)] }, { from: 1 }),
+  /** In: a frying pan. Out: something worse. */
+  compactor: on('yard', 5, (s) => {
+    s.put(0, 29.6, 19.4); s.put(1, 31.4, 20); s.put(2, 26.2, 16.6); s.put(3, 28.8, 21.6); s.put(4, 27.6, 18.8); s.give(0, 'pan');
+  }, { 0: [wait(0.4), go(30.4, 15.6), wait(8)] }, { from: 7.2 }),
+  /** You can always let go of it. */
+  magnet: on('yard', 5, (s) => {
+    s.put(0, 20.9, 8.5); s.put(1, 25.8, 9.6); s.put(2, 26.8, 8.2); s.put(3, 24.6, 7); s.put(4, 23, 9.8); s.give(1, 'pan'); s.give(2, 'mic'); s.give(3, 'bat');
+  }, { 0: [wait(0.8, { aim: -PI / 2 }), press(attack, -PI / 2), wait(8)] }, { from: 3 }),
+  /** Do not sit in it. */
+  ejector: on('yard', 4, (s) => {
+    s.put(0, 4.8, 17); s.put(1, 5.4, 18.4); s.put(2, 6.4, 16); s.put(3, 1.6, 14.6);
+  }, { 0: [wait(0.6), (me, t) => (me.body.z > 2 ? null : { ...towards(me, 2.5, 17), buttons: t < 0.1 ? BUTTON.jump : 0 }), wait(5)] }),
+  /** Confidential. */
+  shredder: on('yard', 5, (s) => {
+    s.put(0, 19.4, 23.7); s.put(1, 27.6, 21.4); s.put(2, 23.2, 25.4); s.put(3, 31.4, 24); s.put(4, 20.6, 22.2); s.give(1, 'mic');
+  }, { 0: [wait(0.5), go(22, 23.7), wait(5)], 1: [wait(2.6, { aim: PI }), wait(3)] }),
 };
