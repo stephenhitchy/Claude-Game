@@ -22,6 +22,7 @@ import { twoGuys } from './owls/twoguys.ts';
 import { vex } from './owls/vex.ts';
 import { win98 } from './owls/win98.ts';
 import { penthouse } from './penthouse.ts';
+import { site } from './site.ts';
 import { yard } from './yard.ts';
 import { props } from './props.ts';
 import { strip } from './strip.ts';
@@ -35,7 +36,7 @@ const owl = (make: () => Sculpture) => (): Buffer => {
   const parts: Part[] = [{ name: 'body', geo: s.geo }];
   return writeGlb({ parts, bones: s.bones });
 };
-const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), strip: () => writeGlb({ parts: strip() }), props: () => writeGlb({ parts: props() }), penthouse: () => writeGlb({ parts: penthouse() }), canal: () => writeGlb({ parts: canal() }), district: () => writeGlb({ parts: district() }), yard: () => writeGlb({ parts: yard() }), mine: () => writeGlb({ parts: mine() }), forest: () => writeGlb({ parts: forest() }), manor: () => writeGlb({ parts: manor() }) };
+const MODELS: Record<string, () => Buffer> = { mochi: owl(mochi), greg: owl(greg), twoguys: owl(twoGuys), tony: owl(tony), vex: owl(vex), kevin: owl(kevin), win98: owl(win98), pablo: owl(pablo), bouncer: owl(bouncer), city: () => writeGlb({ parts: city() }), strip: () => writeGlb({ parts: strip() }), props: () => writeGlb({ parts: props() }), penthouse: () => writeGlb({ parts: penthouse() }), canal: () => writeGlb({ parts: canal() }), district: () => writeGlb({ parts: district() }), yard: () => writeGlb({ parts: yard() }), mine: () => writeGlb({ parts: mine() }), forest: () => writeGlb({ parts: forest() }), manor: () => writeGlb({ parts: manor() }), site: () => writeGlb({ parts: site() }) };
 
 for (const [name, make] of Object.entries(MODELS)) {
   if (only.length && !only.includes(name)) continue;

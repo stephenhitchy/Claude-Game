@@ -6,6 +6,7 @@ import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
 import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/penthouse.ts';
 import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
+import { HOME, LOOS, MIXER, SITE_GIGS, TRENCH } from '../../src/shared/sim/chaos/site.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -373,5 +374,61 @@ describe('The Canal, and what is off to the sides of it', () => {
     s.put(0, 6.6, 3.4, 100, 1.4);
     s.run(2.4);
     assert.ok(s.owl(0).body.y > 9 && s.owl(0).body.z < 0.2);
+  });
+});
+
+describe('The Building Site, such as it is', () => {
+  const lot = (n = 2) => {
+    const s = new Street({ map: 'site', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 7 + i, 25);
+    return s;
+  };
+  const holes = (s: Street) => s.w.map.layout.filter((p, i) => p.look === 'stud' && !wall(s, i)).length;
+  test('somebody hit hard enough goes through the wall, and the next one', () => {
+    const s = lot();
+    const f = s.put(0, HOME.x0 + 1.4, 16);
+    Object.assign(f.body, { vx: -19, stun: 0.6, vz: 3 });
+    s.run(0.6);
+    assert.ok(holes(s) >= 1, `${holes(s)} holes`);
+    assert.ok(s.owl(0).body.x < HOME.x0 - 1 || s.kill(0), `outside, at ${s.owl(0).body.x.toFixed(1)}`);
+  });
+  test('or on purpose, with a run at it', () => {
+    const s = lot();
+    s.put(0, HOME.x0 - 1, 20.6);
+    s.run(0.7, (i) => ({ 0: { x: 1, y: 0, dash: i < 3, aim: 0 } }));
+    assert.ok(holes(s) >= 1 && s.owl(0).body.x > HOME.x0 + 0.3, `${holes(s)}, ${s.owl(0).body.x.toFixed(1)}`);
+    s.put(0, 7, 25);
+    s.run(19);
+    assert.equal(holes(s), 0, 'somebody puts it back up');
+  });
+  test('they are all the same portable toilet', () => {
+    const s = lot();
+    let at = 0;
+    for (const _ of LOOS) {
+      s.put(0, LOOS[at]!.x, LOOS[at]!.y + 0.3);
+      s.run(1.5);
+      at = (at + 1) % LOOS.length;
+      assert.ok(Math.hypot(s.owl(0).body.x - LOOS[at]!.x, s.owl(0).body.y - LOOS[at]!.y) < 4, `to number ${at}`);
+    }
+  });
+  test('the digger, the mixer, the plank and the lift', () => {
+    const s = lot(3);
+    const d = SITE_GIGS.spinners![0]!;
+    s.put(1, d.x + 2.4, d.y); s.put(2, MIXER.x + 1, MIXER.y, 100, MIXER.top);
+    const a = Math.atan2(s.owl(2).body.y - MIXER.y, s.owl(2).body.x - MIXER.x);
+    s.run(0.3);
+    assert.notEqual(Math.atan2(s.owl(2).body.y - MIXER.y, s.owl(2).body.x - MIXER.x).toFixed(1), a.toFixed(1));
+    s.put(1, d.x + 2.4, d.y);
+    s.run(7);
+    assert.ok(gigs(s, 'spinner').some((e) => e.p === 1));
+    s.put(0, (TRENCH.x0 + TRENCH.x1) / 2, 17.4, 100, 0.06);
+    s.run(1.6);
+    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge'));
+  });
+  test('rubbish goes down the chute', () => {
+    const s = lot();
+    s.put(0, 9.2, 1.7, 100, 4.8);
+    s.run(0.2);
+    assert.ok(s.owl(0).body.z < 3 && s.owl(0).body.x > 14);
   });
 });

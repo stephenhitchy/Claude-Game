@@ -710,6 +710,11 @@ function gig(id: string, s: number, n: number): void {
       return notes([392, 494, 587, 784, 988], 0.09, 'triangle', 0.18, 0.2);
     case 'crack3':
       return tone({ f: 150, to: 90, type: 'triangle', len: 0.08, gain: 0.4, attack: 0.001 });
+    case 'plaster1':
+      hiss({ from: 1800, to: 260, len: 0.3, gain: 0.7, type: 'lowpass', attack: 0.002 });
+      return tone({ f: 130, to: 60, type: 'square', len: 0.1, gain: 0.3, attack: 0.001 });
+    case 'plaster3':
+      return tone({ f: 210, to: 120, type: 'triangle', len: 0.07, gain: 0.35, attack: 0.001 });
     case 'glass1':
       return Array.from({ length: 9 }, (_, i) => i).forEach((i) => tone({ f: vary(3000, 0.5), at: i * 0.035, type: 'triangle', len: 0.1, gain: 0.13 }));
     case 'lever0':

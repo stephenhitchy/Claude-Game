@@ -299,6 +299,81 @@ LOOKS.shingle ??= (j: Job) => {
   lay(k, -w / 2, -d / 2, w, d, h, 0.44, 0.34, () => mottle(tint(col, pick(['#ffffff', '#1a1030', '#c98a8a']), rnd() * 0.25), 0.3), { flat: true, bond: true, gap: 0.02, sink: 0.012, div: 0.5 });
   lip(j, 0.07);
 };
+/** Plasterboard, taped, not yet painted, and never going to be. */
+LOOKS.stud = (j: Job) => {
+  const { k, w, d, h } = j;
+  k.box(0, 0, 0, w - 0.05, h - 0.05, d - 0.05, { col: '#c9a878', r: 0, div: 1.4 });
+  const papers = ['#efe6d8', '#e6dccb', '#f4eee2'];
+  sides(j, 0.95, (u, len, i, face) => {
+    if (len < 0.3) return void k.box(u, 0, -0.005, len, h - 0.05, 0.03, { col: '#d8b98a', r: 0, div: 1 });
+    k.box(u, 0.03, 0, len - 0.012, h - 0.09, 0.05, { col: (x, y, z) => tint(papers[(i + face) % 3]!, '#a89a8a', 0.25 * speck(x, y, z, 3) + 0.2 * smooth(0.3, 0, y)), r: 0, div: 0.5, surf: [0.95, 0, 0, 0] });
+    // Tape, filler, and a measurement somebody wrote down and did not use.
+    if (i % 2 === 0) k.box(u + len / 2, 0.03, 0.026, 0.09, h - 0.1, 0.006, { col: '#ffffff', r: 0 });
+    for (const y of [0.4, 1.0, 1.6]) if (y < h - 0.2) k.box(u, y, 0.028, 0.06, 0.05, 0.005, { col: '#ffffff', r: 0 });
+    if (rnd() < 0.2) k.at([u, h * 0.62, 0.03], () => k.box(0, 0, 0, len * 0.5, 0.03, 0.005, { col: '#4f63b8', r: 0 }), { rz: (rnd() - 0.5) * 0.4 });
+  });
+  k.box(0, h - 0.07, 0, w, 0.06, d, { col: '#d8b98a', r: 0, div: 1.6 });
+  lip(j, 0.05);
+};
+/** Concrete. Reinforced, in places. */
+LOOKS.slab = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#a9a6b8';
+  const rough: Col = (x, y, z) => tint(tint(col, '#5f5a78', 0.4 * speck(x, y, z, 2.6)), '#ffffff', 0.12 * smooth(0.6, 0.85, speck(z, y, x, 6)));
+  k.box(0, 0, 0, w, h - 0.004, d, { col: rough, r: h < 0.5 ? 0.02 : 0.03, div: max(0.5, min(1.1, w / 6)), surf: [0.95, 0, 0, 0] });
+  if (h < 0.5) {
+    // Day joints, and the wire that was meant to be inside.
+    for (let x = -w / 2 + 2.4; x < w / 2 - 0.4; x += 2.4) k.box(x, h - 0.012, 0, 0.03, 0.014, d - 0.1, { col: '#6a6580', r: 0 });
+    for (let z = -d / 2 + 2.4; z < d / 2 - 0.4; z += 2.4) k.box(0, h - 0.012, z, w - 0.1, 0.014, 0.03, { col: '#6a6580', r: 0 });
+    sides(j, 0.42, (u) => {
+      if (rnd() < 0.55) k.at([u, h * 0.4, 0], () => k.tube([[0, 0, -0.05], [0, 0.01, 0.18 + rnd() * 0.16], [0.02, 0.1 * rnd() - 0.06, 0.34 + rnd() * 0.12]], 0.016, { col: '#a8603a', seg: 4, surf: METAL }));
+    });
+  }
+  lip(j, 0.06);
+};
+/** It said half an hour on the bag. That was some time ago. */
+LOOKS.cement = ({ k, p, w, d, h }: Job) => {
+  k.box(0, -0.02, 0, w, h + 0.02, d, { col: '#7d798c', r: 0, div: 1.2 });
+  const n = 40;
+  for (let i = 0; i < n; i++) {
+    // Boards round the edge, holding it in, mostly.
+    const u = (i / n) * 2 * (w + d);
+    const [x, z, a] = u < w ? [u - w / 2, -d / 2, 0] : u < w + d ? [w / 2, u - w - d / 2, 1] : u < 2 * w + d ? [w / 2 - (u - w - d), d / 2, 0] : [-w / 2, d / 2 - (u - 2 * w - d), 1];
+    k.box(x, 0, z, a ? 0.08 : (2 * (w + d)) / n + 0.02, 0.34 + 0.03 * rnd(), a ? (2 * (w + d)) / n + 0.02 : 0.08, { col: worn(tint('#c98a50', '#8f5c3c', rnd()), 0.2), r: 0.01 });
+  }
+  void p;
+};
+/** On its end, going round, and full. */
+LOOKS.mixer = (j: Job) => {
+  const { k, p, w, h } = j;
+  const r = w / 2;
+  const col = p.paint ?? '#e8963a';
+  k.turned(0, 0, 0, [[r * 0.8, 0], [r * 0.94, 0.12], [r, 0.4], [r, h - 0.06], [r - 0.05, h]], { col: (x, _y, z) => (Math.abs((((Math.atan2(z, x) / PI) * 3 + _y * 1.6) % 1) - 0.5) < 0.16 ? '#fff6ea' : col), seg: 40, surf: GLOSS });
+  for (let q = 0; q < 3; q++) for (let i = 0; i < 24; i++) {
+    const [a, b2] = [(i / 24) * 2 * PI, ((i + 1) / 24) * 2 * PI];
+    const [r0, r1] = [(r * q) / 3, (r * (q + 1)) / 3];
+    k.poly([[sin(a) * r1, h, Math.cos(a) * r1], [sin(b2) * r1, h, Math.cos(b2) * r1], [sin(b2) * r0, h, Math.cos(b2) * r0], [sin(a) * r0, h, Math.cos(a) * r0]], [0, 1, 0], { col: tint((i + q * 4) % 8 < 2 ? '#c9c4d4' : '#a29eb0', '#7d798c', 0.3 * rnd()), surf: [0.6, 0, 0, 0] });
+  }
+  for (let i = 0; i < 3; i++) k.at([0, h, 0], () => k.box(r * 0.5, 0, 0, r * 0.8, 0.05, 0.1, { col: '#8f8ca0', r: 0.02 }), { ry: (i / 3) * 2 * PI });
+  for (let i = 0; i < 36; i++) {
+    const [a, b2] = [(i / 36) * 2 * PI, ((i + 1) / 36) * 2 * PI];
+    k.poly([[sin(a) * r, h + 0.01, Math.cos(a) * r], [sin(b2) * r, h + 0.01, Math.cos(b2) * r], [sin(b2) * (r - 0.12), h + 0.01, Math.cos(b2) * (r - 0.12)], [sin(a) * (r - 0.12), h + 0.01, Math.cos(a) * (r - 0.12)]], [0, 1, 0], { col: '#f4ead0', surf: [0.62, 0, 0.03, 0] });
+  }
+};
+/** Painted orange, so that nobody can say they did not see it. */
+LOOKS.girder = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#e8703c';
+  const long = w > d;
+  k.at([0, 0, 0], () => {
+    const [l, b2] = long ? [w, d] : [d, w];
+    k.box(0, h - 0.07, 0, l, 0.066, b2, { col: worn(col, 0), r: 0.01, div: 1.2, surf: METAL });
+    k.box(0, 0, 0, l, 0.06, b2 * 0.9, { col: worn(tint(col, '#5a2a3a', 0.3), 0), r: 0.01, div: 1.2, surf: METAL });
+    k.box(0, 0.04, 0, l, h - 0.08, 0.1, { col: tint(col, '#5a2a3a', 0.4), r: 0, div: 1.2, surf: METAL });
+    for (let u = -l / 2 + 0.3; u < l / 2 - 0.2; u += 0.9) for (const z of [-0.16, 0.16]) k.turned(u, h - 0.004, z, [[0.035, 0], [0.03, 0.012], [0, 0.016]], { col: '#ffd0a8', seg: 6 });
+  }, { ry: long ? 0 : PI / 2 });
+  lip(j, 0.045);
+};
 /** Contents: this way up. */
 LOOKS.crate = (j: Job) => {
   const { k, p, w, d, h } = j;

@@ -458,6 +458,13 @@ export class ChaosWorld {
     this.surround(b);
     stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
     this.env.onImpact = undefined;
+    if (this.burst) {
+      const { nx, ny, v } = this.burst;
+      const back = b.vx * nx + b.vy * ny + v * 0.85;
+      b.vx -= nx * back;
+      b.vy -= ny * back;
+      this.burst = null;
+    }
     if (f.dead > 0) return;
     if (dive && !f.away && f.carry < 0 && aloft(b)) this.tricks.flop(f);
     if (!dashing && b.dash > 0) f.decision = 'dashing without looking';
@@ -949,6 +956,8 @@ export class ChaosWorld {
     this.block.wash(f, cause);
   }
 
+  /** The wall that somebody has just left through, and how fast. */
+  private burst: { nx: number; ny: number; v: number } | null = null;
   /** A flying owl met a wall or something bolted down. */
   private slam(f: Fighter, speed: number, nx: number, ny: number): void {
     if (speed < 4.5 || f.away) return;
@@ -957,7 +966,10 @@ export class ChaosWorld {
     // Anything bolted down right there takes the owl's momentum too.
     for (const t of this.things.values()) {
       if (!t.fixed || t.broken || !this.near(t, b.x, b.y, BODY_RADIUS + 0.25) || t.z > b.z + OWL_HEIGHT + 0.3 || t.z + tallOf(t) < b.z - 0.1) continue;
+      const up = !t.broken;
       this.punish(t, 1.5 * Math.sqrt(OWL_MASS) * speed, this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot));
+      // Plasterboard and windows are no reason to stop.
+      if (up && t.broken && t.kind === 'gate' && (t.placed?.look === 'stud' || t.placed?.look === 'glass')) this.burst = { nx, ny, v: speed };
     }
     if (speed > 8) {
       this.hurt(f, { amount: Math.min(30, (speed - 7) * 2), kind: 'wall', cause, dx: nx, dy: ny, knock: 0, lift: 0, stun: 0.25, key: 'wall' });

@@ -53,6 +53,7 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   floor: [{ text: 'CREAK', color: '#d8b8a0', size: 0.42 }, { text: 'SNAP', color: '#ffffff', size: 0.6 }],
   shelf: [{ text: 'WOBBLE', color: '#d8b8a0', size: 0.42 }],
   crack: [{ text: 'CRUMBLE', color: '#ffd98a', size: 0.6 }, { text: 'SECRET', color: GOLD, size: 0.8, ring: 2, kick: 0.4, sparks: 18 }],
+  plaster: [{ text: '', color: '#ffffff', size: 0 }, { text: 'CRUNCH', color: '#fff6ea', size: 0.7, kick: 0.25, sparks: 14 }],
   glass: [{ text: '', color: '#dff4ff', size: 0 }, { text: 'SMASH', color: '#dff4ff', size: 0.7, kick: 0.25, sparks: 20 }],
   lever: [{ text: 'CLUNK', color: MINT, size: 0.5, sparks: 6 }],
   plate: [{ text: 'CLICK', color: MINT, size: 0.6 }],

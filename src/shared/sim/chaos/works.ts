@@ -71,7 +71,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }
@@ -84,7 +84,7 @@ const ROLL = { rumble: 0.75, r: 0.95, dmg: 46, rest: 11, gain: 9 } as const;
 const GAS = { drift: 0.55, taste: 1.1 } as const;
 
 /** What a gate says it is, to anybody listening. */
-const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass' };
+const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works' };
 export const voice = (p: Placed): string => (p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
 
 interface Gate {
@@ -177,6 +177,10 @@ export class Works {
       } else if (g.g.on === 'stood') {
         const f = world.living().find((o) => this.on(g.s, o));
         if (f) this.warn(g, world.note('break', 'floor', NOBODY, f.thrown));
+      } else if (g.p.look === 'stud') {
+        // Straight through it, if you mean it.
+        const f = world.living().find((o) => o.body.dash > 0 && this.beside(g.s, o.body, 0.5));
+        if (f) this.open(g, world.note('dash', 'wall', f.slot, f.thrown), f);
       }
       return;
     }
