@@ -76,7 +76,7 @@ interface FeedItem {
   /** Whether the joke is shown, or just who did what. */
   told: boolean;
 }
-type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend' | 'alarm';
+type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend' | 'siren';
 let announce: (text: string, tone?: Tone) => void = () => {};
 let report: (e: KillEvent) => void = () => {};
 export const hudBanner = (text: string, tone: Tone = 'plain') => announce(text, tone);
@@ -103,14 +103,17 @@ function useNews(room: RoomView) {
     let timer: ReturnType<typeof setTimeout>;
     let lastJoke = 0;
     let busyUntil = 0;
+    let sirenUntil = 0;
     const timers = new Set<ReturnType<typeof setTimeout>>();
     announce = (text, tone = 'plain') => {
       // One headline at a time. News that has to wait is not news.
+      if (performance.now() < sirenUntil && tone !== 'siren') return;
       if (performance.now() < busyUntil && tone === 'news') return;
       busyUntil = performance.now() + 1500;
+      if (tone === 'siren') sirenUntil = performance.now() + 2200;
       setBanner({ id: ++n, text, tone });
       clearTimeout(timer);
-      timer = setTimeout(() => setBanner(null), tone === 'alarm' ? 2700 : 2100);
+      timer = setTimeout(() => setBanner(null), tone === 'siren' ? 2700 : 2100);
     };
     took = (p, v) => announce(p === game.slot ? `Yours. Plus ${v}` : `${nameOf(room, p)} took the ${v >= FEATHER ? 'feather' : 'diamond'}`, 'gem');
     report = (e) => {
