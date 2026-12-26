@@ -442,3 +442,22 @@ test('a controller can do all of it: menus, walking, aiming, swinging, and back 
 function assertUpLeft(a: number): void {
   expect(Math.cos(a), `aimed at ${a.toFixed(2)}`).toBeLessThan(-0.3);
 }
+
+test('somewhere that is not on the corner: wait outside The Roost, play up there, and come back', async ({ browser }) => {
+  const page = await player(browser);
+  await page.goto('/');
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await page.getByRole('button', { name: 'House rules' }).click();
+  await page.getByRole('radio', { name: 'The Penthouse', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lobby')).toContainText('on The Penthouse');
+  expect(w.room!.map, 'nobody waits on a roof').toBe('corner');
+  await page.getByRole('button', { name: 'Practice solo' }).click();
+  await expect.poll(() => w.room!.map).toBe('penthouse');
+  await expect(page.locator('.kit')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.receipt')).toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Back to lobby' }).click();
+  await expect.poll(() => w.room!.map, 'and nobody is left up there').toBe('corner');
+  w.close();
+});

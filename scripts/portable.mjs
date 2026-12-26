@@ -4,7 +4,7 @@
  * it is you and seven regulars. Three.js comes from a public copy of the npm
  * package; all the rest is inside.
  *   npm run portable [-- --out=after-hours.html]
- *   npm run portable -- --yard    the test yard and its staged scenes instead
+ *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -51,7 +51,7 @@ const models = await Promise.all(['city', 'props', 'strip', 'bouncer', 'greg', '
 const WAIT = '#wait{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;text-align:center;font:26px Anton,sans-serif;background:#191a44;color:#fff1c9}';
 const page = yard
   ? {
-    title: 'After Hours: the test yard',
+    title: 'After Hours: a tour',
     css: `*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:#191a44;color:#fff1c9;font:15px/1.35 system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
 #view{position:fixed;inset:0;width:100%;height:100%}

@@ -31,9 +31,11 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   ball: [{ text: 'CLONK', color: GOLD, size: 0.55, kick: 0.25, sparks: 14 }, { text: 'WHAM', color: '#ffffff', size: 0.9, ring: 2.4, kick: 0.9, sparks: 20 }],
   bass: [{ text: 'WUB', color: PINK, size: 0.6, ring: 1.6 }, { text: 'DROP', color: PINK, size: 1.1, ring: 6, kick: 1 }],
   valet: [{ text: 'DING', color: GOLD, size: 0.5 }, { text: 'YOUR CAR', color: GOLD, size: 0.8, kick: 0.3 }],
-  pool: [{ text: 'PHEW', color: MINT, size: 0.4 }, { text: 'BZZZZT', color: '#fff6a0', size: 1, kick: 0.5, sparks: 30 }],
-  weir: [{ text: 'SPLOSH', color: '#9fdcff', size: 0.7, ring: 1.8 }],
-  bridge: [{ text: 'MIND THE GAP', color: GOLD, size: 0.6 }],
+  pool: [{ text: 'PHEW', color: MINT, size: 0.4 }, { text: 'BZZZZT', color: '#fff6a0', size: 1, kick: 0.5, sparks: 30 }, { text: 'UH OH', color: '#fff6a0', size: 0.65, sparks: 12 }],
+  splash: [{ text: 'SPLASH', color: '#9fdcff', size: 0.5, ring: 1.4 }, { text: 'CANNONBALL', color: '#9fdcff', size: 0.95, ring: 3.4, kick: 0.5 }],
+  barge: [{ text: 'HONK', color: GOLD, size: 0.6 }, { text: 'BONK', color: '#ffffff', size: 0.9, ring: 2, kick: 0.6, sparks: 8 }],
+  weir: [{ text: 'SPLOSH', color: '#9fdcff', size: 0.7, ring: 1.8 }, { text: 'PLOP', color: '#9fdcff', size: 0.4 }],
+  bridge: [{ text: 'DING DING', color: GOLD, size: 0.6 }],
 };
 const SPIN: Record<number, GigLook> = {
   [SPUN.nothing]: { text: 'UNLUCKY', color: '#c9d2f2', size: 0.5 },
@@ -73,16 +75,17 @@ export interface Mark {
 export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
   const out: Mark[] = [];
   for (const p of map.layout) {
-    if (!p.belt || !p.size) continue;
-    const { x: vx, y: vy } = p.belt;
+    if (!(p.belt || p.fill) || !p.size) continue;
+    // Even a swimming pool is not quite still.
+    const { x: vx, y: vy } = p.belt ?? { x: 0.22, y: 0 };
     const v = Math.hypot(vx, vy);
     const a = Math.atan2(vy, vx);
     const along = Math.abs(vx) > Math.abs(vy);
     const [long, wide] = along ? [p.size.w, p.size.d] : [p.size.d, p.size.w];
     const water = p.look === 'water';
-    const step = water ? 1.7 : 0.75;
+    const step = water ? 2.1 : 0.75;
     const n = Math.floor(long / step);
-    const rows = water ? Math.max(1, Math.round(wide / 0.9)) : 1;
+    const rows = water ? Math.max(1, Math.round(wide / 1.2)) : 1;
     for (let r = 0; r < rows; r++) for (let i = 0; i < n && out.length < most; i++) {
       // Water is less organised.
       const jig = water ? ((i * 7 + r * 13) % 10) / 10 : 0;
@@ -90,7 +93,7 @@ export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
       const side = rows > 1 ? ((r + 0.5 + (water ? (((i * 5 + r * 3) % 7) - 3) * 0.05 : 0)) / rows - 0.5) * wide : 0;
       const t = (s / (n * step) - 0.5) * long;
       const [ux, uy] = [Math.cos(a), Math.sin(a)];
-      out.push({ x: p.x + ux * t - uy * side, y: p.y + uy * t + ux * side, z: (p.z ?? 0) + p.size.h, a, k: Math.min(1, Math.min(s, n * step - s) / 0.5), water });
+      out.push({ x: p.x + ux * t - uy * side, y: p.y + uy * t + ux * side, z: (p.z ?? 0) + p.size.h + (p.fill ?? 0), a, k: Math.min(1, Math.min(s, n * step - s) / 0.5), water });
     }
   }
   return out;

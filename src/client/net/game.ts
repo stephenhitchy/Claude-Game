@@ -115,6 +115,8 @@ export interface WorldView {
 
 const TICK_MS = TICK_DT * 1000;
 const SNAP_BEYOND = 2.5;
+/** Hundredths of a tile between two updates. A home run is about 240. */
+const FARTHEST = 420;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /**
@@ -385,6 +387,8 @@ export class GameClient {
 
   private owlView(p: PlayerRow, q: PlayerRow, f: number, c0?: CombatRow, c1?: CombatRow): OwlView {
     const flags = q[10];
+    // Nobody goes that far that fast by themselves. Down a drain or out of a pipe is a cut, not a sprint across town.
+    if (Math.hypot(q[1] - p[1], q[2] - p[2]) > FARTHEST) f = f < 0.5 ? 0 : 1;
     const angle = lerpAngle(p[5] / 100, q[5] / 100, f);
     // Coming back to life is a cut, not a slide across the street.
     if (c0 && c1 && (c0[9] > 0) !== (c1[9] > 0)) p = q;

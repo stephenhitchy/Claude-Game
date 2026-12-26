@@ -34,7 +34,7 @@ class Script {
     return {};
   }
 }
-const towards = (me: Fighter, x: number, y: number): { x: number; y: number; aim: number } => {
+export const towards = (me: Fighter, x: number, y: number): { x: number; y: number; aim: number } => {
   const [dx, dy] = [x - me.body.x, y - me.body.y];
   const d = Math.hypot(dx, dy) || 1;
   return { x: dx / d, y: dy / d, aim: Math.atan2(dy, dx) };

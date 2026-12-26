@@ -201,7 +201,6 @@ proof.
 | | The Corner | The Strip |
 | --- | --- | --- |
 | Tiles | 18 x 13 | 30 x 20.4, 2.6 times the area |
-| Auto picks it for | 1 to 3 | 4 or 5 |
 | Places | Club, pizza, karaoke, arcade | All of The Corner, a casino, a diner, a cinema, a park with a fountain, a car park full of cars |
 | Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
 | Knock-outs a minute (4 / 8 bots) | 4 / 12 | not measured / 5 |
@@ -209,6 +208,14 @@ proof.
 **The Roost District** is for six or more: 40 x 32, on three floors, and still plain boxes (TERRAIN.md).
 
 **The Building Site** (it was called The Yard) has ramps, a lift and a scaffold (TERRAIN.md).
+
+**The Penthouse** (26 x 20) is a hotel roof with a pool, and **The Canal** (28 x 24) is two quays with moving water between them. Neither is
+on the corner, so they have no taxis, no van and no bouncer. Everybody waits outside The Roost, and is back there for the ending.
+
+**Auto goes somewhere else every round**, and round again after four: Corner, Canal, Building Site, Penthouse for up to three people; Strip,
+Penthouse, Canal, Building Site for four or five; District, Canal, Penthouse, Strip for six or more. The results screen says where next.
+
+**Water.** Dropping in from high enough is a splash that throws everybody near you, and from higher still a CANNONBALL. Landing in water never hurts.
 
 **What only this street does.** Every street has at least two, and `gigs.test.ts` fails if one ever does not. They follow the
 same rules as everything else: they can be hit, thrown at and blamed on somebody.
@@ -219,6 +226,8 @@ same rules as everything else: they can be hit, thrown at and blamed on somebody
 | The Strip | **The slot machine**, outside the casino: hit it for nothing (26%), four coins (34%), fourteen (12%), three rubber ducks (18%) or a fridge at high speed (10%). **The golden duck** on the roof, below |
 | The Building Site | **The wrecking ball** never stops swinging. Hit it and it swings harder, and what it does next is yours. **The conveyor belt** along the front carries people, bombs and coins off its far end |
 | The Roost District | **The bass**: hit either speaker and, three quarters of a second later, everybody on the dance floor leaves it, upwards. **The valet**: hit the ticket machine and your car is brought round, by air |
+| The Penthouse | **The pool**: chest deep, slow, and it conducts. A toaster, a broken lamp or a vending machine makes it live for 2.4 seconds, after a warning. **Boards, floats, parasols and the awning** throw you; hold jump to go higher. **Hot air** holds you up over three vents. Falling off costs 190 instead of 110 |
+| The Canal | **The current** takes you to **the weir**, which puts you through a pipe and out over the far quay. **The bridge** goes up for **the barge** every eleven seconds, whoever is on it, and the barge has right of way over anybody in the water. The water conducts here too |
 
 The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the

@@ -50,6 +50,8 @@ player's messages and require the same street, down to the last can.
 Something carried is sent like any other object, but drawn over the head of whoever has it, or your own would trail
 behind you (`carryAlong` in `net/game.ts`). Things that have been moved and bolted down again are solid where they are now.
 
+**Street tricks** (protocol 12) are events, `gig`: which one, how far it has got, and where. The claw and the wrecking ball are rows like any loose thing (ids 290 and 291). Wind, belts, water, lifts, the barge and the bridge are worked out from the tick and never sent.
+
 **Food** (protocol 11) is `f`: id, kind, place and milliseconds until it is back, sent when any of it changes. Ids from 100 are spilt and do not come back.
 
 **Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the

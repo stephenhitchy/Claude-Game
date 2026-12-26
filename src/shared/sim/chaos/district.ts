@@ -1,4 +1,5 @@
 import type { Spot } from './maps.ts';
+import { block, floor, ramp, T } from './build.ts';
 import { at, LAYOUT, leg, loose, type Placed, slab } from './things.ts';
 
 /**
@@ -21,18 +22,6 @@ import { at, LAYOUT, leg, loose, type Placed, slab } from './things.ts';
  */
 const UP = 2.4;
 const ROOF = 4.8;
-/** How thick a floor is. */
-const T = 0.25;
-/** Floors are given by their corners here, and by the height you stand at. It is a floor plan. */
-const floor = (x0: number, y0: number, x1: number, y1: number, top: number, look: Placed['look'], more: Partial<Placed> = {}) => slab('deck', (x0 + x1) / 2, (y0 + y1) / 2, top - T, x1 - x0, y1 - y0, T, { look, ...more });
-/** All the way down to what it stands on. */
-const block = (x0: number, y0: number, x1: number, y1: number, top: number, look: Placed['look'], paint: string, from = 0) => slab('deck', (x0 + x1) / 2, (y0 + y1) / 2, from, x1 - x0, y1 - y0, top - from, { look, paint });
-/** From one height to another, uphill towards x or y, or away from it. */
-const ramp = (x0: number, y0: number, x1: number, y1: number, lo: number, hi: number, way: 'x' | 'y' | '-x' | '-y', look: Placed['look'] = 'boards') => {
-  const [w, d] = [x1 - x0, y1 - y0];
-  const [k, back] = [(hi - lo) / (way.endsWith('x') ? w : d), way.startsWith('-')];
-  return slab('ramp', (x0 + x1) / 2, (y0 + y1) / 2, lo, w, d, back ? hi - lo : 0, { slope: way.endsWith('x') ? { x: back ? -k : k, y: 0 } : { x: 0, y: back ? -k : k }, look });
-};
 const pillar = (x: number, y: number, from = 0) => slab('deck', x, y, from, 0.5, 0.5, UP - T, { look: 'pillar' });
 
 /** The corner keeps everything that is not in the way of the ramp. */

@@ -98,7 +98,7 @@ const top = (l: Seen[]) => Math.max(...l.map((s) => s.z));
 const jumps = (l: Seen[], far: number) => l.slice(1).filter((s, i) => gap(s, l[i]!) > far).length;
 
 describe('floors and what they do, over a bad connection', () => {
-  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5], ['train', 9], ['belt', 4.4]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
+  for (const [name, seconds] of [['ramp', 3], ['climb', 4.5], ['glide', 4], ['lift', 6.5], ['train', 9], ['belt', 4.4], ['awning', 4], ['fan', 4.4], ['board', 5], ['weir', 3]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
     test(`${name}, ${delay}ms away: your screen, their screen and the server all end up in the same place`, () => {
       const { mine, theirs, truth } = online(name, seconds, { delay, jitter });
       const end = truth.at(-1)!;

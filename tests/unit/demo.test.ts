@@ -132,4 +132,31 @@ describe('what each street does that no other street does, one thing at a time',
     assert.ok([0, 1, 2, 3, 4].every((i) => top[i]! > 3) && top[5] === 0, top.join());
   });
   test('the valet', () => assert.ok(tops('valet', 5).s.of('hit').some((h) => h.by === 0 && h.p === 3)));
+  test('the high board, and everybody who was having a quiet swim', () => {
+    const { s, top, gigs } = tops('board', 5);
+    assert.ok(gigs.includes('splash1') && top[0]! > 5, `${gigs.join()} from ${top[0]}`);
+    assert.deepEqual(new Set(s.of('hit').map((h) => h.p)), new Set([1, 2, 3]), 'and not whoever is on the side');
+  });
+  test('a toaster, in a swimming pool', () => {
+    const { s, top, gigs } = tops('toaster', 6);
+    assert.deepEqual(gigs, ['pool2', 'pool1', 'pool0'], 'a warning, then not a warning, then over');
+    assert.ok(s.of('hit').length >= 3 && s.of('hit').every((h) => h.by === 0 && h.m === 'shock' && h.p > 0 && h.p < 4));
+    assert.ok([1, 2, 3].every((i) => top[i]! > 2), 'they get out');
+  });
+  test('the awning, up to the bar', () => assert.ok(tops('awning', 4).s.owl(0).body.z === 2.5));
+  test('hot air holds you up for as long as you like', () => {
+    const { s, top } = tops('fan', 5);
+    assert.ok(s.owl(3).body.z > 3.5 && top[0]! > 3);
+  });
+  test('over the weir, and out of the pipe', () => {
+    const { s, gigs } = tops('weir', 5);
+    assert.ok(gigs.filter((g) => g === 'weir0').length === 2 && s.owl(0).body.x < 10 && s.owl(0).body.z > 1.1);
+  });
+  test('the bridge goes up for the barge, whoever is on it, and the barge goes under', () => {
+    const { s, top, gigs } = tops('bridge', 7);
+    assert.ok(gigs.includes('bridge0') && gigs.includes('barge0') && gigs.includes('barge1'));
+    assert.ok(top[0]! > 3.8 && top[1]! > 3.8);
+    const rider = s.owl(2).body;
+    assert.ok(rider.x > 17 && Math.abs(rider.z - 1.05) < 0.02, 'still on deck, on the other side of it');
+  });
 });

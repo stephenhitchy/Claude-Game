@@ -1,6 +1,6 @@
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import type { Staged } from './staged.ts';
-import { go, on, press, wait } from './yard.ts';
+import { go, leap, on, press, towards, wait } from './yard.ts';
 
 /**
  * What each street does that no other street does, one thing at a time. Real
@@ -8,7 +8,7 @@ import { go, on, press, wait } from './yard.ts';
  *   npm run film -- staged:claw --you=1
  *   npm run portable -- --yard       a tour of all of them, in one file
  */
-const { attack } = BUTTON;
+const { attack, interact, jump } = BUTTON;
 const { PI } = Math;
 
 export const TRICK_SCENES: Record<string, () => Staged> = {
@@ -45,4 +45,28 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   valet: on('district', 4, (s) => {
     s.put(0, 11.7, 14); s.put(1, 13.4, 15.4); s.put(2, 10, 16.4); s.put(3, 9, 19);
   }, { 0: [wait(0.5, { aim: -PI / 2 }), press(attack, -PI / 2), wait(5)] }),
+  /** The high board, held down, and everybody who was having a quiet swim. */
+  board: on('penthouse', 5, (s) => {
+    s.put(0, 19.2, 10.4, 100, 2.6); s.put(1, 13.4, 9.6, 100, 0.04); s.put(2, 14.6, 11.4, 100, 0.04); s.put(3, 12.2, 10.8, 100, 0.04); s.put(4, 11.4, 6.8, 100, 0.9);
+  }, { 0: [wait(0.5), go(16.4, 10.4), (_me, t) => (t > 0.9 ? null : { buttons: jump }), (me, t) => (t > 1.6 ? null : { ...towards(me, 13.6, 10.4) }), wait(3)] }),
+  /** It says not to on the sign. */
+  toaster: on('penthouse', 5, (s) => {
+    s.put(0, 9.3, 6.4, 100, 0.9); s.put(1, 12, 9.4, 100, 0.04); s.put(2, 13.6, 10.8, 100, 0.04); s.put(3, 10.8, 11, 100, 0.04); s.put(4, 6.4, 8.6, 100, 0.9);
+  }, { 0: [wait(0.5, { aim: PI / 2 }), press(interact, PI / 2), wait(0.8, { aim: 1.1 }), press(attack, 1.1), wait(4)] }),
+  /** The quick way up to the bar. */
+  awning: on('penthouse', 4, (s) => {
+    s.put(0, 23.2, 6.4); s.put(1, 21.6, 1.8, 100, 2.5); s.put(2, 24.4, 1.6, 100, 2.5); s.put(3, 21, 7.4);
+  }, { 0: [wait(0.6), leap(23.2, 4.1, 0.2), (_me, t) => (t > 0.12 ? null : {}), (me, t) => (t > 1.6 ? null : { ...towards(me, 23, 1.6), buttons: t < 0.5 ? jump : 0 }), wait(2)] }),
+  /** Forty floors of kitchens have to breathe out somewhere. */
+  fan: on('penthouse', 4, (s) => {
+    s.put(0, 23.4, 7.4); s.put(1, 21, 9.6); s.put(2, 25, 7); s.put(3, 23.3, 9.2);
+  }, { 0: [wait(1), go(23.4, 9.2, 0.15), wait(1.4), go(22.6, 14, 0.4)] }),
+  /** In at one end and out at the other. */
+  weir: on('canal', 4, (s) => {
+    s.put(0, 21.4, 12.8, 100, 0.04); s.put(1, 3.4, 6.4, 100, 1.2); s.put(2, 24.6, 10.6, 100, 0.04); s.put(3, 6, 5, 100, 1.2);
+  }, {}),
+  /** The bridge goes up, the barge goes under, and nobody was asked. */
+  bridge: on('canal', 6, (s) => {
+    s.put(0, 13.4, 11.4, 100, 1.6); s.put(1, 14.2, 13.4, 100, 1.6); s.put(2, 4.6, 12.4, 100, 1.05); s.put(3, 10.6, 7.6, 100, 1.2); s.put(4, 12.6, 12.6, 100, 0.04); s.put(5, 17.4, 8, 100, 1.2);
+  }, { 4: [go(7.4, 12.5), wait(4)] }, { from: 2.4 }),
 };

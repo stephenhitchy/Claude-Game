@@ -242,6 +242,10 @@ five times dearer. The same answers now cost half as much, and a floor that fall
 
 **64. Wind and belts run on the round's clock.** They are never sent, like lifts (TERRAIN.md), so a slow connection cannot disagree about when the train goes by.
 
+**65. New maps are places of their own.** The Strip and the District grew out of the corner. The Penthouse and The Canal did not, so they can look like nothing else, and cost nothing when nobody is there. The Roost stays the place where every night begins and ends.
+
+**66. Auto rotates.** Picking by crowd size alone meant that three friends never saw anything but The Corner.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

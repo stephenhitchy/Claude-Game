@@ -1,11 +1,12 @@
 import { TICK_DT } from '../../constants.ts';
 import { BODY_RADIUS } from '../movement.ts';
 import { NOBODY } from './causes.ts';
+import type { Spot } from './maps.ts';
 import type { ThingKind } from './things.ts';
 import type { ChaosWorld, Fighter, Thing, Zone } from './world.ts';
 
 const DT = TICK_DT;
-const { cos, sin, hypot, max, min, atan2 } = Math;
+const { cos, sin, hypot, max, min, atan2, abs } = Math;
 const c100 = (n: number) => Math.round(n * 100);
 
 /** How much noise it takes, how fast it is forgiven, and how long after the light goes on. */
@@ -113,9 +114,9 @@ export class Block {
     if (this.open.has(i)) return;
     this.open.add(i);
     const { world } = this;
-    const [x, y] = world.map.holes[i]!;
-    world.addZone('hole', x, y, HOLE, Infinity, cause);
-    const lid = world.spawn('lid', x, y, 0.3, world.note('break', 'lid', NOBODY, cause));
+    const [x, y, z = 0] = world.map.holes[i]!;
+    world.addZone('hole', x, y, HOLE, Infinity, cause, z);
+    const lid = world.spawn('lid', x, y, z + 0.3, world.note('break', 'lid', NOBODY, cause));
     if (!lid) return;
     const a = world.rng() * Math.PI * 2;
     Object.assign(lid, { vx: cos(a) * 9, vy: sin(a) * 9, vz: 9, dirty: true });
@@ -130,19 +131,19 @@ export class Block {
     for (const z of world.zones) {
       if (z.kind !== 'hole') continue;
       for (const f of world.living()) {
-        if (f.safe > 0 || f.body.z > 0.05 || f.hook || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
+        if (f.safe > 0 || abs(f.body.z - z.z) > 0.05 || f.hook || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
         this.swallow(f, z);
       }
       for (const t of world.things.values()) {
-        if (t.fixed || t.drive || t.held >= 0 || t.spec.mass > 4 || t.z > 0.1 || t.kind === 'lid' || t.cool > 0 || hypot(t.x - z.x, t.y - z.y) > z.r * 0.8) continue;
-        const [x, y] = this.elsewhere(z);
+        if (t.fixed || t.drive || t.held >= 0 || t.spec.mass > 4 || abs(t.z - z.z) > 0.1 || t.kind === 'lid' || t.cool > 0 || hypot(t.x - z.x, t.y - z.y) > z.r * 0.8) continue;
+        const [x, y, up = 0] = this.elsewhere(z);
         const a = world.rng() * Math.PI * 2;
-        Object.assign(t, { x, y, z: 0.1, floor: 0, vx: cos(a) * 4, vy: sin(a) * 4, vz: 13, cool: 0.8, dirty: true });
+        Object.assign(t, { x, y, z: up + 0.1, floor: up, vx: cos(a) * 4, vy: sin(a) * 4, vz: 13, cool: 0.8, dirty: true });
         world.emit({ k: 'spray', x: c100(x), y: c100(y) });
       }
     }
   }
-  private elsewhere(z: Pick<Zone, 'x' | 'y' | 'cause'>): readonly [number, number] {
+  private elsewhere(z: Pick<Zone, 'x' | 'y' | 'cause'>): Spot {
     const { world } = this;
     const all = world.map.holes;
     const here = all.findIndex(([x, y]) => hypot(x - z.x, y - z.y) < 0.2);
@@ -161,11 +162,11 @@ export class Block {
     const { world } = this;
     const b = f.body;
     world.emit({ k: 'fx', id: 'gulp', x: c100(z.x), y: c100(z.y) });
-    const [x, y] = this.elsewhere(z);
+    const [x, y, up = 0] = this.elsewhere(z);
     const cause = world.note('spray', 'hole', NOBODY, world.causes.get(f.thrown) ? f.thrown : z.cause, 'owl', f.slot);
     this.damp.set(f.slot, world.tick + 45);
     const a = world.rng() * Math.PI * 2;
-    Object.assign(b, { x, y, z: 0.05, vx: cos(a) * 3.4, vy: sin(a) * 3.4, vz: 13, dash: 0, floor: 0, hop: false });
+    Object.assign(b, { x, y, z: up + 0.05, vx: cos(a) * 3.4, vy: sin(a) * 3.4, vz: 13, dash: 0, floor: up, hop: false });
     f.trail = [];
     f.stats.sewers++;
     f.decision = 'not looking where the road was';

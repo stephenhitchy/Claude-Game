@@ -195,6 +195,10 @@ export class Interiors {
       this.rooms.push({ mesh, flinch: 0, x: r.x, y: r.z });
     }
   }
+  /** They live on the corner. */
+  set here(on: boolean) {
+    for (const r of this.rooms) r.mesh.visible = on;
+  }
   /** Something went off out there. */
   bang(x: number, y: number): void {
     for (const r of this.rooms) if (Math.hypot(r.x - x, r.y - y) < 6) r.flinch = 1.6;

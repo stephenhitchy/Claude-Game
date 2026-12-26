@@ -67,7 +67,7 @@ export function Minimap({ room }: { room: RoomView }) {
     b.closePath();
     b.stroke();
     rect(b, 0, 0, map.w, map.d, '#6d6a96');
-    rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, map.shut ? '#5a5782' : '#39375c');
+    if (!map.away) rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, map.shut ? '#5a5782' : '#39375c');
     if (map.strip) {
       rect(b, 0, 13, 15.2, 20.4, '#357a5e');
       rect(b, 15.2, 10.4, map.id === 'district' ? 32 : map.w, map.id === 'district' ? 22.6 : map.d, '#4c4a70');
@@ -78,6 +78,10 @@ export function Minimap({ room }: { room: RoomView }) {
     }
     // Floors over the ground, paler the higher they are.
     for (const p of map.layout.filter((q) => q.size && !q.path).toSorted((a, z) => (a.z ?? 0) + a.size!.h - (z.z ?? 0) - z.size!.h)) {
+      if (p.fill) {
+        rect(b, p.x - p.size!.w / 2, p.y - p.size!.d / 2, p.x + p.size!.w / 2, p.y + p.size!.d / 2, p.belt ? '#2f6fc4' : '#4fc8ec');
+        continue;
+      }
       const { w, d, h } = p.size!;
       const top = (p.z ?? 0) + h + (p.slope ? 1.2 : 0);
       const tone = Math.round(116 + Math.min(1, top / 5) * 120);
@@ -87,7 +91,7 @@ export function Minimap({ room }: { room: RoomView }) {
     const fronts: ReadonlyArray<readonly [number, number, 'x' | 'y', string]> = [[0.35, 5.25, 'y', '#ff5d98'], [5.6, 9.2, 'y', '#ff9a45'], [14, 18, 'y', '#6fc6ff'], [18.2, 25.4, 'y', '#ffd23f'], [25.6, 30, 'y', '#ff7aa8'], [0.4, 4.8, 'x', '#ffc857'], [9.4, 13, 'x', '#6ff2cf'], [13.2, 20.3, 'x', '#ff5d98']];
     b.lineWidth = 3.4;
     b.lineCap = 'round';
-    for (const [from, to, wall, col] of fronts) {
+    for (const [from, to, wall, col] of map.away ? [] : fronts) {
       if (to > (wall === 'y' ? map.w : map.d) + 0.5) continue;
       b.strokeStyle = col;
       b.beginPath();

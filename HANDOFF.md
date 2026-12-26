@@ -35,6 +35,8 @@ Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 | 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
 | 9 | `feat/phase-1.95-district` into 8 | The Roost District: 40 by 32, three floors, plain boxes |
 | 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
+| 10 | `feat/phase-1.95-map-tricks` into 9 | Two or more tricks on every street that no other street has |
+| 11 | `feat/phase-1.95-new-maps` into 10 | The Penthouse and The Canal, and Auto goes somewhere else every round |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
 On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and
@@ -45,8 +47,8 @@ TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest usef
 1. **Watch PR 5 and PR 6 in 3D before anything else** (his Checkpoint 0). Two sessions in a row could not install the 3D library, so
    nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
    `npm run baseline -- after`. PROGRESS.md says where to look hardest.
-2. **Then what he says about The Roost District** (PR 9, TERRAIN.md): is everything in the right place, is it big enough, are fights too rare. Do not
-   draw it properly before he has said. Then the rest of D2 and D3. One checkpoint at a time, and stop for him.
+2. **Then what he says about the two new maps** (PR 11). "That looks great" was about the District, which he wants as one of several maps. He has not
+   said whether fights there are too rare. Then the next map or making these ones pretty, whichever he picks. One checkpoint at a time, and stop for him.
 3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
 
 After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D

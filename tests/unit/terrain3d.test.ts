@@ -3,7 +3,9 @@ import { describe, test } from 'node:test';
 import { type InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three';
 import type { OwlView, WorldView } from '../../src/client/net/game.ts';
 import { Landings } from '../../src/client/render3d/landing.ts';
-import { partGeometry, slabGeometry } from '../../src/client/render3d/terrain.ts';
+import type { Fx } from '../../src/client/render3d/fx.ts';
+import { Rigs } from '../../src/client/render3d/rigs.ts';
+import { awayGeometry, partGeometry, slabGeometry } from '../../src/client/render3d/terrain.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { blocks, footprint } from '../../src/shared/sim/chaos/things.ts';
 import { footing, topOf } from '../../src/shared/sim/ground.ts';
@@ -16,7 +18,7 @@ const world = (...owls: OwlView[]): WorldView => ({ map: MAPS.yard, owls, loot: 
 describe('terrain, in 3D', () => {
   test('look straight down on any floor and it is exactly where your feet would be', () => {
     const ray = new Raycaster();
-    for (const p of MAPS.yard.layout) {
+    for (const p of Object.values(MAPS).flatMap((m) => m.layout)) {
       if (!p.size || p.look === 'beam') continue;
       const mesh = new Mesh(slabGeometry(p), new MeshBasicMaterial());
       mesh.updateMatrixWorld();
@@ -52,5 +54,37 @@ describe('terrain, in 3D', () => {
     assert.ok(Math.abs(new Vector3().setFromMatrixPosition(m).y - 2.44) < 0.02, 'on the roof, not under it');
     rings.getMatrixAt(1, m);
     assert.ok(new Vector3().setFromMatrixPosition(m).y < 0.1);
+  });
+  test('wind, belts, water, the claw and the ball can all be drawn, on every street', () => {
+    const scene = new Scene();
+    const sent: string[] = [];
+    const fx = new Proxy({}, { get: (_t, k) => (kind: string) => void sent.push(`${String(k)} ${kind}`) }) as Fx;
+    const rigs = new Rigs(scene, fx);
+    for (const map of Object.values(MAPS)) {
+      rigs.setMap(map);
+      const things = [
+        ...(map.gigs?.claw ? [{ id: 290, kind: 'claw', x: 5, y: 6, z: 4, a: 2 }] : []),
+        ...(map.gigs?.ball ? [{ id: 291, kind: 'ball', x: 4, y: 6, z: 1.5, a: 0 }] : []),
+      ] as unknown as WorldView['things'];
+      for (let t = 0; t < 420; t += 7) {
+        rigs.update({ ...world(owl({ x: 12, y: 11, vx: 3 })), map, things, tick: t }, 1 / 30, false);
+        if (t === 210) rigs.hear({ k: 'gig', id: 'pool', s: 1, x: 0, y: 0, z: 0, n: 0 });
+      }
+      const m = new Matrix4();
+      for (const i of scene.children as InstancedMesh[]) if (i.isInstancedMesh) for (let n = 0; n < i.count; n++) {
+        i.getMatrixAt(n, m);
+        assert.ok(m.elements.every(Number.isFinite), map.name);
+      }
+      const sheets = scene.children.filter((o) => ((o as Mesh).material as { opacity?: number })?.opacity && (o as Mesh).receiveShadow);
+      assert.equal(sheets.length, map.layout.filter((p) => p.fill).length, `${map.name}: one top for each piece of water, and none left over from the last street`);
+    }
+    assert.ok(sent.includes('emit puff') && sent.includes('emit spark') && sent.includes('emit drop'), [...new Set(sent)].join());
+  });
+  test('somewhere that is not on the corner is built from its plan', () => {
+    for (const map of Object.values(MAPS)) {
+      if (!map.away) continue;
+      const g = awayGeometry(map);
+      for (const k of ['ground', 'behind', 'far'] as const) assert.ok(g[k].attributes.position!.count > 0);
+    }
   });
 });

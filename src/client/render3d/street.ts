@@ -21,7 +21,8 @@ import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
-import { districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
+import { awayGeometry, districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
+import type { GigEvent } from '../gigs.ts';
 import { Rigs } from './rigs.ts';
 import { settled } from './slabs.ts';
 import { Vip } from './vip.ts';
@@ -81,7 +82,7 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
   };
 });
 /** Every lamp on any street, once each: the bigger ones have the smaller one's. */
-export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
+export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
 export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
 /** An untouched street, for the lobby. */
 
@@ -95,14 +96,18 @@ export class Street {
   /** Wreckage, from just now to a while ago. */
   private readonly ash: ToyMaterial[];
   private readonly soft: Texture;
-  private readonly lamps: Array<{ x: number; y: number; pool: Mesh; on: number; here: boolean }> = [];
+  private readonly lamps: Array<{ x: number; y: number; z: number; pool: Mesh; on: number; here: boolean }> = [];
   /** Real light is dear, so four of them go round the lamps nearest the camera. */
-  private readonly bright: Array<{ light: PointLight; at: { x: number; y: number; on: number } | null; k: number }> = [];
+  private readonly bright: Array<{ light: PointLight; at: { x: number; y: number; z: number; on: number } | null; k: number }> = [];
   /** Where the camera is looking. */
   readonly focus = { x: 9, y: 6.5 };
   map: StreetMap = MAPS.corner;
   private strip: Group | null = null;
   private edge: Object3D | null = null;
+  /** The corner and everything on it. */
+  private town: Group | null = null;
+  /** Everywhere else, built the first time somebody goes there. */
+  private readonly places = new Map<string, Group>();
   private readonly landmark: ToyMaterial[] = [];
   /** One, three, five, ten. */
   private readonly money: Array<{ v: number; mesh: InstancedMesh; n: number }>;
@@ -154,10 +159,10 @@ export class Street {
     const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     for (const s of LAMPS) {
       const pool = new Mesh(flat, new MeshBasicMaterial({ map: this.soft, color: LAMP_LIGHT, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-      pool.position.set(s.x, 0.02, s.y);
+      pool.position.set(s.x, (s.z ?? 0) + 0.02, s.y);
       pool.scale.set(3.1, 1, 3.1);
       scene.add(pool);
-      this.lamps.push({ x: s.x, y: s.y, pool, on: 1, here: s.x < MAPS.corner.w && s.y < MAPS.corner.d });
+      this.lamps.push({ x: s.x, y: s.y, z: s.z ?? 0, pool, on: 1, here: s.x < MAPS.corner.w && s.y < MAPS.corner.d });
     }
     for (let i = 0; i < 4; i++) {
       const light = new PointLight(LAMP_LIGHT, 0, 8.5, 1.35);
@@ -236,9 +241,10 @@ export class Street {
   }
 
   private city(g: Group): void {
+    this.town = g;
     this.build(g);
     this.edge = g.getObjectByName('edge') ?? null;
-    for (const [x, z, w, d, h] of BLOCKS) this.cast(x, z, w, d, h, this.scene);
+    for (const [x, z, w, d, h] of BLOCKS) this.cast(x, z, w, d, h, g);
   }
   /** Whole buildings cast from plain boxes. Nobody can tell, and it halves the shadow pass. */
   private cast(x: number, z: number, w: number, d: number, h: number, to: Object3D): void {
@@ -330,11 +336,16 @@ export class Street {
       const stay = b.at !== null && near.includes(b.at as (typeof near)[number]);
       if (!stay && b.k < 0.03) {
         b.at = near.find((l) => !this.bright.some((o) => o.at === l)) ?? null;
-        if (b.at) b.light.position.set(b.at.x, 2.45, b.at.y);
+        if (b.at) b.light.position.set(b.at.x, b.at.z + 2.45, b.at.y);
       }
       b.k += ((stay ? 1 : 0) - b.k) * Math.min(1, dt * 7);
       b.light.intensity = 7.5 * b.k * (b.at?.on ?? 0);
     }
+  }
+
+  /** One of this street's own tricks has gone off. */
+  hear(e: GigEvent): void {
+    this.rigs.hear(e);
   }
 
   /** Change of street. The corner is always there; the rest of The Strip comes and goes round it. */
@@ -349,6 +360,10 @@ export class Street {
       const edge = this.strip.getObjectByName('strip_edge');
       if (edge) edge.visible = map.id !== 'district';
     }
+    if (this.town) this.town.visible = !map.away;
+    if (map.away && !this.places.has(map.id)) this.places.set(map.id, this.elsewhere(map));
+    for (const [id, g] of this.places) g.visible = id === map.id;
+    this.rigs.setMap(map);
     this.lane.scale.x = map.w / 2;
     if (this.floors) this.scene.remove(this.floors);
     this.floors = null;
@@ -361,6 +376,22 @@ export class Street {
     if (map.id === 'district') this.newTown ??= this.build2(map);
     if (this.newTown) this.newTown.visible = map.id === 'district';
     if (big && !this.strip) this.fetch();
+  }
+  /** Nowhere near here. */
+  private elsewhere(map: StreetMap): Group {
+    const g = new Group();
+    const { ground, behind, far } = awayGeometry(map);
+    const flat = toyMaterial({ rim: 0.02 });
+    flat.color.set('#c2b9d2');
+    for (const [shape, material] of [[ground, flat], [behind, toyMaterial({ rim: 0.16 })], [far, toyMaterial({ rim: 0 })]] as const) {
+      const m = new Mesh(shape, material);
+      m.receiveShadow = shape !== far;
+      m.castShadow = shape === behind;
+      m.matrixAutoUpdate = false;
+      g.add(m);
+    }
+    this.scene.add(g);
+    return g;
   }
   /** Every floor that stays where it is. */
   private floors: Mesh | null = null;

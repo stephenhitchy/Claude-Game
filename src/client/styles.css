@@ -600,6 +600,7 @@ kbd {
   padding: 8px 0 calc(var(--bottom) + 10px); font-weight: 700;
 }
 .again .btn { width: 100%; min-height: 58px; padding: 8px 6px 7px; }
+.again .btn small { display: block; font: 600 13px/1.1 var(--text); letter-spacing: 0; }
 p.again { display: block; text-align: center; }
 .results-tv .total { padding-bottom: 24px; }
 

@@ -3,13 +3,15 @@
  * life. The game: does it start, does a round run to its receipt, does being
  * knocked out look like it. The yard: does every scene play. And for both,
  * does anything complain.
- *   node scripts/portable/check.mjs after-hours.html [folder for pictures]
+ *   node scripts/portable/check.mjs after-hours.html [folder for pictures] ["The Penthouse,The Canal"]
+ * The two maps are the one a desktop plays and the one a phone does.
  */
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const [file, pictures] = process.argv.slice(2);
+const [file, pictures, maps = 'The Roost District,The Corner'] = process.argv.slice(2);
+const [big, small] = maps.split(',');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
 
@@ -23,7 +25,7 @@ async function play(page, name, keep) {
   await page.getByPlaceholder('Your name').fill('Stephen');
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: name === 'desktop' ? 'The Roost District' : 'The Corner', exact: true }).click();
+  await page.getByRole('radio', { name: name === 'desktop' ? big : small, exact: true }).click();
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();

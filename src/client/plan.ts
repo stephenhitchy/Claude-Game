@@ -1,3 +1,5 @@
+import type { MapId } from '../shared/sim/chaos/maps.ts';
+
 /**
  * What is painted on the ground of The Roost District, and what stands behind
  * it: the parts nobody can touch. Both views draw it from here. It is a
@@ -12,6 +14,8 @@ export interface Patch {
   color: string;
   /** Lines across it, this far apart. */
   joints?: { every: number; color: string };
+  /** Painted on something, this high up. */
+  z?: number;
 }
 export const PATCHES: readonly Patch[] = [
   // Pavement for everything past The Strip, then the places on it.
@@ -43,6 +47,8 @@ export interface Backdrop {
   color: string;
   /** Rows of windows. */
   rows: number;
+  /** Where the lowest row starts, if there is something in front of the bottom. */
+  from?: number;
 }
 /** Behind the kitchen, and down the wall past the cinema. */
 export const BACKDROPS: readonly Backdrop[] = [
@@ -51,3 +57,71 @@ export const BACKDROPS: readonly Backdrop[] = [
   { x: -3.9, y: 20.5, w: 3.9, d: 5.4, h: 4.2, color: '#3f8f8a', rows: 3 },
   { x: -3.9, y: 26, w: 3.9, d: 6, h: 3.1, color: '#a5614a', rows: 2 },
 ];
+
+/**
+ * Everything about a place that is nowhere near the corner, besides what can
+ * be walked on: that is the map's business. Boxes, for now.
+ */
+export interface Plan {
+  patches: readonly Patch[];
+  backdrops: readonly Backdrop[];
+  /** What is past the edge: a very long way down to a city, or water. */
+  past: 'city' | 'water';
+  /** What the outside of it is made of, and how far down that goes. */
+  skin: { color: string; down: number; windows?: boolean };
+  /** A word in lights, on a wall or a roof that faces you. */
+  sign?: { text: string; x: number; y: number; z: number; w: number; h: number; color: string };
+  /** A hole in the left-hand wall that the water comes out of. */
+  arch?: { y0: number; y1: number; h: number };
+  /** A pipe in the left-hand wall. */
+  pipe?: { y: number; z: number };
+  /** Water that leaves over the right-hand edge. */
+  fall?: { y0: number; y1: number; top: number };
+}
+const helipad = (x: number, y: number, z: number): Patch[] => [
+  { x0: x - 1.1, y0: y - 1.2, x1: x - 0.7, y1: y + 1.2, color: '#ffd45c', z },
+  { x0: x + 0.7, y0: y - 1.2, x1: x + 1.1, y1: y + 1.2, color: '#ffd45c', z },
+  { x0: x - 0.7, y0: y - 0.2, x1: x + 0.7, y1: y + 0.2, color: '#ffd45c', z },
+];
+export const PLANS: Partial<Record<MapId, Plan>> = {
+  penthouse: {
+    past: 'city',
+    skin: { color: '#4a4f96', down: 15, windows: true },
+    patches: [
+      { x0: 0, y0: 0, x1: 26, y1: 20, color: '#5d5a94', joints: { every: 1.3, color: '#534f87' } },
+      { x0: 0, y0: 0, x1: 26, y1: 3, color: '#6a5f9c', joints: { every: 1, color: '#5e548e' } },
+      // Do not cross. It is a suggestion.
+      { x0: 0, y0: 19.3, x1: 26, y1: 19.45, color: '#ffcb45' },
+      { x0: 25.3, y0: 0, x1: 25.45, y1: 19.3, color: '#ffcb45' },
+      ...helipad(23.3, 17.3, 1.216),
+    ],
+    backdrops: [
+      { x: 0, y: -4, w: 8.6, d: 4, h: 3.4, color: '#7a5fc0', rows: 2 },
+      { x: 8.6, y: -4, w: 8.4, d: 4, h: 4.4, color: '#5a68c4', rows: 3 },
+      { x: 17, y: -4, w: 9, d: 4, h: 3.1, color: '#8a4f86', rows: 2 },
+      { x: -4, y: -4, w: 4, d: 4, h: 6.4, color: '#4a57ac', rows: 4 },
+      { x: -4, y: 0, w: 4, d: 6.6, h: 3.8, color: '#45589f', rows: 3 },
+      { x: -4, y: 6.6, w: 4, d: 6.6, h: 2.9, color: '#9a5575', rows: 2 },
+      { x: -4, y: 13.2, w: 4, d: 6.8, h: 4.2, color: '#5563bd', rows: 3 },
+    ],
+    sign: { text: 'HOOTEL', x: 9.1, y: -0.4, z: 4.7, w: 7.4, h: 1.8, color: '#ff5fa8' },
+  },
+  canal: {
+    past: 'water',
+    skin: { color: '#7d5148', down: 2.6 },
+    patches: [{ x0: 0, y0: 0, x1: 28, y1: 24, color: '#1b3c66' }],
+    backdrops: [
+      { x: 0, y: -4, w: 6.2, d: 4, h: 6, color: '#8f4f45', rows: 3, from: 1.7 },
+      { x: 6.2, y: -4, w: 7, d: 4, h: 4.8, color: '#4a5ea8', rows: 2, from: 1.7 },
+      { x: 13.2, y: -4, w: 6, d: 4, h: 5.6, color: '#a8654a', rows: 3, from: 1.7 },
+      { x: 19.2, y: -4, w: 8.8, d: 4, h: 4.4, color: '#3f7f8a', rows: 2, from: 1.7 },
+      { x: -4, y: -4, w: 4, d: 4, h: 7, color: '#5a4a86', rows: 4, from: 1.7 },
+      { x: -4, y: 0, w: 4, d: 9, h: 5, color: '#6a5a9a', rows: 2, from: 2.9 },
+      { x: -4, y: 16, w: 4, d: 8, h: 4.6, color: '#a4506a', rows: 2, from: 1.7 },
+    ],
+    sign: { text: 'LOCK 8', x: 13.6, y: -0.4, z: 5.9, w: 5.2, h: 1.1, color: '#6ff2cf' },
+    arch: { y0: 9, y1: 16, h: 2.3 },
+    pipe: { y: 6.3, z: 2.4 },
+    fall: { y0: 9, y1: 16, top: 0.74 },
+  },
+};

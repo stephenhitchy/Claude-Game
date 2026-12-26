@@ -198,11 +198,11 @@ export class Extras {
     if (map !== this.map) {
       this.map = map;
       for (const h of this.holes.splice(0)) this.scene.remove(h.lid, h.hole);
-      for (const [x, y] of map?.holes ?? []) {
+      for (const [x, y, z = 0] of map?.holes ?? []) {
         const lid = new Mesh(this.lib.props.get('lid')!, this.iron);
         const hole = new Mesh(this.lib.props.get('hole')!, this.iron);
-        lid.position.set(x, 0.006, y);
-        hole.position.set(x, 0.012, y);
+        lid.position.set(x, z + (z ? 0.012 : 0.006), y);
+        hole.position.set(x, z + (z ? 0.018 : 0.012), y);
         lid.receiveShadow = hole.receiveShadow = true;
         this.scene.add(lid, hole);
         this.holes.push({ x, y, lid, hole });

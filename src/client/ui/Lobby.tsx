@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { ModeId, PlayerView, RoomView } from '../../shared/protocol.ts';
-import { chooseMap, CROWD, MAP_IDS, MAPS, MOB } from '../../shared/sim/chaos/maps.ts';
+import { chooseMap, MAP_IDS, MAPS } from '../../shared/sim/chaos/maps.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
@@ -214,7 +214,7 @@ function Tonight({ room }: { room: RoomView }) {
     <p>
       <strong>Fowl Play</strong>
       <span>{s.mode === 'classic' ? 'Classic' : `Mayhem, ${CHAOS[s.chaos].name}${tuned ? ', adjusted' : ''}`}</span>
-      <span>{`${s.roundSeconds} seconds${s.mode === 'mayhem' ? ` on ${MAPS[chooseMap(s.map, room.players.filter((p) => p.online).length)].name}` : ''}`}</span>
+      <span>{`${s.roundSeconds} seconds${s.mode === 'mayhem' ? ` on ${MAPS[chooseMap(s.map, room.players.filter((p) => p.online).length, room.round)].name}` : ''}`}</span>
     </p>
   );
 }
@@ -240,7 +240,7 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
         <>
           <Choice
             label="Street" value={s.map} disabled={!isHost} onPick={(map) => net.settings({ map })}
-            options={[{ id: 'auto', name: 'Auto', hint: `The Corner for a few, The Strip for ${CROWD}, the District for ${MOB} or more` }, ...MAP_IDS.map((id) => ({ id, name: MAPS[id].name, hint: MAPS[id].blurb }))]}
+            options={[{ id: 'auto', name: 'Auto', hint: 'A different street every round, to suit how many of you there are' }, ...MAP_IDS.map((id) => ({ id, name: MAPS[id].name, hint: MAPS[id].blurb }))]}
           />
           <Choice
             label="Chaos" value={s.chaos} disabled={!isHost} onPick={(chaos) => net.settings({ chaos })}

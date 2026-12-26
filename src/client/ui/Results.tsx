@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { RoomView } from '../../shared/protocol.ts';
+import { chooseMap, MAPS } from '../../shared/sim/chaos/maps.ts';
 import type { Certificate } from '../../shared/sim/round.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
@@ -17,6 +18,8 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
   if (!r) return null;
   const winners = r.rows.filter((x) => r.winners.includes(x.id));
   const solo = r.rows.length === 1;
+  const { mode, map } = room.settings;
+  const next = mode === 'mayhem' && map === 'auto' ? MAPS[chooseMap(map, room.players.filter((p) => p.online).length, room.round)].name : null;
   const loot = (n: number) => `${n} Hoot Loot`;
   const headline = !winners.length
     ? 'Nobody got any loot'
@@ -90,6 +93,7 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
           <div className="again">
             <Button kind="main" onClick={() => net.startRound()}>
               Play again
+              {next ? <small>{`on ${next}`}</small> : null}
             </Button>
             <Button onClick={() => net.toLobby()}>Back to lobby</Button>
           </div>

@@ -1,7 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { Placed } from '../../shared/sim/chaos/things.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
-import { district, floors, part, type Shape, slab } from './slabs.ts';
+import { PLANS } from '../plan.ts';
+import { away, district, floors, part, type Shape, slab } from './slabs.ts';
 
 /** Terrain, handed to the graphics card. Each piece is built once, from its place on the map. */
 const built = new WeakMap<Placed, BufferGeometry>();
@@ -31,6 +32,11 @@ export function floorGeometry(map: StreetMap): BufferGeometry {
 export function districtGeometry(map: StreetMap): { ground: BufferGeometry; behind: BufferGeometry; lit: BufferGeometry } {
   const s = district(map.w, map.d);
   return { ground: pack(s.ground), behind: pack(s.behind), lit: pack(s.lit) };
+}
+/** Somewhere that is not on the corner: its ground, what is behind it, and what is past the edge. */
+export function awayGeometry(map: StreetMap): { ground: BufferGeometry; behind: BufferGeometry; far: BufferGeometry } {
+  const s = away(map.w, map.d, PLANS[map.id]!);
+  return { ground: pack(s.ground), behind: pack(s.behind), far: pack(s.far) };
 }
 export function partGeometry(kind: 'post' | 'plank', h: number): BufferGeometry {
   const key = `${kind}${h}`;

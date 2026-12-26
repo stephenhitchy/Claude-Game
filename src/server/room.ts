@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { MAX_PLAYERS, SNAPSHOT_EVERY, TICK_DT } from '../shared/constants.ts';
 import { COLOR_IDS, type Look } from '../shared/looks.ts';
 import type { ClientMessage, ErrorCode, Phase, RoomSettings, RoomView, RoundResults, Snapshot } from '../shared/protocol.ts';
-import { chooseMap, type MapId } from '../shared/sim/chaos/maps.ts';
+import { chooseMap, type MapId, MAPS } from '../shared/sim/chaos/maps.ts';
 import { Hangout } from '../shared/sim/hangout.ts';
 import { busy, type Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
@@ -345,7 +345,7 @@ export class Room {
     }
     const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
     const slots = [...this.players.values()].map((p) => p.slot);
-    this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length + this.regulars().length);
+    this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length + this.regulars().length, this.roundNo);
     this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map, health: this.cfg.forceHealth });
     this.newScene();
     this.roundNo++;
@@ -380,9 +380,10 @@ export class Room {
     for (const p of this.players.values()) p.ready = p.brain !== null;
     this.hangAbout(now);
   }
-  /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner. */
+  /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner, and so it is for anywhere that is not on it. */
   private outside(): MapId {
-    return this.settings.mode === 'mayhem' && this.settings.map !== 'auto' ? this.settings.map : 'corner';
+    const { mode, map } = this.settings;
+    return mode === 'mayhem' && map !== 'auto' && !MAPS[map].away ? map : 'corner';
   }
   /** Put everybody outside, on a fresh street. */
   private hangAbout(now = Date.now()): void {

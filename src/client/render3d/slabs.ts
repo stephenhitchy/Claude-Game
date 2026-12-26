@@ -1,6 +1,7 @@
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { Placed } from '../../shared/sim/chaos/things.ts';
-import { BACKDROPS, DANCE, FLOOR, PATCHES } from '../plan.ts';
+import { type Backdrop, BACKDROPS, DANCE, FLOOR, type Patch, PATCHES, type Plan } from '../plan.ts';
+import { makeRng } from '../../shared/sim/rng.ts';
 
 /**
  * What terrain looks like, made from the same numbers it is walked on with.
@@ -56,16 +57,18 @@ class Maker {
 /** Letters out of blocks, five high, for signs that have to be read from across town. */
 const LETTERS: Record<string, readonly string[]> = {
   A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], T: ['111', '010', '010', '010', '010'], E: ['111', '100', '110', '100', '111'], R: ['110', '101', '110', '101', '101'],
-  H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], U: ['101', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'],
+  H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], L: ['100', '100', '100', '100', '111'], C: ['111', '100', '100', '100', '111'], K: ['101', '101', '110', '101', '101'], 8: ['111', '101', '111', '101', '111'], ' ': ['000', '000', '000', '000', '000'], U: ['101', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'],
 };
-function word(m: Maker, text: string, x: number, y: number, w: number, h: number, z: number): void {
+function word(m: Maker, text: string, x: number, y: number, w: number, h: number, z: number, color = '#fff6de'): void {
   const [cw, ch] = [w / (text.length * 4 - 1), h / 5];
   [...text].forEach((c, i) => LETTERS[c]!.forEach((row, r) => [...row].forEach((on, k) => {
     if (on !== '1') return;
     const [a, b] = [x + (i * 4 + k) * cw, y + (4 - r) * ch];
-    m.quad([a, b, z], [a + cw, b, z], [a + cw, b + ch, z], [a, b + ch, z], paint('#fff6de'), LIT);
+    m.quad([a, b, z], [a + cw, b, z], [a + cw, b + ch, z], [a, b + ch, z], paint(color), LIT);
   })));
 }
+/** Paint goes all over these, and only down the sides of the rest. */
+const TINTED = new Set(['container', 'float', 'awning', 'board']);
 /** The colours of a kind of floor, before anybody paints it. */
 const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: string; finish: Finish }> = {
   office: { side: '#d8705a', top: '#8d86b4', finish: MATT },
@@ -86,6 +89,9 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   float: { side: '#ff7fb4', top: '#ffa6cb', finish: [0.35, 0, 0.05] },
   awning: { side: '#c8443f', top: '#ff8a6b', finish: MATT },
   belt: { side: '#3b4270', top: '#23284d', finish: MATT },
+  tile: { side: '#7a6fae', top: '#cbbfe8', finish: [0.6, 0, 0.02] },
+  quay: { side: '#8a5a4c', top: '#8f8fbe', finish: MATT },
+  hull: { side: '#2f6fc4', top: '#c99a68', finish: [0.5, 0.1, 0] },
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
@@ -102,6 +108,159 @@ export function floors(layout: readonly Placed[]): Shape {
 /** Terrain that will never move, break or be picked up. */
 export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === 'ramp';
 
+const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
+/** What stands behind a street, with its windows. */
+function building(b: Maker, list: readonly Backdrop[]): void {
+  for (const q of list) {
+    const [x1, z1] = [q.x + q.w, q.y + q.d];
+    b.box(q.x, 0, q.y, x1, q.h, z1, paint(q.color), MATT, paint(q.color, 0.6));
+    b.box(q.x - 0.06, q.h, q.y - 0.06, x1 + 0.06, q.h + 0.16, z1 + 0.06, paint(q.color, 1.3));
+    const shop = q.y < 0;
+    const lo = q.from ?? 0.55;
+    const cols = Math.round((shop ? q.w : q.d) / 1.15);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < q.rows; j++) {
+      const on = (i * 5 + j * 3) % 4 !== 1;
+      const [col, f]: [P3, Finish] = on ? [paint((i + j) % 3 ? '#ffcf7a' : '#ff9ec2', 0.85), LIT] : [paint('#232c5c'), [0.2, 0.2, 0]];
+      const [u0, u1] = [((i + 0.2) / cols), ((i + 0.8) / cols)];
+      const [y0, y1] = [lo + (j * (q.h - lo - 0.15)) / q.rows, lo + ((j + 0.62) * (q.h - lo - 0.15)) / q.rows];
+      if (shop) b.quad([q.x + q.w * u0, y0, z1 + 0.012], [q.x + q.w * u1, y0, z1 + 0.012], [q.x + q.w * u1, y1, z1 + 0.012], [q.x + q.w * u0, y1, z1 + 0.012], col, f);
+      else b.quad([x1 + 0.012, y0, z1 - q.d * u0], [x1 + 0.012, y0, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u0], col, f);
+    }
+  }
+}
+/** Posts and two bars. Past it there is only downwards. */
+function rail(g: Maker, x0: number, z0: number, x1: number, z1: number, up = 0): void {
+  const bar = paint('#a9b4e6');
+  const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.5);
+  for (let i = 0; i <= n; i++) {
+    const [x, z] = [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n];
+    g.box(x - 0.05, up, z - 0.05, x + 0.05, up + 0.62, z + 0.05, bar, STEEL);
+  }
+  for (const y of [0.3, 0.58]) g.box(Math.min(x0, x1) - 0.025, up + y, Math.min(z0, z1) - 0.025, Math.max(x0, x1) + 0.025, up + y + 0.05, Math.max(z0, z1) + 0.025, bar, STEEL);
+}
+
+/**
+ * A place that is not on the corner: its ground, its outside, what is behind
+ * it, and what is past the edge. `behind` casts shadows and `far` does not.
+ */
+export function away(w: number, d: number, plan: Plan): { ground: Shape; behind: Shape; far: Shape } {
+  const [g, b, o] = [new Maker(), new Maker(), new Maker()];
+  plan.patches.forEach((p: Patch, i) => {
+    const y = p.z ?? -0.01 + i * 0.003;
+    lie(g, p.x0, p.y0, p.x1, p.y1, y, paint(p.color));
+    if (!p.joints) return;
+    const line = paint(p.joints.color);
+    for (let x = p.x0 + p.joints.every; x < p.x1 - 0.1; x += p.joints.every) lie(g, x, p.y0, x + 0.045, p.y1, y + 0.001, line);
+    for (let z = p.y0 + p.joints.every; z < p.y1 - 0.1; z += p.joints.every) lie(g, p.x0, z, p.x1, z + 0.045, y + 0.001, line);
+  });
+  building(b, plan.backdrops);
+
+  // The outside of it, going down, on the two sides anybody can see.
+  const { color, down, windows } = plan.skin;
+  const rows = windows ? Math.floor(down / 1.5) : 3;
+  for (let j = 0; j < rows; j++) {
+    const [y1, y0] = [(-j * down) / rows, (-(j + 1) * down) / rows];
+    const skin = paint(color, 0.85 - (0.6 * j) / rows);
+    o.quad([-4, y0, d], [w, y0, d], [w, y1, d], [-4, y1, d], skin);
+    o.quad([w, y0, d], [w, y0, -4], [w, y1, -4], [w, y1, d], skin);
+    if (!windows) continue;
+    const lit = (i: number): [P3, Finish] => ((i * 7 + j * 11 + ((i * j) % 5)) % 5 < 2 ? [paint((i + j) % 4 ? '#ffb95e' : '#e87fb0', 0.5 - (0.35 * j) / rows), [0.6, 0, 0.55]] : [paint('#1c2350'), [0.2, 0.2, 0]]);
+    for (let i = 0; i * 1.5 < w + 3; i++) {
+      const [col, f] = lit(i);
+      const x = -3.6 + i * 1.5;
+      o.quad([x, y0 + 0.35, d + 0.012], [x + 0.85, y0 + 0.35, d + 0.012], [x + 0.85, y1 - 0.3, d + 0.012], [x, y1 - 0.3, d + 0.012], col, f);
+    }
+    for (let i = 0; i * 1.5 < d + 3; i++) {
+      const [col, f] = lit(i + 2);
+      const z = d - 0.4 - i * 1.5;
+      o.quad([w + 0.012, y0 + 0.35, z], [w + 0.012, y0 + 0.35, z - 0.85], [w + 0.012, y1 - 0.3, z - 0.85], [w + 0.012, y1 - 0.3, z], col, f);
+    }
+  }
+  const { fall, sign, arch, pipe } = plan;
+  // A quay stands higher than the ground does, so its railing does too.
+  const up = plan.past === 'water' ? 1.2 : 0;
+  rail(b, 0.05, d - 0.05, w - 0.05, d - 0.05, up);
+  if (fall) {
+    rail(b, w - 0.05, 0.1, w - 0.05, fall.y0 - 0.1, up);
+    rail(b, w - 0.05, fall.y1 + 0.1, w - 0.05, d - 0.05, up);
+    // Over it goes, in three goes, with white where it lands.
+    const steps = [[0, fall.top], [0.5, -0.4], [0.85, -down]] as const;
+    for (let i = 0; i < 2; i++) o.quad([w + steps[i + 1]![0], steps[i + 1]![1], fall.y1], [w + steps[i + 1]![0], steps[i + 1]![1], fall.y0], [w + steps[i]![0], steps[i]![1], fall.y0], [w + steps[i]![0], steps[i]![1], fall.y1], paint(i ? '#7cc8f2' : '#4fa8e0'), [0.1, 0.1, 0.12]);
+    for (let i = 0; i < 14; i++) o.quad([w + 0.86, -down, fall.y0 + i * 0.5 + 0.3], [w + 0.86, -down, fall.y0 + i * 0.5 + 0.12], [w + 0.06, fall.top + 0.01, fall.y0 + i * 0.5 + 0.12], [w + 0.06, fall.top + 0.01, fall.y0 + i * 0.5 + 0.3], paint('#d8f1ff', 0.8), [0.3, 0, 0.2]);
+    o.box(w + 0.7, -down, fall.y0 - 0.3, w + 2.2, -down + 0.05, fall.y1 + 0.3, paint('#cfeaff', 0.8), [0.3, 0, 0.2]);
+  } else rail(b, w - 0.05, 0.1, w - 0.05, d - 0.05, up);
+  if (sign) {
+    b.box(sign.x - 0.15, sign.z - 0.12, sign.y - 0.12, sign.x + sign.w + 0.15, sign.z, sign.y, paint('#1b2654'), STEEL);
+    word(b, sign.text, sign.x, sign.z + 0.06, sign.w, sign.h, sign.y + 0.02, sign.color);
+    word(b, sign.text, sign.x + 0.05, sign.z + 0.01, sign.w, sign.h, sign.y - 0.04, '#1b2654');
+  }
+  if (arch) {
+    const { y0, y1, h } = arch;
+    b.box(-4, h, y0, 0, h + 1.5, y1, paint('#6a5a9a'), MATT, paint('#54477e'));
+    for (let i = 0; i < 12; i++) b.box(-0.02, h - 0.05, y0 + (i * (y1 - y0)) / 12 + 0.03, 0.14, h + 0.4, y0 + ((i + 1) * (y1 - y0)) / 12 - 0.03, paint(i % 2 ? '#b9a9cf' : '#a493be'));
+    b.quad([-0.6, 0, y1], [-0.6, 0, y0], [-0.6, h, y0], [-0.6, h, y1], paint('#0b1030'));
+    b.quad([-0.6, h, y1], [-0.6, h, y0], [0, h, y0], [0, h, y1], paint('#141b45'));
+  }
+  if (pipe) {
+    const [n, r] = [12, 0.62];
+    for (let i = 0; i < n; i++) {
+      const [a, c] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
+      const at = (x: number, q: number, k: number): P3 => [x, pipe.z + Math.sin(a + (c - a) * q) * r * k, pipe.y - Math.cos(a + (c - a) * q) * r * k];
+      b.quad(at(0, 0, 1), at(0, 1, 1), at(0.62, 1, 1), at(0.62, 0, 1), paint('#6fbf9a'), STEEL);
+      b.quad(at(0.5, 0, 1.18), at(0.5, 1, 1.18), at(0.72, 1, 1.18), at(0.72, 0, 1.18), paint('#8fe0b8'), STEEL);
+      b.quad(at(0.72, 1, 1.18), at(0.72, 0, 1.18), at(0.72, 0, 0.82), at(0.72, 1, 0.82), paint('#8fe0b8'), STEEL);
+      b.quad(at(0.5, 1, 0.84), at(0.5, 0, 0.84), at(0.5, 0, 0), at(0.5, 1, 0), paint('#0d1430'));
+    }
+  }
+
+  // And past that.
+  const rnd = makeRng(41);
+  const deep = -down - (plan.past === 'city' ? 1 : 0);
+  if (plan.past === 'city') {
+    lie(o, -70, -70, w + 60, d + 60, deep, paint('#191d47'));
+    for (let i = 0; i < 9; i++) {
+      // Streets, with everybody still out on them.
+      lie(o, -30, d + 3.2 + i * 6, w + 44, d + 4.1 + i * 6, deep + 0.02, paint('#ff9a4a', 0.32), [0.9, 0, 0.5]);
+      lie(o, w + 3.2 + i * 6, -30, w + 4.1 + i * 6, d + 44, deep + 0.03, paint('#ff9a4a', 0.32), [0.9, 0, 0.5]);
+    }
+    const tones = ['#2b3570', '#33306f', '#27406f', '#3b2f68', '#24305f'];
+    for (let i = -9; i < 13; i++) for (let j = -9; j < 12; j++) {
+      const [x, z] = [w + 4.5 + (i - 5) * 6 + 0.3, d + 4.5 + (j - 4) * 6 + 0.3];
+      // Not where the hotel is.
+      if (x > -9 && z > -9 && x < w + 3 && z < d + 3) continue;
+      const near = Math.max(x - w, z - d);
+      if (Math.max(x - w, z - d) > 38 || rnd() < 0.08) continue;
+      const h = 2 + rnd() * (near > 8 ? 7.5 : 5);
+      const [bw, bd] = [3.4 + rnd() * 1.6, 3.4 + rnd() * 1.6];
+      o.box(x, deep, z, x + bw, deep + h, z + bd, paint(tones[Math.floor(rnd() * tones.length)]!), MATT, paint('#3a4384'));
+      const floors = Math.floor(h / 0.9);
+      for (let f = 0; f < floors; f++) for (let k = 0; k < 4; k++) {
+        const glow = paint(rnd() < 0.75 ? '#ffc56a' : '#8fb8ff', 0.7);
+        const [y0, y1] = [deep + 0.3 + f * 0.9, deep + 0.75 + f * 0.9];
+        if (rnd() < 0.45) o.quad([x + 0.4 + k * 0.85, y0, z + bd + 0.01], [x + 0.85 + k * 0.85, y0, z + bd + 0.01], [x + 0.85 + k * 0.85, y1, z + bd + 0.01], [x + 0.4 + k * 0.85, y1, z + bd + 0.01], glow, LIT);
+        if (rnd() < 0.45) o.quad([x + bw + 0.01, y0, z + bd - 0.4 - k * 0.85], [x + bw + 0.01, y0, z + bd - 0.85 - k * 0.85], [x + bw + 0.01, y1, z + bd - 0.85 - k * 0.85], [x + bw + 0.01, y1, z + bd - 0.4 - k * 0.85], glow, LIT);
+      }
+    }
+  } else {
+    lie(o, -70, -70, w + 60, d + 60, deep, paint('#122a55'), [0.12, 0.1, 0.02]);
+    for (let i = 0; i < 90; i++) {
+      // Lights from somewhere, broken up.
+      const [x, z] = [-6 + rnd() * (w + 30), -6 + rnd() * (d + 30)];
+      if (x < w + 2.4 && z < d + 1) continue;
+      lie(o, x, z, x + 0.5 + rnd() * 1.4, z + 0.07, deep + 0.02, paint(rnd() < 0.5 ? '#ffb45c' : '#8fd0ff', 0.5), [0.2, 0, 0.45]);
+    }
+    for (const [x, z, long, col] of [[w + 5, 3, 0, '#c9566b'], [w + 7.5, 19, 0, '#3f9f8c'], [4, d + 3.4, 1, '#d9a441'], [13, d + 5, 1, '#5a6fd0'], [22, d + 3.2, 1, '#8a5fc0']] as const) {
+      // Other people's boats.
+      const [bw, bd] = long ? [5, 1.7] : [1.7, 5];
+      o.box(x, deep - 0.1, z, x + bw, deep + 0.75, z + bd, paint(col), MATT, paint('#c99a68'));
+      const [cx, cz] = [x + bw * 0.28, z + bd * 0.28];
+      o.box(cx, deep + 0.75, cz, cx + bw * 0.42, deep + 1.4, cz + bd * 0.42, paint('#e8e2ff', 0.8), MATT, paint('#8d86b4'));
+      o.quad([cx + 0.1, deep + 0.95, cz + bd * 0.42 + 0.01], [cx + bw * 0.42 - 0.1, deep + 0.95, cz + bd * 0.42 + 0.01], [cx + bw * 0.42 - 0.1, deep + 1.25, cz + bd * 0.42 + 0.01], [cx + 0.1, deep + 1.25, cz + bd * 0.42 + 0.01], paint('#ffcf7a'), LIT);
+    }
+  }
+  return { ground: g.shape, behind: b.shape, far: o.shape };
+}
+
 /**
  * The ground of The Roost District past where The Strip stops, its edge, the
  * road going on, and what stands behind it. `lit` is the dance floor, which
@@ -109,7 +268,6 @@ export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === '
  */
 export function district(w: number, d: number): { ground: Shape; behind: Shape; lit: Shape } {
   const [g, b, l] = [new Maker(), new Maker(), new Maker()];
-  const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
   PATCHES.forEach((p, i) => {
     // The first three are the pavement, side by side. Everything else goes on top, and never at the same height.
     const y = i < 3 ? -0.006 : 0.002 + i * 0.0015;
@@ -126,7 +284,7 @@ export function district(w: number, d: number): { ground: Shape; behind: Shape; 
   for (let x = 32.8; x < end - 0.6; x += 1.6) lie(g, x, (r0 + r1) / 2 - 0.055, x + 0.82, (r0 + r1) / 2 + 0.055, -0.08, paint('#f3d583'));
   for (const z of [r0 - 0.1, r1 + 0.1]) g.box(30, -0.14, z - 0.095, w, 0.005, z + 0.095, paint('#aaa6c4'));
   // What it is all standing on, and the railing. The posts mark the line; past it there is only downwards.
-  const [side, dark, bar] = [paint('#46508c'), paint('#2f3768'), paint('#a9b4e6')];
+  const [side, dark] = [paint('#46508c'), paint('#2f3768')];
   const wall = (x0: number, z0: number, x1: number, z1: number) => {
     g.box(x0, -0.5, z0, x1, -0.02, z1, side);
     g.box(x0, -2.6, z0, x1, -0.5, z1, dark);
@@ -134,34 +292,11 @@ export function district(w: number, d: number): { ground: Shape; behind: Shape; 
   wall(0, d - 0.3, w, d);
   wall(w - 0.3, 0, w, r0);
   wall(w - 0.3, r1, w, d);
-  const rail = (x0: number, z0: number, x1: number, z1: number) => {
-    const long = Math.hypot(x1 - x0, z1 - z0);
-    const n = Math.round(long / 1.5);
-    for (let i = 0; i <= n; i++) {
-      const [x, z] = [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n];
-      g.box(x - 0.05, 0, z - 0.05, x + 0.05, 0.62, z + 0.05, bar, STEEL);
-    }
-    for (const y of [0.3, 0.58]) g.box(Math.min(x0, x1) - 0.025, y, Math.min(z0, z1) - 0.025, Math.max(x0, x1) + 0.025, y + 0.05, Math.max(z0, z1) + 0.025, bar, STEEL);
-  };
-  rail(0.05, d - 0.05, w - 0.05, d - 0.05);
-  rail(w - 0.05, 0.1, w - 0.05, r0 - 0.15);
-  rail(w - 0.05, r1 + 0.15, w - 0.05, d - 0.05);
+  rail(g, 0.05, d - 0.05, w - 0.05, d - 0.05);
+  rail(g, w - 0.05, 0.1, w - 0.05, r0 - 0.15);
+  rail(g, w - 0.05, r1 + 0.15, w - 0.05, d - 0.05);
 
-  for (const q of BACKDROPS) {
-    const [x1, z1] = [q.x + q.w, q.y + q.d];
-    b.box(q.x, 0, q.y, x1, q.h, z1, paint(q.color), MATT, paint(q.color, 0.6));
-    b.box(q.x - 0.06, q.h, q.y - 0.06, x1 + 0.06, q.h + 0.16, z1 + 0.06, paint(q.color, 1.3));
-    const shop = q.y < 0;
-    const cols = Math.round((shop ? q.w : q.d) / 1.15);
-    for (let i = 0; i < cols; i++) for (let j = 0; j < q.rows; j++) {
-      const on = (i * 5 + j * 3) % 4 !== 1;
-      const [col, f]: [P3, Finish] = on ? [paint((i + j) % 3 ? '#ffcf7a' : '#ff9ec2', 0.85), LIT] : [paint('#232c5c'), [0.2, 0.2, 0]];
-      const [u0, u1] = [((i + 0.2) / cols), ((i + 0.8) / cols)];
-      const [y0, y1] = [0.55 + (j * (q.h - 0.7)) / q.rows, 0.55 + ((j + 0.62) * (q.h - 0.7)) / q.rows];
-      if (shop) b.quad([q.x + q.w * u0, y0, z1 + 0.012], [q.x + q.w * u1, y0, z1 + 0.012], [q.x + q.w * u1, y1, z1 + 0.012], [q.x + q.w * u0, y1, z1 + 0.012], col, f);
-      else b.quad([x1 + 0.012, y0, z1 - q.d * u0], [x1 + 0.012, y0, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u0], col, f);
-    }
-  }
+  building(b, BACKDROPS);
   for (let i = 0; i < FLOOR.cols; i++) for (let j = 0; j < Math.floor(FLOOR.rows); j++) {
     const [x, z] = [FLOOR.x + i * FLOOR.size, FLOOR.y + j * FLOOR.size];
     lie(l, x, z, x + FLOOR.size - 0.05, z + FLOOR.size - 0.05, 0.019, paint(DANCE[(i * 2 + j * 3) % DANCE.length]!, 0.8), [0.25, 0, 0.55]);
@@ -178,7 +313,8 @@ export function slab(p: Placed): Shape {
   const base = PLAIN[look];
   const side = paint(p.paint ?? base.side);
   const dark = paint(p.paint ?? base.side, 0.55);
-  const top = paint(p.paint && look === 'container' ? p.paint : base.top, p.paint && look === 'container' ? 1.35 : 1);
+  const dyed = p.paint && TINTED.has(look);
+  const top = paint(dyed ? p.paint! : base.top, dyed ? 1.35 : 1);
   const f = base.finish;
 
   if (p.slope) {
@@ -229,7 +365,13 @@ export function slab(p: Placed): Shape {
     return m.shape;
   }
   if (look === 'water') {
-    m.quad([-x, h, z], [x, h, z], [x, h, -z], [-x, h, -z], top, f);
+    // The bottom of it. The top is drawn by whoever can draw something you can see through.
+    lie(m, -x, -z, x, z, h, paint(p.belt ? '#173a66' : '#35b4d6'), [0.7, 0, p.belt ? 0 : 0.1]);
+    if (!p.belt) {
+      for (let i = 1; i * 0.75 < w; i++) lie(m, -x + i * 0.75, -z, -x + i * 0.75 + 0.04, z, h + 0.004, paint('#8fe0f2'));
+      for (let i = 1; i * 0.75 < d; i++) lie(m, -x, -z + i * 0.75, x, -z + i * 0.75 + 0.04, h + 0.005, paint('#8fe0f2'));
+      for (const k of [-0.33, 0.33]) lie(m, -x + 0.8, k * d - 0.09, x - 0.8, k * d + 0.09, h + 0.007, paint('#1b4f9a'));
+    }
     return m.shape;
   }
   if (look === 'belt') {
@@ -241,7 +383,7 @@ export function slab(p: Placed): Shape {
   if (look === 'pillar') {
     // Holding something up, so there is nothing to promise about the top of it. Striped at bumper height, for all the good it does.
     m.box(-x, 0, -z, x, h, z, side, f);
-    for (const [i, y] of [0.25, 0.55].entries()) m.box(-x - 0.012, y, -z - 0.012, x + 0.012, y + 0.22, z + 0.012, paint(i ? '#1c2142' : '#ffcb45'));
+    for (const [i, y] of [0.25, 0.55].entries()) if (y + 0.22 < h) m.box(-x - 0.012, y, -z - 0.012, x + 0.012, y + 0.22, z + 0.012, paint(i ? '#1c2142' : '#ffcb45'));
     return m.shape;
   }
   if (look === 'container' && !thin) {
@@ -284,7 +426,48 @@ export function slab(p: Placed): Shape {
       word(m, 'AFTER', -x + 0.3, h * 0.55, x * 2 - 0.6, h * 0.3, z + 0.05);
       word(m, 'HOURS', -x + 0.3, h * 0.18, x * 2 - 0.6, h * 0.3, z + 0.05);
     }
-    if (look === 'boards') {
+    if (look === 'tile' || look === 'quay') {
+      const [every, line] = look === 'tile' ? [0.9, paint('#b3a5d6')] : [1.5, paint('#7f7fae')];
+      for (let i = 1; i * every < w - 0.1; i++) lie(m, -x + i * every, -z, -x + i * every + 0.04, z, h + 0.003, line);
+      for (let i = 1; i * every < d - 0.1; i++) lie(m, -x, -z + i * every, x, -z + i * every + 0.04, h + 0.004, line);
+    }
+    if (look === 'quay') {
+      // Courses of brick, and a darker line where the water has been.
+      const mortar = paint('#6b4238');
+      for (let y = 0.26; y < h - 0.1; y += 0.26) {
+        m.quad([-x, y, z + 0.006], [x, y, z + 0.006], [x, y + 0.03, z + 0.006], [-x, y + 0.03, z + 0.006], mortar);
+        m.quad([x + 0.006, y, z], [x + 0.006, y, -z], [x + 0.006, y + 0.03, -z], [x + 0.006, y + 0.03, z], mortar);
+      }
+      m.quad([-x, 0, z + 0.009], [x, 0, z + 0.009], [x, 0.86, z + 0.009], [-x, 0.86, z + 0.009], paint('#4a3a44'));
+    }
+    if (look === 'hull') {
+      for (const [a, b, col] of [[0, h * 0.4, '#1c2142'], [h * 0.72, h * 0.84, '#ffffff']] as const) {
+        m.box(-x - 0.012, a, -z - 0.012, x + 0.012, b, z + 0.012, paint(col));
+      }
+      // Tyres, for the bumping.
+      if (w > 4) for (let i = 0; i < 4; i++) m.box(-x + 0.7 + i * (w / 4.2), h * 0.42, z, -x + 1.05 + i * (w / 4.2), h * 0.78, z + 0.055, paint('#0f1230'));
+    }
+    if (look === 'awning') {
+      const n = Math.max(3, Math.round(w / 0.45));
+      for (let i = 1; i < n; i += 2) {
+        lie(m, -x + (w / n) * i, -z, -x + (w / n) * (i + 1), z, h + 0.004, paint('#fff3e0'));
+        m.quad([-x + (w / n) * i, 0, z + 0.006], [-x + (w / n) * (i + 1), 0, z + 0.006], [-x + (w / n) * (i + 1), h, z + 0.006], [-x + (w / n) * i, h, z + 0.006], paint('#fff3e0'));
+      }
+    }
+    if (look === 'board') for (let i = 0; i < 4 && 0.45 + i * 0.4 < w; i++) lie(m, -x + 0.25 + i * 0.4, -z + 0.12, -x + 0.45 + i * 0.4, z - 0.12, h + 0.004, paint('#ffffff'));
+    if (look === 'float') {
+      // Rubber, with a hole in it that nobody has ever fitted through.
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const [a, c] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
+        m.quad([0, h + 0.005, 0], [0, h + 0.005, 0], [Math.cos(a) * x * 0.42, h + 0.005, Math.sin(a) * z * 0.42], [Math.cos(c) * x * 0.42, h + 0.005, Math.sin(c) * z * 0.42], paint('#2f8fd0'));
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        lie(m, Math.cos(a) * x * 0.72 - 0.05, Math.sin(a) * z * 0.72 - 0.05, Math.cos(a) * x * 0.72 + 0.05, Math.sin(a) * z * 0.72 + 0.05, h + 0.006, paint(['#ffffff', '#ffd45c', '#6ff2cf'][i % 3]!));
+      }
+    }
+    if (look === 'boards' || look === 'hull') {
       const n = Math.round(w / 0.32);
       for (let i = 0; i < n; i++) if (i % 2) m.quad([-x + (w / n) * i, h + 0.004, z], [-x + (w / n) * (i + 0.94), h + 0.004, z], [-x + (w / n) * (i + 0.94), h + 0.004, -z], [-x + (w / n) * i, h + 0.004, -z], paint(base.top, 0.78), f);
     } else if (look === 'bridge') {

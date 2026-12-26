@@ -1,6 +1,6 @@
 /**
- * The test yard in one file, on whatever opens it: the real rules, the real 3D
- * view and no server. Watch the demo scenes, or play it against bots. Built by
+ * A tour in one file, on whatever opens it: the real rules, the real 3D view
+ * and no server. Watch what each map does, one scene at a time, or play it against bots. Built by
  * `npm run portable`. For looking at things; the game itself is the server's.
  */
 import './shelf.ts';
@@ -24,12 +24,27 @@ import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import type { Input } from '../../src/shared/sim/movement.ts';
 import type { RoomView, Snapshot } from '../../src/shared/protocol.ts';
 import type { RoundEvent, RoundSnapshot } from '../../src/shared/sim/round.ts';
-import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
+import { TRICK_SCENES } from '../film/tricks.ts';
 import { YARD_SCENES } from '../film/yard.ts';
 
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
+  ['board', 'The Penthouse: the high board, and everybody who was having a quiet swim', 5, 0],
+  ['toaster', 'The Penthouse: a toaster, in the pool', 5.6, 2],
+  ['awning', 'The Penthouse: the quick way up to the bar', 3.6, 0],
+  ['fan', 'The Penthouse: hot air', 5, 3],
+  ['bridge', 'The Canal: the bridge goes up for the barge', 7.4, 0],
+  ['weir', 'The Canal: over the weir, and out of a pipe', 4.6, 0],
+  ['claw', 'The Corner: somebody has put a coin in', 6.4, 1],
+  ['grate', 'The Corner: the night train, underneath', 4.4, 0],
+  ['slots', 'The Strip: the slot machine', 4.4, 0],
+  ['lean', 'The Strip: the golden duck', 6, 0],
+  ['ball', 'The Building Site: the wrecking ball', 6, 0],
+  ['belt', 'The Building Site: the conveyor belt', 4.6, 1],
+  ['bass', 'The Roost District: the bass', 5, 2],
+  ['valet', 'The Roost District: you asked for a car', 5, 0],
   ['ramp', 'Walking up a ramp', 3.6, 0],
   ['climb', 'A car, then a container, then the one on top', 4.6, 0],
   ['under', 'Walking underneath somebody', 4.6, 0],
@@ -56,10 +71,10 @@ let looping = true;
 let room: RoomView;
 const caption = (text: string) => ($('what').textContent = text);
 
-function setRoom(slots: number[]): void {
+function setRoom(slots: number[], map: MapId = 'yard'): void {
   room = {
-    code: 'YARD', phase: 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null, results: null, map: 'yard',
-    settings: { roundSeconds: 60, mode: 'mayhem', map: 'yard', chaos: 'party', tweaks: {}, humor: 'clean' },
+    code: 'YARD', phase: 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null, results: null, map,
+    settings: { roundSeconds: 60, mode: 'mayhem', map, chaos: 'party', tweaks: {}, humor: 'clean' },
     players: slots.map((slot) => ({ id: `p${slot}`, slot, name: NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
   } as unknown as RoomView;
   app.set({ room });
@@ -81,7 +96,7 @@ function showReel(m: Mayhem, tape: Tape, then: () => void): void {
   };
   const full = { ...room, phase: 'results', results } as unknown as RoomView;
   $('touch').hidden = $('top').hidden = $('bar').hidden = true;
-  showing.reel = new Reel(tape, MAPS.yard, full, results.highlights as never, false, {
+  showing.reel = new Reel(tape, MAPS[full.map], full, results.highlights as never, false, {
     events: (e) => stage?.onEvents(e, source()),
     card: (card: ReelCard | null) => {
       reelRoot.render(card ? createElement(Highlights, { room: full, card, tv: false }) : null);
@@ -116,8 +131,8 @@ function watch(i: number): void {
   showing.reel?.stop();
   on = i;
   const [name, text, seconds, who] = SCENES[i]!;
-  const { street, inputs } = YARD_SCENES[name]!();
-  setRoom(street.m.scores().map((s) => s.slot));
+  const { street, inputs } = (TRICK_SCENES[name] ?? YARD_SCENES[name])!();
+  setRoom(street.m.scores().map((s) => s.slot), street.w.map.id);
   round = new LocalRound(street.m, (_v, _l, _g, tick) => new Map(Object.entries(inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }])));
   you = who;
   left = seconds;
