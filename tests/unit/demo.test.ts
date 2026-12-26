@@ -117,6 +117,42 @@ describe('what each street does that no other street does, one thing at a time',
     assert.deepEqual(gigs, ['slots0', 'slots1']);
     assert.equal(s.of('gig')[1]!.n, 2, 'tonight, the jackpot');
   });
+  test('a cart, a passenger, and somebody who was looking the other way', () => {
+    const { s, top, gigs } = tops('cart', 6);
+    assert.ok(gigs.includes('cart0') && top[0]! > 2.5, `${top[0]}`);
+    assert.ok(Math.abs(top[1]! - 0.95) < 0.1 && !s.of('hit').some((h) => h.p === 1), 'riding it is free');
+  });
+  test('the hole: in, and out of a drain somewhere else, with less of everything', () => {
+    const { s, top } = tops('hole', 6);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge' && h.by === 0), 'and it counts for whoever pushed');
+    assert.ok(top[1]! > 3 && s.owl(1).body.z >= 0);
+  });
+  test('two barrels and some of the ceiling', () => {
+    const { s, gigs } = tops('cavein', 5);
+    assert.ok(gigs.includes('cavein0') && s.of('boom').length >= 2, 'one sets off the other');
+    assert.ok(s.of('hit').some((h) => h.m === 'crush' && h.by === 0));
+  });
+  test('over the gorge on mushrooms, end to end, without touching the log', () => {
+    const { s } = tops('hop', 8);
+    const { x, y, z } = s.owl(0).body;
+    assert.ok(x > 24 && y > 14 && z === 0 && s.of('hit').length === 0, `${x.toFixed(1)}, ${y.toFixed(1)}`);
+  });
+  test('a very large plant', () => {
+    const { s, top, gigs } = tops('flytrap', 7);
+    assert.ok(gigs.filter((g) => g === 'flytrap0').length >= 2 && gigs.includes('flytrap1') && top[0]! > 3);
+    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'crush'));
+  });
+  test('the bell, and what is on the end of it', () => {
+    const { s, gigs, top } = tops('chandelier', 4);
+    assert.ok(['bell0', 'chandelier0', 'chandelier1'].every((g) => gigs.includes(g)));
+    assert.deepEqual(new Set(s.of('hit').filter((h) => h.by === 0 && h.m !== 'wall').map((h) => h.p)), new Set([1, 2, 3, 4]));
+    assert.ok(Math.abs(top[5]! - 2.4) < 0.01, 'the landing has the better view');
+  });
+  test('a table, with nobody holding it', () => {
+    const { s, gigs } = tops('ghost', 5);
+    assert.deepEqual(gigs.slice(0, 2), ['ghost0', 'ghost1']);
+    assert.ok(s.of('hit').some((h) => h.p === 3 && h.m === 'object' && h.by === -1));
+  });
   test('the golden duck', () => assert.ok(tops('lean', 6).s.of('hit').length > 1));
   test('the wrecking ball', () => {
     const { gigs, top } = tops('ball', 6);

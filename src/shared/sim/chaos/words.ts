@@ -6,6 +6,7 @@ const OTHER: Record<string, string> = {
   owl: 'another owl', edge: 'the edge of the street', wall: 'a wall', pavement: 'the pavement', railing: 'a railing', shoulder: 'a shoulder', fire: 'an unattended fire',
   sparks: 'exposed wiring', 'live puddle': 'a live puddle', fate: 'an act of God', hydrant: 'a fire hydrant', peel: 'a banana peel', button: 'a mystery button', hole: 'the sewer', flop: 'a belly flop', neighbour: 'a neighbour', lid: 'a manhole cover', nothing: 'nothing in particular',
   claw: 'the claw', ball: 'a wrecking ball', bass: 'the bass', valet: 'the valet', pool: 'a swimming pool', weir: 'the weir', bridge: 'a drawbridge', cannonball: 'a cannonball', barge: 'a barge',
+  pit: 'a very deep hole', cart: 'a mine cart', flytrap: 'a very large plant', chandelier: 'the chandelier', ghost: 'somebody who used to live here',
   geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
 };
 /** "a frying pan", for sentences. */
@@ -26,7 +27,7 @@ const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');
 const target = (c: Cause) => (c.to === 'owl' && c.what !== 'owl' ? who(c) : c.to ? phrase(c.to) : 'something');
 const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   blast: (w) => `${w} exploded`,
-  break: (w, c) => (c.what === 'slots' ? 'the slot machine paid out' : c.what === 'sign' ? 'a hanging sign came down' : c.what === 'hydrant' ? 'a fire hydrant burst' : c.what === 'lid' ? 'a manhole cover left' : `${w} broke`),
+  break: (w, c) => (c.what === 'slots' ? 'the slot machine paid out' : c.what === 'ore' ? 'some of the mine came loose' : c.what === 'sign' ? 'a hanging sign came down' : c.what === 'hydrant' ? 'a fire hydrant burst' : c.what === 'lid' ? 'a manhole cover left' : `${w} broke`),
   bounce: (w) => `it bounced off ${w}`,
   hit: (w, c) => (c.what === 'owl' ? `${who(c)} flew into ${c.to === 'owl' ? 'another owl' : target(c)}` : `${w} hit ${target(c)}`),
   crash: (w, c) => (c.to ? `${w} hit ${target(c)}` : `collision with ${w}`),

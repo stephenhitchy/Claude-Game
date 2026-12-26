@@ -1,8 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import type { Placed } from '../../shared/sim/chaos/things.ts';
+import { type Placed, thingSpec, type ThingKind } from '../../shared/sim/chaos/things.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { PLANS } from '../plan.ts';
-import { away, district, floors, part, type Shape, slab } from './slabs.ts';
+import { away, district, floors, part, type Shape, slab, stand } from './slabs.ts';
 
 /** Terrain, handed to the graphics card. Each piece is built once, from its place on the map. */
 const built = new WeakMap<Placed, BufferGeometry>();
@@ -42,5 +42,17 @@ export function partGeometry(kind: 'post' | 'plank', h: number): BufferGeometry 
   const key = `${kind}${h}`;
   let g = parts.get(key);
   if (!g) parts.set(key, (g = pack(part(kind, h))));
+  return g;
+}
+export const ROUGHLY: Partial<Record<ThingKind, string>> = { barrel: '#a0643a', rock: '#7a5a50', ore: '#c9963a', bell: '#d8a63f', flytrap: '#c93a62', chandelier: '#d8a63f' };
+/** For things that only live in one place, while that place is still on its way. */
+export function standIn(kind: ThingKind): BufferGeometry | null {
+  const color = ROUGHLY[kind];
+  if (!color) return null;
+  let g = parts.get(kind);
+  if (!g) {
+    const { radius, height, rect } = thingSpec(kind);
+    parts.set(kind, (g = pack(stand(rect?.w ?? radius * 1.4, rect?.d ?? radius * 1.4, height, color))));
+  }
   return g;
 }

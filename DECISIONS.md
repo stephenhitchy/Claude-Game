@@ -260,6 +260,17 @@ five times dearer. The same answers now cost half as much, and a floor that fall
 
 **73. Towns are cut into nine-tile squares when they load.** They are a few very large models, and the camera sees a corner. The squares share one set of points, so it costs nothing to keep, and whatever is out of sight is not drawn.
 
+**74. A hole is a floor that is not there.** It is one property of a piece of the layout (`pit`). Falling into it is the same fall as going over an edge, so credit, kill cams, awards and
+bots needed nothing new, and a bridge, a cart or a mushroom over it is simply a floor.
+
+**75. What lives in one place is delivered with that place.** Barrels, carnivorous plants and a chandelier would have made everybody's first download bigger for maps they might never
+see. They are in the map's own file (`<id>_prop_<kind>`), which can also have its own idea of a lamp or a tree.
+
+**76. The furniture is haunted, not scripted.** The ghost picks from whatever is loose near whoever it has picked. It was seen, on its first night, to throw a flowerpot at somebody, miss, ring
+the bell and bring down the chandelier. Nobody wrote that.
+
+**77. Other games are where we got the idea, and nothing else.** The owner named places from three of them. These are a mine, a forest and a haunted house with our own layouts, names, tricks and art.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

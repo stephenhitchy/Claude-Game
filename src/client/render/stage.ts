@@ -33,7 +33,7 @@ import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
 import { gigLook, marks } from '../gigs.ts';
 import { drawOmens, drawOverhead } from './showtime.ts';
-import { drawBall, drawClaw, drawMark, drawWind } from './machines.ts';
+import { drawBall, drawChandelier, drawClaw, drawFlytrap, drawGhost, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
 const OWL_SCALE = 1.15;
@@ -683,6 +683,9 @@ export class Stage implements StageLike {
 
   /** Lamp posts that are out, by position, so their glow goes with them. */
   private dark = new Set<string>();
+  /** Plants with their mouths full, and until when at the latest. */
+  private readonly chewing = new Map<number, number>();
+  private haunted = { id: -1, until: 0 };
 
   private addThings(items: Drawable[], world: WorldView): void {
     const { c } = this;
@@ -692,8 +695,10 @@ export class Stage implements StageLike {
     for (const t of world.things!) {
       const p = this.map.layout[t.id];
       if (!p?.fixed || (p.size ? t.broken : !blocks(p, t.broken))) continue;
-      const s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
-      if (s.kind !== 'rect') continue;
+      let s = footprint({ ...p, x: t.x, y: t.y, z: t.z });
+      // Round ones are sorted as if they were not.
+      if (s.kind !== 'rect' && p.round) s = { kind: 'rect', prop: 'planter', x: s.x - s.r, y: s.y - s.r, w: s.r * 2, d: s.r * 2, h: p.size!.h, z: t.z };
+      if (s.kind !== 'rect' || s.pit) continue;
       this.stands.push(s);
       if (p.size) land.set(t.id, s);
     }
@@ -704,6 +709,11 @@ export class Stage implements StageLike {
       const placed = this.map.layout[t.id] ?? null;
       const spec = thingSpec(t.kind);
       const solid = land.get(t.id);
+      if (placed?.pit) {
+        const sp = this.fixture(t, placed);
+        if (sp) items.push({ key: -99, draw: () => this.blit(sp) });
+        continue;
+      }
       if (placed?.size) {
         const sp = solid && this.fixture(t, placed);
         if (sp) this.strips(items, sp, solid, isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y, t.z) - isoY(placed.x, placed.y, placed.z ?? 0));
@@ -714,6 +724,7 @@ export class Stage implements StageLike {
         continue;
       }
       const floor = t.ground ?? (t.fixed ? t.z : 0);
+      if (t.id === this.haunted.id && this.haunted.until > this.time) items.push({ key: this.depth(t.x, t.y, floor, -0.3), draw: () => drawGhost(c, t.x - 0.5, t.y - 0.5, t.z, Math.min(1, (this.haunted.until - this.time) * 4), this.time) });
       if (t.fuse > 0 && t.kind !== 'duck' && Math.random() < 0.3) this.fx.smoke(t.x, t.y, 0.9, '#3a4266');
       if (t.floating || t.alive || t.burning || t.live || t.alarm) items.push({ key: this.depth(t.x, t.y, floor, 0.9), draw: () => adorn(c, t, spec.height, this.time) });
       if (spec.weapon && t.z - floor < 0.3 && !t.thrown && t.fuse <= 0) {
@@ -742,6 +753,11 @@ export class Stage implements StageLike {
         }
         if (t.kind === 'claw') {
           items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawClaw(c, t.x, t.y, t.z, t.a, world.floorAt?.(t.x, t.y, t.z) ?? 0, this.time) });
+          continue;
+        }
+        if (t.kind === 'chandelier') {
+          const r = this.map.gigs?.chandelier?.r ?? 1.7;
+          items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawChandelier(c, t.x, t.y, t.z, t.a > 0.5, 0, r, this.time) });
           continue;
         }
         if (t.kind === 'ball') {
@@ -782,6 +798,11 @@ export class Stage implements StageLike {
         items.push({ key: this.depth(t.x, t.y, up), draw: () => this.raise(up, () => drawCar(c, { ...t, z: 0, a: 0.06 }, carPaint(t.id), false, this.time)) });
         continue;
       }
+      if (t.kind === 'flytrap') {
+        const [up, shut] = [placed.z ?? 0, (this.chewing.get(t.id) ?? 0) > this.time];
+        items.push({ key: this.depth(t.x, t.y, up, 0.2), draw: () => this.raise(up, () => drawFlytrap(c, t.x, t.y, shut, this.time)) });
+        continue;
+      }
       if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);
       const sp = this.fixture(t, placed);
       if (!sp) continue;
@@ -819,7 +840,7 @@ export class Stage implements StageLike {
   private fixture(t: ThingView, placed: Placed): Sprite | null {
     const key = `${t.id}${t.broken ? 'x' : ''}`;
     let sp = this.fixed.get(key);
-    if (sp === undefined) this.fixed.set(key, (sp = bakeFixed(placed, t.broken, this.city!.s)));
+    if (sp === undefined) this.fixed.set(key, (sp = bakeFixed(placed, t.broken, this.city!.s, this.map.layout)));
     return sp;
   }
 
@@ -992,6 +1013,9 @@ export class Stage implements StageLike {
           break;
         case 'gig': {
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          if (e.id === 'flytrap') this.chewing.set(e.n ?? -1, e.s ? 0 : this.time + 3);
+          if (e.id === 'ghost') this.haunted = { id: e.n ?? -1, until: this.time + (e.s ? 0.25 : 1.5) };
+          if (e.id === 'cavein') for (let i = 0; i < 16; i++) fx.dust(x + Math.sin(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16), y + Math.cos(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16));
           const g = gigLook(e);
           if (!g) break;
           fx.number(x, y, z + 1.5, g.text, g.color, g.size * 1.25);

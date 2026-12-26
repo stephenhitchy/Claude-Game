@@ -3,7 +3,7 @@ import type { MapId, StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type Placed, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { makeRng, type Rng } from '../../shared/sim/rng.ts';
 import { type Backdrop, BACKDROPS, DANCE, FLOOR, type Patch, PATCHES, type Plan, PLANS } from '../plan.ts';
-import { drawSlab, slabBounds } from './slabs.ts';
+import { drawPit, drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
 import { MACHINES } from './machines.ts';
@@ -18,6 +18,9 @@ export const BLOCKS: Record<MapId, Block> = {
   district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
   penthouse: { x0: -4, y0: -4, x1: 26, y1: 20, base: 9, roadEnd: 26 },
   canal: { x0: -4, y0: -4, x1: 28, y1: 24, base: 2.6, roadEnd: 28 },
+  mine: { x0: -4, y0: -4, x1: 26, y1: 20, base: 5, roadEnd: 26 },
+  forest: { x0: -4, y0: -4, x1: 28, y1: 22, base: 5, roadEnd: 28 },
+  manor: { x0: -1, y0: -1, x1: 26, y1: 20, base: 2.6, roadEnd: 26 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
@@ -27,6 +30,9 @@ export const BOUNDS: Record<MapId, { left: number; right: number; top: number; b
   district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
   penthouse: { left: -26, right: 32, top: -13, bottom: 36 },
   canal: { left: -30, right: 34, top: -13, bottom: 32 },
+  mine: { left: -26, right: 32, top: -13, bottom: 32 },
+  forest: { left: -28, right: 34, top: -13, bottom: 34 },
+  manor: { left: -24, right: 30, top: -13, bottom: 28 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
@@ -598,7 +604,11 @@ export function bakeProp(solid: Solid, s: number): Sprite {
 }
 
 /** A fixed Mayhem object in its current state. Wrecks spread out, so give them room. */
-export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null {
+export function bakeFixed(p: Placed, broken: boolean, s: number, layout: readonly Placed[] = []): Sprite | null {
+  if (p.pit) {
+    const [x, y] = [p.x - p.size!.w / 2, p.y - p.size!.d / 2];
+    return sheet(s, isoX(x, y + p.size!.d), isoY(x, y), isoX(x + p.size!.w, y), isoY(x + p.size!.w, y + p.size!.d), (pen) => drawPit(pen, p, layout));
+  }
   if (p.size) {
     const b = slabBounds(p);
     return broken ? null : sheet(s, b.left, b.top, b.right, b.bottom, (pen) => drawSlab(pen, p));

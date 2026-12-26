@@ -39,6 +39,7 @@ Thirteen pull requests, stacked. All open, **none merged, nothing deployed**.
 | 11 | `feat/phase-1.95-new-maps` into 10 | The Penthouse and The Canal, and Auto goes somewhere else every round |
 | 12 | `feat/phase-1.95-big-events` into 11 | Five big events that can happen on any map |
 | 13 | `feat/phase-1.95-finished-maps` into 12 | Finished art for The Penthouse, The Canal, The Roost District and The Building Site |
+| 14 | `feat/phase-1.95-far-places` into 13 | Fool's Gold (a mine), The Understory (a rain forest) and Quiet Hours (a haunted house) |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
 On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and
@@ -50,8 +51,9 @@ TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest usef
    nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
    `npm run baseline -- after`. PROGRESS.md says where to look hardest.
 2. **Then what he says about the two new maps** (PR 11). "That looks great" was about the District, which he wants as one of several maps. He has not
-   said whether fights there are too rare. He then asked for maps that look finished and for big events on all of them: PR 12 and 13 are both, and are
-   waiting for his verdict. One checkpoint at a time, and stop for him.
+   said whether fights there are too rare. He then asked for maps that look finished and for big events on all of them: PR 12 and 13 are both. Then, on the night of
+   the 25th, for other kinds of place: "dresserts and rain forests airports casinos indoor locations ... or other fun places". PR 14 is the first three.
+   He was told an **airport, a desert and a casino floor** come after those. All of it waits for his verdict. One checkpoint at a time, and stop for him.
 3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
 
 After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D

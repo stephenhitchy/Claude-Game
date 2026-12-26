@@ -15,6 +15,7 @@ import { MERGE, Tally, warnings } from '../../src/client/render3d/overlay.ts';
 import { PERSONAS } from '../../src/client/render3d/personas.ts';
 import { Rig } from '../../src/client/render3d/rig.ts';
 import { Spectacle } from '../../src/client/render3d/spectacle.ts';
+import { ROUGHLY } from '../../src/client/render3d/terrain.ts';
 import { toyMaterial } from '../../src/client/render3d/toy.ts';
 import { ELEVATION } from '../../src/client/render3d/view.ts';
 import { showView } from '../../src/client/shows.ts';
@@ -106,8 +107,8 @@ describe('3D models', () => {
     }
   });
   test('there is a model for everything the simulation can put in the street', () => {
-    // Floors, poles and planks are built from the map, in slabs.ts.
-    for (const k of THING_KINDS) assert.ok(thingSpec(k).slab || k === 'post' || k === 'plank' || k === 'window' || k === 'sign' || k === 'bouncer' || k === 'statue' || lib.props.has(k), k);
+    // Floors, poles and planks are built from the map, in slabs.ts. What only lives in one place comes with it (places.test.ts), and is a box until then.
+    for (const k of THING_KINDS) assert.ok(thingSpec(k).slab || k === 'post' || k === 'plank' || k === 'window' || k === 'sign' || k === 'bouncer' || k === 'statue' || k in ROUGHLY || lib.props.has(k), k);
     const him = new Rig(lib.bouncer);
     for (const b of ['hips', 'spine', 'chest', 'head', 'wingL', 'wingL2', 'wingR', 'wingR2', 'legL', 'legR', 'shades']) assert.ok(him.has(b), `the bouncer's ${b}`);
     for (const k of ['window_x', 'sign0', 'sign1', 'sign2', 'token', 'chip', 'feather', 'puff', 'chunk', 'shard', 'crown']) assert.ok(lib.props.has(k), k);

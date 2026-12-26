@@ -310,6 +310,7 @@ export class ChaosWorld {
   /** Only the floors: what stops a swing, a bang or a song from reaching the next storey. */
   private slabs: Solid[] = [];
   private readonly moves: boolean;
+  private readonly pits: boolean;
   /** Some of the floors here do something to whatever is on them. */
   private readonly flows: boolean;
   /** Counts every time the street is rearranged, so nothing has to look down more often than it needs to. */
@@ -336,6 +337,7 @@ export class ChaosWorld {
     this.rng = makeRng(seed);
     this.env = { solids: [], gravity: GRAVITY, open: true, size: map };
     this.moves = map.layout.some((p) => p.path);
+    this.pits = map.layout.some((p) => p.pit);
     this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
     this.env.onSpring = (v) => this.bounced(v);
     map.layout.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p));
@@ -477,7 +479,7 @@ export class ChaosWorld {
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
-    if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6) {
+    if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6 || this.sunk(b)) {
       this.overboard(f);
       return;
     }
@@ -936,7 +938,7 @@ export class ChaosWorld {
   private overboard(f: Fighter): void {
     const b = f.body;
     const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
-    const cause = this.causes.add('crash', 'edge', NOBODY, f.thrown, this.tick);
+    const cause = this.causes.add('crash', this.sunk(b) ? 'pit' : 'edge', NOBODY, f.thrown, this.tick);
     this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: c100(b.z) });
     if (f.safe <= 0) this.hurt(f, { amount: this.map.drop ?? OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
     if (f.dead > 0) return;
@@ -1322,6 +1324,12 @@ export class ChaosWorld {
       t.vz = Math.max(-LIMITS.speed, Math.min(LIMITS.speed, t.vz));
     }
   }
+  /** Standing on a hole. Nobody does for long. */
+  private sunk(b: { x: number; y: number; z: number }): boolean {
+    if (!this.pits || b.z > 0.05) return false;
+    const { on } = footing(this.about(b.x, b.y), b.x, b.y, 0.02, 0);
+    return on?.kind === 'rect' && !!on.pit;
+  }
   private overEdge(t: Thing): boolean {
     return t.x > this.map.w + 0.3 || t.y > this.map.d + 0.3;
   }
@@ -1329,11 +1337,15 @@ export class ChaosWorld {
   private land(t: Thing): void {
     t.z = t.floor;
     if (t.kind === 'egg') return this.detonate(t);
+    if (this.sunk(t)) {
+      this.emit({ k: 'fx', id: 'gulp', x: c100(t.x), y: c100(t.y) });
+      return this.remove(t);
+    }
     if (t.vz < -3) {
       this.clank(t, -t.vz);
       const hard = -t.vz;
       const on = this.flows ? footing(this.about(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, RESTS).on : null;
-      if (on?.kind === 'rect' && on.spring) {
+      if (on?.spring) {
         t.vz = Math.min(15, Math.max(on.spring * 0.6, hard * 0.85));
         this.emit({ k: 'fx', id: 'boink', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
         return;
@@ -1755,6 +1767,11 @@ export class ChaosWorld {
       this.tricks.party(t.x, t.y, weapon('disco').range * (t.mut === 'giant' ? 1.35 : 1), t.cause, t.floor);
       this.remove(t);
       return;
+    }
+    if (t.kind === 'barrel') {
+      this.addBlast(t.x, t.y, blastOf('barrel', false), 72, t.cause, 'barrel', t.z);
+      this.addZone('fire', t.x, t.y, 1, 4, t.cause, t.floor);
+      return this.remove(t);
     }
     // Cars and taxis: a bigger bang, a fire, and tires with places to be.
     this.addBlast(t.x, t.y, blastOf(t.kind, false), 78, t.cause, t.kind, t.z);

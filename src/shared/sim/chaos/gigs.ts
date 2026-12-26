@@ -31,12 +31,23 @@ export interface Gigs {
   barge?: { x: number; y: number; w: number; d: number; top: number; path: Path };
   /** A floor that rings a bell before it goes up. */
   bridge?: { x: number; y: number; z: number; path: Path };
+  /** Things on rails, by where they are in the layout. They go round, and they have never once stopped. */
+  carts?: readonly number[];
+  /** The ceiling, and how far round a bang some of it comes down. */
+  cavein?: { r: number; high: number };
+  /** Plants that eat. Where the middle of each mouth is comes from the layout. */
+  flytrap?: { reach: number };
+  /** Hangs over the middle of a room until somebody pulls the bell. */
+  chandelier?: { x: number; y: number; z: number; r: number };
+  /** The furniture is not empty. Seconds between ideas. */
+  poltergeist?: { every: readonly [number, number] };
   /** Where the valet throws cars from, and how hard. */
   valet?: { x: number; y: number; z: number; vx: number; vy: number; vz: number };
 }
 /** Below the first loose thing and above the last of any street's own. */
 export const CLAW_ID = 290;
 export const BALL_ID = 291;
+export const CHANDELIER_ID = 292;
 
 /** Seconds between the claw's ideas, and how long it lets you wonder whose turn it is. */
 const CLAW = { rest: [13, 21], eye: 1.35, lock: 0.32, high: 4.3, down: 13, up: 7, along: 6.5, reach: 0.95, hold: 1.7 } as const;
@@ -51,6 +62,14 @@ const LIVE = { warn: 0.7, lasts: 2.4, rest: 8, every: 11 } as const;
 /** Coming down this fast is a splash, and this much faster is a cannonball. */
 const SPLASH = { from: 10, more: 8, r: 1.9 } as const;
 
+const DIG = 0.35;
+/** The chandelier: how long the chain creaks, how fast it comes, how long it lies there, and how fast it is wound back up. */
+const FALL = { creak: 0.85, down: 17, lie: 3.2, up: 0.9 } as const;
+/** How long a plant chews, how long before it is hungry again, and how hard it spits. */
+const CHEW = { chew: 1.15, rest: 3.6, away: 13, up: 12.5 } as const;
+/** How long a thing hangs in the air being haunted, and how hard it is thrown. */
+const HAUNT = { lift: 1.25, high: 1.7, speed: 15 } as const;
+
 interface Press {
   left: number;
   rest: number;
@@ -62,12 +81,19 @@ export class Machines {
   ball: { x: number; y: number; z: number; v: number; swing: number; phase: number; cause: number; tick: number; bumped: Map<number, number> } | null = null;
   readonly pools: Array<{ warn: number; live: number; rest: number; cause: number }>;
   private readonly pressed = new Map<number, Press>();
-  private seen = { claw: '', ball: '' };
+  chandelier: { x: number; y: number; z: number; v: number; mood: 'up' | 'creak' | 'down' | 'lie' | 'wind'; t: number; cause: number } | null = null;
+  readonly traps: Array<{ id: number; x: number; y: number; z: number; mood: 'open' | 'chew' | 'rest'; t: number; owl: number; thing: number; cause: number }> = [];
+  private haunt: { t: number; thing: number; owl: number } | null = null;
+  private readonly bonked = new Map<number, number>();
+  private seen = { claw: '', ball: '', chandelier: '' };
   /** Outside, while everybody waits, it only comes if somebody puts a coin in. */
   asleep = false;
 
   constructor(private readonly world: ChaosWorld) {
-    const { claw, ball, water } = world.map.gigs ?? {};
+    const { claw, ball, water, chandelier, poltergeist, flytrap } = world.map.gigs ?? {};
+    if (chandelier) this.chandelier = { x: chandelier.x, y: chandelier.y, z: chandelier.z, v: 0, mood: 'up', t: 0, cause: NOBODY };
+    if (poltergeist) this.haunt = { t: poltergeist.every[0], thing: NOBODY, owl: NOBODY };
+    if (flytrap) world.map.layout.forEach((p, id) => p.kind === 'flytrap' && this.traps.push({ id, x: p.x, y: p.y, z: p.z ?? 0, mood: 'open', t: 0, owl: NOBODY, thing: NOBODY, cause: NOBODY }));
     this.pools = (water ?? []).map(() => ({ warn: 0, live: 0, rest: 0, cause: NOBODY }));
     if (claw) this.claw = { x: claw.home[0], y: claw.home[1], z: CLAW.high, mood: 'rest', t: 8, cause: NOBODY, owl: NOBODY, thing: NOBODY, to: [0, 0] };
     if (ball) this.ball = { ...ballAt(ball, 0), v: 0, swing: BALL.calm, phase: 0, cause: NOBODY, tick: -999, bumped: new Map() };
@@ -80,6 +106,10 @@ export class Machines {
     this.stepWeir();
     this.stepBridge();
     this.stepBarge();
+    this.stepCarts();
+    this.stepChandelier();
+    this.stepTraps();
+    this.stepHaunt();
     for (const [id, p] of this.pressed) {
       const t = this.world.things.get(id);
       p.rest -= DT;
@@ -232,6 +262,15 @@ export class Machines {
         for (const o of world.things.values()) if (o.kind === 'speaker') this.pressed.set(o.id, { left: o === t ? WUB : 0, rest: WUB + 5, cause: mine });
         this.say('bass', 0, t);
         return;
+      case 'ore':
+        this.pressed.set(t.id, { left: DIG, rest: DIG + 1.5, cause: mine });
+        this.say('ore', 0, t);
+        return;
+      case 'bell':
+        if (this.chandelier?.mood !== 'up') return;
+        this.release(mine);
+        this.say('bell', 0, t);
+        return;
       case 'ticket':
         this.pressed.set(t.id, { left: VALET, rest: VALET + 5, cause: mine });
         this.say('valet', 0, t);
@@ -243,6 +282,7 @@ export class Machines {
     if (t.kind === 'slots') this.payOut(t, cause);
     else if (t.kind === 'speaker') this.drop(t, cause);
     else if (t.kind === 'ticket') this.fetchCar(t, cause);
+    else if (t.kind === 'ore') this.dig(t, cause);
   }
 
   /** Nobody has ever left the Lucky Duck better off, but some have left it faster. */
@@ -306,6 +346,181 @@ export class Machines {
     const wide = (world.rng() - 0.5) * 5;
     Object.assign(car, { vx: from.vx, vy: from.vy + wide, vz: from.vz, a: atan2(from.vy + wide, from.vx), cool: 0.3 });
     void t;
+  }
+
+  /* ---------- the mine ---------- */
+
+  /** Nobody is driving. It is on rails, it is downhill all the way round, and nobody has ever explained that. */
+  private stepCarts(): void {
+    const { world } = this;
+    for (const id of world.map.gigs?.carts ?? []) {
+      const p = world.map.layout[id]!;
+      const m = along(p.path!, world.tick);
+      const v = hypot(m.vx, m.vy);
+      const [x, y, lo, hi] = [p.x + m.x, p.y + m.y, p.z ?? 0, (p.z ?? 0) + p.size!.h];
+      const ahead = (o: { x: number; y: number }, r: number) => abs(o.x - x) < p.size!.w / 2 + r && abs(o.y - y) < p.size!.d / 2 + r && (o.x - x) * m.vx + (o.y - y) * m.vy > 0;
+      for (const f of world.living()) {
+        const b = f.body;
+        if (b.z > hi - 0.2 || b.z < lo - 0.9 || !ahead(b, 0.5) || world.tick - (this.bonked.get(f.slot) ?? -99) < 20) continue;
+        this.bonked.set(f.slot, world.tick);
+        const cause = world.note('hit', 'cart', NOBODY, f.thrown, 'owl', f.slot);
+        // Off to the side as much as along, or it would only be there again.
+        const side = Math.sign((b.x - x) * -m.vy + (b.y - y) * m.vx) || 1;
+        if (world.hurt(f, { amount: 14 + v * 3.2, kind: 'vehicle', cause, dx: m.vx - side * m.vy * 0.7, dy: m.vy + side * m.vx * 0.7, knock: 8 + v * 0.8, lift: 13, stun: 0.55, key: 'cart' })) this.say('cart', 0, { x: b.x, y: b.y, z: b.z }, { p: f.slot });
+      }
+      for (const t of world.things.values()) {
+        if (t.fixed || t.held >= 0 || t.cool > 0 || t.z > hi - 0.1 || t.spec.slab || !ahead(t, 0.25)) continue;
+        Object.assign(t, { vx: m.vx * 1.6 + (world.rng() - 0.5) * 4, vy: m.vy * 1.6 + (world.rng() - 0.5) * 4, vz: 6, cool: 0.35, dirty: true });
+        world.punish(t, 9 + v * 2, world.note('hit', 'cart', NOBODY, t.cause, t.kind));
+      }
+    }
+  }
+  /** There is gold in it, in the sense that there is anything in it. */
+  private dig(t: Thing, cause: number): void {
+    const { world } = this;
+    const roll = world.rng();
+    const front = { x: t.x, y: t.y + 0.95 };
+    const n = roll < 0.12 ? 9 : roll < 0.78 ? 2 : 0;
+    this.say('ore', n > 5 ? 2 : n ? 1 : 3, t);
+    if (n) return world.spill(front.x, front.y, n, NOBODY, t.z);
+    this.crumble(t.x, t.y + 1, world.note('break', 'ore', NOBODY, cause), 2.2, 2);
+  }
+  /** It was holding up better before you came. */
+  private crumble(x: number, y: number, cause: number, r: number, n: number): void {
+    const { world } = this;
+    const at = world.map.gigs?.cavein;
+    if (!at) return;
+    for (let i = 0; i < n; i++) {
+      const [a, d] = [world.rng() * Math.PI * 2, Math.sqrt(world.rng()) * r];
+      const [px, py] = [min(world.map.w - 0.5, max(0.5, x + cos(a) * d)), min(world.map.d - 0.5, max(0.5, y + sin(a) * d))];
+      const t = world.spawn('rock', px, py, at.high + i * 1.1, cause);
+      if (t) Object.assign(t, { vz: -2, dirty: true });
+    }
+    this.say('cavein', 0, { x, y, z: world.floorAt(x, y, 9) }, { n: c100(r) });
+  }
+
+  /* ---------- the house ---------- */
+
+  private release(cause: number): void {
+    const c = this.chandelier!;
+    Object.assign(c, { mood: 'creak', t: FALL.creak, cause });
+    this.say('chandelier', 0, { x: c.x, y: c.y, z: 0 }, { n: c100(this.world.map.gigs!.chandelier!.r) });
+  }
+  private stepChandelier(): void {
+    const { world, chandelier: c } = this;
+    const at = world.map.gigs?.chandelier;
+    if (!c || !at) return;
+    if (c.mood === 'creak') {
+      if ((c.t -= DT) <= 0) [c.mood, c.v] = ['down', 3];
+    } else if (c.mood === 'down') {
+      c.v = min(FALL.down, c.v + 40 * DT);
+      c.z -= c.v * DT;
+      const floor = world.floorAt(c.x, c.y, 2);
+      if (c.z > floor) return;
+      Object.assign(c, { z: floor, mood: 'lie', t: FALL.lie });
+      this.say('chandelier', 1, { x: c.x, y: c.y, z: floor });
+      world.block.noise(c.x, c.y, 5, c.cause);
+      for (const f of world.living()) {
+        const [dx, dy] = [f.body.x - c.x, f.body.y - c.y];
+        const d = hypot(dx, dy);
+        if (d > at.r + 1.5 || f.body.z > floor + 2) continue;
+        const cause = world.note('hit', 'chandelier', NOBODY, c.cause, 'owl', f.slot);
+        const under = d < at.r;
+        world.hurt(f, { amount: under ? 85 : 16, kind: under ? 'crush' : 'blast', cause, dx: dx || 0.01, dy, knock: under ? 6 : 10, lift: under ? 8 : 12, stun: 0.7, key: 'chandelier' });
+      }
+      for (const t of [...world.things.values()]) if (t.held < 0 && !t.spec.slab && hypot(t.x - c.x, t.y - c.y) < at.r + 0.4 && t.z < floor + 1.5) {
+        if (!t.fixed) Object.assign(t, { vz: 7, vx: (t.x - c.x) * 4, vy: (t.y - c.y) * 4, dirty: true });
+        world.punish(t, 60, c.cause);
+      }
+    } else if (c.mood === 'lie') {
+      if ((c.t -= DT) <= 0) c.mood = 'wind';
+    } else if (c.mood === 'wind') {
+      c.z = min(at.z, c.z + FALL.up * DT);
+      if (c.z >= at.z) Object.assign(c, { mood: 'up', cause: NOBODY });
+    }
+  }
+  /** Somebody who used to live here picks something up and thinks of you. */
+  private stepHaunt(): void {
+    const { world, haunt: h } = this;
+    const at = world.map.gigs?.poltergeist;
+    if (!h || !at) return;
+    h.t -= DT;
+    if (h.thing === NOBODY) {
+      if (h.t > 0) return;
+      h.t = this.asleep ? 20 : at.every[0] + world.rng() * (at.every[1] - at.every[0]);
+      const prey = this.prey(() => true);
+      if (!prey) return;
+      const near = [...world.things.values()].filter((t) => !t.fixed && !t.drive && t.held < 0 && t.spec.mass < 20 && t.z <= t.floor + 0.05 && t.fuse <= 0 && !t.spec.slab && hypot(t.x - prey.body.x, t.y - prey.body.y) < 8 && hypot(t.x - prey.body.x, t.y - prey.body.y) > 1.5);
+      const t = near[Math.floor(world.rng() * near.length)];
+      if (!t) return void (h.t = 2);
+      Object.assign(h, { thing: t.id, owl: prey.slot, t: HAUNT.lift });
+      this.say('ghost', 0, t, { p: prey.slot, n: t.id });
+      return;
+    }
+    const t = world.things.get(h.thing);
+    const prey = world.fighters.get(h.owl);
+    if (!t || t.held >= 0 || t.fixed) return void (h.thing = NOBODY);
+    if (h.t > 0) {
+      Object.assign(t, { vx: 0, vy: 0, vz: max(0, (t.floor + HAUNT.high - t.z) * 3.2) + world.gravity * DT, dirty: true });
+      return;
+    }
+    h.thing = NOBODY;
+    h.t = at.every[0] + world.rng() * (at.every[1] - at.every[0]);
+    if (!prey || !world.active(prey)) return;
+    const [dx, dy] = [prey.body.x + prey.body.vx * 0.25 - t.x, prey.body.y + prey.body.vy * 0.25 - t.y];
+    const d = hypot(dx, dy) || 1;
+    const cause = world.note('throw', 'ghost', NOBODY, NOBODY);
+    Object.assign(t, { vx: (dx / d) * HAUNT.speed, vy: (dy / d) * HAUNT.speed, vz: 2.2 + (prey.body.z - t.z) * 1.2, cause, cool: 0.1, dirty: true });
+    this.say('ghost', 1, t, { n: t.id });
+  }
+
+  /* ---------- the forest ---------- */
+
+  /** It cannot see. It can tell that you are warm. */
+  private stepTraps(): void {
+    const { world } = this;
+    const at = world.map.gigs?.flytrap;
+    if (!at) return;
+    for (const m of this.traps) {
+      m.t -= DT;
+      const near = (o: { x: number; y: number; z: number }) => hypot(o.x - m.x, o.y - m.y) < at.reach && o.z > m.z - 0.3 && o.z < m.z + 1.9;
+      if (m.mood === 'rest') {
+        if (m.t <= 0) m.mood = 'open';
+        continue;
+      }
+      if (m.mood === 'open') {
+        const f = world.living().find((o) => o.safe <= 0 && near(o.body));
+        const t = f ? null : [...world.things.values()].find((o) => !o.fixed && !o.drive && o.held < 0 && o.spec.mass < 4 && o.cool <= 0 && o.kind !== 'rock' && hypot(o.vx, o.vy) > 3 && near(o));
+        if (!f && !t) continue;
+        const cause = world.note('hit', 'flytrap', NOBODY, f?.thrown ?? t!.cause, f ? 'owl' : t!.kind, f?.slot);
+        Object.assign(m, { mood: 'chew', t: CHEW.chew, owl: f?.slot ?? NOBODY, thing: t?.id ?? NOBODY, cause });
+        if (f) world.hurt(f, { amount: 16, kind: 'crush', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.4, key: 'flytrap' });
+        this.say('flytrap', 0, m, { p: m.owl, n: m.id });
+      }
+      const f = world.fighters.get(m.owl);
+      const held = f && world.active(f) ? f : null;
+      const t = world.things.get(m.thing);
+      if (held) {
+        Object.assign(held.body, { x: m.x, y: m.y, z: m.z + 0.35, vx: 0, vy: 0, vz: 0.01, dash: 0, hop: false });
+        held.body.stun = max(held.body.stun, 0.12);
+        held.trail = [];
+      }
+      if (t && t.held < 0) Object.assign(t, { x: m.x, y: m.y, z: m.z + 0.5, vx: 0, vy: 0, vz: 0, dirty: true });
+      if (m.t > 0) continue;
+      // Not to its taste. It aims for the middle, or for whoever looks as if they might taste better.
+      const to = t ? world.closest(m.x, m.y)?.body : { x: world.map.w / 2, y: world.map.d / 2 };
+      const a = to ? atan2(to.y - m.y, to.x - m.x) + (held ? (world.rng() - 0.5) * 1.6 : 0) : world.rng() * 6.28;
+      if (held) {
+        held.thrown = m.cause;
+        held.stood = 1;
+        Object.assign(held.body, { x: m.x + cos(a) * 1.2, y: m.y + sin(a) * 1.2, z: m.z + 1, vx: cos(a) * CHEW.away, vy: sin(a) * CHEW.away, vz: CHEW.up });
+        held.body.stun = max(held.body.stun, 0.6);
+        held.decision = 'being a meal';
+      }
+      if (t && t.held < 0) Object.assign(t, { x: m.x + cos(a) * 1.1, y: m.y + sin(a) * 1.1, z: m.z + 0.9, vx: cos(a) * 14, vy: sin(a) * 14, vz: 3.5, cause: m.cause, cool: 0.4, dirty: true });
+      this.say('flytrap', 1, m, { p: m.owl, n: m.id });
+      Object.assign(m, { mood: 'rest', t: CHEW.rest, owl: NOBODY, thing: NOBODY });
+    }
   }
 
   /* ---------- the claw ---------- */
@@ -483,7 +698,15 @@ export class Machines {
   banged(x: number, y: number, z: number, r: number, cause: number): void {
     if (this.ball && hypot(this.ball.x - x, this.ball.y - y, (this.ball.z - z) * 0.6) < r + BALL.r) this.shove(0.16, cause);
     if (this.claw && this.claw.owl >= 0 && hypot(this.claw.x - x, this.claw.y - y, (this.claw.z - z) * 0.6) < r) this.letGo();
+    // Chains do not like bangs, and neither does a mine.
+    if (this.chandelier?.mood === 'up' && hypot(this.chandelier.x - x, this.chandelier.y - y) < r + 1) this.release(cause);
+    const cave = this.world.map.gigs?.cavein;
+    if (cave && this.world.tick - this.fell > 24) {
+      this.fell = this.world.tick;
+      this.crumble(x, y, cause, cave.r, 4);
+    }
   }
+  private fell = -99;
   private shove(by: number, cause: number): void {
     const b = this.ball!;
     b.swing = min(BALL.wild, b.swing + by);
@@ -495,7 +718,7 @@ export class Machines {
   /** The two that move, as rows like anything else that moves. Nothing to say while they hang still. */
   rows(full: boolean): ThingRow[] {
     const out: ThingRow[] = [];
-    const add = (key: 'claw' | 'ball', id: number, p: { x: number; y: number; z: number }, a: number) => {
+    const add = (key: 'claw' | 'ball' | 'chandelier', id: number, p: { x: number; y: number; z: number }, a: number) => {
       const row: ThingRow = [id, kindCode(key), c100(p.x), c100(p.y), c100(p.z), c100(a), 0, 0];
       const text = row.join();
       if (full || text !== this.seen[key]) out.push(row);
@@ -504,6 +727,7 @@ export class Machines {
     // Shut round something, or open and hoping.
     if (this.claw) add('claw', CLAW_ID, this.claw, this.claw.owl >= 0 || this.claw.thing >= 0 ? 1 : this.claw.mood === 'eye' || this.claw.mood === 'down' ? 2 : 0);
     if (this.ball) add('ball', BALL_ID, this.ball, 0);
+    if (this.chandelier) add('chandelier', CHANDELIER_ID, this.chandelier, this.chandelier.mood === 'creak' ? 1 : 0);
     return out;
   }
 }

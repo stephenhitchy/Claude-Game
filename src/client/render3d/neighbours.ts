@@ -21,6 +21,9 @@ const UP = new Vector3(0, 1, 0);
 const facing = (all: typeof PANES): typeof PANES => all.filter((p) => p[1] > 0 && (p[5] === 1 ? p[0] < 1 && p[0] > -1 : p[2] < 1 && p[2] > -1));
 const HOMES: Record<string, typeof PANES> = { corner: facing(PANES), strip: [...facing(PANES), ...facing(MORE)], district: [...facing(PANES), ...facing(MORE), ...facing(DISTRICT)], penthouse: facing(PENTHOUSE), canal: facing(CANAL) };
 
+/** Underground, up a tree, or dead. */
+const NOBODY: typeof PANES = [];
+
 interface Neighbour {
   x: number;
   y: number;
@@ -110,7 +113,7 @@ void main() {
   }
 
   setMap(map: StreetMap): void {
-    this.moveIn(HOMES[map.id] ?? HOMES[map.strip ? 'strip' : 'corner']!);
+    this.moveIn(HOMES[map.id] ?? (map.away ? NOBODY : HOMES[map.strip ? 'strip' : 'corner']!));
   }
   /** A different street has different people. */
   private moveIn(list: typeof PANES): void {

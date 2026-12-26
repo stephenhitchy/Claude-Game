@@ -100,7 +100,179 @@ export const MACHINES: Partial<Record<ThingKind, Paint>> = {
     });
     p.onLeft(x - 0.24, y + 0.05, 1.68, (k) => word(k, 'P', 0.24, 0.24, 0.4, '#ffffff'));
   },
+  ore(_p, c, x, y) {
+    const [sx, sy] = [isoX(x, y), isoY(x, y)];
+    for (const [w, col] of [[0.1, INK], [0, '#6b4c44']] as const) for (const [dx, dy, r] of [[-0.62, -0.32, 0.48], [0.62, -0.36, 0.5], [0, -0.52, 0.66], [0.12, -1.06, 0.46], [-0.34, -0.9, 0.38]] as const) disc(c, sx + dx, sy + dy, r + w, col);
+    disc(c, sx - 0.14, sy - 1.1, 0.24, '#8a6858');
+    c.beginPath();
+    for (const [i, [dx, dy]] of ([[-0.86, -0.42], [-0.44, -0.74], [-0.02, -0.5], [0.36, -0.86], [0.84, -0.5]] as const).entries()) i ? c.lineTo(sx + dx, sy + dy) : c.moveTo(sx + dx, sy + dy);
+    for (const [w, col] of [[0.3, INK], [0.19, '#ffcf4a']] as const) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.lineJoin = c.lineCap = 'round';
+      c.stroke();
+    }
+    for (const [dx, dy] of [[-0.6, -0.68], [0.1, -0.3], [0.5, -0.56]] as const) disc(c, sx + dx, sy + dy, 0.09, '#fff0a8');
+  },
+  bell(p, c, x, y) {
+    p.box('#4a2c28', x - 0.25, y - 0.25, 0, 0.5, 0.5, 0.08);
+    p.box('#7a4a30', x - 0.07, y - 0.07, 0.06, 0.14, 0.14, 2.1);
+    const [sx, sy] = [isoX(x, y) + 0.34, isoY(x, y, 1.9)];
+    c.beginPath();
+    c.moveTo(sx - 0.34, sy - 0.22);
+    c.lineTo(sx, sy - 0.12);
+    c.moveTo(sx, sy + 0.3);
+    c.lineTo(sx, sy + 1.05);
+    c.strokeStyle = '#d83a6a';
+    c.lineWidth = 0.07;
+    c.stroke();
+    c.beginPath();
+    c.moveTo(sx - 0.28, sy + 0.3);
+    c.quadraticCurveTo(sx - 0.16, sy + 0.2, sx - 0.16, sy);
+    c.arc(sx, sy, 0.16, Math.PI, 0);
+    c.quadraticCurveTo(sx + 0.16, sy + 0.2, sx + 0.28, sy + 0.3);
+    c.closePath();
+    c.fillStyle = '#ffcf4a';
+    c.fill();
+    c.strokeStyle = INK;
+    c.lineWidth = 0.06;
+    c.stroke();
+    disc(c, sx, sy + 1.08, 0.11, '#d83a6a');
+  },
 };
+/** Mouth open, waiting. Mouth shut, busy. */
+export function drawFlytrap(c: Ctx, x: number, y: number, shut: boolean, t: number): void {
+  const [sx, sy] = [isoX(x, y), isoY(x, y)];
+  c.save();
+  c.translate(sx, sy);
+  c.lineJoin = c.lineCap = 'round';
+  c.strokeStyle = INK;
+  c.lineWidth = 0.06;
+  for (let i = 0; i < 6; i++) {
+    c.save();
+    c.scale(1, 0.55);
+    c.rotate((i / 6) * TAU + 0.3);
+    c.beginPath();
+    c.ellipse(0.6, 0, 0.5, 0.2, 0, 0, TAU);
+    c.fillStyle = i % 2 ? '#3f8a48' : '#4f9a4a';
+    c.fill();
+    c.stroke();
+    c.restore();
+  }
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.quadraticCurveTo(-0.2, -0.4, 0, -0.8);
+  c.lineWidth = 0.28;
+  c.stroke();
+  c.strokeStyle = '#4f9a4a';
+  c.lineWidth = 0.18;
+  c.stroke();
+  c.translate(0, -0.95 + (shut ? 0.05 * Math.sin(t * 22) : 0));
+  c.rotate(shut ? 0 : Math.sin(t * 1.3 + x) * 0.05);
+  c.strokeStyle = INK;
+  c.lineWidth = 0.06;
+  const gape = shut ? 0.1 : 0.62;
+  for (const s of [1, -1]) {
+    c.beginPath();
+    c.ellipse(0, s * gape * 0.55, 0.66, 0.3 + gape * 0.34, 0, 0, TAU);
+    c.fillStyle = shut ? '#5fae4f' : s < 0 ? '#ff4f7a' : '#e03a68';
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff6d8';
+    for (let i = 0; i < 6; i++) {
+      const u = -0.5 + i * 0.2;
+      const e = s * (gape * 0.55 + (0.3 + gape * 0.34) * Math.sqrt(1 - (u / 0.66) ** 2));
+      c.beginPath();
+      c.moveTo(u - 0.06, shut ? 0 : e);
+      c.lineTo(u + 0.06, shut ? 0 : e);
+      c.lineTo(u, shut ? s * 0.2 : e - s * 0.24);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+/** `creak` while the chain is thinking about it. */
+export function drawChandelier(c: Ctx, x: number, y: number, z: number, creak: boolean, floor: number, r: number, t: number): void {
+  const sx = isoX(x, y);
+  if (z > floor + 0.2) for (const k of creak ? [1, 0.6, 0.25] : []) {
+    c.beginPath();
+    c.ellipse(sx, isoY(x, y, floor), (r * k + Math.sin(t * 20) * 0.05) * 1.41, (r * k + Math.sin(t * 20) * 0.05) * 0.707, 0, 0, TAU);
+    c.strokeStyle = '#ff4f9a';
+    c.lineWidth = 0.12;
+    c.stroke();
+  }
+  c.save();
+  c.translate(sx, isoY(x, y, z));
+  if (creak) c.rotate(Math.sin(t * 34) * 0.05);
+  c.lineCap = 'round';
+  const line = (w: number, col: string) => {
+    c.lineWidth = w;
+    c.strokeStyle = col;
+    c.stroke();
+  };
+  c.beginPath();
+  c.moveTo(0, -1.4);
+  c.lineTo(0, -18);
+  line(0.12, INK);
+  line(0.05, '#d8a63f');
+  for (const [k, h, n] of [[1, 0.34, 14], [0.62, 0.78, 9], [0.28, 1.14, 5]] as const) {
+    const [rx, ry, cy] = [r * k * 1.33, r * k * 0.66, -h * Z];
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(s * rx, cy);
+      c.quadraticCurveTo(s * rx * 0.4, cy - 0.3, 0, -1.4 * Z);
+      line(0.09, INK);
+      line(0.05, '#d8a63f');
+    }
+    c.beginPath();
+    c.ellipse(0, cy, rx, ry, 0, 0, TAU);
+    line(0.2, INK);
+    line(0.12, '#ffcf4a');
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      const [px, py] = [Math.cos(a) * rx, cy + Math.sin(a) * ry];
+      c.fillStyle = '#fff3de';
+      c.fillRect(px - 0.04, py - 0.28, 0.08, 0.26);
+      disc(c, px, py - 0.36, 0.08, '#ffd98a');
+    }
+  }
+  c.restore();
+}
+/** Whoever is lifting the furniture. */
+export function drawGhost(c: Ctx, x: number, y: number, z: number, k: number, t: number): void {
+  c.save();
+  c.translate(isoX(x, y), isoY(x, y, z) + Math.sin(t * 5) * 0.08);
+  c.globalAlpha = 0.78 * k;
+  c.beginPath();
+  c.moveTo(-0.48, 0.1);
+  c.quadraticCurveTo(-0.56, -1.3, 0, -1.34);
+  c.quadraticCurveTo(0.56, -1.3, 0.48, 0.1);
+  for (let i = 0; i < 4; i++) c.quadraticCurveTo(0.36 - i * 0.24, i % 2 ? 0.24 : -0.12, 0.24 - i * 0.24, 0.08);
+  c.closePath();
+  c.fillStyle = '#e8f8ff';
+  c.fill();
+  c.strokeStyle = '#6fb8e8';
+  c.lineWidth = 0.05;
+  c.stroke();
+  for (const s of [-0.16, 0.16]) {
+    c.beginPath();
+    c.ellipse(s, -0.86, 0.08, 0.13, 0, 0, TAU);
+    c.fillStyle = INK;
+    c.fill();
+  }
+  c.beginPath();
+  c.ellipse(0, -0.58, 0.13, 0.1, 0, 0, TAU);
+  c.fill();
+  c.beginPath();
+  c.moveTo(-0.4, -1.12);
+  c.quadraticCurveTo(0, -1.4, 0.4, -1.12);
+  c.lineTo(0.62, -1.62);
+  c.quadraticCurveTo(0.1, -1.95, -0.4, -1.12);
+  c.fillStyle = '#ff8ab0';
+  c.fill();
+  disc(c, 0.64, -1.6, 0.11, '#ffffff');
+  c.restore();
+}
 
 /** `grip`: 0 idle, 1 shut round something, 2 about to be. */
 export function drawClaw(c: Ctx, x: number, y: number, z: number, grip: number, floor: number, t: number): void {

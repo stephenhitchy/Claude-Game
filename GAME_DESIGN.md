@@ -227,8 +227,15 @@ proof.
 **The Penthouse** (26 x 20) is a hotel roof with a pool, and **The Canal** (28 x 24) is two quays with moving water between them. Neither is
 on the corner, so they have no taxis, no van and no bouncer. Everybody waits outside The Roost, and is back there for the ending.
 
-**Auto goes somewhere else every round**, and round again after four: Corner, Canal, Building Site, Penthouse for up to three people; Strip,
-Penthouse, Canal, Building Site for four or five; District, Canal, Penthouse, Strip for six or more. The results screen says where next.
+**Further out**, and nothing to do with the club: **Fool's Gold** (26 x 20), a mine; **The Understory** (28 x 22), a rain forest with a gorge across it; and
+**Quiet Hours** (26 x 20), a haunted guest house, all of it indoors. They are the owner's idea ("anything you think is a unique area that is very fun"), and our own
+take on it. An airport, a desert and a casino floor are next in line.
+
+**Holes.** A hole in the floor is a fall like any other: 120 of 300 health, whoever pushed you gets the credit, and you come out of a drain somewhere else. Things that
+go in do not come back. Computer players look before they walk, and still get pushed.
+
+**Auto goes somewhere else every round**, and round again after seven. The three lists, by how many people turned up, are `TURNS` in `sim/chaos/maps.ts`. The results
+screen says where next.
 
 **Water.** Dropping in from high enough is a splash that throws everybody near you, and from higher still a CANNONBALL. Landing in water never hurts.
 
@@ -243,6 +250,9 @@ same rules as everything else: they can be hit, thrown at and blamed on somebody
 | The Roost District | **The bass**: hit either speaker and, three quarters of a second later, everybody on the dance floor leaves it, upwards. **The valet**: hit the ticket machine and your car is brought round, by air |
 | The Penthouse | **The pool**: chest deep, slow, and it conducts. A toaster, a broken lamp or a vending machine makes it live for 2.4 seconds, after a warning. **Boards, floats, parasols and the awning** throw you; hold jump to go higher. **Hot air** holds you up over three vents. Falling off costs 190 instead of 110 |
 | The Canal | **The current** takes you to **the weir**, which puts you through a pipe and out over the far quay. **The bridge** goes up for **the barge** every eleven seconds, whoever is on it, and the barge has right of way over anybody in the water. The water conducts here too |
+| Fool's Gold | **The carts**: three of them, round and round the hole at 5.4 tiles a second. In front of one is bad. On top of one is free travel. **The hole**. **Seams of gold**: hit one and it pays two coins (66%), nine (12%), or drops some of the ceiling (22%). **Barrels** fizz for 0.9 seconds after they are hit and go off wherever they have got to. **The ceiling**: any bang brings four rocks down round it |
+| The Understory | **The gorge**, with a log across it for the careful. **Mushrooms** throw whoever lands on them; hold jump to go higher, and it is possible to cross without touching the log. **Four plants** eat whoever comes within 1.25, chew for 1.15 seconds and spit them 13 tiles a second in a direction of their own. They eat ducks and bins as well, and spit those too |
+| Quiet Hours | **The chandelier**: hit either bell pull, or make a bang near it, and after 0.85 seconds of creaking and a ring on the floor it comes down on the ballroom, then is wound back up. **The first owner**: every 7 to 13 seconds something near somebody is lifted, thought about, and thrown at them. **Beds** are beds |
 
 The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the

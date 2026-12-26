@@ -96,7 +96,11 @@ export const wallAt = (solids: readonly Solid[], x: number, y: number, z: number
 export function standable(solids: readonly Solid[], x: number, y: number, z: number, r: number, size: { w: number; d: number }): boolean {
   if (x < r || y < r || x > size.w - r || y > size.d - r) return false;
   for (const s of solids) if (outside(s, x, y) < r && blocksAt(s, x, y, z)) return false;
-  if (z <= 0.01) return footing(solids, x, y, 0, 0).z < 0.02;
+  if (z <= 0.01) {
+    if (footing(solids, x, y, 0, 0).z >= 0.02) return false;
+    for (const s of solids) if (s.kind === 'rect' && s.pit && outside(s, x, y) < r) return false;
+    return true;
+  }
   // Not half off the edge.
   const over = Math.min(r, 0.4);
   for (const [dx, dy] of [[0, 0], [over, 0], [-over, 0], [0, over], [0, -over]] as const) if (Math.abs(footing(solids, x + dx, y + dy, z + 0.05, 0).z - z) > STEP) return false;

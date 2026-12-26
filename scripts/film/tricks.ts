@@ -11,7 +11,38 @@ import { go, leap, on, press, type Step, towards, wait } from './yard.ts';
 const { attack, interact, jump } = BUTTON;
 const { PI } = Math;
 
+/** Keeps heading for a place until it is underneath. Whoever holds jump gets the whole of the bounce. */
+const over = (x: number, y: number, near = 0.7): Step => (me) => (Math.hypot(x - me.body.x, y - me.body.y) < near && me.body.vz <= 0 && me.body.z < 1.3 ? null : { ...(Math.hypot(x - me.body.x, y - me.body.y) < 0.25 ? {} : towards(me, x, y)), buttons: me.body.vz > 2 || me.body.z < 1.6 ? jump : 0 });
+
 export const TRICK_SCENES: Record<string, () => Staged> = {
+  /** They go round, and they have never once stopped. */
+  cart: on('mine', 5, (s) => {
+    s.put(0, 14.2, 5.9); s.put(1, 8.7, 5.9, 100, 0.95); s.put(2, 16.6, 4.4); s.put(3, 21, 11.4); s.put(4, 22.6, 5.2);
+  }, { 0: [wait(1.4), wait(3)], 2: [wait(0.6, { aim: PI }), wait(4)] }),
+  /** Nobody has found the bottom. Several have looked. */
+  hole: on('mine', 4, (s) => {
+    s.put(0, 9.3, 10.4); s.put(1, 10.15, 10.4); s.put(2, 13.9, 10.4, 100, 0.14); s.put(3, 21.8, 9.4);
+  }, { 0: [wait(0.8, { aim: 0 }), press(attack, 0), wait(4)], 2: [wait(2.2), go(13.9, 5.6), wait(2)] }),
+  /** Loud noises, underground, among barrels. */
+  cavein: on('mine', 5, (s) => {
+    s.put(0, 6.4, 6.9); s.put(1, 4.2, 10); s.put(2, 5, 8); s.put(3, 6.9, 11.2); s.put(4, 2, 9.2);
+  }, { 0: [wait(0.7, { aim: PI / 2 }), press(attack, PI / 2), wait(0.4), press(attack, PI / 2), wait(4)] }),
+  /** There is a log. Nobody is using the log. */
+  hop: on('forest', 4, (s) => {
+    s.put(0, 9, 15); s.put(1, 4.1, 12.4, 100, 0.14); s.put(2, 26.4, 14.8); s.put(3, 13.4, 6.4);
+  }, { 0: [wait(0.5), (me, t) => (t > 0.2 ? null : { ...towards(me, 9, 11.6), buttons: jump }), over(9, 11.6), over(12.7, 10), over(16.4, 11.7), over(20.3, 10.2), over(24, 11.6), go(26, 14.8), wait(3)] }),
+  /** It has been here longer than the path has. */
+  flytrap: on('forest', 4, (s) => {
+    s.put(0, 17.4, 16.2); s.put(1, 12.2, 16); s.put(2, 14.8, 18.4); s.put(3, 19.4, 15.2);
+  }, { 0: [wait(0.6), go(15.3, 15.7, 0.2), wait(5)], 1: [wait(3.6), go(13.9, 15.7, 0.2), wait(3)] }),
+  /** Three tiers, forty candles and one nail. */
+  chandelier: on('manor', 6, (s) => {
+    s.put(0, 18.3, 8.5); s.put(1, 13.5, 10.4); s.put(2, 12.4, 11.4); s.put(3, 15.8, 12.2); s.put(4, 11, 8.6); s.put(5, 9.4, 1.6, 100, 2.4);
+  }, { 0: [wait(0.7, { aim: -PI / 2 }), press(attack, -PI / 2), wait(4)] }),
+  /** The first owner would like a word. */
+  ghost: on('manor', 5, (s) => {
+    s.put(0, 22.7, 7.6); s.put(1, 20.4, 7.4); s.put(2, 25.2, 6.6); s.put(3, 21.6, 2.2); s.put(4, 24.8, 2.2);
+  }, {}, { gigs: true, from: 6, seed: 8 }),
   /** The night train goes under the corner every thirteen seconds. */
   grate: on('corner', 4, (s) => {
     s.put(0, 6.1, 11.1); s.put(1, 6.8, 11.2); s.put(2, 4.4, 11.6); s.put(3, 8.4, 10.4); s.w.spawn('trash', 6.4, 10.9, 0, -1);

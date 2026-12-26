@@ -1,13 +1,17 @@
-import { AdditiveBlending, BoxGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { WorldView } from '../net/game.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type GigEvent, marks, vents } from '../gigs.ts';
 import type { Fx } from './fx.ts';
-import { toyMaterial } from './toy.ts';
+import { type ToyMaterial, toyMaterial } from './toy.ts';
 
 const STREAKS = 72;
 const MARKS = 90;
 const { sin, max, min } = Math;
+
+/** Seconds a plant is trusted to be chewing, if nobody says it has stopped. */
+const CHEWING = 3;
+const HAUNTED = 1.25;
 
 /**
  * The moving parts that are not things: what the claw and the wrecking ball
@@ -30,7 +34,12 @@ export class Rigs {
   /** The top of the water, which can be seen through, and for how much longer it is dangerous. */
   private readonly pools: Array<{ mesh: Mesh; m: MeshStandardMaterial; calm: Color; hot: number }> = [];
 
-  constructor(private readonly scene: Scene, private readonly fx: Fx) {
+  /** Plants with their mouths full, and for how much longer at most. */
+  readonly shut = new Map<number, number>();
+  /** Whoever is lifting the furniture. */
+  private ghost: { mesh: Mesh; m: ToyMaterial; thing: number; t: number; side: number } | null = null;
+
+  constructor(private readonly scene: Scene, private readonly fx: Fx, private readonly model: (name: string) => BufferGeometry | null) {
     const steel = toyMaterial({ rim: 0.2 });
     steel.color.set('#39406b');
     const line = (r: number) => {
@@ -50,7 +59,7 @@ export class Rigs {
       scene.add(i);
       return i;
     };
-    this.ring = many(new RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ff4f9a', transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }), 2, 3);
+    this.ring = many(new RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ff4f9a', transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }), 6, 3);
     this.wind = many(new BoxGeometry(0.045, 0.9, 0.045), new MeshBasicMaterial({ color: '#cfe4ff', transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending, fog: false }), STREAKS, 6);
     const chev = new Shape();
     for (const [i, [x, y]] of ([[-0.18, -0.3], [0, -0.3], [0.24, 0], [0, 0.3], [-0.18, 0.3], [0.06, 0]] as const).entries()) i ? chev.lineTo(x, y) : chev.moveTo(x, y);
@@ -59,6 +68,8 @@ export class Rigs {
   }
 
   setMap(map: StreetMap): void {
+    this.shut.clear();
+    if (this.ghost) this.ghost.t = 0;
     for (const p of this.pools.splice(0)) {
       this.scene.remove(p.mesh);
       p.mesh.geometry.dispose();
@@ -78,12 +89,61 @@ export class Rigs {
   }
   /** Something electric is in there. */
   hear(e: GigEvent): void {
+    if (e.id === 'flytrap') {
+      if (e.s === 0) this.shut.set(e.n ?? -1, CHEWING);
+      else this.shut.delete(e.n ?? -1);
+    }
+    if (e.id === 'ghost') this.haunt(e.n ?? -1, e.s === 0 ? HAUNTED + 0.25 : 0.25);
+    if (e.id === 'cavein') this.roof = { x: e.x / 100, y: e.y / 100, r: (e.n ?? 300) / 100, t: 1.1 };
     const p = e.id === 'pool' ? this.pools[e.n ?? 0] : null;
     if (p) p.hot = e.s === 1 ? 2.4 : e.s === 2 ? 0.7 : 0;
   }
 
+  /** Dust, from where the ceiling was. */
+  private roof = { x: 0, y: 0, r: 0, t: 0 };
+  private haunt(thing: number, t: number): void {
+    if (!this.ghost) {
+      const g = this.model('ghost');
+      if (!g) return;
+      const m = toyMaterial({ rim: 0.9 });
+      m.toy.uGlow.value = 1.2;
+      const mesh = new Mesh(g, m);
+      mesh.frustumCulled = false;
+      this.scene.add(mesh);
+      this.ghost = { mesh, m, thing, t, side: 1 };
+    }
+    if (this.ghost.thing !== thing) this.ghost.side = -this.ghost.side;
+    this.ghost.thing = thing;
+    this.ghost.t = t;
+  }
+  private spirits(world: WorldView, dt: number, calm: boolean): void {
+    for (const [id, t] of this.shut) t > dt ? this.shut.set(id, t - dt) : this.shut.delete(id);
+    const { roof } = this;
+    if (roof.t > 0) {
+      roof.t -= dt;
+      if (Math.random() < dt * (calm ? 14 : 44)) {
+        const [a, d] = [Math.random() * 6.28, Math.sqrt(Math.random()) * roof.r];
+        this.fx.emit('puff', roof.x + sin(a) * d, roof.y + Math.cos(a) * d, 2.5 + Math.random() * 3, { color: '#8a7464', vz: -4, size: 0.3, life: 0.7 });
+      }
+    }
+    const { ghost } = this;
+    if (!ghost) return;
+    ghost.t -= dt;
+    ghost.mesh.visible = ghost.t > 0;
+    const t = ghost.t > 0 ? world.things?.find((q) => q.id === ghost.thing) : null;
+    if (!t) return;
+    // Behind it and a little to one side, the way you would carry a wardrobe if you had no feet.
+    const k = min(1, ghost.t / 0.25);
+    ghost.m.toy.uFade.value = 0.82 * k;
+    ghost.mesh.position.set(t.x - 0.55 + 0.3 * ghost.side, t.z - 0.35 + (calm ? 0 : 0.08 * sin(this.time * 5)), t.y - 0.55 - 0.3 * ghost.side);
+    ghost.mesh.rotation.set(0, Math.PI / 4 + (calm ? 0 : 0.2 * sin(this.time * 3)), 0);
+    ghost.mesh.scale.setScalar(0.95 + (1 - k) * 0.5);
+    if (!calm && Math.random() < dt * 16) this.fx.emit('spark', t.x + (Math.random() - 0.5) * 0.8, t.y + (Math.random() - 0.5) * 0.8, t.z, { color: '#a8e8ff', vz: 1.6, size: 0.09, life: 0.5 });
+  }
+
   update(world: WorldView, dt: number, calm: boolean): void {
     this.time += dt;
+    this.spirits(world, dt, calm);
     for (const p of this.pools) {
       p.hot = max(0, p.hot - dt);
       const on = p.hot > 0;
@@ -103,7 +163,13 @@ export class Rigs {
     const map = world.map;
     const claw = world.things?.find((t) => t.kind === 'claw');
     const ball = world.things?.find((t) => t.kind === 'ball');
-    this.cable.visible = !!claw;
+    const lights = world.things?.find((t) => t.kind === 'chandelier');
+    this.cable.visible = !!claw || !!lights;
+    if (lights) {
+      // The chain is part of it as far as anybody can see. This is the rest.
+      this.cable.position.set(lights.x, lights.z + 8.4, lights.y);
+      this.cable.scale.y = 8;
+    }
     if (claw) {
       // Straight up, and out of the picture. Nobody has ever asked.
       this.cable.position.set(claw.x, claw.z + 0.6, claw.y);
@@ -128,6 +194,8 @@ export class Rigs {
       const beat = calm ? 0 : sin(this.time * 14) * 0.08;
       for (const r of [0.95 + beat, 0.45 - beat]) this.ring.setMatrixAt(n++, this.m.makeScale(r, 1, r).setPosition(claw.x, floor + 0.05, claw.y));
     }
+    const drop = map?.gigs?.chandelier;
+    if (lights && drop && lights.a > 0.5) for (const r of [drop.r, drop.r * 0.62, drop.r * 0.26]) this.ring.setMatrixAt(n++, this.m.makeScale(r + (calm ? 0 : 0.05 * sin(this.time * 20)), 1, r).setPosition(lights.x, 0.05, lights.y));
     this.show(this.ring, n);
 
     n = 0;

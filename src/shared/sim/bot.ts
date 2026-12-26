@@ -266,6 +266,12 @@ export class Bot {
       a += Math.sign(this.detour) * 1.4;
       this.detour -= Math.sign(this.detour) * dt;
     }
+    // Look before walking. Leaping is different: that is on purpose.
+    if (ways && my && my[2] === 0 && !this.want && !this.leap && ways.hole(mx + Math.cos(a) * 0.8, my2 + Math.sin(a) * 0.8, mz)) {
+      const turn = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4].find((q) => !ways.hole(mx + Math.cos(a + q) * 0.8, my2 + Math.sin(a + q) * 0.8, mz));
+      a += turn ?? Math.PI;
+      dash = false;
+    }
     const pace = this.holding ? 0.25 : this.leap && Math.hypot(tx - mx, ty - my2) < 0.35 ? 0.2 : 1;
     return { x: Math.cos(a) * pace, y: Math.sin(a) * pace, dash };
   }

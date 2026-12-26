@@ -84,6 +84,8 @@ const DEBRIS: Partial<Record<ThingKind, { shape: Shape; colors: readonly string[
   mailbox: { shape: 'paper', colors: ['#fff', '#fff', '#ffe9c4', '#3a7de0'], n: 26 },
   table: { shape: 'chip', colors: ['#fff3e0', '#d8402c', '#8a5b46'], n: 16 },
   fridge: { shape: 'chip', colors: ['#e9eeff', '#7cc24a', '#ffd35c', '#ff7a4d'], n: 26 },
+  barrel: { shape: 'chip', colors: ['#a0643a', '#7a4a2c', '#5a6080'], n: 18 },
+  rock: { shape: 'chip', colors: ['#7a5a50', '#5a4048', '#ffcf4a'], n: 12 },
 };
 
 /**

@@ -1,7 +1,7 @@
 import type { Placed } from '../../src/shared/sim/chaos/things.ts';
 import { brick as bricks, pick, rnd, wall, win } from './city.ts';
 import { type Col, GLOSS, Kit, lit, METAL } from './kit.ts';
-import { abs, atan2, clamp, cos, type Geo, hypot, max, min, mix, PI, sin, smooth, speck, type Surface, tint, type V3 } from './sculpt.ts';
+import { abs, atan2, clamp, cos, floor, type Geo, hypot, max, min, mix, PI, sin, smooth, speck, type Surface, tint, type V3 } from './sculpt.ts';
 
 /**
  * Every kind of floor there is, made properly: planks, tiles, quay stones,
@@ -94,7 +94,7 @@ export function lip({ k, w, d, h, shut }: Job, e = 0.085, col = EDGE): void {
 export type Hidden = (x: number, z: number, hw: number, hd: number) => boolean;
 const under = (shut: Buried, y: number): Hidden => (x, z, a, b) => [[-a, -b], [a, -b], [-a, b], [a, b], [0, 0]].every(([u, v]) => shut(x + u! * 0.95, y, z + v! * 0.95));
 /** Pieces side by side, each its own, set by somebody who mostly cared. */
-export function lay(k: Kit, x0: number, z0: number, w: number, d: number, top: number, sx: number, sz: number, tone: (i: number, j: number) => Col, o: { bond?: boolean; r?: number; thick?: number; gap?: number; surf?: Surface; div?: number; sink?: number; skip?: Hidden } = {}): void {
+export function lay(k: Kit, x0: number, z0: number, w: number, d: number, top: number, sx: number, sz: number, tone: (i: number, j: number) => Col, o: { bond?: boolean; r?: number; thick?: number; gap?: number; surf?: Surface; div?: number; sink?: number; skip?: Hidden; /** Only the tops, for floors whose gaps nobody could see down. */ flat?: boolean } = {}): void {
   const rows = max(1, Math.round(d / sz));
   const dz = d / rows;
   const { gap = 0.03, r = 0.016, thick = 0.07, surf = STONE, sink = 0.01, div = 0.5 } = o;
@@ -106,7 +106,17 @@ export function lay(k: Kit, x0: number, z0: number, w: number, d: number, top: n
       const [a, b] = half ? [max(0, (i - 0.5) * dx), min(w, (i + 0.5) * dx)] : [i * dx, (i + 1) * dx];
       const [x, z] = [x0 + (a + b) / 2, z0 + (j + 0.5) * dz];
       if (o.skip?.(x, z, (b - a) / 2, dz / 2)) continue;
-      k.box(x, top - thick - rnd() * sink, z, b - a - gap, thick, dz - gap, { col: tone(i, j), r, surf, div });
+      if (!o.flat) {
+        k.box(x, top - thick - rnd() * sink, z, b - a - gap, thick, dz - gap, { col: tone(i, j), r, surf, div });
+        continue;
+      }
+      const [lx, lz, y, col] = [b - a - gap, dz - gap, top - rnd() * sink, tone(i, j)];
+      const [nx, nz] = [1 + floor(lx / div), 1 + floor(lz / div)];
+      const first = Array.from({ length: (nx + 1) * (nz + 1) }, (_, q) => k.put([x - lx / 2 + ((q % (nx + 1)) * lx) / nx, y, z - lz / 2 + (floor(q / (nx + 1)) * lz) / nz], [0, 1, 0], { col, surf }))[0]!;
+      for (let e = 0; e < nz; e++) for (let q = 0; q < nx; q++) {
+        const c = first + e * (nx + 1) + q;
+        k.tri(c + nx + 1, c + nx + 2, c + 1, c + nx + 1, c + 1, c);
+      }
     }
   }
 }
