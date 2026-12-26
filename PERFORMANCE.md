@@ -1,11 +1,28 @@
 # Performance
 
+*The current figures are under "Now". Everything after that is history, for comparing builds.*
+
 **Target**: 60 frames a second at 1080p on an ordinary gaming PC, playable on a
 laptop with integrated graphics.
 
 **Nobody has measured that yet.** Development and CI machines have no graphics
 card, so 3D runs in software at a few frames a second. What can be measured
 there is the work we hand over, not how fast a real card does it.
+
+## Now (26 December 2026, thirteen maps)
+
+| | Value | From |
+| --- | --- | --- |
+| Draw calls, triangles, eight owls, new maps | up to about 200, up to about 1.0 M | GitHub, software, real 3D |
+| Models | 121 MB in the repository, 18.7 MB as sent | Brotli, as the build does it |
+| Of that, before the first round | about 5 MB: the city, the props, nine owls | |
+| Each map after that | 0.2 to 1.6 MB, when it is first played | |
+| The one-file game | 18.7 MB | |
+| Rules, a tick, eight computer players | 0.2 ms on The Corner to 1.2 ms in The Roost District; one in a hundred takes 4 to 6 ms, of 33 allowed | `npm run crowd` |
+| Server, one full room | 10 to 13% of a core, 131 MB | `npm run load` |
+| Server, five full rooms | 30% of a core, 169 MB | `npm run load` |
+
+Nothing here says how many frames a second anybody gets.
 
 ## Measured (24 December 2026, no graphics card)
 
@@ -20,9 +37,9 @@ there is the work we hand over, not how fast a real card does it.
   graphics card's job. Expect much less on a real PC; do not quote it.
 - Phase 1.7 made a title-screen frame 7-9% dearer than 1.6 in software, on the
   same machine. That is the only like-for-like number there is.
-- Models: 24 MB on disk, about 4.5 MB sent, 0.6 MB of it only for The Strip. 3D code: about 180 KB sent, only when
+- Models then: 24 MB on disk, about 4.5 MB sent. 3D code: about 180 KB sent, only when
   used. The flat view downloads none of it.
-- The server is untouched by all this: 9% of a core for one full room (TESTING.md).
+- The server was untouched by all this: 9% of a core for one full room.
 
 ## Phase 1.95, checkpoint 1, against 1.9
 
@@ -57,7 +74,7 @@ Harder hits make different fights out of the same seeds, so part of any differen
 worst fight on The Strip you were less than half visible for three moments in ten, before and after alike, and in the worse of the two
 in the yard for one in eight. The outline still shows where you are. Find out what is in the way, in 3D.
 
-Every floor in the yard together is 1,400 triangles, made once. Nothing new is downloaded.
+(The Yard was the first test map. It is inside The Scrapyard now.) Every floor in it together is 1,400 triangles, made once. Nothing new is downloaded.
 
 ## Check on a real PC
 

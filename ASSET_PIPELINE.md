@@ -16,8 +16,9 @@ made them.
 Blender was not available, so the models come from `scripts/models`: a small
 clay kit that blends shapes and turns them into smooth meshes, a cloth tool for
 coats, a hard-surface kit for buildings, and ray-traced contact shadows baked
-into the paint. `npm run models` rebuilds everything in about 40 seconds;
-`npm run models -- greg` just him. Commit the results.
+into the paint. `npm run models -- greg` rebuilds just him, and
+`npm run models -- casino` one map, in 20 to 40 seconds. `npm run models` does everything and takes minutes. Commit the result once,
+when it is finished: each version of a map adds megabytes to the repository for good.
 
 ## Tomorrow: Blender
 
@@ -57,8 +58,8 @@ and has not been tried with a real Blender file.*
 ## Shipping
 
 The build names the models folder by content, so browsers may keep it for ever,
-and leaves a Brotli copy beside each file for the server to send: 17 MB of
-models travels as about 3.4 MB. Positions snap to 1/2048 of a tile, which nobody can
+and leaves a Brotli copy beside each file for the server to send: 121 MB of
+models becomes 19 MB, of which a player gets about 5 MB to begin with and about 1.2 MB for each map they go to. Positions snap to 1/2048 of a tile, which nobody can
 see and which halves the download. glTF Transform (Meshopt, simplification) is
 the next step once models come from Blender; it was not installable here.
 

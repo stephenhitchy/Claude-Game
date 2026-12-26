@@ -2,7 +2,8 @@
 
 ## Pillars
 
-1. **Everybody, all the time.** No turns. Dying costs about two seconds.
+1. **Everybody, all the time.** No turns, and nobody is ever out of a round. Being knocked out
+   costs ten seconds, spent watching how it happened (the owner's choice).
 2. **Learn it in one round.** Move, aim, click. The rest is discovery.
 3. **Grudges are the content.** Rules should make people blame each other.
 4. **Skill wins most rounds, luck makes stories.**
@@ -65,9 +66,9 @@ Rules in `sim/chaos/van.ts`. In simulated rounds about half of a full street goe
 
 | Rule | Value | Where |
 | --- | --- | --- |
-| Health | 100. Each token you pick up heals 6 | `settings.ts`, `mayhem.ts` |
-| Dying | Drop half your loot, back in 2.5 s | `MAYHEM_RULES` |
-| Arriving | 1.6 s of protection, ended early by attacking | `MAYHEM_RULES` |
+| Health | 300. A slice of pizza gives back 100, each coin 3 | `settings.ts`, `food.ts`, `mayhem.ts` |
+| Dying | Drop half your loot, back in 10 s | `MAYHEM_RULES` |
+| Arriving | 2.2 s of protection, ended early by attacking | `MAYHEM_RULES` |
 | Arrival point | Of 12, the one farthest from owls, live ducks and hazards | `world.ts` |
 | Stuns | For a second after one ends, new ones last a quarter as long | `world.ts` |
 | Picking on someone | After two knockouts in 25 s, 40% less damage to that owl | `world.ts` |
@@ -108,14 +109,14 @@ Rules in `sim/chaos/shows.ts`. *People have not tried them.*
 ### The last twenty seconds
 
 "The machines have had enough." Every second or two one of the map's levers, bells, speakers or slot machines goes off by itself until the round is over, so each place ends its own way:
-dice in the casino, waves on the hotel roof, the magnet in the yard. Off when big events are set to none, which includes Competitive.
+dice in the casino, waves on the hotel roof, the magnet in The Scrapyard. Off when big events are set to none, which includes Competitive.
 
 ### The regulars
 
 Seven owls who are always outside The Roost (`server/regulars.ts`). The host adds as
 many as there are places, from the guest list. They are always ready, they wait and
 fight like anybody else, and they are a bit slower and worse at aiming than the bots
-everything is tuned with. They count towards Auto picking The Strip.
+everything is tuned with. They count towards which maps Auto picks from.
 
 People come first: when the room is full a regular leaves for each person who joins,
 and one who clashes with a person's name or colour is the one who changes. They cannot
@@ -140,7 +141,7 @@ not in Classic.
 Eleven weapons in five tiers, announced before they land (WEAPONS.md). Anything loose can be picked up with E and thrown.
 The street answers back: neighbours, manholes, fire, current, machines with things in them (COMBAT.md).
 
-Forty simulated rounds each, eight owls: knock-outs a minute stayed where they were (45 to 43 on The Corner, 31 and 31 on The
+When this was new (PR 5, before 300 health), forty simulated rounds each, eight owls: knock-outs a minute stayed where they were (45 to 43 on The Corner, 31 and 31 on The
 Strip), each has a longer story behind it (2.1 links to 2.5 on The Strip), and there are 47 ways to go instead of 26. About 20
 things are thrown, 10 people landed on and 5 trips made through the sewer in a round. *People have not tried any of it.*
 
@@ -220,7 +221,7 @@ proof.
 
 Thirteen, all in [MAPS.md](MAPS.md): shapes, floors, rooms, what only each one does, and how to make another.
 
-**Holes.** A hole in the floor is a fall like any other: 120 of 300 health, whoever pushed you gets the credit, and you come out of a drain somewhere else. Things that
+**Holes.** A hole in the floor is a fall like any other: 110 of 300 health, or whatever the map says (`drop`: 120 on four of them, 190 off The Penthouse), whoever pushed you gets the credit, and you come out of a drain somewhere else. Things that
 go in do not come back. Computer players look before they walk, and still get pushed.
 
 **Auto goes somewhere else every round.** The three lists, by how many people turned up, are `TURNS` in `sim/chaos/maps.ts`. The results
@@ -231,7 +232,7 @@ screen says where next.
 **Away from the corner** there are no taxis, no van and no bouncer. Everybody waits outside The Roost, and is back there for the ending.
 
 The host can choose any. Waiting happens on the street the round will use, once
-the host has picked one. The Strip has a **small map**: you, the ring, the van, the
+the host has picked one. Every map but The Corner has a **small map**: you, the ring, the van, the
 taxi's lane, whoever is winning, and anybody within 8.5 tiles. It does not show
 everybody, because finding people is half of it and being found is the other half.
 

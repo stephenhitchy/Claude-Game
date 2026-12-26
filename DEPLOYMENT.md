@@ -1,5 +1,7 @@
 # Going live, from an iPhone
 
+**Not done yet, and not to be done without the owner's say-so.**
+
 You can set this up from a phone. Your friends then play on their computers.
 
 You need the GitHub account that owns this repository and about ten minutes.
@@ -11,8 +13,9 @@ Render's free plan is enough. Everything happens in Safari.
 2. In the Render dashboard, tap **New**, then **Blueprint**.
 3. Find this repository and tap **Connect**. If it is not listed, give Render
    access to it on the GitHub page that opens.
-4. Name the Blueprint anything. For the branch, choose `main`, or the pull
-   request's branch to try it before merging.
+4. Name the Blueprint anything. For the branch, choose the newest one, which is
+   `feat/phase-1.95-rooms-and-levels` as of 26 December 2026. **`main` will not
+   work until the pull requests are merged**: it holds only a README.
 5. Check it lists one web service on the **Free** plan, then tap **Deploy
    Blueprint**.
 6. Open the **after-hours** service and wait for **Live**. The address at the
@@ -49,10 +52,12 @@ Screen**, and open the game from that icon.
 - Render may restart a free service at any time. Open rooms are lost.
 - 750 hours a month are included, enough for one service running nonstop.
 - If the included bandwidth runs out with no card on file, the service pauses
-  until next month. Play costs about 0.9 MB per player per minute.
-- The free plan's processor is small. One full room should be fine; if every
-  screen stutters at the same moment, that is the server, and the smallest paid
-  plan fixes it.
+  until next month. Play costs about 1 MB per player per minute, and
+  a first visit about 5 MB, plus about 1 MB for each new map.
+- The free plan's processor is small: about a tenth of one. A full room of eight
+  took 10 to 13% of a core in our tests, so it may not keep up. If every screen
+  stutters at the same moment, that is the server, and the smallest paid plan
+  fixes it. **Nobody has tried any of this on Render yet.**
 
 Source: <https://render.com/docs/free>, checked 24 December 2026.
 

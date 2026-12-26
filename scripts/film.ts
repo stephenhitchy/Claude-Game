@@ -5,7 +5,7 @@
  *   npm run film -- staged:eyes           one weapon or one corner of the street, with the real rules (staged.ts, yard.ts)
  *   npm run film -- walk                  idle, walk, attack:pan, damage, deaths:a,b,c
  * Options:
- *   --map=corner|strip|yard which street
+ *   --map=casino            which map, by its id (MAPS.md)
  *   --van=0                 send the cash van at this second
  *   --music=0.6             how loud the band is; 0 for none
  *   --duck=2                drop the duck off the casino at this second (The Strip)

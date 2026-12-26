@@ -1,5 +1,7 @@
 # Audit, 25 December 2026
 
+*A record of that day, kept for comparison. Much of it has been dealt with since: ROADMAP.md says what.*
+
 What the game looked like before Phase 1.95, written after watching it rather
 than reading it. The owner's worry: *it still feels like a generic multiplayer
 party game.* Mostly fair. This says where, and which checkpoint deals with it.

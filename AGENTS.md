@@ -1,7 +1,14 @@
 # Working on After Hours
 
-Instructions for any developer or AI assistant. Start with
-[PROGRESS.md](PROGRESS.md) for the current state and the next task.
+Instructions for any developer or AI assistant. New here? [HANDOFF.md](HANDOFF.md) first: `main` is empty, and it says
+which branch is newest. Then [PROGRESS.md](PROGRESS.md) for the current state and the next task.
+
+## Permission, set by the owner
+
+- **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a pull request is fine.
+- **No racing and no other new mode** until he has approved all of Phase 1.95. One checkpoint at a time, then stop and show him.
+- **Do not change how far the bat sends people**, or the camera, or anything else HANDOFF.md lists as approved.
+- Not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
 
 ## Direction, set by the owner
 
@@ -12,6 +19,10 @@ will see. The short version of the rest:
 - **A desktop browser is the platform.** Chrome, Edge and Firefox, with a
   mouse and keyboard. Touch still works and must not be removed, but nothing
   waits for it and phone tests are optional.
+- **Be random and funny.** He gives creative freedom and wants it used: things that interact in ways nobody expects,
+  rare weapons often, everything that knocks people about over the top.
+- **Every map is a place of its own**: its own shape, a different number of levels, rooms and walls that divide it, and
+  as many tricks no other map has as it can hold (MAPS.md).
 - **Comedy is the point, not a coat of paint.** Every mode, including the
   planned ones, should be asked: what is the funniest thing the rules allow?
 - **Deaths are big, and ridiculous.** Lots of health, food to get it back, and being
@@ -42,12 +53,16 @@ will see. The short version of the rest:
 | `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
-| `npm run film -- round --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
+| `npm run film -- round --map=casino --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
-| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of what each map does |
+| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
-| `npm run models` | Rebuild the 3D models from `scripts/models` |
+| `npm run models -- casino` | Rebuild one 3D model from `scripts/models`; without a name, all of them, which takes minutes |
+| `npm run crowd -- casino 8` | Rounds between computer players, counted: knock-outs, pace, floors used, cost of a tick |
+| `npm run plan -- manor` | A map's floor plan as text, and what cannot be reached |
+| `npm run still -- casino` | A picture from the built models. **Not the game's renderer**: for sessions without Three.js |
+| `npm run flat` | Part of a round on every map in a browser, in the flat view. Needs no Three.js |
 
 Run `npm run check` and `npm run test:e2e` before calling anything done.
 
@@ -57,7 +72,7 @@ Run `npm run check` and `npm run test:e2e` before calling anything done.
 src/shared/          runs on both sides: no DOM, no Node APIs
   protocol.ts        every message, validated with Zod
   sim/               game rules: movement, arena, rounds, bots
-  sim/chaos/         combat, weapons, props, physics, causes, deaths, jokes
+  sim/chaos/         combat, weapons, props, physics, causes, deaths, jokes, and one file per map
   sim/ground.ts      every question about height. TERRAIN.md
 src/server/          rooms, sockets, limits. Owns the truth.
   modes.ts           the list of things a room can play
@@ -66,6 +81,7 @@ src/client/
   stageTypes.ts      what a renderer has to provide
   render3d/          the 3D view. The only code that imports Three.js
   render/            the flat view, and the owl brain both views share
+  plan.ts, tips.ts   what each map looks like flat, and what to try on it
   ui/                React screens
 scripts/             build, dev server, bots, load test, models, sheets, filming
 public/models/       built 3D models (ASSET_PIPELINE.md)
@@ -90,8 +106,8 @@ types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
    zooms are drawn on one screen; the server does not wait.
 7. **Cosmetic physics stays cosmetic.** Springs, loose limbs and ragdolls read
    the simulation and never write to it.
-8. **Lists that travel are append-only.** `WEAPONS` and `THINGS` are sent by
-   position. Add at the end.
+8. **Lists that travel are append-only.** `WEAPONS`, `THINGS`, `ZONE_KINDS` and
+   `SNACKS` are sent by position. Add at the end.
 9. **Everyone keeps playing.** Ten seconds of kill cam after a knock-out is the owner's
    choice and the longest anybody watches. No mode may put a player out for the rest of a round.
 10. **Drinking is never part of the rules.** Prompts are optional, private to
@@ -107,6 +123,8 @@ types/vendor.d.ts    stand-in library types, see DECISIONS.md #7
   HUMOR.md.
 - New colours and sizes go in the tokens at the top of `styles.css` or `PAL`
   in `render/iso.ts`.
-- Work on a branch and open a pull request. Keep `main` deployable.
+- Work on a new branch from the newest one and open a pull request into it. The branches are a
+  straight line: put a fix on the newest, not in the middle.
+- After changing a map's layout, rebuild its model and commit the `.glb`, once, when it is finished.
 - Update PROGRESS.md in the same change. Add a DECISIONS.md entry when you
   pick one approach over another for a reason someone may question later.

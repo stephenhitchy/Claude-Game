@@ -2,7 +2,7 @@
  * Rounds between computer players, counted: how far apart people are, how long
  * until something happens, which floors they use, whether anywhere is too good
  * a place to stand, and what a tick costs.
- *   tsx scripts/crowd.ts district 8 [rounds]
+ *   npm run crowd -- district 8 [rounds]
  */
 import { Bot, type Lying } from '../src/shared/sim/bot.ts';
 import { TICK_DT, TICK_HZ } from '../src/shared/constants.ts';

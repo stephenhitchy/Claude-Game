@@ -70,7 +70,7 @@ round (`Tape`), a few megabytes at most, thrown away when the next one starts.
 left the ground, a jump pressed early, how much glide is left. Without it a replay would allow a jump the server did not. Lifts and
 other moving floors are **not sent**: `along(path, tick)` gives the same answer everywhere. Your own owl is predicted against
 where the floor will be when your input arrives; others are drawn standing on it where it is now. `tests/unit/sync.test.ts` plays
-the yard's scenes on two screens up to 170 ms away, with a two second dropout in mid-air and another on a lift.
+the old yard's scenes (now part of The Scrapyard) on two screens up to 170 ms away, with a two second dropout in mid-air and another on a lift.
 
 ## Dropping out and coming back
 

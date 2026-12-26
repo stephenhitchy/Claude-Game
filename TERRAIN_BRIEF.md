@@ -2,6 +2,7 @@
 
 Sent on 25 December 2026. This is the whole of it, unedited, so that nothing depends on somebody's summary.
 What has been done about it, and how it works, is in [TERRAIN.md](TERRAIN.md). Where the two disagree, this wins.
+**The branch it names is old.** The newest one is in [HANDOFF.md](HANDOFF.md).
 
 He added this the same afternoon:
 

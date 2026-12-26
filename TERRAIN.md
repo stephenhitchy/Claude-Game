@@ -8,25 +8,22 @@ No racing and no other new mode until he has looked at the terrain and said so.
 
 ## The plan
 
-*25 December, evening: he likes the District and wants it to be **one of several maps**. The places on his list become maps of their own: the
-hotel pool is The Penthouse and the canal is The Canal (PR 11). Market, concert and station can follow the same way.*
+*What this page says about single maps is from the day each was built. **[MAPS.md](MAPS.md) is the current list**, and ROADMAP.md has the state of every checkpoint.*
 
-| | Checkpoint | State |
+| | Checkpoint | State on 26 December 2026 |
 | --- | --- | --- |
-| 0 | See PR 5 in the real 3D view and fix what looks wrong | **Half done.** Filmed on GitHub, checks pass, **nobody has watched the films** |
-| D1 | Movement in three dimensions: jump, glide, falling, landing | **Built** (PR 6), unplayed |
-| D2 | A terrain system, and a yard to test it in | **The smallest useful part is built** (PR 6) |
-| D3 | The Roost District: a new, bigger, many-levelled map, as a greybox | **First playable version** (PR 9), sculpted in PR 13: plaza, garage, the Perch, and rough versions of the market and the building site |
+| 0 | See PR 5 in the real 3D view and fix what looks wrong | Filmed on GitHub without errors. **No Claude session has watched it**; the owner has played it on his phone |
+| D1 | Movement in three dimensions: jump, glide, falling, landing | Built (PR 6). He asked for floatier falls, and got them |
+| D2 | A terrain system, and a yard to test it in | Built (PR 6, 10, 15). The yard is now The Scrapyard |
+| D3 | The Roost District, bigger and many-levelled | Built (PR 9, art in PR 13). **He wants it as one of several maps**, so the other places on his list became maps of their own |
 | D4 | Weapons that use the terrain | Not started, except that they hit much harder |
-| D5 | What the district looks like: business names, signs, lighting, materials | Not started |
-| D6 | Testing and balance across all of it | Goes on throughout |
+| D5 | What it looks like: names, signs, lighting, materials | Built for every map (PR 13 to 15) |
+| D6 | Testing and balance across all of it | Goes on throughout, and needs people |
 
-**D2, what is left:** underground passages, balconies as such, escalators, weak
-railings, breakable floors, and the **material table** (concrete, glass, metal, wood, rubber, ice, oil, water, fabric, wet
-cement, inflatables). Metal, glass, wood and water already behave, each in its own code. The next step is one table that says
-what each material does, and a `made` on every piece of terrain.
+**D2, what is left:** escalators, and the **material table** (concrete, glass, metal, wood, rubber, ice, oil, water, fabric, wet
+cement, inflatables). Most of those already behave, each in its own code. The table would say in one place what each material does, with a `made` on every piece of terrain.
 
-**D3, what is left:** neon food market, outdoor concert, and last the underground station, once the camera copes with being indoors.
+**D3, what is left from his first list:** an outdoor concert and an underground station. As maps, or as parts of one.
 
 **D4, in his order:** plunger as a grapple and a swing, balloons as a platform, soda as a rocket across gaps, mic that breaks glass
 and pushes people off edges, disco on slopes (and look again at how long it holds people), more things that can grow eyes,
@@ -51,7 +48,7 @@ what it is called is what happens. `tests/unit/sync.test.ts` plays them again on
 
 `npm run film -- staged:climb --you=0` films one. **`npm run portable`** puts all of them and a playable yard with seven
 computer players in one HTML file, with the real 3D view, to open on any machine with a graphics card. It also says how fast it ran.
-To play it with friends: House rules, Street, **The Building Site**. The lobby moves there too.
+To play there with friends: House rules, Street, **The Scrapyard**, which has the old yard in it at the same coordinates.
 
 ## The Roost District
 
@@ -80,9 +77,9 @@ garage roof 33 and 40, the top of the Perch 29 and 46.
 
 Nowhere wins more fights than it loses by much, so no camping spot has shown itself, but computer players hardly fight upstairs, so that proves little.
 **Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer pizzas, or the van and the ring closer together.
-`tsx scripts/crowd.ts district 8` prints all this. **Auto** picks it for six or more, The Strip for four or five.
+`npm run crowd -- district 8` prints all this. Which maps **Auto** picks, for how many people: `TURNS` in `sim/chaos/maps.ts`.
 
-Not there yet: a hotel, a pool, a canal, a concert, tunnels, railings that break, cars that roll, a glass canopy, a VIP balcony, and any proper art.
+*The figures above are from PR 9. For today's: `npm run crowd -- district 8`.*
 
 ## Moving about
 
@@ -137,7 +134,7 @@ visual map to disagree with it.
 | `sim/ground.ts` | Every question about height: what is under these feet, over this head, in the way, between these two |
 | `sim/movement.ts` | Jumping, gliding, falling, landing, stepping up (0.28), riding |
 | `sim/chaos/things.ts` | `deck`, `ramp`, `lift`, `scaffold`, `post`, `plank`; `along()` says where a moving floor is at a tick |
-| `sim/chaos/maps.ts` | The Yard |
+| `sim/chaos/maps.ts`, and a file per map | What stands where |
 | `sim/nav.ts` | How computer players find the stairs |
 | `render3d/slabs.ts`, `terrain.ts` | The meshes, made from the same numbers. No Three.js in the first, so it can be tested |
 | `render3d/landing.ts`, `client/landing.ts` | The ring where somebody is about to come down |
@@ -200,13 +197,12 @@ A tick may take 33 ms. The 50 is the first route map, made once as a yard opens.
 
 ## Not done, not known
 
-- **Nobody has seen any of it move in 3D**: no session has yet had the 3D library and a pair of eyes. GitHub type-checks it, plays a
+- **No Claude session has seen any of it move in 3D**; the owner has, on his phone. GitHub type-checks it, plays a
   round of it, films every scene and opens the single file at desktop and phone size, with no errors. That is not the same as
   somebody looking. The flat view and the shapes have been looked at.
 - Floors hide you a little more often than streets do (PERFORMANCE.md).
-- **No person has jumped.** Every number for feel is the brief's, checked by a machine.
+- Every number for feel is the brief's, checked by a machine, plus the floatier fall he asked for after playing.
 - Pablo has no companion to react by itself, so his tie does.
 - No ledge grabbing, wall jumps or swinging. `ceiling`, `wallAt` and `footing` are what they would be built on.
 - `npm run bots` does not know the way upstairs. The computer players a host adds do.
-- The yard has The Corner's walls and shop fronts round it. It is a test site, not a map to keep.
 - Pressing Shift five times quickly makes Windows ask about Sticky Keys. Dash can be moved in Settings.

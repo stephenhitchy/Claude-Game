@@ -64,6 +64,7 @@ that physics changes break the pinned chains; `npm run chains` repairs them.
 
 **15. Temporary death with drawings that outlive it.** The owl respawns on the
 clock and the film keeps playing on the ground. No joke ever costs playing time.
+*(Changed by the owner, 25 December 2026: ten seconds, watching how it happened. See 56 to 58.)*
 
 **16. "Self damage" instead of friendly fire.** Without teams, friendly fire is
 just fire. The setting becomes friendly fire when a team mode exists.
@@ -289,6 +290,14 @@ none of it is sent and none of it can disagree.
 **84. Every map has an ending, and nobody wrote thirteen of them.** For the last twenty seconds something on the map is set off at random every second or two. What that means is whatever that map has.
 
 **85. A machine checks the floor plans.** With thirteen maps nobody can walk them all after every change. The tests found rings over holes, arrival points on railway lines, a corridor nobody could leave and a gangway with no floor in it. None of them had been seen in a picture.
+
+**86. The branches stay a straight line.** Fifteen pull requests, each on the one before, because he wants to look before anything is merged and work could not wait. New
+work goes on the end. They are merged in order with merge commits, or all at once from the last: squashing one would put every later one in conflict.
+
+**87. A still from the tools is not footage.** `npm run still` draws the built models without the game's lights, shadows or renderer. It answers "is it there and is it the right shape" in a session without
+Three.js. He asked never to be shown one thing as another, so it is always labelled.
+
+**88. Tests must be able to fail quickly.** One network test timed out on a slow machine and left a timer running, and GitHub waited forty minutes for it. Nothing a test starts may keep it alive once it has failed.
 
 ## Tools we looked at
 

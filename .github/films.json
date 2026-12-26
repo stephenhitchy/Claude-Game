@@ -1,9 +1,10 @@
 [
   {"name": "tour", "run": "npm run portable -- --yard --out=films/after-hours-yard.html && node scripts/portable/check.mjs films/after-hours-yard.html"},
-  {"name": "play-scrapyard-strip", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Scrapyard,The Strip\""},
+  {"name": "play-strip-corner", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Strip,The Corner\""},
+  {"name": "play-scrapyard-canal", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Scrapyard,The Canal\""},
   {"name": "play-casino-desert", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"All In,High Noon\""},
   {"name": "play-airport-site", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Gate 13,The Building Site\""},
-  {"name": "play-canal-penthouse", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Canal,The Penthouse\""},
+  {"name": "play-penthouse-district", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"The Penthouse,The Roost District\""},
   {"name": "play-mine-forest", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Fool's Gold,The Understory\""},
-  {"name": "play-manor-district", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Quiet Hours,The Roost District\""}
+  {"name": "play-manor-corner", "run": "npm run portable -- --out=films/after-hours.html && node scripts/portable/check.mjs films/after-hours.html '' \"Quiet Hours,The Corner\""}
 ]
