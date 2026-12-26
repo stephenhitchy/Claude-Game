@@ -23,6 +23,7 @@ import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
 import { type Clarity, clarity } from './clarity.ts';
 import { STAGED } from './staged.ts';
+import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
 import { YARD_SCENES } from './yard.ts';
 import { hire, STUDIO } from './studio.ts';
@@ -97,7 +98,7 @@ async function open(shot: Shot): Promise<unknown> {
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
   hire(birds);
-  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
+  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
   if (recipe) shot = { ...shot, map: recipe.street.w.map.id };
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
@@ -191,7 +192,7 @@ async function open(shot: Shot): Promise<unknown> {
   const hear = (e: RoundEvent) => {
     playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
     if (e.k === 'lastcall') lastCall = true;
-    if (e.k === 'say') headline = { at: now, text: e.line };
+    if (e.k === 'say') headline = { at: now, text: e.line.replaceAll('{v}', called(e.v ?? -1)).replaceAll('{k}', called(e.o ?? -1)) };
     if (e.k !== 'kill' || !e.line) return;
     const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
     feed.push({ at: now, joke: joke.charAt(0).toUpperCase() + joke.slice(1) });

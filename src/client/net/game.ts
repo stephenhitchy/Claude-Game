@@ -7,7 +7,7 @@ import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { CHEST, type Pull } from '../../shared/sim/rope.ts';
-import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
@@ -108,6 +108,20 @@ export interface RopeView {
   taut: number;
   a: { x: number; y: number; z: number; owl: number };
   b: { x: number; y: number; z: number; owl: number };
+}
+/** Ropes between two updates. `ahead` is how many seconds later moving floors are drawn than everything else is, and `drift` how far past the last update that is. */
+export function ropeViews(rows: readonly RopeRow[], old: readonly RopeRow[], f: number, owls: readonly OwlView[], ahead: number, drift = 0): RopeView[] {
+  return rows.map((r) => {
+    const was = old.find((q) => q[0] === r[0] && q[2] === r[2]) ?? r;
+    const side = (p: RopeEnd, q: RopeEnd) => {
+      const o = ANCHOR_KINDS[q[0]] === 'owl' ? owls.find((v) => v.slot === q[1]) : undefined;
+      if (o) return { x: o.x, y: o.y, z: o.z + CHEST, owl: o.slot };
+      const on = ANCHOR_KINDS[q[0]] === 'floor' ? ahead + drift : drift;
+      const at = (n: 2 | 3 | 4) => (p[n] + (q[n] - p[n]) * f) / 100 + (q[(n + 3) as 5 | 6 | 7] / 100) * on;
+      return { x: at(2), y: at(3), z: at(4), owl: -1 };
+    };
+    return { id: r[0], by: r[1], state: r[2], left: r[3] / 1000, rest: r[4] / 100, taut: (was[5] + (r[5] - was[5]) * f) / 100, a: side(was[6], r[6]), b: side(was[7], r[7]) };
+  });
 }
 export interface WorldView {
   /** Mayhem only. Classic has always been played on the corner. */
@@ -399,24 +413,9 @@ export class GameClient {
     carryAlong(owls, world.things);
     let taxi: TaxiRow | null = b.c ?? a.c ?? null;
     if (a.c && b.c && a.c[1] === b.c[1]) taxi = [b.c[0], b.c[1], b.c[2], a.c[3] + (b.c[3] - a.c[3]) * f];
-    return { ...world, owls, taxi, ...(b.ro || a.ro ? { ropes: this.tied(a, b, f, owls, (present - then) * TICK_DT) } : {}) };
+    return { ...world, owls, taxi, ...(b.ro || a.ro ? { ropes: ropeViews(b.ro ?? [], a.ro ?? [], f, owls, (present - then) * TICK_DT) } : {}) };
   }
 
-  /** `ahead` is how much later moving floors are drawn than everything else is. */
-  private tied(a: Snapshot, b: Snapshot, f: number, owls: readonly OwlView[], ahead: number): RopeView[] {
-    const from = b.ro ?? [];
-    return from.map((r) => {
-      const was = a.ro?.find((q) => q[0] === r[0] && q[2] === r[2]) ?? r;
-      const side = (p: RopeEnd, q: RopeEnd) => {
-        const o = ANCHOR_KINDS[q[0]] === 'owl' ? owls.find((v) => v.slot === q[1]) : undefined;
-        if (o) return { x: o.x, y: o.y, z: o.z + CHEST, owl: o.slot };
-        const on = ANCHOR_KINDS[q[0]] === 'floor' ? ahead : 0;
-        const at = (n: 2 | 3 | 4) => (p[n] + (q[n] - p[n]) * f) / 100 + ((q[(n + 3) as 5 | 6 | 7] / 100) * on);
-        return { x: at(2), y: at(3), z: at(4), owl: -1 };
-      };
-      return { id: r[0], by: r[1], state: r[2], left: r[3] / 1000, rest: r[4] / 100, taut: (was[5] + (r[5] - was[5]) * f) / 100, a: side(was[6], r[6]), b: side(was[7], r[7]) };
-    });
-  }
   /** What your own body is being pulled by, at a tick the server has not got to yet. */
   private pulls(tick: number): Pull[] | undefined {
     const last = this.buf.at(-1);

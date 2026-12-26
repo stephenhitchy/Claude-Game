@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Staged } from '../../scripts/film/staged.ts';
+import { ROPE_SCENES } from '../../scripts/film/ropes.ts';
 import { TRICK_SCENES } from '../../scripts/film/tricks.ts';
 import { go, on, wait, YARD_SCENES } from '../../scripts/film/yard.ts';
 import { GameClient } from '../../src/client/net/game.ts';
@@ -14,6 +15,7 @@ const STILL: Input = { x: 0, y: 0, dash: false };
 const SCENES: Record<string, () => Staged> = {
   ...YARD_SCENES,
   ...TRICK_SCENES,
+  ...ROPE_SCENES,
   /** From the start of a round, because the train runs on the round's clock. */
   train: on('corner', 3, (s) => {
     s.put(0, 4.2, 11.4); s.put(1, 9, 9); s.put(2, 2.6, 11.8);

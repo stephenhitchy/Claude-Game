@@ -8,7 +8,7 @@ import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, wallAt } from '../../shared/sim/ground.ts';
-import { carryAlong, snacks, stand, stateOf, type WorldView } from './game.ts';
+import { carryAlong, ropeViews, snacks, stand, stateOf, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
@@ -36,6 +36,7 @@ export class LocalRound {
   private food: NonNullable<Snap['f']> = [];
   private foodAt = 0;
   private show: Snap['h'];
+  private ropes: Snap['ro'];
   private showAt = 0;
 
   constructor(
@@ -69,7 +70,7 @@ export class LocalRound {
       this.clock += TICK_DT * 1000;
       const gear: Lying[] = [];
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways, toysOf(this.round.world.map)));
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), ...(this.ropes ? { ro: this.ropes } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways, toysOf(this.round.world.map)));
       const s = this.round.snapshot(false);
       this.onTick?.(s);
       if (s.l) this.loot = s.l;
@@ -83,10 +84,11 @@ export class LocalRound {
       this.gravity = s.g ?? 1;
       this.ring = s.w;
       this.van = s.v;
+      this.ropes = s.ro;
       [this.show, this.showAt] = [s.h, this.clock];
     }
     const { acc } = this;
-    const out = {
+    const out: { events: RoundEvent[]; world: WorldView } = {
       events,
       world: {
         map: this.round.world.map,
@@ -118,6 +120,7 @@ export class LocalRound {
     stand(out.world.owls, solids);
     for (const o of out.world.owls) o.z = Math.max(o.z, o.ground ?? 0);
     carryAlong(out.world.owls, out.world.things);
+    if (this.ropes) out.world.ropes = ropeViews(this.ropes, [], 1, out.world.owls, 0, acc);
     return out;
   }
 }

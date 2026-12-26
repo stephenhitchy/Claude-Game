@@ -14,7 +14,9 @@ const SLACK = new Color('#fff1dc');
 const TIGHT = new Color('#ff5a3c');
 /** The cup is this far up the model, and this much bigger than life. */
 const CUP = 0.92;
-const BIG = 1.35;
+const BIG = 1.4;
+/** Wide, and not long: with two of them on a short rope there has to be some rope. */
+const SHORT = 0.72;
 /** Seconds a cup spends going flat against something and coming back, and a jet spends in the air. */
 const SQUASH = 0.34;
 const SPURT = 0.24;
@@ -134,7 +136,7 @@ export class Ropes {
     if (stuck) this.since.set(key, t);
     // Flat, and then not, and then a bit flat again.
     const k = stuck && t < SQUASH ? Math.exp(-t * 9) * cos(t * 44) : 0;
-    c.scale.set(BIG * (1 + 0.55 * k), BIG * (1 - 0.5 * k), BIG * (1 + 0.55 * k));
+    c.scale.set(BIG * (1 + 0.55 * k), SHORT * (1 - 0.5 * k), BIG * (1 + 0.55 * k));
     c.position.copy(at).addScaledVector(this.d, 0.12 - CUP * c.scale.y);
   }
 

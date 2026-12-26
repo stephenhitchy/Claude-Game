@@ -227,9 +227,12 @@ function react(e: RoundEvent): void {
     case 'window':
       if (!e.s) hudBanner(UPSTAIRS[Math.floor(Math.random() * UPSTAIRS.length)]!, 'news');
       break;
-    case 'say':
-      hudBanner(e.line, 'news');
+    case 'say': {
+      // {v} and {k} are people, and only this side knows what they are called.
+      const called = (slot?: number) => app.get().room?.players.find((p) => p.slot === slot)?.name ?? 'Somebody';
+      hudBanner(e.line.replaceAll('{v}', called(e.v)).replaceAll('{k}', called(e.o)), 'news');
       break;
+    }
     case 'gig':
       if (e.id === 'wild') hudBanner('The machines have had enough', 'siren');
       break;

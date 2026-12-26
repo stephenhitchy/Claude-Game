@@ -309,6 +309,13 @@ who was sent turns them less, and only gives them their feet back once they are 
 numbers in one table, and none of them is `weirdness`. Rarity is still drawn first; a tier whose things have all just been loses the square root of what they lost, so a shelf with one thing on it (the duck)
 does not come up over and over, and the odds stay within five points of the table in WEAPONS.md.
 
+**92. A rope is a pull, not a chain.** One elastic limit between two points, solved once a tick, instead of a string of little weights. It is cheap (eight at once cost less than can be measured here, and 650 bytes an update), it cannot tangle, and the
+same function runs on the server and in the prediction of whoever is on it. What it cannot do is bend round a corner: a rope through a wall pulls you against the wall until it breaks. The sag and the hum are drawn.
+
+**93. Two dashes, not one.** Every escape he listed is there, but one dash is always ready, and a rope that ends as soon as you press Shift is not worth firing.
+
+**94. Between two owls each end gets 80% and not half.** Half each is right by weight and could not shift somebody standing still, whose feet are stronger than that. It was tried.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

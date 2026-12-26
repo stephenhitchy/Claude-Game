@@ -82,7 +82,7 @@ const OWL = 5;
 /** How far the second one looks, how fast it goes, and how long the rope between them may be. */
 const SEARCH = 7;
 const SECOND = 30;
-const ROPE = { slack: 0.75, least: 1.8, most: 4 } as const;
+const ROPE = { slack: 0.8, least: 2.6, most: 4.6 } as const;
 /** Nobody is on the end of more than this many, and nobody is caught again for a while after getting loose. */
 const EACH = 2;
 const LOOSE = 1.6;
