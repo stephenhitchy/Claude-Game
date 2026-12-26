@@ -5,6 +5,7 @@
  * package; all the rest is inside.
  *   npm run portable [-- --out=after-hours.html]
  *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
+ *   npm run portable -- --flat    the game without its 3D view, so it needs neither Three.js nor the internet. For tests
  */
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -14,7 +15,8 @@ import { pack } from './portable/pack.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const yard = process.argv.includes('--yard');
-const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (yard ? 'after-hours-yard.html' : 'after-hours.html');
+const flat = process.argv.includes('--flat');
+const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (yard ? 'after-hours-yard.html' : flat ? 'after-hours-flat.html' : 'after-hours.html');
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).dependencies.three;
 const cdn = `https://cdn.jsdelivr.net/npm/three@${version}`;
 
@@ -34,6 +36,8 @@ const options = {
       setup(b) {
         b.onResolve({ filter: /^(node:crypto|ws)$/ }, (a) => ({ path: a.path, namespace: 'browser' }));
         b.onLoad({ filter: /.*/, namespace: 'browser' }, (a) => ({ contents: BROWSER[a.path], loader: 'js' }));
+        // What happens on a machine without WebGL: the flat view takes over.
+        if (flat) b.onLoad({ filter: /render3d\/(stage3|portrait)\.ts$/ }, () => ({ contents: "throw new Error('Built without the 3D view')", loader: 'js' }));
       },
     },
   ],

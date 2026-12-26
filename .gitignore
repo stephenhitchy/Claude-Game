@@ -10,5 +10,5 @@ playwright-report/
 sheets/
 *.mp4
 baseline/
-after-hours-yard.html
+after-hours*.html
 films/

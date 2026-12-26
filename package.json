@@ -24,7 +24,10 @@
     "sheet": "tsx scripts/sheet.ts",
     "film": "tsx scripts/film.ts",
     "baseline": "tsx scripts/baseline.ts",
-    "portable": "node scripts/portable.mjs"
+    "portable": "node scripts/portable.mjs",
+    "flat": "node scripts/portable/flat.mjs",
+    "still": "tsx scripts/still.ts",
+    "plan": "tsx scripts/plan.ts"
   },
   "dependencies": {
     "express": "5.3.0",
