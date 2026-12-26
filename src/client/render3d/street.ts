@@ -19,6 +19,7 @@ import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
 import { Food } from './food.ts';
 import { type Fx, smudge } from './fx.ts';
+import { chopped } from './chop.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, PLACES } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
@@ -282,6 +283,13 @@ export class Street {
       o.updateMatrix();
     });
     if (duck) this.mascot = new BigDuck(duck, g);
+    // The ground is one model as big as the map. Nobody has ever been able to see all of it.
+    for (const o of [...g.children]) if (o instanceof Mesh && o.name.endsWith('ground')) {
+      const pieces = chopped(o);
+      if (pieces.length < 2) continue;
+      g.remove(o);
+      g.add(...pieces);
+    }
     this.scene.add(g);
   }
   /** The duck on the casino, wherever it has got to. */
@@ -418,7 +426,7 @@ export class Street {
           m.receiveShadow = part !== 'far';
           m.castShadow = part === 'edge' || part === 'crane';
           m.matrixAutoUpdate = false;
-          group.add(m);
+          group.add(...chopped(m, part === 'far' ? 16 : 9));
         }
         this.scene.add(group);
         this.art.set(id, { group, slabs });
