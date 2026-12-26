@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
+import { CROWN, FOREST_GIGS, ROAD } from '../../src/shared/sim/chaos/forest.ts';
 import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
@@ -174,5 +175,59 @@ describe('Fool\'s Gold, further in', () => {
     const deck = s.w.map.layout.find((p) => p.look === 'boards' && p.x === 7.5)!;
     const cart = s.w.map.layout.find((p) => p.look === 'cart')!;
     assert.ok((deck.z ?? 0) - ((cart.z ?? 0) + cart.size!.h) > 1.1);
+  });
+});
+
+describe('The Understory, further in', () => {
+  const wood = (n = 2) => {
+    const s = new Street({ map: 'forest', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 1.6 + i * 0.8, 7.6, 100);
+    return s;
+  };
+  const wire = (s: Street, n: number) => s.put(0, FOREST_GIGS.rides![n]!.a[0], FOREST_GIGS.rides![n]!.a[1], 100, FOREST_GIGS.rides![n]!.a[2]);
+  test('touch the treasure, and the boulder goes all the way round and out of the front door', () => {
+    const s = wood();
+    s.put(1, 22.2, 7); s.put(0, 26.8, 5.3);
+    s.run(6);
+    assert.ok(gigs(s, 'plate').length >= 1);
+    assert.ok(gigs(s, 'boulder').length >= 1);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0), 'it finds whoever is in the corridor, and it was the one who touched it');
+  });
+  test('two bad colds, one doormat', () => {
+    const s = wood();
+    let [far, i] = [0, 0];
+    s.put(0, 26.75, 13.4);
+    for (; i < 10 * TICK_HZ; i++) { s.run(1 / TICK_HZ); far = Math.max(far, s.owl(0).body.y); if (far > 17) break; }
+    assert.ok(far > 17, `off the path and over the river, to ${far.toFixed(1)}`);
+  });
+  test('the vine goes over the river, and you can let go of it', () => {
+    const s = wood();
+    s.put(0, 6.6, 8.6);
+    s.run(2.6, (i) => ({ 0: { x: 0, y: 1, buttons: i < 3 ? BUTTON.jump : 0 } }));
+    assert.ok(s.owl(0).body.y > 14 && s.owl(0).body.z >= 0, `over, at ${s.owl(0).body.y.toFixed(1)}`);
+    assert.ok(!s.kill(0));
+  });
+  test('the long way down from the top of the tree', () => {
+    const s = wood();
+    wire(s, 3);
+    s.owl(0).body.vz = 1;
+    s.run(4, (i) => ({ 0: { buttons: i === 0 ? BUTTON.jump : 0 } }));
+    assert.ok(s.owl(0).body.y > 18, `to the camp, at ${s.owl(0).body.y.toFixed(1)}`);
+  });
+  test('somebody lives in the hollow tree, and it goes all the way up', () => {
+    const s = wood();
+    const p = FOREST_GIGS.passages![0]!;
+    s.put(0, p.at[0], p.at[1]);
+    s.run(0.25);
+    assert.ok(s.owl(0).body.z > ROAD + 1 && s.owl(0).body.y < 4, `${CROWN} up`);
+  });
+  test('the leaf carries people over, and so does the old bridge, if they keep moving', () => {
+    const s = wood();
+    s.put(0, 24.05, 15.6);
+    s.run(1.4, () => ({ 0: { x: 0, y: 1 } }));
+    assert.ok(s.owl(0).body.y > 21 && !s.kill(0));
+    s.put(1, 24.05, 18.8, 100, 0.06);
+    s.run(1.6);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and does not if they stop to look');
   });
 });
