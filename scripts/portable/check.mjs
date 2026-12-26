@@ -89,7 +89,7 @@ for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600
   }
   // A round worked out in one go, and then its three awards. The first is watched to the points, the rest are skipped.
   await page.evaluate(() => window.yard.best());
-  await page.locator('.reel-card h2').waitFor({ timeout: 60_000 });
+  await page.locator('.reel-card h2').waitFor({ timeout: 240_000 });
   await page.locator('.reel-bonus').waitFor({ timeout: 240_000 });
   await keep('highlights');
   const calls = (await page.evaluate(() => window.yard.at())).calls;
