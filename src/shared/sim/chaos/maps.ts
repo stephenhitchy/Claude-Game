@@ -138,7 +138,7 @@ export const MOB = 6;
 const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
   few: ['corner', 'yard', 'manor', 'penthouse', 'site', 'mine', 'airport', 'canal', 'desert', 'casino', 'forest'],
   some: ['strip', 'casino', 'yard', 'desert', 'airport', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
-  many: ['district', 'casino', 'desert', 'airport', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
+  many: ['district', 'casino', 'yard', 'desert', 'airport', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
 };
 /** `round` is how many have been played already. */
 export function chooseMap(choice: MapChoice, players: number, round = 0): MapId {

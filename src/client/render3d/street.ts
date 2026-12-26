@@ -523,7 +523,7 @@ export class Street {
   private model(geo: string): BufferGeometry | null {
     const at = geo.indexOf(':');
     if (at > 0) return this.art.get(geo.slice(0, at))!.props.get(geo.slice(at + 1))!;
-    return this.lib.props.get(geo) ?? standIn(geo.replace(/_(x|shut)$/, '') as ThingKind);
+    return this.lib.props.get(geo) ?? standIn(geo.replace(/_(x|shut|asleep)$/, '') as ThingKind);
   }
   private prop(t: ThingView, dt: number, calm: boolean): void {
     if (t.kind === 'statue') return;

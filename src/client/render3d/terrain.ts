@@ -44,7 +44,7 @@ export function partGeometry(kind: 'post' | 'plank', h: number): BufferGeometry 
   if (!g) parts.set(key, (g = pack(part(kind, h))));
   return g;
 }
-export const ROUGHLY: Partial<Record<ThingKind, string>> = { barrel: '#a0643a', rock: '#7a5a50', ore: '#c9963a', bell: '#d8a63f', flytrap: '#c93a62', chandelier: '#d8a63f', lever: '#ffcf4a', armor: '#a8b2d4', boulder: '#8f9f86' };
+export const ROUGHLY: Partial<Record<ThingKind, string>> = { barrel: '#a0643a', rock: '#7a5a50', ore: '#c9963a', bell: '#d8a63f', flytrap: '#c93a62', chandelier: '#d8a63f', lever: '#ffcf4a', armor: '#a8b2d4', boulder: '#8f9f86', dog: '#c9925a', magnet: '#c93a3a' };
 /** For things that only live in one place, while that place is still on its way. */
 export function standIn(kind: ThingKind): BufferGeometry | null {
   const color = ROUGHLY[kind];
