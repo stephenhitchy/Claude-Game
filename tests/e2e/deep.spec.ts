@@ -230,7 +230,8 @@ test('from behind you: a click takes the mouse, the mouse turns you, and forward
   const w = await witness(code);
   await expect.poll(async () => (await gaze(page)).on, { message: 'outside it is still from above' }).toBe(false);
   await start(page);
-  await expect.poll(async () => (await gaze(page)).on).toBe(true);
+  // Its first frames in a new place are its slowest, and nothing turns until one is drawn.
+  await expect.poll(async () => (await gaze(page)).on, { timeout: 20_000, intervals: [150] }).toBe(true);
   // Straight on with it: a round here is 13 seconds, and this machine draws two frames in one of them. Legs first, because they need the round.
   const slot = slotOf(w, 'Priya');
   await w.until(() => w.row(slot), 'somewhere to start from');
@@ -265,7 +266,8 @@ test('from behind you with thumbs: one side walks, the other turns your head, an
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
   await start(page);
-  await expect.poll(async () => (await gaze(page)).on).toBe(true);
+  // Its first frames in a new place are its slowest, and nothing turns until one is drawn.
+  await expect.poll(async () => (await gaze(page)).on, { timeout: 20_000, intervals: [150] }).toBe(true);
   const before = await gaze(page);
   // A finger, by hand: Playwright only taps.
   await page.evaluate(async () => {
