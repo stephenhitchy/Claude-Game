@@ -82,7 +82,8 @@ export class Stage3 implements StageLike {
   private readonly bloom: UnrealBloomPass;
   private readonly scene = new Scene();
   private readonly overhead = new OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
-  private readonly shoulder = new PerspectiveCamera(58, 1, 0.08, 420);
+  /** Not nearer than it has to be: painted floors lie a hair above plain ones, and from too near a start there is no telling them apart across a street. */
+  private readonly shoulder = new PerspectiveCamera(58, 1, 0.3, 300);
   /** Whichever of them is the picture. */
   private camera: OrthographicCamera | PerspectiveCamera = this.overhead;
   private readonly chase = new Chase();

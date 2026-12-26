@@ -226,7 +226,7 @@ async function open(shot: Shot): Promise<unknown> {
     if (mine && shot.camera === 'behind') {
       const near = view.world.owls.filter((o) => o !== mine && o.dead <= 0).sort((a, b) => Math.hypot(a.x - mine.x, a.y - mine.y) - Math.hypot(b.x - mine.x, b.y - mine.y))[0];
       const v = Math.hypot(mine.vx, mine.vy);
-      const want = shot.yaw !== undefined ? (shot.yaw * Math.PI) / 180 : near && Math.hypot(near.x - mine.x, near.y - mine.y) < 5 ? Math.atan2(near.y - mine.y, near.x - mine.x) : v > 1.5 && !mine.stun ? Math.atan2(mine.vy, mine.vx) : gaze.yaw;
+      const want = shot.yaw !== undefined ? (shot.yaw * Math.PI) / 180 : near && Math.hypot(near.x - mine.x, near.y - mine.y) < 5 ? Math.atan2(near.y - mine.y, near.x - mine.x) : v > 1.5 && !mine.stun ? Math.atan2(mine.vy, mine.vx) : mine.stun ? gaze.yaw : mine.aim;
       // Nobody turns their head any faster than this.
       const by = Math.atan2(Math.sin(want - gaze.yaw), Math.cos(want - gaze.yaw));
       gaze.yaw += now < 80 ? by : by * (1 - Math.exp((-3.4 * shot.speed) / shot.fps));
