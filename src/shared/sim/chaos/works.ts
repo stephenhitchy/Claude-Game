@@ -22,7 +22,7 @@ export interface Building {
   /** In here, out there. `v` is how fast you are going when you get there. */
   passages?: readonly Passage[];
   /** Rolls when its name is pulled, along these points, and goes wherever the last one is. */
-  boulder?: { name: string; way: ReadonlyArray<readonly [x: number, y: number, z: number]>; pace: number };
+  boulder?: { name: string; what?: string; way: ReadonlyArray<readonly [x: number, y: number, z: number]>; pace: number };
   /** Goes off when its name is pulled. */
   charges?: ReadonlyArray<{ name: string; x: number; y: number; z: number; r: number; power: number }>;
   /** Where it seeps out, and seconds between breaths. It is drawn to a light, and it should not be. */
@@ -312,7 +312,7 @@ export class Works {
     const { boulder, charges, recital } = world.map.gigs ?? {};
     for (const g of this.gates) if (g.g.name === name) this.warn(g, cause);
     if (boulder?.name === name && this.boulder?.mood === 'wait') {
-      Object.assign(this.boulder, { mood: 'rumble', t: ROLL.rumble, cause: world.note('press', 'boulder', NOBODY, cause) });
+      Object.assign(this.boulder, { mood: 'rumble', t: ROLL.rumble, cause: world.note('press', boulder.what ?? 'boulder', NOBODY, cause) });
       this.say('boulder', 0, this.boulder);
     }
     for (const c of charges ?? []) if (c.name === name) world.addBlast(c.x, c.y, c.r, c.power, cause, 'barrel', c.z);
@@ -438,7 +438,7 @@ export class Works {
       if (b.hit.has(f.slot) || hypot(f.body.x - b.x, f.body.y - b.y) > ROLL.r + 0.4 || f.body.z > b.z + ROLL.r * 2 - 0.2 || f.body.z < b.z - 0.7) continue;
       b.hit.add(f.slot);
       const side = Math.sign((f.body.x - b.x) * -uy + (f.body.y - b.y) * ux) || 1;
-      world.hurt(f, { amount: ROLL.dmg, kind: 'crush', cause: world.note('hit', 'boulder', NOBODY, b.cause, 'owl', f.slot), dx: ux * 1.4 - uy * side, dy: uy * 1.4 + ux * side, knock: 15, lift: 12, stun: 0.7, key: 'boulder' });
+      world.hurt(f, { amount: ROLL.dmg, kind: 'crush', cause: world.note('hit', at.what ?? 'boulder', NOBODY, b.cause, 'owl', f.slot), dx: ux * 1.4 - uy * side, dy: uy * 1.4 + ux * side, knock: 15, lift: 12, stun: 0.7, key: 'boulder' });
       this.say('boulder', 1, f.body, { p: f.slot });
     }
     for (const t of [...world.things.values()]) {

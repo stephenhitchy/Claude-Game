@@ -7,6 +7,7 @@ import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/pentho
 import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
 import { HOME, LOOS, MIXER, SITE_GIGS, TRENCH } from '../../src/shared/sim/chaos/site.ts';
+import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -430,5 +431,35 @@ describe('The Building Site, such as it is', () => {
     s.put(0, 9.2, 1.7, 100, 4.8);
     s.run(0.2);
     assert.ok(s.owl(0).body.z < 3 && s.owl(0).body.x > 14);
+  });
+});
+
+describe('The Roost District, with the lights on', () => {
+  const town = (n = 3) => {
+    const s = new Street({ map: 'district', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 22 + i, 2.4);
+    return s;
+  };
+  test('one string, one disco ball, one dance floor', () => {
+    const s = town();
+    s.put(0, 1.5, 28.6, 100, 1.2); s.put(1, 11.6, 26.4);
+    s.click(0, Math.PI, 'attack', 5);
+    const hit = s.of('hit').find((h) => h.p === 1);
+    assert.ok(hit && hit.by === 0 && hit.m === 'crush');
+  });
+  test('at the other speed the record does not keep anybody', () => {
+    const s = town();
+    s.put(0, 1.2, 25, 100, 1.2); s.put(1, RECORD.x + 1.4, RECORD.y, 100, 0.14);
+    s.click(0, -Math.PI / 2, 'attack', 2.6);
+    assert.ok(Math.hypot(s.owl(1).body.x - RECORD.x, s.owl(1).body.y - RECORD.y) > RECORD.r);
+  });
+  test('the subway stops at three places, in order', () => {
+    const s = town();
+    SUBWAY.forEach(([x, y], i) => {
+      s.put(0, x, y);
+      s.run(1.4);
+      const [a, b] = SUBWAY[(i + 1) % 3]!;
+      assert.ok(Math.hypot(s.owl(0).body.x - a, s.owl(0).body.y - b) < 4);
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { ARENA, type Solid } from '../arena.ts';
 import type { Gigs } from './gigs.ts';
 import { CANAL, CANAL_FOOD, CANAL_GIGS, CANAL_HOLES, CANAL_SPAWNS } from './canal.ts';
-import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
+import { DISTRICT, DISTRICT_FOOD, DISTRICT_GIGS, DISTRICT_SPAWNS } from './district.ts';
 import { FOREST, FOREST_FOOD, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
 import { MANOR, MANOR_FOOD, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './manor.ts';
 import { MINE, MINE_FOOD, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
@@ -190,8 +190,8 @@ export const MAPS: Record<MapId, StreetMap> = {
     ],
   },
   district: {
-    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops, and room for everybody', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: { bass: { x: 8.6, y: 26, r: 6 }, valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 } },
-    holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
+    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops, and room for everybody', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: DISTRICT_GIGS,
+    holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26, 0.14],
   },
   penthouse: {
     id: 'penthouse', name: 'The Penthouse', blurb: 'Two towers, a helipad, and a pool with one side missing', w: 36, d: 28, layout: PENTHOUSE, solids: [], away: true, tall: true, shut: true, drop: 190, gigs: PENTHOUSE_GIGS,
