@@ -38,7 +38,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.strictObject({ t: z.literal('ready'), ready: z.boolean() }),
   z.strictObject({
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
-    map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(),
+    map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(), flap: z.boolean().optional(),
   }),
   /** How many of the regulars the host would like. */
   z.strictObject({ t: z.literal('regulars'), n: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
@@ -103,6 +103,8 @@ export interface RoomSettings {
   chaos: ChaosId;
   tweaks: Partial<ChaosSettings>;
   humor: HumorId;
+  /** Panic Flap: jump again in the air, once. */
+  flap: boolean;
 }
 export interface RoomView {
   code: string;

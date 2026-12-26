@@ -33,7 +33,7 @@ is right at every size and zoom. Shake is added after aiming, never before.
 
 ## Upstairs
 
-- It follows the **floor** you are on, not your feet: a jump does not move it. Stairs and lifts do, smoothly.
+- It follows the **floor** you are on, not your feet: a jump does not move it. A Panic Flap does, a little, or the pin over your head would leave the top of the picture. Stairs and lifts do, smoothly.
 - Being sent somewhere opens the picture up by as much as a third, and it stops following you down until you are nearly there.
 - **Coming back far away is a cut.** You are never off your own screen, at any size (`tests/unit/landing.test.ts`). It used to
   glide there for up to 0.7 seconds.

@@ -872,6 +872,11 @@ export class Stage3 implements StageLike {
         if (me && c.k === 'slam') this.shove(Math.PI / 4, k * 0.4);
       } else if (c.k === 'skid') {
         if (!calm && Math.random() < 0.8) fx.dust(o.x, o.y, Math.round(1 + c.n * 2));
+      } else if (c.k === 'flap') {
+        // Pushed down on the air, and left some of themselves in it.
+        if (!calm) fx.feathers(o.x, o.y, o.z + 0.2, colorHex(a.look.color), 4, Math.random() * 6, 1.6);
+        if (!calm) for (let i = 0; i < 3; i++) fx.smoke(o.x, o.y, o.z + 0.05, '#e8e4ff', 0.3);
+        if (this.lens.sees(o.x, o.y, 0, 60)) sfx.flap(me);
       } else if (c.k === 'stars') a.dazed = 1.2;
       else if (c.k === 'papers') {
         if (c.n >= 1 || Math.random() < c.n * 3) fx.papers(o.x, o.y, o.z + 0.7, c.n >= 1 ? 9 : 1);

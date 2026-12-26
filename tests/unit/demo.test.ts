@@ -50,8 +50,13 @@ describe('the first playable demo, one thing at a time', () => {
     });
     const { x, y, z } = s.owl(0).body;
     assert.ok(top > 5.5 && z === 0 && glided > 15, `${top}, ${glided} ticks`);
-    assert.ok(Math.hypot(x - 9.2, y - 6.3) < 0.8);
+    assert.ok(Math.hypot(x - 6.6, y - 6) < 0.8);
     assert.ok(Math.hypot(x - 13, y - 0.8) > 5, 'a long way from the wall');
+  });
+  test('everybody has a second jump in them, and one only', () => {
+    const tops = Array.from({ length: 8 }, () => 0);
+    play('panic', 5, (w) => tops.forEach((t, i) => (tops[i] = Math.max(t, w.fighters.get(i)!.body.z))));
+    for (const t of tops) assert.ok(t > 2.6 && t < 2.95, `${t}`);
   });
   test('a belly flop from the roof', () => {
     const hits = play('flop', 3).of('hit').filter((h) => h.by === 0);

@@ -175,6 +175,8 @@ export interface RoundSnapshot {
   v?: VanRow;
   /** Whatever is happening to everybody, in every snapshot while it is. */
   h?: ShowRow;
+  /** No panic flaps tonight. Said every time, like gravity, so nobody has to remember. */
+  nf?: 1;
   /** Food, when any of it comes, goes or falls. */
   f?: SnackRow[];
   /** Gravity multiplier when it is not 1. */

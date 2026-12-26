@@ -83,17 +83,32 @@ Nowhere wins more fights than it loses by much, so no camping spot has shown its
 
 ## Moving about
 
-| | Asked for | Built |
+He asked for a higher jump on 26 December, after playing. `npm run jump` measures these on the real rules:
+
+| | Before | Asked for | Built |
+| --- | --- | --- | --- |
+| Height of a jump | 1.32 | about 1.9 | 1.89 |
+| Time in the air | 0.70 s | 0.85 to 0.95 s | 0.87 s |
+| Distance at a run | 3.96 | 4.6 to 5 | 4.86, or 6.7 holding on to glide |
+| Out of a dash | 4.33 | the same dash | 5.23 |
+| Turning square in the air | 3.26 to the side | slightly more | 4.28 |
+| Tallest thing you can get on to | 1.6 | | 2.16, so an upper floor (2.4) still takes stairs |
+| **Panic Flap** on top of that | | 40 to 50% of a jump | 45%: 2.75 up. On to 3.02 |
+
+| Forgiveness | Asked for | Built |
 | --- | --- | --- |
-| Height of a jump | 1.3 to 1.5 tiles | 1.32 |
-| Time in the air | about 0.7 s | 0.70 s |
-| Distance at a run | 3.5 to 4 tiles | 3.96, or about 5 holding on to glide |
-| Speed upwards | about 8 a second | 8 |
 | Too late off an edge | about 100 ms | 4 ticks, 133 ms counting the one you leave on |
 | Too early before landing | about 120 ms | 4 ticks, 133 ms |
 
 - **Space jumps, and holding it glides**: a slower fall for up to 0.87 s, filled up again by landing, taken away by being hit.
   **Shift dashes.** In the air, a dash is a dive. On a controller A jumps and X dashes. Touch has a Jump button.
+- **Panic Flap: jump again in the air**, once until you land. It is worth the same height whenever you press it on the way up, stops a fall dead on the
+  way down, and turns you a bit. Holding the first press never sets it off: that is a glide. It uses up half the glide, or the two together were flying
+  (1.8 s and 9.7 tiles; now 1.5 s and 8.1). After a hit it works once the stun is over, and then the victim still goes 87% as far as the bat meant, flapping the other way
+  as hard as they can. The host can turn it off (Panic Flap, in House rules). Eight ways of doing it are in `render3d/hops.ts`.
+- **What the higher jump opened up**, all thirteen maps, by `npm run reach`: the tops of parked trucks and scrap heaps, a slab on The Building Site, one speaker in All In. The flap adds a totem
+  and a treetop in The Understory and two buttes in High Noon. Nobody can get out, get stuck or get inside anything that they could not before.
+  **But a well-timed flap gets you up one storey without the stairs, on every map.** That is what 45% on top of 1.9 means. If it makes stairs pointless, lower `PANIC` to 5.5.
 - Settings from before are moved over once (`rekey` in `client/keymap.ts`). Whatever somebody chose for themselves stays put.
 - In Classic, Space still dashes. It has no upstairs.
 - **Everybody jumps exactly the same.** How they feel about it is in `render3d/hops.ts`: Greg flaps once, the trench coat is a

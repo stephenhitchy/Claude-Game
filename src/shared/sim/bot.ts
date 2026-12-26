@@ -3,7 +3,7 @@ import type { Toy } from './chaos/toys.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { SHOW_IDS } from './chaos/shows.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
-import { BUTTON, type Input } from './movement.ts';
+import { BUTTON, type Input, SPENT } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
 import type { RoundSnapshot, SnackRow } from './round.ts';
 
@@ -90,7 +90,10 @@ export class Bot {
       if (up) {
         // Falling: worth a flap if there is somewhere to be, or a long way down.
         const left = this.leap ? Math.hypot(this.leap.x - me[1] / 100, this.leap.y - me[2] / 100) : 0;
-        press = my[2] < 0 && (this.leap ? left > 0.5 : my[2] < -700);
+        // Held from the start, it is a glide. Let go and pressed again, it is a panic, so that is kept for when it is one.
+        const short = !!this.leap && my[2] < 0 && left > 0.5 && my[1] / 100 < this.leap.z + 0.25;
+        press = this.leap ? left > 0.5 : my[2] < -700;
+        if (short && this.sprung && ((my[11] ?? 0) & SPENT) === 0) press = false;
       } else if (this.want && !this.sprung && me[8] <= 0) {
         press = true;
         this.leap = this.want;

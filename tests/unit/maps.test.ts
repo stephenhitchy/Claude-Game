@@ -95,7 +95,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
   });
 
   test('eight bots play a whole round on it: fights, rings, taxis, and nobody outside the walls', () => {
-    const m = new Mayhem({ seconds: 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
+    // Half as long again on the big ones: three knock-outs a minute among eight is a number that can be nought.
+    const m = new Mayhem({ seconds: map.tall ? 90 : 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
     const bots = BIRD_IDS.map((_, i) => new Bot(i, makeRng(i + 5)));
     let snap = m.snapshot(true);
     let loot = snap.l ?? [];

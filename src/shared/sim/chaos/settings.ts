@@ -106,5 +106,7 @@ export interface CombatRules {
   weapons?: number;
   /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */
   luck?: number;
+  /** A second jump in the air. On, unless told otherwise. */
+  flap?: boolean;
 }
 export const MAYHEM_RULES: CombatRules = { health: HEALTH, respawn: RESPAWN, spawnShield: 2.2, damage: 1 };

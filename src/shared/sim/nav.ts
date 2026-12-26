@@ -6,10 +6,15 @@ import { BODY_RADIUS, GRAVITY } from './movement.ts';
 
 /** Tiles between places an owl might stand. */
 const CELL = 0.5;
-/** What a jump clears, with a little to spare: up, and across. */
-const UP = 1.4;
-const ACROSS = 5;
-const HOP = 1.6;
+/** What a jump clears, with a little to spare: up, and across. The panic flap is not in here: it is for when this goes wrong. */
+export interface Legs {
+  up: number;
+  /** In half tiles, and in tiles on the level. */
+  across: number;
+  gap: number;
+}
+export const LEGS: Legs = { up: 1.9, across: 6, gap: 3.4 };
+const HOP = 2.4;
 
 type Point = readonly [x: number, y: number, z: number];
 /** Distances to one place, and where the working out had got to. */
@@ -62,6 +67,8 @@ export class Nav {
     readonly size: { w: number; d: number; gigs?: Shortcuts },
     /** One from before some floors went. Everything well away from them is as it was, and is copied. */
     was?: { nav: Nav; gone: readonly Solid[] },
+    /** Whose legs. Only the map audit asks about anybody else's (scripts/reach.ts). */
+    private readonly legs: Legs = LEGS,
   ) {
     const from = (x: number, y: number) => Math.min(Infinity, ...was!.gone.map((s) => outside(s, x, y)));
     /** Where a place in the old one has ended up. */
@@ -95,7 +102,7 @@ export class Nav {
     this.back = this.spots.map(() => []);
     if (was) for (const [old, id] of moved) {
       const [x, y] = this.spots[id]!;
-      if (from(x, y) > 1.5 + ACROSS * CELL * 1.2) this.ways[id] = was.nav.ways[old]!.map((w) => ({ ...w, to: moved.get(w.to)! }));
+      if (from(x, y) > 1.5 + legs.across * CELL * 1.2) this.ways[id] = was.nav.ways[old]!.map((w) => ({ ...w, to: moved.get(w.to)! }));
     }
     this.spots.forEach((p, a) => this.ways[a]!.length || this.link(p, a));
     this.shortcuts();
@@ -143,6 +150,7 @@ export class Nav {
   private link(p: Point, a: number): void {
     const [x, y, z] = p;
     const boost = this.boost(p);
+    const { up: UP, across: ACROSS, gap } = this.legs;
     const most = Math.max(UP, boost);
     const add = (to: number, cost: number, jump: boolean) => this.ways[a]!.push({ to, cost, jump });
     let edge = false;
@@ -169,7 +177,7 @@ export class Nav {
       for (const b of this.cell(x + di * CELL, y + dj * CELL)) {
         const q = this.spots[b]!;
         const up = q[2] - z;
-        if (up > most || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > 2.9 - (Math.max(0, up) * 0.9 * UP) / most || !this.clear(p, q, Math.max(1.1, boost * 0.8))) continue;
+        if (up > most || up < -4 || (Math.abs(up) < 0.5 && z < 0.1) || n * CELL > gap - (Math.max(0, up) * 0.9 * UP) / most || !this.clear(p, q, Math.max(1.1, boost * 0.8))) continue;
         add(b, n * CELL + HOP, true);
       }
     }

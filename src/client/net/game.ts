@@ -5,7 +5,7 @@ import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/
 import type { Solid } from '../../shared/sim/arena.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
-import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
+import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
@@ -60,6 +60,8 @@ export interface OwlView {
   hopping?: boolean;
   /** Upward speed, tiles a second. */
   vz?: number;
+  /** Has used its panic flap since it last stood on anything. */
+  flapped?: boolean;
 }
 /** Something to eat, or where there will be in `wait` seconds. */
 export interface SnackView {
@@ -76,11 +78,11 @@ export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] =>
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped'> => ({
   carry: r[10] ?? -1, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
   ride: ((r[11] ?? 0) >> 15) & 31,
   gliding: ((r[11] ?? 0) & WINGS) !== 0 || (((r[11] ?? 0) >> 15) & 31) > 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
-  hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100,
+  hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100, flapped: ((r[11] ?? 0) & SPENT) !== 0,
 });
 /**
  * Things overhead go where the owl under them is drawn, not where the server
@@ -237,7 +239,7 @@ export class GameClient {
       if (s.f) [this.food, this.foodAt] = [s.f, s.n];
       if (s.kd) this.tallies = s.kd;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
-      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
+      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, flap: !s.nf, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
     }
 
     // Learn how late snapshots tend to arrive, and draw others that far back.
@@ -450,7 +452,7 @@ export class GameClient {
         v.charges = mine[5];
         v.item = weaponFromCode(Math.floor(mine[6] / 10));
         v.itemCharges = mine[6] % 10;
-        Object.assign(v, stateOf(mine), { gliding: now.wings || now.ride > 0, ride: now.ride, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz });
+        Object.assign(v, stateOf(mine), { gliding: now.wings || now.ride > 0, ride: now.ride, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz, flapped: now.spent });
         if (this.playing) v.aim = this.aim;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;

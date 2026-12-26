@@ -10,13 +10,20 @@ export const DASH_SPEED = 13.5;
 export const DASH_TIME = 0.17;
 export const DASH_COOLDOWN = 1.8;
 
-/** Upward speed of a jump. With ordinary gravity: 1.3 tiles up, 0.7 seconds, 3.8 tiles at a run. */
-export const JUMP_SPEED = 8;
+/** Upward speed of a jump. With ordinary gravity: 1.9 tiles up, 0.9 seconds, 4.9 tiles at a run (`npm run jump`). */
+export const JUMP_SPEED = 9.5;
+/**
+ * Panic Flap: the second press, in the air, once until you land. Added to whatever is left of the way up as energy and
+ * not as speed, so it is worth the same height whenever you press it, and falling costs nothing but the fall.
+ */
+export const PANIC = 6.5;
+/** How much of a flap goes sideways, tiles a second, toward wherever you are pointing. */
+const PANIC_TURN = 3.2;
 /** Ticks after leaving a ledge when a jump still counts (this one runs out as it is used, so one fewer), and ticks a press waits for the ground. */
 export const COYOTE = 4;
 export const BUFFER = 4;
 /** Steering in the air: toward the speed you ask for, and down from one you did not. */
-const AIR_ACCEL = 26;
+const AIR_ACCEL = 31;
 const AIR_BRAKE = 15;
 /** And when you ask for nothing: whatever you left with, for a while. */
 const AIR_DRIFT = 7;
@@ -62,6 +69,8 @@ export interface Body {
   buffer: number;
   /** Ticks of glide left. Landing fills it up again. */
   glide: number;
+  /** The one panic flap has been spent. Landing gives it back. */
+  spent: boolean;
   /** Off the ground on purpose: steers, lands on its feet, and does not leave over the railing. */
   hop: boolean;
   /** The jump button was down last tick. */
@@ -87,7 +96,7 @@ export function boost(b: Body, by = 0.02): void {
 
 /** The parts of a body that only its own screen needs, in one number. */
 export function packAir(b: Body): number {
-  return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14) | (b.ride << 15) | (b.rode << 20) | (b.rest << 27);
+  return b.coyote | (b.buffer << 3) | (b.glide << 6) | ((b.hop ? 1 : 0) << 12) | ((b.held ? 1 : 0) << 13) | ((b.wings ? 1 : 0) << 14) | (b.ride << 15) | (b.rode << 20) | (b.rest << 27) | (b.spent ? SPENT : 0);
 }
 export function unpackAir(b: Body, n: number): void {
   b.coyote = n & 7;
@@ -99,7 +108,10 @@ export function unpackAir(b: Body, n: number): void {
   b.ride = (n >> 15) & 31;
   b.rode = (n >> 20) & 127;
   b.rest = (n >> 27) & 15;
+  b.spent = (n & SPENT) !== 0;
 }
+/** The last of the thirty-two bits. It makes the number negative, which nobody minds. */
+export const SPENT = 1 << 31;
 export const WINGS = 16384;
 export const HOPS = 4096;
 
@@ -123,6 +135,8 @@ export interface MoveEnv {
   gravity: number;
   /** Flying owls leave the block over the railings. Off in Classic. */
   open?: boolean;
+  /** Pressing jump again in the air does something. The host can turn it off. */
+  flap?: boolean;
   /** How big the street is. The corner, unless told otherwise. */
   size?: { w: number; d: number };
   /** What the round's clock says, for floors that do things on time. */
@@ -140,7 +154,7 @@ export const CLASSIC_ENV: MoveEnv = { solids: ARENA.solids, gravity: GRAVITY };
 export const NO_INPUT: Input = { x: 0, y: 0, dash: false };
 
 export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
-  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, hop: false, held: false, wings: false, ride: 0, rode: 0, rest: 0 };
+  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, spent: false, hop: false, held: false, wings: false, ride: 0, rode: 0, rest: 0 };
 }
 
 /**
@@ -202,6 +216,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     if (!aloft(b)) {
       b.coyote = COYOTE;
       b.glide = GLIDE;
+      b.spent = false;
     } else b.coyote = b.vz > 0 ? 0 : Math.max(0, b.coyote - 1);
     if (b.buffer > 0 && b.coyote > 0 && b.stun <= 0) {
       const on = under?.on?.kind === 'rect' ? under.on : undefined;
@@ -220,13 +235,14 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       b.hop = true;
     }
     up = aloft(b);
+    if (up && env.flap && b.buffer > 0 && b.coyote <= 0 && b.stun <= 0 && !b.spent && !(b.vz <= 0 && b.z - b.floor <= NEARLY)) panic(b, ix, iy);
   }
 
   if (up) {
     b.dash = 0;
     b.stun = Math.max(0, b.stun - dt);
     // Not in the last half a tile. Down there the button means the next jump.
-    b.wings = jump && b.stun <= 0 && b.vz <= 0 && b.glide > 0 && b.z - b.floor > 0.5;
+    b.wings = jump && b.stun <= 0 && b.vz <= 0 && b.glide > 0 && b.z - b.floor > NEARLY;
     const speed = Math.hypot(b.vx, b.vy);
     if ((b.hop || b.wings) && b.stun <= 0) {
       // Up here on purpose, so the stick still means something.
@@ -301,6 +317,28 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 }
 
+/** This near the floor, and coming down, the button means the next jump. */
+const NEARLY = 0.5;
+/**
+ * Both wings, once, as hard as they go. Up, and a bit toward where you would rather be. Somebody who was sent keeps
+ * flying: it is a way to miss the wall, not a way to not have been hit. Slow enough, and it gives them their feet back.
+ */
+function panic(b: Body, ix: number, iy: number): void {
+  b.vz = Math.hypot(Math.max(0, b.vz), PANIC);
+  if (Math.hypot(ix, iy) > 0.15) {
+    const [dx, dy] = [ix * RUN_SPEED - b.vx, iy * RUN_SPEED - b.vy];
+    const k = Math.min(1, (PANIC_TURN * (b.hop ? 1 : 0.6)) / (Math.hypot(dx, dy) || 1));
+    b.vx += dx * k;
+    b.vy += dy * k;
+    b.a = Math.atan2(iy, ix);
+  }
+  if (Math.hypot(b.vx, b.vy) < RUN_SPEED * 0.8) b.hop = true;
+  b.spent = true;
+  b.buffer = 0;
+  // Those are the same wings. Half the glide is gone, or the two together would be flying.
+  b.glide = Math.min(b.glide, GLIDE / 2);
+}
+
 /** The middle of a floor, whatever shape it is. */
 export const middle = (s: Solid): readonly [number, number] => (s.kind === 'rect' ? [s.x + s.w / 2, s.y + s.d / 2] : [s.x, s.y]);
 /** Does this floor go anywhere at the moment? */
@@ -361,7 +399,7 @@ function swinging(b: Body, env: MoveEnv, dt: number, fresh: boolean): boolean {
   const all = Math.min(120, Math.round(r.secs / dt));
   b.rode++;
   const [was, now] = [rideAt(r, back, (b.rode - 1) / all), rideAt(r, back, b.rode / all)];
-  Object.assign(b, now, { vx: (now.x - was.x) / dt, vy: (now.y - was.y) / dt, vz: (now.z - was.z) / dt || 0.01, dash: 0, hop: true, coyote: 0, glide: GLIDE });
+  Object.assign(b, now, { vx: (now.x - was.x) / dt, vy: (now.y - was.y) / dt, vz: (now.z - was.z) / dt || 0.01, dash: 0, hop: true, coyote: 0, glide: GLIDE, spent: false });
   b.a = Math.atan2(b.vy, b.vx);
   b.floor = footing(env.solids, b.x, b.y, b.z).z;
   if (b.rode < all && !(fresh && b.rode > 6)) return true;
@@ -399,6 +437,7 @@ function rise(b: Body, dt: number, env: MoveEnv): boolean {
     b.vz = Math.min(SPRING_MOST, b.held || b.stun > 0 ? Math.max(spring, back) : back);
     if (b.vz > 3.4) {
       b.glide = GLIDE;
+      b.spent = false;
       b.hop = b.stun <= 0;
       env.onSpring?.(b.vz);
       return true;

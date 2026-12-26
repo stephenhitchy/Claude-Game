@@ -240,6 +240,12 @@ export const sfx = {
   /** The same, through the wall. */
   bass: () => tone({ f: 92, to: 40, type: 'sine', len: 0.26, gain: 0.55, attack: 0.004 }),
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
+  /** Three beats of somebody who was not built for this, and a remark. */
+  flap: (me: boolean) => {
+    const k = me ? 1 : 0.45;
+    [0, 0.075, 0.15].forEach((at, i) => hiss({ from: vary(900), to: 260, len: 0.07, gain: (0.42 - i * 0.09) * k, at, q: 1.2 }));
+    tone({ f: vary(520), to: 760, type: 'triangle', at: 0.02, len: 0.13, gain: 0.13 * k, vib: [34, 60] });
+  },
   bump: () => {
     tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });
     hiss({ from: 1200, to: 300, len: 0.12, gain: 0.4 });

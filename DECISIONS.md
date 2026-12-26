@@ -299,6 +299,12 @@ Three.js. He asked never to be shown one thing as another, so it is always label
 
 **88. Tests must be able to fail quickly.** One network test timed out on a slow machine and left a timer running, and GitHub waited forty minutes for it. Nothing a test starts may keep it alive once it has failed.
 
+**89. A flap is energy, not speed.** The second jump adds `PANIC`² to what is left of the first one's speed squared, so the top is in the same place whether you press early or late. Setting the speed
+outright would punish pressing early, and adding to it would reward mashing.
+
+**90. The bat's flight is pinned to the inch.** Jumping changed and he likes the bat, so a test holds the bat at 15.1 tiles and the pan at 5.9 up, the numbers from before. Launches never used `JUMP_SPEED`. A flap by somebody
+who was sent turns them less, and only gives them their feet back once they are slower than a run.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

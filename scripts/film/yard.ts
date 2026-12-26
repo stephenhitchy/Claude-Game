@@ -77,7 +77,17 @@ export const YARD_SCENES: Record<string, () => Staged> = {
   /** Off the highest thing there is, wings out, for as long as they last. */
   glide: yard(3, (s) => {
     s.put(0, 13, 0.8, 100, 4.9); s.put(1, 8, 5.6); s.put(2, 15, 6);
-  }, { 0: [wait(0.8), leap(9.2, 6.3, 3), wait(2)] }),
+  }, { 0: [wait(0.8), leap(6.6, 6, 3), wait(2)] }),
+  /** All of them at once, up and up again. Eight ways of making a scene about it. */
+  panic: yard(8, (s) => {
+    for (let i = 0; i < 8; i++) s.put(i, 1.6 + i * 1.02, 6.4);
+  }, Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i, [wait(0.5 + i * 0.12, { aim: Math.PI / 4 }), press(jump, Math.PI / 4), wait(0.3), press(jump, Math.PI / 4), wait(1.4), press(jump, Math.PI / 4), wait(0.3), press(jump, Math.PI / 4), wait(3)]]))),
+  /** A jump that was never going to make it, and the second thoughts that did. Then the one without the second thoughts. */
+  rescue: yard(3, (s) => {
+    s.put(0, 11.4, 2.5, 100, 2.4); s.put(1, 12.4, 2.5, 100, 2.4); s.put(2, 7, 7.2);
+  }, {
+    0: [wait(0.6), go(10.8, 3.4), (me, t) => (t > 0.15 && !aloft(me.body) ? null : { ...towards(me, 10.4, 9), buttons: t < 0.08 || (t > 0.62 && t < 1.4) ? jump : 0 }), wait(3)],
+  }),
   /** Off the roof, and on to somebody. */
   flop: yard(4, (s) => {
     s.put(0, 12.6, 1.7, 100, 2.4); s.put(1, 12.6, 4.6); s.put(2, 13.4, 5.2); s.put(3, 15.4, 5.4);

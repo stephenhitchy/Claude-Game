@@ -703,7 +703,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
         <>
           <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack, jump or dash' : 'dash'}.</p>
           <p className="keys-only">
-            {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, hold it to glide</> : null}, {key('dash')} dash
+            {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, again to flap, hold it to glide</> : null}, {key('dash')} dash
             {mayhem ? (
               <>
                 , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item

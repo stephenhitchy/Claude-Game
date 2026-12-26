@@ -102,6 +102,7 @@ export interface Subject {
   ground?: number;
   hopping?: boolean;
   gliding?: boolean;
+  flapped?: boolean;
 }
 const DEAD_ZONE = 0.32;
 /** How far the picture runs ahead of you, and how far it leans toward the cursor, as a share of its height. Closer in, there is less to spare, so it has to look where you are going. */
@@ -148,8 +149,8 @@ export class Follow {
 
   update(dt: number, me: Subject | null, tall: number, aspect: number, cursor: { x: number; y: number } | null, calm: boolean): Shot {
     const up = me ? Math.max(0, me.z - (me.ground ?? 0)) : 0;
-    // A jump is not news. Being sent somewhere is.
-    const sent = up > (me?.hopping || me?.gliding ? 1.9 : 0.4);
+    // A jump is not news, nor is the flap at the top of one. Being sent somewhere is.
+    const sent = up > (me?.hopping || me?.gliding ? 2.9 : 0.4);
     const high = me && me.dead <= 0 && sent && !calm ? Math.min(0.36, 0.07 + up * 0.05) : 0;
     const t = this.tall.to(tall * (1 + high), calm ? 0.05 : 0.35, dt);
     if (me) {
@@ -197,8 +198,8 @@ export class Follow {
       const time = calm ? 0.12 : this.away > 0 ? 0.5 : flying ? 0.34 : 0.2;
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
-      // Off a roof, the floor is suddenly a long way down. You are not there yet.
-      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, me.z - (sent ? 3 : 1.5));
+      // Off a roof, the floor is suddenly a long way down. You are not there yet. After a flap it comes up with you, or the pin over your head goes off the top.
+      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, me.z - (sent ? 3 : me.flapped ? 0.9 : 1.5));
       this.gz.to(this.base + (flying ? Math.min(3.4, (me.z - this.base) * 0.55) : 0), calm ? 0.12 : 0.34, dt);
       if (me.dead <= 0) this.leash(me, t, aspect);
     }

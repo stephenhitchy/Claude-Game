@@ -409,6 +409,7 @@ export class ChaosWorld {
     if (this.floaty.left <= 0) this.floaty.scale = 1;
     this.env.gravity = this.gravity;
     this.env.tick = this.tick;
+    this.env.flap = this.rules.flap !== false;
     if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
 
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
@@ -2246,6 +2247,7 @@ export class ChaosWorld {
     }
     const g = this.chaos.gravity * this.floaty.scale;
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
+    if (this.rules.flap === false) snap.nf = 1;
     const van = this.van.thing;
     const show = this.shows.row();
     if (show) snap.h = show;

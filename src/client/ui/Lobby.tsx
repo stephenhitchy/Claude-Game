@@ -224,6 +224,11 @@ const MODES: ReadonlyArray<{ id: ModeId; name: string; hint: string }> = [
   { id: 'classic', name: 'Classic', hint: 'Just loot, dashing and the taxi' },
 ];
 
+const FLAPS: ReadonlyArray<{ id: 'on' | 'off'; name: string; hint: string }> = [
+  { id: 'on', name: 'On', hint: 'Press jump again in the air. Once, and it is not dignified' },
+  { id: 'off', name: 'Off', hint: 'One jump each' },
+];
+
 function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTune: () => void }) {
   const s = room.settings;
   const mayhem = s.mode === 'mayhem';
@@ -250,6 +255,7 @@ function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTu
             label="Humor" value={s.humor} disabled={!isHost} onPick={(humor) => net.settings({ humor })}
             options={HUMOR_IDS.map((id) => ({ id, name: HUMOR[id].name, hint: HUMOR[id].blurb }))}
           />
+          <Choice label="Panic Flap" value={s.flap ? 'on' : 'off'} options={FLAPS} disabled={!isHost} onPick={(flap) => net.settings({ flap: flap === 'on' })} />
         </>
       ) : null}
       <Choice

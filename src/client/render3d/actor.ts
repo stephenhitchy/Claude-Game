@@ -3,7 +3,7 @@ import { type BirdId, colorHex, type Look } from '../../shared/looks.ts';
 import { weapon, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LONG } from './street.ts';
 import { lifted, type OwlView } from '../net/game.ts';
-import { belly, HOPS } from './hops.ts';
+import { belly, HOPS, PANIC_FOR } from './hops.ts';
 import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
@@ -388,7 +388,11 @@ export class Actor {
     /** Off whatever is underneath, which may be a roof. */
     const up = lifted(o);
     /** Up there on purpose, and able to do something about it. */
-    const willing = up > 0.12 && !o.stun && !o.floating && (!!o.hopping || !!o.gliding || !!o.flopping);
+    // A flap is a thing that happens once: from the moment it is spent, for as long as this one makes of it.
+    this.panic = o.flapped && up > 0.12 ? (this.flapped ? Math.max(0, this.panic - dt) : PANIC_FOR(this.bird)) : 0;
+    if (this.panic > 0 && !this.flapped) this.cues.push({ k: 'flap', n: 1 });
+    this.flapped = !!o.flapped;
+    const willing = up > 0.12 && !o.stun && !o.floating && (!!o.hopping || !!o.gliding || !!o.flopping || this.panic > 0);
 
     /* Facing: the feet go where you go, the rest of you watches the cursor. */
     const busy = state === 'attacking' || state === 'throwing' || state === 'pressing';
@@ -450,7 +454,7 @@ export class Actor {
     const strike = busy ? this.brain.strike() : null;
     if (willing) {
       const { hop } = this;
-      const how = o.flopping ? 'flop' : o.gliding ? 'glide' : 'jump';
+      const how = o.flopping ? 'flop' : this.panic > 0 ? 'panic' : o.gliding ? 'glide' : 'jump';
       if (hop.how !== how) Object.assign(hop, { how, t: 0, side: Math.random() < 0.5 ? 1 : -1, done: new Set() });
       hop.t += dt;
       hop.peak = Math.max(hop.peak, up);
@@ -569,7 +573,10 @@ export class Actor {
     this.mixer?.update(dt);
   }
   private readonly e = new Euler();
-  private readonly hop = { how: '' as '' | 'jump' | 'glide' | 'flop', t: 0, peak: 0, side: 1, done: new Set<string>() };
+  /** Seconds left of making a scene about a second jump, and whether it has been had. */
+  panic = 0;
+  private flapped = false;
+  private readonly hop = { how: '' as '' | 'jump' | 'panic' | 'glide' | 'flop', t: 0, peak: 0, side: 1, done: new Set<string>() };
 
   /** What a big swing does to whoever is on the other end of it, on top of their own way of doing it. */
   private followThrough(b: Body, s: Strike): void {
