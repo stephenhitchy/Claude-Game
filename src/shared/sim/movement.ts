@@ -185,8 +185,10 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       if (under.on?.turns && running(under.on, env.tick ?? 0)) {
         const [cx, cy] = middle(under.on);
         const [s, c, dx, dy] = [Math.sin(under.on.turns * dt), Math.cos(under.on.turns * dt), b.x - cx, b.y - cy];
-        b.x = cx + dx * c - dy * s;
-        b.y = cy + dx * s + dy * c;
+        // Past a certain speed you are not so much on it as leaving it.
+        const out = 1 + Math.max(0, Math.abs(under.on.turns) - 2.4) * 1.1 * dt;
+        b.x = cx + (dx * c - dy * s) * out;
+        b.y = cy + (dx * s + dy * c) * out;
       }
       if (under.z >= b.z - STICK) b.z = under.z;
       b.floor = under.z;

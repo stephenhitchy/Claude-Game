@@ -191,7 +191,7 @@ export const LOOKS: Partial<Record<NonNullable<Placed['look']> | 'lift', (j: Job
     const dim = tint(col, '#14122e', 0.35);
     const rust: Col = (x, y, z) => tint(tint(col, '#7a3a24', 0.75 * smooth(0.74, 0.9, speck(x, y, z, 2.3)) * (1 - smooth(0.1, 0.9, y))), '#ffffff', 0.05 * speck(x, y, z, 6));
     k.box(0, 0, 0, w, h - 0.03, d, { col: dim, r: 0.01, div: 0.5, surf: STEEL });
-    sides(j, 0.22, (u, len) => k.box(u, 0.12, 0.012, len * 0.56, h - 0.25, 0.05, { col: rust, r: 0, div: 0.6, surf: STEEL }));
+    sides(j, 0.28, (u, len) => k.box(u, 0.12, 0.012, len * 0.56, h - 0.25, 0.05, { col: rust, r: 0, div: 1.1, surf: STEEL }));
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1]] as const) {
       k.box(x * (w / 2 - 0.03), 0, z * (d / 2 - 0.03), 0.15, h - 0.02, 0.15, { col, r: 0.02, surf: STEEL, div: 0.6 });
       for (const y of [0, h - 0.17]) k.box(x * (w / 2 - 0.03), y, z * (d / 2 - 0.03), 0.2, 0.15, 0.2, { col: '#dfe5ff', r: 0.02, surf: STEEL });
@@ -496,6 +496,15 @@ function climb(j: Job): void {
     }
     const slope = atan2(up, long);
     const run = hypot(long, up);
+    if (p.look === 'slide') {
+      // Polished daily, by children.
+      k.at([0, up / 2, 0], () => {
+        k.box(0, -0.08, 0, run, 0.08, wide - 0.2, { col: (x, _y, z) => tint('#ff5d6e', '#ffc0c8', 0.6 * smooth(0.2, 0, abs(z)) + 0.1 * speck(x, 0, z, 3)), r: 0, div: 0.2, surf: [0.12, 0.1, 0.02, 0] });
+        for (const q of [-1, 1]) k.box(0, -0.1, q * (wide / 2 - 0.06), run, 0.26, 0.12, { col: '#ffd45c', r: 0.04, div: 0.4, surf: GLOSS });
+      }, { rz: slope });
+      for (let i = 1; i <= 2; i++) for (const q of [-1, 1]) k.box(-long / 2 + (long * i) / 2.2, 0, q * (wide / 2 - 0.1), 0.09, (up * i) / 2.2 - 0.1, 0.09, { col: '#8d97c8', r: 0.01, surf: METAL });
+      return;
+    }
     k.at([0, up / 2, 0], () => {
       if (p.look === 'boards' || !p.look) {
         const n = Math.round(run / 0.29);
@@ -557,14 +566,14 @@ LOOKS.quay = (j) => {
   const { k, p, w, d, h, shut } = j;
   const col = p.paint ?? '#8a5a4c';
   // Dry above, and a tidemark, and what grows below it.
-  k.box(0, 0, 0, w - 0.02, h - 0.05, d - 0.02, { col: (x, y, z) => (y > 0.86 ? tint(col, '#1b1a3a', 0.1 * speck(x, y, z, 3)) : tint(tint(col, '#24483f', 0.75), '#101a30', 0.5 * speck(x, y, z, 2))), r: 0, div: 0.3 });
-  masonry(j, col, 0.8, h - 0.1, { share: 0.42, long: 0.5 });
-  masonry(j, '#35564c', 0.06, 0.76, { share: 0.22, long: 0.5, tones: ['#3f6b58', '#2c4a4a', '#547a5a'] });
-  lay(k, -w / 2 + 0.3, -d / 2 + 0.3, w - 0.6, d - 0.6, h, 1.35, 0.94, () => mottle(tint(tint('#8f8db4', '#a39ec0', rnd()), pick(['#b09cae', '#7f8bb0', '#a89f9c']), 0.4 * rnd()), 0.26, '#3f3c66'), { bond: true, skip: under(shut, h + 0.1) });
+  k.box(0, 0, 0, w - 0.02, h - 0.05, d - 0.02, { col: (x, y, z) => (y > 0.86 ? tint(col, '#1b1a3a', 0.1 * speck(x, y, z, 3)) : tint(tint(col, '#24483f', 0.75), '#101a30', 0.5 * speck(x, y, z, 2))), r: 0, div: 0.6 });
+  masonry(j, col, 0.8, h - 0.1, { share: 0.3, long: 0.6 });
+  masonry(j, '#35564c', 0.06, 0.76, { share: 0.14, long: 0.6, tones: ['#3f6b58', '#2c4a4a', '#547a5a'] });
+  lay(k, -w / 2 + 0.3, -d / 2 + 0.3, w - 0.6, d - 0.6, h, 1.35, 0.94, () => mottle(tint(tint('#8f8db4', '#a39ec0', rnd()), pick(['#b09cae', '#7f8bb0', '#a89f9c']), 0.4 * rnd()), 0.26, '#3f3c66'), { flat: true, bond: true, skip: under(shut, h + 0.1) });
   // Coping: longer, paler stones round the edge.
   for (const s of [-1, 1]) {
-    lay(k, -w / 2, s > 0 ? d / 2 - 0.3 : -d / 2, w, 0.3, h, 1.5, 0.3, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'));
-    lay(k, s > 0 ? w / 2 - 0.3 : -w / 2, -d / 2 + 0.3, 0.3, d - 0.6, h, 0.3, 1.5, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'));
+    lay(k, -w / 2, s > 0 ? d / 2 - 0.3 : -d / 2, w, 0.3, h, 1.5, 0.3, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'), { flat: true });
+    lay(k, s > 0 ? w / 2 - 0.3 : -w / 2, -d / 2 + 0.3, 0.3, d - 0.6, h, 0.3, 1.5, () => mottle(tint('#c2b8cc', '#a89fc0', rnd()), 0.2, '#4a4668'), { flat: true });
   }
   lip(j);
 };

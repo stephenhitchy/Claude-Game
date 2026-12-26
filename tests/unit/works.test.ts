@@ -5,6 +5,7 @@ import { CROWN, FOREST_GIGS, ROAD } from '../../src/shared/sim/chaos/forest.ts';
 import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
 import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/penthouse.ts';
 import { spun } from '../../src/shared/sim/chaos/works.ts';
+import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -312,5 +313,65 @@ describe('The Penthouse, both halves of it', () => {
     let high = 0;
     for (let i = 0; i < 9 * TICK_HZ; i++) { s.run(1 / TICK_HZ); high = Math.max(high, s.owl(1).body.z); }
     assert.ok(high > 3.5, `${high.toFixed(1)} up`);
+  });
+});
+
+describe('The Canal, and what is off to the sides of it', () => {
+  const dock = (n = 2) => {
+    const s = new Street({ map: 'canal', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 11 + i, 26, 100, 1.2);
+    return s;
+  };
+  test('letting the water out takes the gate, the people on it, and everybody in the lock', () => {
+    const s = dock(3);
+    s.put(0, 17, 23.2, 100, 1.2); s.put(1, 15.6, 15.2, 100, 1.2); s.put(2, 16.2, 21, 100, 0.04);
+    s.click(0, Math.PI / 2, 'attack', 2.4);
+    assert.ok(s.owl(1).body.z < 0.5 || s.owl(1).body.y > 16, 'the one on the gate is in it');
+    const [, y] = CANAL_GIGS.passages![0]!.to;
+    assert.ok(gigs(s, 'passage', 1).some((e) => e.p === 2 && Math.abs(e.y / 100 - y) < 0.1), 'the one in the lock is out of the fountain');
+    s.put(1, 11, 26, 100, 1.2);
+    s.run(4);
+    const gate = piece(s, (p) => p.look === 'lock');
+    assert.ok(wall(s, gate) && s.owl(2).body.x < LOCK.x0);
+  });
+  test('one stack of crates takes the rest with it', () => {
+    const s = dock();
+    s.put(0, 0.5, 4.6, 100, 1.2);
+    for (let i = 0; i < 4; i++) s.click(0, 0, 'attack', 0.55);
+    s.run(1);
+    assert.equal(gigs(s, 'topple').length, 3);
+  });
+  test('faster, please', () => {
+    const s = dock();
+    s.put(1, PIER.x, PIER.y - 1.9, 100, 1.35); s.put(0, 29.4, 6.5, 100, 1.2);
+    s.run(1.2);
+    assert.ok(Math.hypot(s.owl(1).body.x - PIER.x, s.owl(1).body.y - PIER.y) < 2.1, 'usually it is very restful');
+    s.click(0, -Math.PI / 2, 'attack', 3);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and then it is not');
+  });
+  test('the crane sweeps the roofs, but not the top one', () => {
+    const s = dock(3);
+    s.put(1, 27.9, 4, 100, 3.4); s.put(2, 27.4, 1.6, 100, 4.7);
+    s.run(6);
+    assert.ok(gigs(s, 'spinner').some((e) => e.p === 1) && !gigs(s, 'spinner').some((e) => e.p === 2));
+  });
+  test('something behind the bar opens something in front of it', () => {
+    const s = dock();
+    s.put(0, 26.6, 21.3, 100, 1.2); s.put(1, 30.4, 23.6, 100, 1.24);
+    s.click(0, Math.PI / 2, 'attack', 1);
+    assert.ok(s.owl(1).body.x < 6, `up in the tunnel, at ${s.owl(1).body.x.toFixed(1)}`);
+  });
+  test('the slide goes in the lock', () => {
+    const s = dock();
+    s.put(0, 9.2, 21.9, 100, 3.2);
+    s.run(0.45, () => ({ 0: { x: 1, y: 0 } }));
+    s.run(1.2);
+    assert.ok(s.owl(0).body.x > LOCK.x0 && s.owl(0).body.z < 0.2, `at ${s.owl(0).body.x.toFixed(1)}`);
+  });
+  test('the belt has an appointment with the canal', () => {
+    const s = dock();
+    s.put(0, 6.6, 3.4, 100, 1.4);
+    s.run(2.4);
+    assert.ok(s.owl(0).body.y > 9 && s.owl(0).body.z < 0.2);
   });
 });

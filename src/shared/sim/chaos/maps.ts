@@ -193,8 +193,8 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: PENTHOUSE_HOLES, spawns: PENTHOUSE_SPAWNS, food: PENTHOUSE_FOOD, feast: [34.6, 15.4],
   },
   canal: {
-    id: 'canal', name: 'The Canal', blurb: 'Two quays, a barge, and a bridge that will not wait', w: 28, d: 24, layout: CANAL, solids: [], away: true, tall: true, shut: true, gigs: CANAL_GIGS,
-    holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [1.6, 1.4, 3.6],
+    id: 'canal', name: 'The Canal', blurb: 'Three quays, a lock, a pub, and a ride at the end of the pier', w: 36, d: 30, layout: CANAL, solids: [], away: true, tall: true, shut: true, gigs: CANAL_GIGS,
+    holes: CANAL_HOLES, spawns: CANAL_SPAWNS, food: CANAL_FOOD, feast: [25.9, 6.3, 1.2],
   },
   mine: {
     id: 'mine', name: 'Fool\'s Gold', blurb: 'Three levels, runaway carts and a nervous ceiling', w: 36, d: 28, layout: MINE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: MINE_GIGS,

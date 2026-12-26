@@ -558,7 +558,7 @@ export class Street {
     mesh.rotation.set(0, 0, 0);
     if (placed?.path?.loop) this.trundle(q, t, dt, calm);
     if (placed?.turns || (placed?.opens?.turns && t.broken)) {
-      const go = (placed.turns ?? 0) * (running(placed, this.now) ? 1 : 0) + (t.broken ? (placed.opens?.turns ?? 0) : 0);
+      const go = (t.broken ? placed.opens?.turns ?? placed.turns ?? 0 : placed.turns ?? 0) * (running(placed, this.now) ? 1 : 0);
       mesh.rotation.y = -(q.roll = (q.roll + go * dt) % (Math.PI * 2));
       return;
     }

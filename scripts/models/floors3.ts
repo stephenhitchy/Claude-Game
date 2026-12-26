@@ -246,6 +246,59 @@ LOOKS.ice = ({ k, w, d, h }: Job) => {
     k.at([x, h + 0.003, z], () => k.box(0, 0, 0, 0.3 + rnd() * 0.5, 0.004, 0.018, { col: '#ffffff', r: 0 }), { ry: a });
   }
 };
+/** Oak, iron, and a hundred and forty years of people leaning on it. */
+LOOKS.lock = (j: Job) => {
+  const { k, w, d, h } = j;
+  k.box(0, 0, 0, w, h - 0.06, d - 0.16, { col: (x, y, z) => tint(tint('#6a4a40', '#3a2a30', speck(x * 0.4, y * 3, z, 4)), '#2f5a4a', 0.6 * smooth(0.8, 0.5, y)), r: 0, div: 0.4 });
+  for (const s of [-1, 1]) {
+    for (const u of [-1, 1]) k.at([u * w * 0.24, h * 0.5, s * (d / 2 - 0.06)], () => k.box(0, -0.06, 0, w * 0.44, 0.13, 0.06, { col: worn('#8a5a44', 0.2), r: 0.01 }), { rz: u * 0.32 });
+    for (let i = 0; i <= 4; i++) k.box(-w / 2 + 0.1 + (i * (w - 0.2)) / 4, 0, s * (d / 2 - 0.05), 0.14, h - 0.06, 0.08, { col: worn('#7a5040', 0.3), r: 0.01 });
+  }
+  k.box(0, h - 0.1, 0, w + 0.1, 0.1, d, { col: worn('#a5714c', 0.1), r: 0.02, div: 0.6 });
+  for (const s of [-1, 1]) k.box(s * 0.1, h - 0.11, 0, 0.12, 0.125, d + 0.02, { col: '#e8e2f0', r: 0.01 });
+  lip(j, 0.06);
+};
+/** In a box, so that you know where it is meant to be. */
+LOOKS.sand = ({ k, w, d, h }: Job) => {
+  k.box(0, -0.03, 0, w, h + 0.03, d, { col: (x, _y, z) => tint('#f0d79a', '#c9a060', 0.7 * speck(x, 0, z, 4)), r: 0, div: 0.24, surf: [0.98, 0, 0, 0] });
+  for (const s of [-1, 1]) {
+    k.box(0, 0, s * (d / 2), w + 0.2, 0.13, 0.14, { col: worn('#c98a55', 0.2), r: 0.02 });
+    k.box(s * (w / 2), 0, 0, 0.14, 0.13, d, { col: worn('#b87a48', 0.2), r: 0.02 });
+  }
+  for (const [x, z] of [[-0.8, -0.6], [-0.45, -0.72], [0.7, 0.5]] as const) k.turned(x, h, z, [[0.17, 0], [0.13, 0.2], [0.15, 0.22], [0, 0.2]], { col: '#e0c080', seg: 9, surf: [0.98, 0, 0, 0] });
+  k.turned(0.1, h, -0.3, [[0.1, 0], [0.13, 0.16], [0.11, 0.16], [0, 0.05]], { col: '#e8453c', seg: 10, surf: GLOSS });
+};
+/** Hired. There is a deposit. */
+LOOKS.castle = (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#ff7fb4';
+  k.box(0, 0, 0, w, h, d, { col: (x, y) => (floor((x + 9) / 0.44) & 1 ? tint('#ffd45c', '#a8506a', 0.25 * (1 - y)) : tint(col, '#7a2a5a', 0.3 * (1 - y))), r: 0.16, div: 0.22, surf: GLOSS });
+  const tower = (x: number, z: number, tall: number) => {
+    k.turned(x, 0, z, [[0.34, 0], [0.38, 0.2], [0.34, 0.5], [0.38, 0.8], [0.34, 1.1], [0.38, tall - 0.2], [0.34, tall], [0, tall]], { col: (_x, y) => (floor(y / 0.42) & 1 ? '#8fe0ff' : '#5fb8ff'), seg: 14, surf: GLOSS });
+    k.turned(x, tall - 0.04, z, [[0.44, 0], [0.4, 0.08], [0, 0.72]], { col: '#ffd45c', seg: 14, surf: GLOSS });
+  };
+  tower(-w / 2 + 0.3, -d / 2 + 0.3, 2);
+  tower(w / 2 - 0.3, -d / 2 + 0.3, 1.7);
+  tower(-w / 2 + 0.3, d / 2 - 0.3, 1.7);
+  k.box(0, h - 0.1, -d / 2 + 0.24, w - 1.1, 1, 0.36, { col, r: 0.15, div: 0.24, surf: GLOSS });
+  k.box(-w / 2 + 0.24, h - 0.1, 0, 0.36, 1, d - 1.1, { col: '#b06bff', r: 0.15, div: 0.24, surf: GLOSS });
+  lip(j, 0.06);
+};
+/** Boards, a ring, and nobody saying anything about it. */
+LOOKS.trapdoor = (j: Job) => {
+  const { k, w, d, h } = j;
+  for (let i = 0; i < 5; i++) k.box(-w / 2 + ((i + 0.5) * w) / 5, h - 0.05, 0, w / 5 - 0.02, 0.05, d - 0.06, { col: worn(tint('#8a5638', '#5a3828', rnd() * 0.6), 0), r: 0.01, div: 0.6 });
+  for (const z of [-0.3, 0.3]) k.box(0, h - 0.01, z * d, w - 0.1, 0.02, 0.12, { col: '#4a4a5a', r: 0.005, surf: METAL });
+  k.tube(Array.from({ length: 13 }, (_, i) => [0.13 * sin((i / 12) * 2 * PI), h + 0.02, 0.5 * d * 0.3 + 0.13 * Math.cos((i / 12) * 2 * PI)] as [number, number, number]), 0.022, { col: '#c7cff2', seg: 5, surf: METAL });
+};
+/** Slates, most of them where they were put. */
+LOOKS.shingle ??= (j: Job) => {
+  const { k, p, w, d, h } = j;
+  const col = p.paint ?? '#5a5a7a';
+  k.box(0, 0, 0, w - 0.06, h - 0.05, d - 0.06, { col: worn(tint(col, '#1a1030', 0.4), 0.2), r: 0, div: 1 });
+  lay(k, -w / 2, -d / 2, w, d, h, 0.44, 0.34, () => mottle(tint(col, pick(['#ffffff', '#1a1030', '#c98a8a']), rnd() * 0.25), 0.3), { flat: true, bond: true, gap: 0.02, sink: 0.012, div: 0.5 });
+  lip(j, 0.07);
+};
 /** Contents: this way up. */
 LOOKS.crate = (j: Job) => {
   const { k, p, w, d, h } = j;

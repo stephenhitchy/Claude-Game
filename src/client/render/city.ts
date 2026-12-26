@@ -16,11 +16,11 @@ export const BLOCKS: Record<MapId, Block> = {
   strip: { x0: -5, y0: -5, x1: 30, y1: 20.4, base: 2.5, roadEnd: 31.6 },
   yard: { x0: -5, y0: -5, x1: 18, y1: 13, base: 2.5, roadEnd: 19.6 },
   district: { x0: -5, y0: -5, x1: 40, y1: 32, base: 2.5, roadEnd: 41.6 },
-  penthouse: { x0: -4, y0: -4, x1: 26, y1: 20, base: 9, roadEnd: 26 },
-  canal: { x0: -4, y0: -4, x1: 28, y1: 24, base: 2.6, roadEnd: 28 },
-  mine: { x0: -4, y0: -4, x1: 26, y1: 20, base: 5, roadEnd: 26 },
-  forest: { x0: -4, y0: -4, x1: 28, y1: 22, base: 5, roadEnd: 28 },
-  manor: { x0: -1, y0: -1, x1: 26, y1: 20, base: 2.6, roadEnd: 26 },
+  penthouse: { x0: -4, y0: -4, x1: 36, y1: 28, base: 9, roadEnd: 36 },
+  canal: { x0: -4, y0: -4, x1: 36, y1: 30, base: 2.6, roadEnd: 36 },
+  mine: { x0: -4, y0: -4, x1: 36, y1: 28, base: 5, roadEnd: 36 },
+  forest: { x0: -4, y0: -4, x1: 36, y1: 30, base: 5, roadEnd: 36 },
+  manor: { x0: -1, y0: -1, x1: 34, y1: 28, base: 2.6, roadEnd: 34 },
 };
 /** What the drawing of each one covers, in screen units. */
 export const BOUNDS: Record<MapId, { left: number; right: number; top: number; bottom: number }> = {
@@ -28,11 +28,11 @@ export const BOUNDS: Record<MapId, { left: number; right: number; top: number; b
   strip: { left: -26.4, right: 37.2, top: -13.2, bottom: 29.1 },
   yard: { left: -19, right: 25.2, top: -13.2, bottom: 19.2 },
   district: { left: -38, right: 47.2, top: -13.2, bottom: 40.7 },
-  penthouse: { left: -26, right: 32, top: -13, bottom: 36 },
-  canal: { left: -30, right: 34, top: -13, bottom: 32 },
-  mine: { left: -26, right: 32, top: -13, bottom: 32 },
-  forest: { left: -28, right: 34, top: -13, bottom: 34 },
-  manor: { left: -24, right: 30, top: -13, bottom: 28 },
+  penthouse: { left: -36, right: 42, top: -13, bottom: 44 },
+  canal: { left: -38, right: 42, top: -13, bottom: 45 },
+  mine: { left: -36, right: 42, top: -13, bottom: 44 },
+  forest: { left: -38, right: 42, top: -13, bottom: 45 },
+  manor: { left: -36, right: 40, top: -13, bottom: 43 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */
 export const SIGN = { a: -4.7, b: 0.2, z: 3.7, h: 2.25 };
