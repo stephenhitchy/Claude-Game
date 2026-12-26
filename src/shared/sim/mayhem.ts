@@ -331,8 +331,7 @@ export class Mayhem implements Round {
     this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number; z: number }): void {
-    let spot = at;
-    let bestScore = -1;
+    const spots: Array<{ x: number; y: number; z: number; score: number }> = [];
     for (let i = 0; i < 40 && !at; i++) {
       const m = RING + 0.35;
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
@@ -349,8 +348,12 @@ export class Mayhem implements Round {
       // Nor should anything be on its way there by air.
       for (const o of this.world.supply.orders) if (Math.hypot(o.x - x, o.y - y) < RING + 1) clutter++;
       const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
-      if (score > bestScore) [bestScore, spot] = [score, { x, y, z }];
+      spots.push({ x, y, z, score });
     }
+    // The best of them that anybody can get to. There are roofs with nothing on them but a view.
+    const { ways } = this.world;
+    const [hx, hy, hz = 0] = this.map.spawns[0]!;
+    const spot = at ?? spots.sort((a, b) => b.score - a.score).slice(0, 8).find((s) => !ways || ways.far([hx, hy, hz], [s.x, s.y, s.z]) < Infinity);
     if (!spot) return;
     this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v, spot.z);
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
@@ -358,6 +361,8 @@ export class Mayhem implements Round {
   /** The floor under a whole ring, if it is all one floor. */
   private level(x: number, y: number): number | null {
     const z = this.world.floorAt(x, y);
+    const { ways } = this.world;
+    for (let i = 0; i < 8; i++) if (ways?.hole(x + Math.cos((i * Math.PI) / 4) * RING, y + Math.sin((i * Math.PI) / 4) * RING, z)) return null;
     for (let i = 0; i < 8; i++) if (Math.abs(this.world.floorAt(x + Math.cos((i * Math.PI) / 4) * RING, y + Math.sin((i * Math.PI) / 4) * RING) - z) > 0.05) return null;
     return z;
   }

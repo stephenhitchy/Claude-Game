@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_DT, TICK_HZ } from '../../src/shared/constants.ts';
 import { LAST_CALL_SECONDS } from '../../src/shared/sim/lastSlice.ts';
+import { MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { DIAMOND, FEATHER, HOLD, LANDING, Prize, PRIZE_STATE, RING, TAKEOVER } from '../../src/shared/sim/prize.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
@@ -101,6 +102,25 @@ describe('the ring in a round', () => {
     assert.ok(Math.abs(drop[0] - LANDING - LAST_CALL_SECONDS) < 0.1, `announced with ${drop[0].toFixed(1)} s left`);
     const win = events.filter(([, e]) => e.k === 'capture').at(-1)!;
     assert.ok(win && win[0] < 0.05 && win[1].k === 'capture' && win[1].p === 1 && win[1].v === FEATHER);
+  });
+  test('one never lands in a hole, or anywhere that nobody can get to', () => {
+    for (const id of MAP_IDS) {
+      const map = MAPS[id];
+      if (!map.tall) continue;
+      const m = new Mayhem({ seconds: 60, slots: [0, 1, 2], seed: 4, map: id }) as unknown as { drop(v: number): void; prize: { x: number; y: number; z: number } | null; world: Mayhem['world'] };
+      const [hx, hy, hz = 0] = map.spawns[0]!;
+      let n = 0;
+      for (let i = 0; i < 60; i++) {
+        m.drop(5);
+        const p = m.prize;
+        if (!p) continue;
+        n++;
+        assert.ok(!m.world.ways!.hole(p.x, p.y, p.z), `${id}: a ring over a hole at ${p.x}, ${p.y}`);
+        assert.ok(m.world.ways!.far([hx, hy, hz], [p.x, p.y, p.z]) < Infinity, `${id}: a ring at ${p.x}, ${p.y}, ${p.z} that nobody can reach`);
+        m.prize = null;
+      }
+      assert.ok(n > 50, `${id}: somewhere for ${n} of 60`);
+    }
   });
   test('nothing is parked in a ring when it is announced, except possibly a taxi', () => {
     for (let seed = 1; seed <= 15; seed++) {

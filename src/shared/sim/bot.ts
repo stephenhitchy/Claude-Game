@@ -246,12 +246,14 @@ export class Bot {
     }
     // Most of them cannot resist a ring. The rest know what happens to owls in rings.
     this.holding = false;
+    let busy = false;
     const prize = snap.w;
     if (prize && (prize[0] * 7 + this.slot * 3) % 10 < 7) {
       const [x, y] = [prize[1] / 100, prize[2] / 100];
       const d = Math.hypot(x - mx, y - my2);
       if (this.likes(x, y) && d / prize[3] < best) {
         [best, tx, ty, tz] = [d / prize[3], x, y, (prize[8] ?? 0) / 100];
+        busy = true;
         this.holding = d < 0.9 && Math.abs(tz - mz) < 0.8;
       }
     }
@@ -264,7 +266,7 @@ export class Bot {
       }
     }
     // Armed, in one piece, and with nobody to show it to. Some of them go looking sooner than others, and all of them for whoever is limping.
-    if (my && my[4] && ill < 0.55 && !this.holding && ways) {
+    if (my && my[4] && ill < 0.55 && !busy && !this.holding && ways) {
       for (const r of snap.p) {
         const q = snap.q!.find((c) => c[0] === r[0]);
         if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || !this.likes(r[1] / 100, r[2] / 100)) continue;
@@ -272,7 +274,7 @@ export class Bot {
         if (d < best) [best, tx, ty, tz] = [d, r[1] / 100, r[2] / 100, q[1] / 100];
       }
     }
-    const toy = this.holding || ill > 0.6 ? null : this.fancy(mx, my2, mz, dt, toys);
+    const toy = busy || this.holding || ill > 0.6 ? null : this.fancy(mx, my2, mz, dt, toys);
     if (toy) [best, tx, ty, tz] = [0, toy.x, toy.y, toy.z];
     // Now and then, someone rich and close is more tempting than loot on the ground.
     let dash = false;

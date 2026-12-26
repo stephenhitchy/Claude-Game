@@ -213,46 +213,17 @@ proof.
 
 ## Streets
 
-| | The Corner | The Strip |
-| --- | --- | --- |
-| Tiles | 18 x 13 | 30 x 20.4, 2.6 times the area |
-| Places | Club, pizza, karaoke, arcade | All of The Corner, a casino, a diner, a cinema, a park with a fountain, a car park full of cars |
-| Nobody else near you (4 / 8 bots) | 11% / 3% | 34% / 15% of the time |
-| Knock-outs a minute (4 / 8 bots) | 4 / 12 | not measured / 5 |
-
-**The Roost District** is for six or more: 40 x 32, on three floors (TERRAIN.md).
-
-**The Building Site** (it was called The Yard) has ramps, a lift and a scaffold (TERRAIN.md).
-
-**The Penthouse** (26 x 20) is a hotel roof with a pool, and **The Canal** (28 x 24) is two quays with moving water between them. Neither is
-on the corner, so they have no taxis, no van and no bouncer. Everybody waits outside The Roost, and is back there for the ending.
-
-**Further out**, and nothing to do with the club: **Fool's Gold** (26 x 20), a mine; **The Understory** (28 x 22), a rain forest with a gorge across it; and
-**Quiet Hours** (26 x 20), a haunted guest house, all of it indoors. They are the owner's idea ("anything you think is a unique area that is very fun"), and our own
-take on it. An airport, a desert and a casino floor are next in line.
+Thirteen, all in [MAPS.md](MAPS.md): shapes, floors, rooms, what only each one does, and how to make another.
 
 **Holes.** A hole in the floor is a fall like any other: 120 of 300 health, whoever pushed you gets the credit, and you come out of a drain somewhere else. Things that
 go in do not come back. Computer players look before they walk, and still get pushed.
 
-**Auto goes somewhere else every round**, and round again after seven. The three lists, by how many people turned up, are `TURNS` in `sim/chaos/maps.ts`. The results
+**Auto goes somewhere else every round.** The three lists, by how many people turned up, are `TURNS` in `sim/chaos/maps.ts`. The results
 screen says where next.
 
 **Water.** Dropping in from high enough is a splash that throws everybody near you, and from higher still a CANNONBALL. Landing in water never hurts.
 
-**What only this street does.** Every street has at least two, and `gigs.test.ts` fails if one ever does not. They follow the
-same rules as everything else: they can be hit, thrown at and blamed on somebody.
-
-| Street | Tricks of its own |
-| --- | --- |
-| The Corner | **The claw**: every 13 to 21 seconds the arcade's claw picks somebody, shows a ring, comes down and carries them off. Hit it and it lets go. Hit the machine by the arcade and it comes now, on your account. **The night train**: three gratings in the ground blow for 1.3 seconds out of every 13, and lift whoever is on them to 4.6 |
-| The Strip | **The slot machine**, outside the casino: hit it for nothing (26%), four coins (34%), fourteen (12%), three rubber ducks (18%) or a fridge at high speed (10%). **The golden duck** on the roof, below |
-| The Building Site | **The wrecking ball** never stops swinging. Hit it and it swings harder, and what it does next is yours. **The conveyor belt** along the front carries people, bombs and coins off its far end |
-| The Roost District | **The bass**: hit either speaker and, three quarters of a second later, everybody on the dance floor leaves it, upwards. **The valet**: hit the ticket machine and your car is brought round, by air |
-| The Penthouse | **The pool**: chest deep, slow, and it conducts. A toaster, a broken lamp or a vending machine makes it live for 2.4 seconds, after a warning. **Boards, floats, parasols and the awning** throw you; hold jump to go higher. **Hot air** holds you up over three vents. Falling off costs 190 instead of 110 |
-| The Canal | **The current** takes you to **the weir**, which puts you through a pipe and out over the far quay. **The bridge** goes up for **the barge** every eleven seconds, whoever is on it, and the barge has right of way over anybody in the water. The water conducts here too |
-| Fool's Gold | **The carts**: three of them, round and round the hole at 5.4 tiles a second. In front of one is bad. On top of one is free travel. **The hole**. **Seams of gold**: hit one and it pays two coins (66%), nine (12%), or drops some of the ceiling (22%). **Barrels** fizz for 0.9 seconds after they are hit and go off wherever they have got to. **The ceiling**: any bang brings four rocks down round it |
-| The Understory | **The gorge**, with a log across it for the careful. **Mushrooms** throw whoever lands on them; hold jump to go higher, and it is possible to cross without touching the log. **Four plants** eat whoever comes within 1.25, chew for 1.15 seconds and spit them 13 tiles a second in a direction of their own. They eat ducks and bins as well, and spit those too |
-| Quiet Hours | **The chandelier**: hit either bell pull, or make a bang near it, and after 0.85 seconds of creaking and a ring on the floor it comes down on the ballroom, then is wound back up. **The first owner**: every 7 to 13 seconds something near somebody is lifted, thought about, and thrown at them. **Beds** are beds |
+**Away from the corner** there are no taxis, no van and no bouncer. Everybody waits outside The Roost, and is back there for the ending.
 
 The host can choose any. Waiting happens on the street the round will use, once
 the host has picked one. The Strip has a **small map**: you, the ring, the van, the
@@ -277,10 +248,3 @@ twenty seconds, then lets them scatter. The ring and the cash van do this now. N
 line: the casino hits a jackpot, a legendary weapon lands, a nightclub opens, one district loses power,
 somebody gets a bounty, a vault unlocks. Exploring, chasing, fighting, chaos, and
 round again.
-
-Ideas for places: the docks, the rooftops, the subway below the tunnel.
-
-A new street is one entry in `sim/chaos/maps.ts` (what stands where, and where people
-arrive), its buildings in `scripts/models`, and a flat drawing in `render/flatStrip.ts`.
-`tests/unit/maps.test.ts` checks that everything fits, nothing overlaps, every corner
-can be walked to, and a round of bots finds fights, weapons and taxis on it.
