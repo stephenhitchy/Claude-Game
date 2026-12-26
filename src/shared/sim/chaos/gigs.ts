@@ -79,6 +79,9 @@ interface Press {
   cause: number;
 }
 
+/** What there is to set off, if nobody else will. */
+const WILD: ReadonlySet<string> = new Set(['lever', 'bell', 'cabinet', 'slots', 'speaker', 'ticket', 'ore']);
+
 export class Machines {
   claw: { x: number; y: number; z: number; mood: 'rest' | 'eye' | 'down' | 'up' | 'along' | 'home'; t: number; cause: number; owl: number; thing: number; to: Spot } | null = null;
   ball: { x: number; y: number; z: number; v: number; swing: number; phase: number; cause: number; tick: number; bumped: Map<number, number> } | null = null;
@@ -93,6 +96,27 @@ export class Machines {
   readonly works: Works;
   /** Outside, while everybody waits, it only comes if somebody puts a coin in. */
   asleep = false;
+  /** Towards the end of the night everything goes off by itself, one thing after another. */
+  wild = false;
+  private wildIn = 0;
+  private lately: number[] = [];
+  goWild(): void {
+    this.wild = true;
+    this.wildIn = 1.4;
+    this.say('wild', 0, { x: this.world.map.w / 2, y: this.world.map.d / 2 });
+  }
+  private stepWild(): void {
+    if (!this.wild || (this.wildIn -= DT) > 0) return;
+    const { world } = this;
+    this.wildIn = 1.2 + world.rng() * 1.3;
+    const all = [...world.things.values()].filter((t) => WILD.has(t.kind) && !t.broken && !this.lately.includes(t.id));
+    const cause = world.note('event', 'wild', NOBODY, NOBODY);
+    if (this.ball && world.rng() < 0.3) return this.shove(0.14, cause);
+    const t = all[Math.floor(world.rng() * all.length)];
+    if (!t) return void (this.lately = []);
+    this.lately = [...this.lately, t.id].slice(-3);
+    this.press(t, 10, cause);
+  }
 
   constructor(private readonly world: ChaosWorld) {
     this.works = new Works(world);
@@ -117,6 +141,7 @@ export class Machines {
     this.stepTraps();
     this.stepHaunt();
     this.works.step();
+    this.stepWild();
     for (const [id, p] of this.pressed) {
       const t = this.world.things.get(id);
       p.rest -= DT;

@@ -1,5 +1,6 @@
 import { HOME, MIXER, SITE, SITE_GIGS, TOP } from '../../src/shared/sim/chaos/site.ts';
 import { rideAt } from '../../src/shared/sim/movement.ts';
+import { lever } from './beasts2.ts';
 import { pick, reseed, rnd } from './city.ts';
 import { truss } from './district.ts';
 import { floors, type Job, lay, lip, mottle, movers, worn } from './floors.ts';
@@ -248,7 +249,7 @@ export function site(): Part[] {
     }), 0.022, { col: '#dfe6ff', seg: 4, surf: METAL });
     for (const [x, z, y] of [r.a, r.b]) t.box(x, max(0, y - 0.6), z, 0.1, min(2.4, y + 1.6), 0.1, { col: '#3a4276', r: 0.015, surf: METAL });
   }
-  Object.assign(parts, movers(SITE, own), { prop_lamp: flood(), prop_spin_arm: digger() });
+  Object.assign(parts, movers(SITE, own), { prop_lamp: flood(), prop_spin_arm: digger(), prop_lever: lever() });
 
   /* ---------- the crane ---------- */
   const ball = SITE_GIGS.ball!;

@@ -756,3 +756,25 @@ describe('The Scrapyard', () => {
     assert.ok(s.owl(0).dead > 0);
   });
 });
+
+describe('the end of the night', () => {
+  const night = (map: 'yard' | 'casino' | 'corner', shows: number) => {
+    const s = new Street({ map, slots: [0, 1], seconds: 30, real: true, chaos: { shows } });
+    s.run(9);
+    const before = s.of('gig').filter((e) => e.id === 'lever' || e.id === 'bell' || e.id === 'coin' || e.id === 'slots').length;
+    s.run(20);
+    return { s, before, after: s.of('gig').filter((e) => e.id === 'lever' || e.id === 'bell' || e.id === 'coin' || e.id === 'slots').length };
+  };
+  test('for the last twenty seconds the machines do not wait to be asked', () => {
+    for (const map of ['yard', 'casino', 'corner'] as const) {
+      const { s, before, after } = night(map, 3);
+      assert.equal(before, 0, map);
+      assert.equal(gigs(s, 'wild').length, 1, 'and it is said once');
+      assert.ok(after >= (map === 'corner' ? 2 : 6), `${map}: ${after}`);
+    }
+  });
+  test('unless the host would rather they did', () => {
+    const { s, after } = night('casino', 0);
+    assert.equal(after + gigs(s, 'wild').length, 0);
+  });
+});

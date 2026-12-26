@@ -10,7 +10,7 @@ const OTHER: Record<string, string> = {
   rotor: 'a parked helicopter', jib: 'the crane', signpost: 'a very large sign', mill: 'a water wheel', arm: 'something going round', radar: 'the radar', flipper: 'a flipper', brush: 'a car wash', bumper: 'a bumper', dice: 'a very large die',
   discoball: 'the disco ball', tumbleweed: 'a tumbleweed', door: 'a door', shelf: 'a bookcase', floor: 'the floor', plate: 'a loose stone', gas: 'the air', spring: 'the springs',
   geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
-  press: 'the compactor', dog: 'the dog', magnet: 'a very large magnet', teeth: 'the shredder', horn: 'a school bus',
+  press: 'the compactor', dog: 'the dog', magnet: 'a very large magnet', teeth: 'the shredder', horn: 'a school bus', wild: 'the machines',
 };
 /** "a frying pan", for sentences. */
 export function phrase(what: string): string {
@@ -41,7 +41,7 @@ const EVENT: Partial<Record<Cause['kind'], (w: string, c: Cause) => string>> = {
   bite: (w) => `${w} got angry`,
   drop: (w, c) => (c.what === 'valet' ? 'the valet brought the car round' : `${w} came down`),
   press: (w, c) => (c.what === 'boulder' ? 'a boulder started rolling' : c.what === 'discoball' ? 'somebody brought down the disco ball' : c.what === 'tumbleweed' ? 'the wind got up' : c.what === 'dice' ? 'somebody rolled the dice' : c.what === 'armor' ? 'an empty suit of armor moved' : c.what === 'lamp' ? 'a lamp was too close' : c.what === 'magnet' ? 'somebody switched the magnet on' : `somebody pressed ${w}`),
-  event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : c.what === 'geese' ? 'geese flew over' : c.what === 'laser' ? 'somebody aimed the laser show' : c.what === 'pigeons' ? 'the pigeons came back' : c.what === 'slipper' ? 'somebody woke his mother' : c.what === 'parcel' ? 'a care package was sent' : c.what === 'gas' ? 'something started to smell' : 'fate intervened'),
+  event: (_w, c) => (c.what === 'neighbour' ? 'the neighbours complained' : c.what === 'geese' ? 'geese flew over' : c.what === 'laser' ? 'somebody aimed the laser show' : c.what === 'pigeons' ? 'the pigeons came back' : c.what === 'slipper' ? 'somebody woke his mother' : c.what === 'parcel' ? 'a care package was sent' : c.what === 'gas' ? 'something started to smell' : c.what === 'wild' ? 'the machines had had enough' : 'fate intervened'),
 };
 /** One link of a chain in plain words. {0}-{7} stand for player slots. */
 export function describe(c: Cause): string {

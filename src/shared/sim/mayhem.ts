@@ -31,6 +31,8 @@ const HEAL_PER_COIN = 3;
 const LOOT_CAP = 44;
 /** Heavy enough to be furniture, whether or not it is bolted down. */
 const BULKY = 5;
+/** How long before the end the machines stop waiting to be asked. */
+const WILD_SECONDS = 20;
 const secs = (s: number) => Math.round(s * TICK_HZ);
 
 interface Loot {
@@ -228,6 +230,8 @@ export class Mayhem implements Round {
   }
 
   protected tickLoot(left: number): void {
+    // The last of the evening. Nobody has to touch anything.
+    if (left <= WILD_SECONDS && !this.world.machines.wild && this.world.chaos.shows > 0) this.world.machines.goWild();
     if (!this.lastCall && left <= LAST_CALL_SECONDS) {
       this.lastCall = true;
       this.world.emit({ k: 'lastcall' });

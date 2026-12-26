@@ -780,6 +780,9 @@ function gig(id: string, s: number, n: number): void {
       return [0, 0.05, 0.13, 0.2].forEach((at, i) => tone({ f: vary(700 + i * 190, 0.2), type: 'square', at, len: 0.18, gain: 0.2, attack: 0.001 }));
     case 'magnet2':
       return tone({ f: 130, to: 44, type: 'sawtooth', len: 0.5, gain: 0.3 });
+    case 'wild0':
+      hiss({ from: 200, to: 2400, len: 1.6, gain: 0.3, attack: 0.9 });
+      return [0, 0.22, 0.44, 0.66, 0.88, 1.1].forEach((at, i) => tone({ f: 180 + i * 46, type: 'sawtooth', at, len: 0.2, gain: 0.16 }));
     case 'horn0':
       return [311, 392].forEach((f) => tone({ f, type: 'sawtooth', len: 0.9, gain: 0.22, attack: 0.02 }));
     case 'boulder0':

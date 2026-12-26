@@ -105,6 +105,11 @@ At a random time, on any map, one of five things happens to everybody. A siren a
 One or two a round normally, three in Chaos, up to five by house rule, none in Competitive. Whoever sets one off with a rooftop button is blamed for it.
 Rules in `sim/chaos/shows.ts`. *People have not tried them.*
 
+### The last twenty seconds
+
+"The machines have had enough." Every second or two one of the map's levers, bells, speakers or slot machines goes off by itself until the round is over, so each place ends its own way:
+dice in the casino, waves on the hotel roof, the magnet in the yard. Off when big events are set to none, which includes Competitive.
+
 ### The regulars
 
 Seven owls who are always outside The Roost (`server/regulars.ts`). The host adds as

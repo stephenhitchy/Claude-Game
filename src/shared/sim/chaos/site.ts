@@ -100,7 +100,9 @@ export const SITE: readonly Placed[] = [
 
   /* ---------- where the noise comes from ---------- */
   slab('deck', MIXER.x, MIXER.y, 0, 5.4, 3.8, 0.03, { look: 'cement', paint: '#a8a4b4', fill: 0.22, slow: 0.42 }),
-  slab('deck', MIXER.x, MIXER.y, 0, MIXER.r * 2, MIXER.r * 2, MIXER.top, { look: 'mixer', paint: '#e8963a', round: true, turns: 2.9 }),
+  slab('gate', MIXER.x, MIXER.y, 0, MIXER.r * 2, MIXER.r * 2, MIXER.top, { look: 'mixer', paint: '#e8963a', round: true, turns: 2.2, gives: { on: 'pull', name: 'mixer', after: 0.3, lasts: 6 }, opens: { turns: 6.5 } }),
+  // It has two settings. One of them is painted over.
+  at('lever', 23.6, 13.35, { pulls: 'mixer' }),
   slab('lift', 0, 0, 0.1, 1.5, 1.5, 0.85, { look: 'cart', paint: '#ffcb45', path: { go: 1, wait: 0, loop: [[19.6, 5.4], [28.4, 5.4], [28.4, 11.8], [19.6, 11.8]], pace: 4.6 } }),
   slab('lift', 0, 0, 0.1, 1.5, 1.5, 0.85, { look: 'cart', paint: '#ff8a3c', path: { go: 1, wait: 0, from: 3.3, loop: [[19.6, 5.4], [28.4, 5.4], [28.4, 11.8], [19.6, 11.8]], pace: 4.6 } }),
   // Scaffolding, two lifts of it, and what it was meant to be next to.

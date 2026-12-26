@@ -286,7 +286,9 @@ none of it is sent and none of it can disagree.
 
 **83. The Lot became The Scrapyard by buying the land next door.** Fifteen tests and eleven film scenes are staged on the old lot, at the same coordinates. The new land is to the right of it and in front of it, as The Strip is to The Corner.
 
-**84. A machine checks the floor plans.** With thirteen maps nobody can walk them all after every change. The tests found rings over holes, arrival points on railway lines, a corridor nobody could leave and a gangway with no floor in it. None of them had been seen in a picture.
+**84. Every map has an ending, and nobody wrote thirteen of them.** For the last twenty seconds something on the map is set off at random every second or two. What that means is whatever that map has.
+
+**85. A machine checks the floor plans.** With thirteen maps nobody can walk them all after every change. The tests found rings over holes, arrival points on railway lines, a corridor nobody could leave and a gangway with no floor in it. None of them had been seen in a picture.
 
 ## Tools we looked at
 
