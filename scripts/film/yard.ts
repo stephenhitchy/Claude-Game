@@ -94,6 +94,11 @@ export const YARD_SCENES: Record<string, () => Staged> = {
     (['eyes', 'bat', 'plunger', 'mic'] as const).forEach((id, i) => s.w.supply.fill(s.w.supply.pads[i]!, i, id));
     s.w.supply.idle = false;
   }, { 0: [wait(1.6, { aim: 0 }), go(9, 7, 0.2), wait(1.6, { aim: 0.6 }), go(11.2, 10.4), wait(6, { aim: 0.2 })] }),
+  /** The tall one by the gate, a bat, and somebody standing where it says not to. */
+  stack: yard(4, (s) => {
+    s.put(0, 22.5, 6.6); s.put(1, 17.25, 3.25); s.put(2, 19.1, 6.9); s.put(3, 15.2, 5.2); s.give(1, 'bat');
+    (s.w.machines.works as unknown as { gates: Array<{ g: { slow?: number }; hp: number }> }).gates.find((g) => g.g.slow)!.hp = 5;
+  }, { 0: [wait(5.4, { aim: -2.62 }), go(21, 6.4, 0.2), leap(19, 6), wait(3)], 1: [wait(0.8, { aim: 0 }), press(attack, 0), wait(6)], 2: [wait(6)], 3: [wait(5)] }),
   /** One bat, one edge, and a long time to think about it. Off the corner, off a tower, and into the canal. */
   over: on('corner', 3, (s) => {
     s.put(0, 9.6, 12.2, 100); s.put(1, 9.6, 11.25); s.put(2, 11.4, 9.6); s.give(1, 'bat'); s.give(2, 'pan');

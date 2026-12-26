@@ -604,6 +604,23 @@ export class Street {
     const wide = w > d;
     mesh.visible = true;
     const shake = this.fittings.creak.has(t.id) && !t.broken && !calm ? Math.sin(this.time * 52 + t.id) * 0.025 : 0;
+    if (p.gives!.on === 'fallen') {
+      // What fell is drawn lying there. This is only the part you can stand on.
+      mesh.visible = false;
+      return;
+    }
+    if (p.gives!.slow) {
+      // Slowly, then not slowly.
+      q.age = t.broken ? q.age + dt : 0;
+      const f = Math.min(1, q.age / p.gives!.slow);
+      const bounce = f >= 1 ? Math.max(0, 1 - (q.age - p.gives!.slow) / 0.35) : 0;
+      const [ty, a] = [p.gives!.topples![1], (Math.PI / 2) * (f ** 2.6 - 0.035 * Math.sin(bounce * Math.PI))];
+      mesh.position.set(t.x, t.z + Math.sin(a) * d * 0.5, t.y + Math.sign(ty) * (d / 2) * (1 - Math.cos(a)));
+      mesh.rotation.set(Math.sign(ty) * a + shake * 0.35, 0, shake * 0.5);
+      if (f >= 1 && q.roll < 1) for (let i = 0; i < 7; i++) this.fx.dust(t.x + rand(-1.4, 1.4), t.y + d / 2 + (h * (i + 0.5)) / 7, 8, '#cbb8a0');
+      q.roll = f >= 1 ? 1 : 0;
+      return;
+    }
     if (door) {
       // On a hinge at one end, and out of the way.
       const [long, turn] = [(wide ? w : d) / 2 - 0.05, k * 1.75];

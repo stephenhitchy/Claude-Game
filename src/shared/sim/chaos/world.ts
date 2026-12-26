@@ -291,6 +291,8 @@ const newStats = (): FighterStats => ({
  */
 /** The way about each street before anything has happened to it. The same for everybody, every night. */
 const WAYS = new WeakMap<StreetMap, Nav>();
+/** The same, once whatever was going to come down has. Worked out at the start, because nobody wants to wait for it in the middle. */
+const AFTER = new WeakMap<StreetMap, Nav>();
 
 export class ChaosWorld {
   tick = 0;
@@ -338,6 +340,9 @@ export class ChaosWorld {
   /** Counts every time the street is rearranged, so nothing has to look down more often than it needs to. */
   layoutTick = 0;
   private nav: Nav | null = null;
+  private navAfter: Nav | null = null;
+  /** Something big has come down, and the map is a different shape from here on. */
+  shifted = false;
   private navFor: Solid[] = [];
   /** Tells the mode about somebody on a rope. */
   towed(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void {
@@ -366,7 +371,10 @@ export class ChaosWorld {
     this.pits = map.layout.some((p) => p.pit);
     this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
     this.env.onSpring = (v) => this.bounced(v);
-    map.layout.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p));
+    map.layout.forEach((p, id) => {
+      this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p);
+      if (p.gives?.on === 'fallen') Object.assign(this.things.get(id)!, { broken: true, dirty: true });
+    });
     this.rebuildSolids();
     this.eventIn = this.nextEvent();
     this.machines = new Machines(this);
@@ -1158,6 +1166,7 @@ export class ChaosWorld {
    */
   tidy(): boolean {
     for (const [id, p] of this.map.layout.entries()) {
+      if (p.gives?.on === 'fallen') continue;
       const t = this.things.get(id);
       if (t && !t.broken && !t.tireLost && Math.hypot(t.x - p.x, t.y - p.y) < 0.6 && Math.abs(t.z - (p.z ?? 0)) < 0.1) {
         t.hp = t.spec.hp * this.chaos.toughness;
@@ -1230,6 +1239,11 @@ export class ChaosWorld {
   /** How to get about, for owls who cannot see the street. Only streets with stairs need it. */
   get ways(): Nav | null {
     if (!this.map.tall) return null;
+    if (this.tick === 0 && !AFTER.has(this.map) && this.map.layout.some((p) => p.gives?.on === 'fallen')) AFTER.set(this.map, new Nav(this.walked(true), this.map.layout, this.map));
+    if (this.shifted && this.nav && this.nav !== this.navAfter) {
+      this.nav = this.navAfter = AFTER.get(this.map) ?? new Nav(this.walked(true), this.map.layout, this.map);
+      this.navFor = this.floors;
+    }
     // Working it out takes a moment, so it is done once for each street, and again only round a floor that has gone.
     // A lamp more or less can be walked round.
     if (!this.nav) {
@@ -1243,10 +1257,11 @@ export class ChaosWorld {
     return this.nav;
   }
   /** The street as somebody planning a walk should think of it: doors open, and floors that come back never gone. */
-  private walked(): Solid[] {
+  private walked(after = this.shifted): Solid[] {
     const gates = this.map.layout.filter((p) => p.gives);
     if (!gates.length) return this.still;
-    return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter((p) => p.gives!.on !== 'near').map((p) => footprint(p))];
+    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.slow));
+    return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter(there).map((p) => footprint(p))];
   }
 
   /** Room for something of this size, among whatever is still standing. */

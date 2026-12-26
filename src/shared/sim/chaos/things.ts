@@ -195,8 +195,8 @@ export interface Placed {
 }
 
 export interface Gives {
-  /** Somebody coming near, somebody standing on it, somebody hitting it, or whatever pulls `name`. */
-  on: 'near' | 'stood' | 'hit' | 'pull';
+  /** Somebody coming near, somebody standing on it, somebody hitting it, or whatever pulls `name`. `fallen` is the other way round: not there at all until something of that name has come down, and there for good after that. */
+  on: 'near' | 'stood' | 'hit' | 'pull' | 'fallen';
   name?: string;
   /** Seconds of warning, and how long it is gone for. */
   after?: number;
@@ -205,6 +205,9 @@ export interface Gives {
   hp?: number;
   /** It does not vanish, it falls over, this way and this far. */
   topples?: readonly [x: number, y: number];
+  /** Something big: seconds on its way down, and what it does to whoever is under it. */
+  slow?: number;
+  hurts?: number;
 }
 
 /** For writing layouts with: bolted down, not bolted down, a piece of terrain by its middle, a leg to stand one on. */
@@ -353,7 +356,7 @@ export const blocks = (p: { kind: ThingKind; path?: Path; opens?: Placed['opens'
 export const asIs = <P extends Partial<Placed>>(p: P, broken: boolean): P => (broken && p.opens ? { ...p, ...p.opens } : p);
 
 /** The street as somebody planning a walk should think of it: every door open, and every rotten board still there. */
-export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near').map((p) => footprint(p));
+export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near' && p.gives?.on !== 'fallen').map((p) => footprint(p));
 
 /** Solids for movement, given which layout things are gone or broken. */
 export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', layout: readonly Placed[] = LAYOUT): Solid[] {

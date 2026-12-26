@@ -11,7 +11,7 @@ import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
 import { DESERT_GIGS, RAIL, TOMB } from '../../src/shared/sim/chaos/desert.ts';
 import { BUMPS, CASINO_GIGS, LANE, PIN, WHEEL } from '../../src/shared/sim/chaos/casino.ts';
-import { DOGHOUSE, PRESSED, SHREDDER, YARD_GIGS } from '../../src/shared/sim/chaos/yard.ts';
+import { DOGHOUSE, PRESSED, SHREDDER, TOWER, YARD_GIGS, YARD_SPAWNS } from '../../src/shared/sim/chaos/yard.ts';
 import { DOG, PRESS, pressAt } from '../../src/shared/sim/chaos/scrap.ts';
 import { weapon, weaponFromCode } from '../../src/shared/sim/chaos/weapons.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
@@ -652,6 +652,54 @@ describe('The Scrapyard', () => {
     assert.equal(weapon(weaponFromCode(out[0]!.n!)!).rarity, 'uncommon');
     assert.ok(![...s.w.things.values()].some((t) => t.kind === 'bat' && Math.abs(t.x - PRESSED.x) < 1.5 && Math.abs(t.y - PRESSED.y) < 1.4), 'and the old one does not');
     assert.ok([...s.w.things.values()].some((t) => t.spec.weapon === weaponFromCode(out[0]!.n!) && t.y > PRESSED.y + 1.4), 'it is on the ground outside');
+  });
+  describe('the tall one by the gate', () => {
+    const T = TOWER;
+    const foot = T.y + T.d / 2;
+    const floorAt = (s: Street, y: number) => s.w.floorAt(T.x, y, 99);
+    test('it is there for a minute, warns you, comes down across the gate, and stays down', () => {
+      const s = new Street({ map: 'yard', slots: [0, 1], real: true, seconds: 120 });
+      s.put(0, T.x, foot + 3);
+      s.put(1, T.x + 3.5, foot + 3);
+      assert.ok(Math.abs(floorAt(s, T.y) - T.h) < 0.01 && floorAt(s, foot + 1.5) === 0);
+      let warned = 0, down = 0;
+      s.run(66, (i) => {
+        const now = s.events.filter((e) => e.k === 'gig').map((e) => (e.k === 'gig' ? `${e.id}${e.s}` : ''));
+        if (!warned && now.includes('stack0')) warned = i / 30;
+        if (!down && now.includes('landslide0')) down = i / 30;
+        return {};
+      });
+      assert.ok(Math.abs(warned - 60) < 0.2 && down - warned > 3 && down - warned < 3.8, `${warned}, ${down}`);
+      const hits = s.of('hit').filter((h) => h.m === 'crush');
+      assert.deepEqual([...new Set(hits.map((h) => h.p))], [0], 'whoever was under it, and nobody else');
+      assert.equal(floorAt(s, T.y), 0, 'there is a gap where it was');
+      assert.ok(Math.abs(floorAt(s, foot + 1.5) - 1.2) < 0.01, 'and something to climb where it is');
+      s.put(0, T.x, foot + 1.5, 100, 1.2);
+      s.run(5);
+      assert.ok(Math.abs(s.owl(0).body.z - 1.2) < 0.02, 'which will hold you, for good');
+    });
+    test('or sooner, if somebody keeps hitting it, and then it is their fault', () => {
+      const s = yard();
+      s.put(0, T.x - 1.75, T.y);
+      s.put(1, T.x, foot + 2);
+      s.owl(0).safe = 0;
+      for (let i = 0; i < 12 && !s.of('gig').some((e) => e.id === 'stack' && e.s === 0); i++) { s.give(0, 'bat'); s.click(0, 0); }
+      assert.ok(s.of('gig').some((e) => e.id === 'stack' && e.s === 0));
+      s.put(1, T.x, foot + 2);
+      s.run(4);
+      assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'crush' && h.by === 0));
+    });
+    test('and everybody can still get everywhere afterwards', () => {
+      const s = yard();
+      const before = s.w.ways!;
+      s.w.machines.works.pull('stack', -1);
+      s.run(5);
+      const after = s.w.ways!;
+      assert.notEqual(before, after);
+      const from = [15, 6, 0] as const;
+      const all = YARD_SPAWNS.filter(([x, y, z = 0]) => after.far(from, [x, y, z]) === Infinity || after.far([x, y, z], from) === Infinity);
+      assert.deepEqual(all, []);
+    });
   });
   test('rubbish comes out as smaller rubbish', () => {
     const s = yard();

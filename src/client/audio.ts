@@ -759,6 +759,16 @@ function gig(id: string, s: number, n: number): void {
     case 'floor1':
       hiss({ from: 2600, to: 500, len: 0.16, gain: 0.5, attack: 0.001 });
       return tone({ f: 340, to: 90, type: 'square', len: 0.12, gain: 0.2 });
+    case 'stack0':
+      // Metal, thinking about it. Then a horn, because somebody has seen.
+      [0, 0.5, 0.95, 1.3, 1.6, 1.85].forEach((at, i) => tone({ f: 190 - i * 14, to: 120 - i * 8, at, type: 'sawtooth', len: 0.34, gain: 0.16, vib: [23, 18] }));
+      return [0.1, 0.7, 1.3].forEach((at) => tone({ f: 415, to: 415, at, type: 'square', len: 0.3, gain: 0.12 }));
+    case 'stack1':
+      return hiss({ from: 300, to: 1500, len: 0.95, gain: 0.35, attack: 0.5 });
+    case 'landslide0':
+      tone({ f: 70, to: 24, type: 'sine', len: 0.9, gain: 1, attack: 0.002 });
+      [0, 0.06, 0.15, 0.27, 0.42].forEach((at) => tone({ f: 500 + at * 900, to: 120, at, type: 'square', len: 0.09, gain: 0.14 }));
+      return hiss({ from: 1800, to: 160, len: 1.1, gain: 0.7, type: 'lowpass', attack: 0.002 });
     case 'topple0':
       tone({ f: 80, to: 30, type: 'sine', len: 0.4, gain: 1, attack: 0.002 });
       return hiss({ from: 700, to: 200, len: 0.5, gain: 0.5, type: 'lowpass', attack: 0.002 });

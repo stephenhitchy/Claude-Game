@@ -33,6 +33,8 @@ export const STILTS = { x0: 20.4, y0: 17.2, x1: 24.4, y1: 20.8, top: 2.4 } as co
 export const BUS = { x0: 9, y0: 22.4, x1: 18.4, y1: 25.4, deck: 0.22 } as const;
 export const SHREDDER = { x0: 24.5, y0: 22.5, x1: 30.5, y1: 25 } as const;
 export const DOGHOUSE = { x: 12.8, y: 17.4, chain: 4.2 } as const;
+/** The tall one. It comes down across the gate a minute in, or whenever somebody has hit it enough. */
+export const TOWER = { x: 19, y: 3.25, w: 2.3, d: 1.2, h: 6 * CAR } as const;
 const SIDE = { look: 'bus', paint: '#ffc23b', thick: 0.24, h: 1.15, z: BUS.deck } as const;
 const WINDOW: Partial<Placed> = { look: 'glass', gives: { on: 'hit', hp: 12, lasts: 16 } };
 const seat = (x: number, y: number) => slab('deck', x, y, BUS.deck, 0.5, 0.95, 0.62, { look: 'bus', paint: '#3f8f7a' });
@@ -80,7 +82,8 @@ export const YARD: readonly Placed[] = [
 
   /* ---------- the fence, which is cars ---------- */
   cars(19, 1.4, 2, 'y'),
-  cars(19, 3.7, 3, 'y'),
+  // Six of them, next to the gate, and nobody has ever checked. It says on the ground which way it goes.
+  slab('gate', TOWER.x, TOWER.y, 0, TOWER.w, TOWER.d, TOWER.h, { look: 'scrap', paint: '#c9566b', gives: { on: 'hit', name: 'stack', hp: 80, after: 2.4, lasts: Infinity, topples: [0, TOWER.h], slow: 0.95, hurts: 120 } }),
   cars(19, 9.5, 2, 'y'),
   cars(19, 11.8, 1, 'y'),
   // Along the back, going down, for anybody who can count.
@@ -176,6 +179,8 @@ export const YARD: readonly Placed[] = [
   loose('trash', 29.6, 20.8),
   loose('cone', 32.2, 24.4),
   loose('crate', 24.7, 0.9, 2 * CAR),
+  // What is left of the tall one, once it is lying down: a wall where the gate was, a way up on to everything beside it, and a gap where it stood.
+  slab('gate', TOWER.x, TOWER.y + TOWER.d / 2 + 2.3, 0, TOWER.w, 4.6, 1.2, { look: 'scrap', paint: '#c9566b', gives: { on: 'fallen', name: 'stack', lasts: Infinity } }),
 ];
 
 export const YARD_GIGS: Gigs = {
@@ -183,7 +188,8 @@ export const YARD_GIGS: Gigs = {
   press: { ...PRESSED, every: 9, from: 0, out: [30.4, 18, 0], v: [2.2, 8.5, 9], feed: [22.4, 15.2, 0.26] },
   dog: { x: DOGHOUSE.x, y: DOGHOUSE.y, chain: DOGHOUSE.chain, kennel: [11.3, 16.5] },
   magnet: { name: 'magnet', way: [[25.8, 8.4], [30.4, 15.2]], z: 3.7, r: 2.1 },
-  clock: [{ name: 'magnet', every: 31, from: 12 }],
+  // A minute in. Rounds are not long enough for there to be a next time.
+  clock: [{ name: 'magnet', every: 31, from: 12 }, { name: 'stack', every: 900, from: 840 }],
   spinners: [
     { x: 26, y: 23.75, z: -0.75, r: 1.25, arms: 6, pace: 4, look: 'teeth' },
     { x: 29, y: 23.75, z: -0.75, r: 1.25, arms: 6, pace: -4, look: 'teeth' },
