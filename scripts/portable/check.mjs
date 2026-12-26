@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
-const [file, pictures, maps = 'The Roost District,The Corner'] = process.argv.slice(2);
+const [file, pictures, maps = 'The Roost District,The Corner', quiet] = process.argv.slice(2);
 const [big, small] = maps.split(',');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
@@ -27,12 +27,21 @@ async function play(page, name, keep) {
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
   await page.getByRole('radio', { name: name === 'desktop' ? big : small, exact: true }).click();
+  if (quiet) await page.getByLabel('Big events a round').fill('0');
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
   const began = Date.now();
+  // How it is going, half a minute at a time: where a slow run is slow is worth more than how slow it was.
+  await page.evaluate(() => {
+    window.drawn = 0;
+    const count = () => (window.drawn++, requestAnimationFrame(count));
+    count();
+  });
+  const pace = [];
+  let mark = began;
   // Two hundred things and three quarters of a million triangles, drawn by a processor, take their time.
   const until = began + 900_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
@@ -46,6 +55,15 @@ async function play(page, name, keep) {
     heavy = Math.max(heavy, triangles);
     if (calls < 20) problems.push(`${name}: only ${calls} draw calls`);
     most = Math.max(most, calls);
+    if (Date.now() - mark > 30_000) {
+      const { n, where } = await page.evaluate(() => {
+        const n = window.drawn;
+        window.drawn = 0;
+        return { n, where: ['reel-card', 'out-is-film', 'out-is-down', 'kit'].find((c) => document.querySelector(`.${c}`)) ?? 'nothing' };
+      });
+      pace.push(`${where} ${(((Date.now() - mark) / n) | 0)} ms ${calls}/${Math.round(triangles / 1000)}k`);
+      mark = Date.now();
+    }
     // Somebody has to go and look for trouble.
     if (name === 'desktop') await page.keyboard.press(['w', 'a', 's', 'd', 'j'][Math.floor(Math.random() * 5)], { delay: 350 });
     else await page.waitForTimeout(350);
@@ -53,10 +71,12 @@ async function play(page, name, keep) {
   said.push(...Object.entries(got).map(([k, s]) => `${k} at ${s} s`), `at most ${most} draw calls and ${Math.round(heavy / 1000)} thousand triangles`);
   if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
   else await keep('receipt');
+  console.log(`${name}, milliseconds a frame: ${pace.join(', ')}`);
   console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${[...new Set(problems)].join('; ') || 'none'}`);
 }
 
 for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600 } }], ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }]]) {
+  if (name === 'phone' && small === 'none') continue;
   const context = await browser.newContext(options);
   // The plainest picture, or a round is over before it has been drawn twice.
   if (!path.basename(file).includes('yard')) await context.addInitScript(() => localStorage.setItem('ah:settings', JSON.stringify({ quality: 'low', shadows: 'off', bloom: false })));
