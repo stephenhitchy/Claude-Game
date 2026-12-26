@@ -21,6 +21,7 @@ export const BLOCKS: Record<MapId, Block> = {
   mine: { x0: -4, y0: -4, x1: 36, y1: 28, base: 5, roadEnd: 36 },
   forest: { x0: -4, y0: -4, x1: 36, y1: 30, base: 5, roadEnd: 36 },
   site: { x0: -4, y0: -4, x1: 34, y1: 28, base: 6, roadEnd: 34 },
+  airport: { x0: -1, y0: -1, x1: 38, y1: 30, base: 2.6, roadEnd: 38 },
   manor: { x0: -1, y0: -1, x1: 34, y1: 28, base: 2.6, roadEnd: 34 },
 };
 /** What the drawing of each one covers, in screen units. */
@@ -34,6 +35,7 @@ export const BOUNDS: Record<MapId, { left: number; right: number; top: number; b
   mine: { left: -36, right: 42, top: -13, bottom: 44 },
   forest: { left: -38, right: 42, top: -13, bottom: 45 },
   site: { left: -36, right: 40, top: -13, bottom: 44 },
+  airport: { left: -38, right: 44, top: -13, bottom: 46 },
   manor: { left: -36, right: 40, top: -13, bottom: 43 },
 };
 /** The rooftop sign: a corner box whose two faces carry one word each. */

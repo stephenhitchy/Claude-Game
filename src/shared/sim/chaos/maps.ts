@@ -1,5 +1,6 @@
 import { ARENA, type Solid } from '../arena.ts';
 import type { Gigs } from './gigs.ts';
+import { AIRPORT, AIRPORT_FOOD, AIRPORT_GIGS, AIRPORT_HOLES, AIRPORT_SPAWNS } from './airport.ts';
 import { CANAL, CANAL_FOOD, CANAL_GIGS, CANAL_HOLES, CANAL_SPAWNS } from './canal.ts';
 import { DISTRICT, DISTRICT_FOOD, DISTRICT_GIGS, DISTRICT_SPAWNS } from './district.ts';
 import { FOREST, FOREST_FOOD, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
@@ -45,7 +46,7 @@ export interface StreetMap {
   duck?: boolean;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
-export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site'] as const;
+export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site', 'airport'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 /** What a host may choose. `auto` goes somewhere else every round, and looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
@@ -178,6 +179,10 @@ export const MAPS: Record<MapId, StreetMap> = {
     id: 'site', name: 'The Building Site', blurb: 'Three floors, half of them in, and a show home made of plasterboard', w: 34, d: 28, layout: SITE, solids: [], away: true, tall: true, shut: true, drop: 120, gigs: SITE_GIGS,
     holes: SITE_HOLES, spawns: SITE_SPAWNS, food: SITE_FOOD, feast: [1.6, 2.4, 7.2],
   },
+  airport: {
+    id: 'airport', name: 'Gate 13', blurb: 'One airplane, one engine, and an emergency slide that ends in it', w: 38, d: 30, layout: AIRPORT, solids: [], away: true, tall: true, shut: true, drop: 110, gigs: AIRPORT_GIGS,
+    holes: AIRPORT_HOLES, spawns: AIRPORT_SPAWNS, food: AIRPORT_FOOD, feast: [34.6, 14.9, 5.6],
+  },
   corner: {
     id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: CORNER, spawns: MAYHEM_SPAWNS, gigs: { claw: { x0: 1.5, y0: 4.6, x1: 10, y1: 12.3, home: [1, 11.4] } }, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
@@ -219,9 +224,9 @@ export const CROWD = 4;
 export const MOB = 6;
 /** Where a night goes, by how many came. A different street every round, and round again after the last. */
 const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
-  few: ['corner', 'yard', 'manor', 'penthouse', 'site', 'mine', 'canal', 'forest'],
-  some: ['strip', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
-  many: ['district', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
+  few: ['corner', 'yard', 'manor', 'penthouse', 'site', 'mine', 'airport', 'canal', 'forest'],
+  some: ['strip', 'airport', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
+  many: ['district', 'airport', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
 };
 /** `round` is how many have been played already. */
 export function chooseMap(choice: MapChoice, players: number, round = 0): MapId {

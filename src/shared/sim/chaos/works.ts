@@ -52,7 +52,7 @@ export interface Spinner {
   every?: number;
   lasts?: number;
   from?: number;
-  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm';
+  look: 'rotor' | 'jib' | 'signpost' | 'mill' | 'arm' | 'radar';
 }
 export const SPINNER = { thick: 0.35, tall: 0.45, slow: 2.2 } as const;
 /** Which way the first arm points at this tick, and how fast it is going. */
@@ -71,7 +71,7 @@ export interface Passage {
   r: number;
   to: readonly [x: number, y: number, z: number];
   v: readonly [x: number, y: number, z: number];
-  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo';
+  look: 'portrait' | 'hollow' | 'chute' | 'fire' | 'mirror' | 'hatch' | 'loo' | 'engine';
   /** Only while this gate is open: its place in the layout. */
   behind?: string;
 }

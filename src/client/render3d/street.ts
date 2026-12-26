@@ -91,7 +91,7 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
   };
 });
 /** Every lamp on any street, once each: the bigger ones have the smaller one's. */
-export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout, ...MAPS.mine.layout, ...MAPS.forest.layout, ...MAPS.manor.layout, ...MAPS.site.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
+export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout, ...MAPS.penthouse.layout, ...MAPS.canal.layout, ...MAPS.mine.layout, ...MAPS.forest.layout, ...MAPS.manor.layout, ...MAPS.site.layout, ...MAPS.airport.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
 export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
 /** An untouched street, for the lobby. */
 

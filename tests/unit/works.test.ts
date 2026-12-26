@@ -8,6 +8,7 @@ import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
 import { HOME, LOOS, MIXER, SITE_GIGS, TRENCH } from '../../src/shared/sim/chaos/site.ts';
 import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
+import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
@@ -461,5 +462,54 @@ describe('The Roost District, with the lights on', () => {
       const [a, b] = SUBWAY[(i + 1) % 3]!;
       assert.ok(Math.hypot(s.owl(0).body.x - a, s.owl(0).body.y - b) < 4);
     });
+  });
+});
+
+describe('Gate 13', () => {
+  const gate = (n = 3) => {
+    const s = new Street({ map: 'airport', slots: Array.from({ length: n }, (_, i) => i), real: true });
+    for (let i = 0; i < n; i++) s.put(i, 2 + i * 1.5, 11.6);
+    return s;
+  };
+  test('somebody finds the door handle, and the cabin empties', () => {
+    const s = gate();
+    s.put(0, 17.4, 15.8, 100, CABIN); s.put(1, 8, 17.4, 100, CABIN); s.put(2, 14, 17.2, 100, CABIN);
+    s.click(0, 0, 'attack', 4);
+    for (const i of [1, 2]) assert.ok(s.owl(i).body.y > 18.4 || s.of('hit').some((h) => h.p === i), `${i} is out, at ${s.owl(i).body.x.toFixed(1)}, ${s.owl(i).body.y.toFixed(1)}`);
+  });
+  test('the engine pulls at one end and pushes at the other', () => {
+    const s = gate();
+    s.put(0, ENGINE.x1 + 3.4, 21.35); s.put(1, 7, 21.35);
+    s.run(10);
+    assert.ok(gigs(s, 'passage', 0).some((e) => e.p === 0), 'in');
+    for (const i of [0, 1]) assert.ok(s.of('hit').some((h) => h.p === i && h.m === 'edge'), `${i} out, and off`);
+  });
+  test('additional screening', () => {
+    const s = gate();
+    s.put(1, 12.5, 2.3); s.put(0, 11.1, 2.3);
+    s.run(1.2);
+    const p = AIRPORT_GIGS.passages![1]!;
+    assert.ok(gigs(s, 'passage', 1).some((e) => e.p === 1 && Math.abs(e.x / 100 - p.to[0]) < 0.1));
+  });
+  test('the luggage goes round, and somebody sitting on it', () => {
+    const s = gate();
+    s.put(0, 16, 1.4, 100, 0.22);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) { s.run(0.25); const { x, y } = s.owl(0).body; seen.add(`${x > 18 ? 'r' : 'l'}${y > 3 ? 'b' : 't'}`); }
+    assert.equal(seen.size, 4, [...seen].join());
+  });
+  test('ring for service', () => {
+    const s = gate();
+    s.put(1, 17.6, 6.2, 100, 0.12); s.put(0, 23.2, 4);
+    s.click(0, -Math.PI / 2, 'attack', 0.4);
+    s.put(1, 17.6, 7, 100, 0);
+    s.run(1.6);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0 && h.m === 'crush'));
+  });
+  test('one tower, one dish', () => {
+    const s = gate();
+    s.put(0, 33.2, 14, 100, 5.6);
+    s.run(9);
+    assert.ok(gigs(s, 'spinner').some((e) => e.p === 0));
   });
 });

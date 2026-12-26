@@ -158,6 +158,19 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
       { x: -1, y: -1, w: 1, d: 20.6, h: 2.2, color: '#3a74b8', rows: 0 },
     ],
   },
+  airport: {
+    past: 'water',
+    skin: { color: '#4a5a7a', down: 2.6 },
+    patches: [
+      { x0: 0, y0: 0, x1: 38, y1: 30, color: '#5a6078' }, { x0: 0.2, y0: 0.2, x1: 24, y1: 9.7, color: '#c9d2ea', joints: { every: 1.2, color: '#b4bfdc' } },
+      { x0: 0, y0: 25, x1: 30, y1: 28.8, color: '#3f4460' }, ...Array.from({ length: 9 }, (_, i) => ({ x0: 2 + i * 3, y0: 26.8, x1: 3.6 + i * 3, y1: 27.05, color: '#f4f6ff' })),
+    ],
+    backdrops: [
+      { x: 0, y: -1, w: 24, d: 1, h: 4.4, color: '#5a6fb0', rows: 1, from: 1.4 },
+      { x: 24, y: -1, w: 14, d: 1, h: 5, color: '#6a5fb0', rows: 1, from: 3 },
+      { x: -1, y: -1, w: 1, d: 11, h: 4.4, color: '#4f63a0', rows: 1, from: 1.4 },
+    ],
+  },
   manor: {
     past: 'dark',
     skin: { color: '#3b3560', down: 3 },
