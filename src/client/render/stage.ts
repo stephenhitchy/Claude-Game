@@ -9,7 +9,7 @@ import { carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { blocks, footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
-import { Signals } from '../signals.ts';
+import { type Jet, Signals } from '../signals.ts';
 import { adorn, drawAura, drawBeacon, drawSnack, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
@@ -140,6 +140,7 @@ export class Stage implements StageLike {
   private readonly director = new Director(FLAT);
   private take = 0;
   private jump = false;
+  private jets: Array<Jet & { t: number }> = [];
   private filming = false;
   private target(src: StageSource, world: WorldView, dt: number): { x: number; y: number; zoom: number } {
     const f = this.free;
@@ -358,10 +359,18 @@ export class Stage implements StageLike {
     if (show) items.push({ key: show.id === 'geese' ? -20 : this.depth(show.x, show.y, top(show.x, show.y), -0.3), draw: () => drawOmens(c, this.map, show, top, this.time, src.calm) });
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
-    for (const r of signals.ropes) {
-      const o = world.owls.find((q) => q.slot === r.from);
-      if (o && o.dead <= 0) drawRope(c, { x: o.x, y: o.y, z: o.z + 0.6 }, signals.end(r, world.owls, world.things));
+    for (const r of world.ropes ?? []) drawRope(c, r.a, r.b);
+    for (const j of signals.jets.splice(0)) this.jets.push({ ...j, t: 0.2 });
+    for (const j of this.jets) {
+      c.strokeStyle = `rgba(191, 234, 255, ${Math.max(0, j.t / 0.2).toFixed(2)})`;
+      c.lineWidth = 0.08 + 0.1 * j.n;
+      c.beginPath();
+      c.moveTo(isoX(j.x, j.y), isoY(j.x, j.y, j.z));
+      c.lineTo(isoX(j.tx, j.ty), isoY(j.tx, j.ty, j.tz));
+      c.stroke();
+      j.t -= 1 / 60;
     }
+    this.jets = this.jets.filter((j) => j.t > 0);
     for (const n of signals.notes) drawNote(c, n);
 
     // Lamp heads bloom over whatever stands behind them.

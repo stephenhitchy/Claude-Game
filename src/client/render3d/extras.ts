@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type PlaneGeometry, type Scene, Vector3 } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type PlaneGeometry, type Scene } from 'three';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, type Rarity } from '../../shared/sim/chaos/weapons.ts';
@@ -9,18 +9,17 @@ import { Signals } from '../signals.ts';
 import type { Fx } from './fx.ts';
 import type { Library } from './library.ts';
 import { ribbon } from './outline.ts';
+import { Ropes } from './ropes.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 
 const TAU = Math.PI * 2;
 const { sin, cos, max, min, floor, hypot, random } = Math;
-const UP = new Vector3(0, 1, 0);
 /** The camera never turns, so anything that should look at it always looks this way. */
 const AUDIENCE = Math.PI / 4;
 const BEAMS = 40;
 const LANDINGS = 8;
 const FLOORS = 3;
 const WEDGES = 10;
-const ROPES = 4;
 /** How tall the light over a weapon is, and how bright, by tier. Nothing for a frying pan. */
 const SHINE: Record<Rarity, readonly [tall: number, bright: number]> = { common: [0, 0], uncommon: [0.55, 0.4], rare: [0.85, 0.6], epic: [1.35, 0.85], legendary: [2, 1.05] };
 const TILES = ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf', '#c77dff'].map((c) => new Color(c));
@@ -53,15 +52,13 @@ export class Extras {
   private readonly beams: InstancedMesh;
   private readonly landings: Landing[] = [];
   private readonly floors: Array<{ root: Group; tiles: Mesh[]; ball: Mesh; shown: number }> = [];
-  private readonly ropes: Array<{ line: Mesh; end: Mesh }> = [];
+  private readonly ropes: Ropes;
   private readonly holes: Array<{ x: number; y: number; lid: Mesh; hole: Mesh }> = [];
   private readonly costumes = new Map<string, Costume>();
   private readonly toy: ToyMaterial;
   /** For things that are part of the road. */
   private readonly iron: ToyMaterial;
   private readonly m = new Matrix4();
-  private readonly a = new Vector3();
-  private readonly b = new Vector3();
   private readonly tint = new Color();
   private map: StreetMap | null = null;
   private time = 0;
@@ -110,22 +107,16 @@ export class Extras {
       scene.add(root);
       this.floors.push({ root, tiles, ball, shown: 0 });
     }
-    const cord = new CylinderGeometry(0.034, 0.034, 1, 6).translate(0, 0.5, 0);
-    for (let i = 0; i < ROPES; i++) {
-      const line = new Mesh(cord, new MeshBasicMaterial({ color: '#fff1dc' }));
-      const end = new Mesh(lib.props.get('plunger')!, this.toy);
-      line.visible = end.visible = false;
-      scene.add(line, end);
-      this.ropes.push({ line, end });
-    }
+    this.ropes = new Ropes(scene, this.signals, fx, lib.props.get('cup') ?? lib.props.get('plunger')!, this.toy);
   }
 
   clear(): void {
     this.signals.clear();
+    this.ropes.clear();
     for (const [key, c] of this.costumes) this.undress(key, c);
   }
 
-  update(dt: number, world: WorldView, calm: boolean, tall: (slot: number) => number): void {
+  update(dt: number, world: WorldView, calm: boolean, tall: (slot: number) => number, me: number | null = null): void {
     this.time += dt;
     for (const n of this.signals.notes) {
       // A held note, drawn as where it has got to.
@@ -136,7 +127,7 @@ export class Extras {
     this.light(world, dt, calm);
     this.drains(world);
     this.dance(world, dt, calm);
-    this.tether(world);
+    this.ropes.update(dt, world, me, calm);
     this.dress(world, dt, calm, tall);
   }
 
@@ -237,26 +228,6 @@ export class Extras {
       const a = random() * TAU;
       const q = random() * r;
       this.fx.emit('spark', z[2] / 100 + cos(a) * q, z[3] / 100 + sin(a) * q, (z[6] ?? 0) / 100 + 0.1, { vz: 1.8, g: 0, life: 0.5, size: 0.08, color: `#${TILES[floor(random() * TILES.length)]!.getHexString()}` });
-    });
-  }
-
-  private tether(world: WorldView): void {
-    this.ropes.forEach(({ line, end }, i) => {
-      const r = this.signals.ropes[i];
-      const o = r && world.owls.find((q) => q.slot === r.from && q.dead <= 0);
-      line.visible = end.visible = !!o;
-      if (!r || !o) return;
-      const to = this.signals.end(r, world.owls, world.things);
-      this.a.set(o.x, o.z + 0.7, o.y);
-      this.b.set(to.x, to.z, to.y).sub(this.a);
-      const long = max(0.05, this.b.length());
-      this.b.divideScalar(long);
-      line.position.copy(this.a);
-      line.quaternion.setFromUnitVectors(UP, this.b);
-      line.scale.set(1, long, 1);
-      // Cup first.
-      end.position.copy(this.a).addScaledVector(this.b, max(0, long - 0.85));
-      end.quaternion.copy(line.quaternion);
     });
   }
 

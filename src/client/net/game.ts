@@ -6,7 +6,8 @@ import type { Solid } from '../../shared/sim/arena.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
-import { FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { CHEST, type Pull } from '../../shared/sim/rope.ts';
+import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
@@ -96,6 +97,18 @@ export function carryAlong(owls: readonly OwlView[], things: ThingView[] | null)
     if (t) Object.assign(t, { x: o.x, y: o.y, z: o.z + (o.big ? 2.2 : 1.5), vx: 0, vy: 0, a: 0, thrown: false });
   }
 }
+/** A rope as drawn. An end on somebody goes where they are drawn, not where the server last had them. */
+export interface RopeView {
+  id: number;
+  by: number;
+  /** 0 the first is flying, 1 the second is, 2 tied. */
+  state: number;
+  left: number;
+  rest: number;
+  taut: number;
+  a: { x: number; y: number; z: number; owl: number };
+  b: { x: number; y: number; z: number; owl: number };
+}
 export interface WorldView {
   /** Mayhem only. Classic has always been played on the corner. */
   map?: StreetMap;
@@ -113,6 +126,8 @@ export interface WorldView {
   van?: VanRow | null;
   /** Whatever is happening to everybody. */
   show?: ShowView | null;
+  /** Everything that is tied to something. */
+  ropes?: readonly RopeView[];
   /** The round's clock as drawn, for things that run on time. */
   tick?: number;
   /** The height of whatever somebody at this height would come down on here. */
@@ -306,8 +321,9 @@ export class GameClient {
   /** The street at a tick: what stands still, and wherever the rest of it will be. */
   private at(tick: number): MoveEnv {
     if (!this.mayhem) return this.env;
-    if (!this.map.tall) return { ...this.env, tick };
-    return { ...this.env, tick, solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
+    const pulls = this.pulls(tick);
+    if (!this.map.tall) return { ...this.env, tick, ...(pulls ? { pulls } : {}) };
+    return { ...this.env, tick, ...(pulls ? { pulls } : {}), solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
   }
 
   private get isDead(): boolean {
@@ -383,7 +399,39 @@ export class GameClient {
     carryAlong(owls, world.things);
     let taxi: TaxiRow | null = b.c ?? a.c ?? null;
     if (a.c && b.c && a.c[1] === b.c[1]) taxi = [b.c[0], b.c[1], b.c[2], a.c[3] + (b.c[3] - a.c[3]) * f];
-    return { ...world, owls, taxi };
+    return { ...world, owls, taxi, ...(b.ro || a.ro ? { ropes: this.tied(a, b, f, owls, (present - then) * TICK_DT) } : {}) };
+  }
+
+  /** `ahead` is how much later moving floors are drawn than everything else is. */
+  private tied(a: Snapshot, b: Snapshot, f: number, owls: readonly OwlView[], ahead: number): RopeView[] {
+    const from = b.ro ?? [];
+    return from.map((r) => {
+      const was = a.ro?.find((q) => q[0] === r[0] && q[2] === r[2]) ?? r;
+      const side = (p: RopeEnd, q: RopeEnd) => {
+        const o = ANCHOR_KINDS[q[0]] === 'owl' ? owls.find((v) => v.slot === q[1]) : undefined;
+        if (o) return { x: o.x, y: o.y, z: o.z + CHEST, owl: o.slot };
+        const on = ANCHOR_KINDS[q[0]] === 'floor' ? ahead : 0;
+        const at = (n: 2 | 3 | 4) => (p[n] + (q[n] - p[n]) * f) / 100 + ((q[(n + 3) as 5 | 6 | 7] / 100) * on);
+        return { x: at(2), y: at(3), z: at(4), owl: -1 };
+      };
+      return { id: r[0], by: r[1], state: r[2], left: r[3] / 1000, rest: r[4] / 100, taut: (was[5] + (r[5] - was[5]) * f) / 100, a: side(was[6], r[6]), b: side(was[7], r[7]) };
+    });
+  }
+  /** What your own body is being pulled by, at a tick the server has not got to yet. */
+  private pulls(tick: number): Pull[] | undefined {
+    const last = this.buf.at(-1);
+    if (!last?.ro) return undefined;
+    const out: Pull[] = [];
+    const late = Math.max(0, Math.min(8, tick - 1 - last.k)) * TICK_DT;
+    for (const r of last.ro) {
+      if (r[2] !== 2) continue;
+      for (const [mine, other] of [[r[6], r[7]], [r[7], r[6]]] as const) {
+        if (ANCHOR_KINDS[mine[0]] !== 'owl' || mine[1] !== this.slot) continue;
+        const [vx, vy, vz] = [other[5] / 100, other[6] / 100, other[7] / 100];
+        out.push({ x: other[2] / 100 + vx * late, y: other[3] / 100 + vy * late, z: other[4] / 100 + vz * late, vx, vy, vz, rest: r[4] / 100, share: mine[8] / 100 });
+      }
+    }
+    return out.length ? out : undefined;
   }
 
   /** Everything there is to stand on, as last drawn. */

@@ -22,7 +22,7 @@ import { doorOpen } from '../music/cue.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
-import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
+import { SNAP_WHYS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
 import { makeDemo } from '../net/demo.ts';
 import { lifted, type OwlView, type WorldView } from '../net/game.ts';
@@ -520,7 +520,7 @@ export class Stage3 implements StageLike {
       if (t && o.dead <= 0) t.z = o.z + tall(o.slot) + 0.04;
     }
     this.street.update(dt, world, src.calm);
-    this.street.extras.update(dt, world, src.calm, tall);
+    this.street.extras.update(dt, world, src.calm, tall, this.slotOf(src));
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
     const self = world.owls.find((o) => o.slot === this.slotOf(src)) ?? null;
     this.landings.update(world, this.slotOf(src), dt, src.calm);
@@ -939,8 +939,14 @@ export class Stage3 implements StageLike {
           else fx.dust(x, y, 3);
           break;
         }
-        case 'rope':
-          if (e.o >= 0 || e.t >= 0) fx.pow(e.x / 100, e.y / 100, 0.8, 0.6, '#ff5545');
+        case 'stuck':
+          fx.pow(e.x / 100, e.y / 100, e.z / 100 + 0.2, 0.6, '#ff5545');
+          break;
+        case 'snap':
+          if (e.why !== SNAP_WHYS.indexOf('missed')) for (let i = 0; i < 4; i++) fx.smoke(e.x / 100, e.y / 100, e.z / 100, '#fff1dc', 0.26);
+          break;
+        case 'jet':
+          if (e.p === mine) fx.kick(0.08 + 0.14 * (e.n / 100));
           break;
         case 'blare':
           if (e.p === mine) fx.kick(0.35);

@@ -1,5 +1,6 @@
 import { TICK_DT } from '../constants.ts';
 import { ARENA, type Beat, type Gust, type RectSolid, type Ride, type Solid } from './arena.ts';
+import { dragOwl, type Pull } from './rope.ts';
 import { blocksAt, ceiling, type Footing, footing, OWL_HEIGHT, STICK, topOf } from './ground.ts';
 
 export const BODY_RADIUS = 0.4;
@@ -143,6 +144,8 @@ export interface MoveEnv {
   tick?: number;
   /** Things to swing from. */
   rides?: readonly Ride[];
+  /** What this body is tied to at the moment. Two at the most. */
+  pulls?: readonly Pull[];
   /** Told when a floor threw somebody back up, and how fast. */
   onSpring?: (speed: number) => void;
   /** Told when a body is stopped by something, with the speed it lost. No direction means a ceiling. */
@@ -179,6 +182,8 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   b.held = jump;
   b.wings = false;
   if (env.rides && swinging(b, env, dt, fresh)) return;
+
+  if (env.pulls) for (const p of env.pulls) dragOwl(b, p, dt, !aloft(b));
 
   let up = false;
   /** Some floors are harder going than others. */

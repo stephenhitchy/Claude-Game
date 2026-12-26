@@ -91,7 +91,7 @@ export const THINGS = {
   toaster: { a: 'a toaster', mass: 1.1, radius: 0.28, height: 0.4, bounce: 0.3, drag: 7, hp: 9, value: 70, hurt: 1.7, onBreak: 'sparks', metal: true, ttl: 12 },
   piano: { a: 'a piano', mass: 18, radius: 0.8, height: 1.2, bounce: 0.1, drag: 14, hp: 50, value: 14_000, hurt: 1.5, onBreak: 'rubble', burns: true, ttl: 16 },
 
-  plunger: { a: 'a plunger on a rope', mass: 0.8, radius: 0.3, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'plunger' },
+  plunger: { a: 'a double plunger', mass: 0.8, radius: 0.3, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'plunger' },
   soda: { a: 'a shaken bottle of soda', mass: 0.7, radius: 0.24, height: 0.4, bounce: 0.9, drag: 5, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'soda' },
   mic: { a: 'a karaoke mic', mass: 0.5, radius: 0.26, height: 0.3, bounce: 0.5, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'mic' },
   disco: { a: 'a disco grenade', mass: 0.8, radius: 0.3, height: 0.5, bounce: 0.55, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 24, weapon: 'disco' },

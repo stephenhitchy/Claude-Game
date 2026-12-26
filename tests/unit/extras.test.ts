@@ -96,15 +96,16 @@ describe('what has been done to the street, in 3D', () => {
     assert.equal(seen('mic').length, 0);
   });
   test('a rope goes from the one to the other, whoever moves', () => {
-    const { e, step, seen } = open();
-    e.signals.hear({ k: 'rope', p: 0, o: 1, t: -1, x: 900, y: 500, ms: 500 }, []);
+    const { step, seen } = open();
+    const rope = (x: number) => [{ id: 1, by: 0, state: 2, left: 3, rest: 3, taut: 0.4, a: { x: 5, y: 5, z: 0.55, owl: 0 }, b: { x, y: 5, z: 0.55, owl: 1 } }];
     for (const x of [9, 7]) {
-      step(world({ owls: [owl(0), owl(1, { x })] }));
-      const [cup] = seen('plunger');
-      const tip = cup!.localToWorld(cup!.position.clone().set(0, 0.9, 0));
-      assert.ok(Math.abs(tip.x - x) < 0.3 && Math.abs(tip.z - 5) < 0.1, `the cup is at ${tip.x.toFixed(2)}`);
+      step(world({ ropes: rope(x), owls: [owl(0), owl(1, { x })] }), 0.6);
+      const cups = seen('plunger');
+      assert.equal(cups.length, 2, 'one each');
+      const tips = cups.map((c) => c.localToWorld(c.position.clone().set(0, 0.9, 0)).x).sort((p, q) => p - q);
+      assert.ok(Math.abs(tips[0]! - 5) < 0.4 && Math.abs(tips[1]! - x) < 0.4, `the cups are at ${tips.map((t) => t.toFixed(2)).join(' and ')}`);
     }
-    step(world({ owls: [owl(0, { dead: 2 }), owl(1)] }));
+    step(world({ owls: [owl(0), owl(1)] }));
     assert.equal(seen('plunger').length, 0);
   });
   test('a dance floor lights up, and a new round starts clean', () => {

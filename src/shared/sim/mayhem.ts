@@ -128,6 +128,7 @@ export class Mayhem implements Round {
       spill: (x, y, n, by, z) => this.scatter(x, y, n, NOBODY, by, z),
       food: (x, y, z, n) => this.feed(x, y, z, n),
       moved: () => this.settle(),
+      towed: (slot, by, what) => this.remark(slot, by, what),
     }, map);
     this.world.shows.plan(o.seconds, this.chaos.shows);
     this.larder = new Larder(map.food, map.feast);
@@ -420,6 +421,16 @@ export class Mayhem implements Round {
     this.lose(f, Math.ceil(score / 2), d.by);
 
     const tags: Tag[] = [];
+    // What was on the other end of the rope is a better story than what they hit at the end of it.
+    const rope = world.tethers.story(f.slot);
+    if (rope && rope.by !== f.slot && rope.by === d.by) {
+      const direct = d.what === 'jet' || d.what === 'plunger';
+      if (killer && !direct) killer.stats.roped++;
+      if (rope.to === 'dog') tags.push('biscuit');
+      else if (!direct && (d.what === rope.to || ['taxi', 'van', 'cart', 'boulder', 'ball'].includes(d.what))) tags.push('outsourced');
+      else if (!direct && rope.high) tags.push('dangled');
+      else if (!direct && rope.owl) tags.push('leashed');
+    }
     if (starter === f.slot && chain >= 3) tags.push('loop');
     if ((incident?.victims.size ?? 0) >= 3) tags.push('multi');
     if (chain >= 5) tags.push('chainLong');
@@ -445,7 +456,7 @@ export class Mayhem implements Round {
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
-      pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
+      jet: 'jet', pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.
     const awake = world.causes.get(d.cause)?.kind === 'bite' && d.what !== 'raccoon';
@@ -467,6 +478,14 @@ export class Mayhem implements Round {
     this.films.died(this.tickCount, d.by, cert, d.what);
     if (this.deaths.length < LIMITS.deathRecords) this.deaths.push(cert);
     this.headline(d, chain, starter === f.slot);
+  }
+
+  /** Somebody is on their way somewhere, and it was not their idea. Not every time: it is a crowded street. */
+  private remark(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void {
+    if (this.world.tick - this.headlineAt < secs(6)) return;
+    this.headlineAt = this.world.tick;
+    const line = this.announcer.comment([what], { killer: false });
+    this.world.emit({ k: 'say', line, v: slot, o: by });
   }
 
   private headline(d: Death, chain: number, loop: boolean): void {

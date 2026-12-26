@@ -1,5 +1,6 @@
 import { type BufferGeometry, Float32BufferAttribute, type Group, Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { BIRD_IDS, type BirdId } from '../../shared/looks.ts';
 
@@ -42,6 +43,18 @@ export function painted(mesh: Mesh): BufferGeometry {
   return g;
 }
 
+/** One plunger, twice, crossed: the weapon as it is carried. What it fires is the one it was made from. */
+export function doubled(one: BufferGeometry): BufferGeometry {
+  const plain = one.clone();
+  for (const [name, a] of Object.entries(plain.attributes)) {
+    const out = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+    plain.setAttribute(name, new Float32BufferAttribute(out, a.itemSize));
+  }
+  const lean = (a: number) => plain.clone().scale(1.08, 1.08, 1.08).rotateZ(a).translate(-a * 0.12, 0, a * 0.09);
+  return mergeGeometries([lean(0.5), lean(-0.5)]) ?? one;
+}
+
 let pending: Promise<Library> | null = null;
 export function loadLibrary(): Promise<Library> {
   pending ??= (async () => {
@@ -56,6 +69,8 @@ export function loadLibrary(): Promise<Library> {
     props!.traverse((o) => {
       if (o instanceof Mesh) shelf.set(o.name, painted(o));
     });
+    const cup = shelf.get('plunger')!;
+    shelf.set('cup', cup).set('plunger', doubled(cup));
     city!.traverse((o) => void (o instanceof Mesh && painted(o)));
     [bouncer!, ...owls].forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
     const later = new Map<string, Promise<Group>>();

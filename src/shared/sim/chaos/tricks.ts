@@ -32,16 +32,6 @@ export const BEAT = 0.5;
 const DANCE = 1.6;
 const SWEATY = 4;
 
-export interface Hook {
-  left: number;
-  cause: number;
-  /** Which owl, or which thing, or neither: then it is a wall at x, y. */
-  owl: number;
-  thing: number;
-  x: number;
-  y: number;
-}
-
 /**
  * Everything an owl can do to the street besides hitting it. No trick knows
  * what it is being done to. Balloons lift whatever they are tied to; what a car
@@ -298,107 +288,6 @@ export class Tricks {
     if (t.spec.holds) world.block.shake(t, cause);
   }
 
-  /** The plunger flies straight. What it stops at decides who is going where. */
-  hook(f: Fighter, w: WeaponSpec): void {
-    const { world } = this;
-    const act = world.note('throw', w.id, f.slot, NOBODY);
-    const [dx, dy] = [cos(f.aim), sin(f.aim)];
-    let [x, y] = [f.body.x, f.body.y];
-    let owl = -1;
-    let thing: Thing | null = null;
-    f.stats.swings++;
-    f.decision = 'fishing';
-    let hit = false;
-    for (let d = 0.7; d <= w.range && !hit; d += 0.2) {
-      [x, y] = [f.body.x + dx * d, f.body.y + dy * d];
-      for (const o of world.living()) if (o !== f && o.safe <= 0 && Math.abs(o.body.z - f.body.z) < 2 && hypot(o.body.x - x, o.body.y - y) < 0.62) [owl, hit] = [o.slot, true];
-      if (!hit) for (const t of world.things.values()) {
-        const at = f.body.z + 0.6;
-        if (t.held >= 0 || t.kind === 'window' || t.kind === 'peel' || (t.kind === 'sign' && t.fixed) || (t.broken && !t.spec.stands) || !world.near(t, x, y, 0.12)) continue;
-        // Over it, or under it.
-        if (t.z > at + 0.15 || t.z + max(0.5, tallOf(t)) < at - (t.fixed ? 0 : 0.6)) continue;
-        [thing, hit] = [t, true];
-        break;
-      }
-      if (x < 0.2 || y < 0.2) hit = true;
-    }
-    world.emit({ k: 'rope', p: f.slot, o: owl, t: thing?.id ?? -1, x: c100(x), y: c100(y), ms: hit ? 520 : 260 });
-    if (!hit) return;
-    f.stats.hits++;
-    const h: Hook = { left: thing?.drive ? 1.7 : 0.75, cause: act, owl, thing: thing?.id ?? -1, x, y };
-    f.hook = h;
-    if (thing?.kind === 'bouncer') world.punish(thing, 30, act);
-    const o = world.fighters.get(owl);
-    if (!o) return;
-    h.cause = world.note('hit', w.id, NOBODY, act, 'owl', owl);
-    if (!world.hurt(o, { amount: w.damage, kind: w.kind, cause: h.cause, dx: -dx, dy: -dy, knock: 11, lift: 3.4, stun: w.stun, key: `h${f.slot}` })) f.hook = null;
-  }
-  /** Somebody is on one end of a rope. */
-  private reel(f: Fighter, h: Hook): void {
-    const { world } = this;
-    const b = f.body;
-    h.left -= DT;
-    const o = world.fighters.get(h.owl);
-    const t = world.things.get(h.thing);
-    if (o) [h.x, h.y] = [o.body.x, o.body.y];
-    else if (t && !t.fixed) [h.x, h.y] = [t.x, t.y];
-    const dx = h.x - b.x;
-    const dy = h.y - b.y;
-    const d = hypot(dx, dy) || 1;
-    const end = () => (f.hook = null);
-    if (h.left <= 0 || (h.owl >= 0 && (!o || !world.active(o))) || (h.thing >= 0 && !t)) {
-      if (t?.drive) {
-        // Let go of a moving taxi, and find out how fast it was.
-        [b.vx, b.vy, b.vz, b.stun] = [t.vx, -3 + world.rng() * 6, 6, 0.4];
-        f.thrown = h.cause;
-      }
-      return void end();
-    }
-    if (o) {
-      if (d < 1.15) return void end();
-      o.body.vx = (-dx / d) * 13;
-      o.body.vy = (-dy / d) * 13;
-      o.thrown = h.cause;
-      return;
-    }
-    if (t && !t.fixed && !t.drive && t.spec.mass <= 6) {
-      // Yours now. If your wings are free, it lands in them.
-      t.cause = world.note('kick', t.kind, f.slot, NOBODY);
-      t.dirty = true;
-      t.grace = 0.2;
-      t.graceSlot = f.slot;
-      if (d < 1.1) {
-        if (f.carry < 0 && t.spec.mass <= LIFT) this.take(f, t);
-        else t.vx = t.vy = 0;
-        return void end();
-      }
-      t.vx = (-dx / d) * 15;
-      t.vy = (-dy / d) * 15;
-      if (t.z < 0.5) t.vz = 2;
-      return;
-    }
-    if (t?.drive) {
-      const back = t.x - t.drive.dir * 2.5;
-      b.vx = max(-22, min(22, (back - b.x) * 9 + t.vx * 0.5));
-      b.vy = (t.y - b.y) * 7;
-      boost(b, 0.12);
-      b.vz = 0.8;
-      b.stun = max(b.stun, 0.07);
-      return;
-    }
-    if (d < (t ? min(t.spec.radius, 1.2) + 0.9 : 0.85)) {
-      b.vx *= 0.35;
-      b.vy *= 0.35;
-      return void end();
-    }
-    b.vx = (dx / d) * 15.5;
-    b.vy = (dy / d) * 15.5;
-    // Over the tops of things, not through them.
-    b.vz = max(b.vz, 2.4);
-    boost(b);
-    b.hop = false;
-  }
-
   /** One held note. */
   blare(f: Fighter, w: WeaponSpec): boolean {
     const { world } = this;
@@ -516,7 +405,6 @@ export class Tricks {
     const { world } = this;
     const b = f.body;
     f.sweaty = max(0, f.sweaty - DT);
-    if (f.hook) this.reel(f, f.hook);
     if (f.dance > 0) {
       f.dance -= DT;
       b.stun = max(b.stun, 0.07);

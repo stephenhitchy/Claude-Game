@@ -50,6 +50,9 @@ const ready = () => ctx !== null && ctx.state === 'running';
 /** A few percent either way, so nothing sounds copied and pasted. */
 const vary = (n: number, by = 0.07) => n * (1 + (Math.random() * 2 - 1) * by);
 
+/** Whose handle is squeaking, and when it next will. */
+const squeaks = new Map<number, ReturnType<typeof setTimeout>>();
+
 interface Tone {
   f: number;
   to?: number;
@@ -283,6 +286,30 @@ export const sfx = {
   plunge: () => {
     hiss({ from: 900, to: 2400, len: 0.12, gain: 0.3 });
     tone({ f: 170, to: 540, type: 'sine', at: 0.1, len: 0.11, gain: 0.5 });
+  },
+  /** Rubber, letting go. Pulled too hard it is a twang, and a miss is only a plop. */
+  unplug: (why: number) => {
+    if (why === 2 || why === 4) tone({ f: vary(210), to: 90, type: 'sawtooth', len: 0.34, gain: 0.16, vib: [27, 70] });
+    tone({ f: vary(420), to: 140, type: 'sine', len: 0.07, gain: 0.5 });
+    tone({ f: vary(300), to: 980, type: 'sine', at: 0.07, len: 0.06, gain: why === 7 ? 0.12 : 0.42 });
+    if (why !== 7) hiss({ from: 2600, to: 600, len: 0.05, gain: 0.3, at: 0.07, attack: 0.001 });
+  },
+  /** Squeak, squeak, squeaksqueaksqueak. Until somebody lets go. */
+  pump: (on: boolean, slot: number) => {
+    clearTimeout(squeaks.get(slot));
+    squeaks.delete(slot);
+    if (!on) return;
+    let n = 0;
+    const next = () => {
+      const f = 480 + n * 62;
+      tone({ f, to: f * (n % 2 ? 0.72 : 1.45), type: 'triangle', len: 0.07, gain: 0.15 });
+      if (++n < 14) squeaks.set(slot, setTimeout(next, Math.max(55, 170 - n * 13)));
+    };
+    next();
+  },
+  jet: (k: number) => {
+    hiss({ from: 5200, to: 1500, len: 0.16 + 0.22 * k, gain: 0.3 + 0.45 * k, q: 0.7, attack: 0.002 });
+    tone({ f: 190 - 60 * k, to: 48, type: 'sine', len: 0.16, gain: 0.35 + 0.4 * k });
   },
   pop: () => {
     hiss({ from: 5200, to: 900, len: 0.05, gain: 0.8, attack: 0.001 });
@@ -598,8 +625,18 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'blare':
       sfx.sing();
       break;
-    case 'rope':
+    case 'stuck':
       sfx.plunge();
+      break;
+    case 'snap':
+      sfx.unplug(e.why);
+      break;
+    case 'pump':
+      sfx.pump(e.s === 1, e.p);
+      break;
+    case 'jet':
+      sfx.pump(false, e.p);
+      sfx.jet(e.n / 100);
       break;
     case 'window':
       if (!e.s) sfx.sash();

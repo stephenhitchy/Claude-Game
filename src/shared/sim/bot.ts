@@ -153,6 +153,8 @@ export class Bot {
   }
 
   private cool = 0;
+  /** Ticks left on the handle of a plunger. */
+  private pumping = 0;
   /** Swing at whoever is close, throw ducks at whoever is not. */
   private fight(input: Input, snap: RoundSnapshot): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
@@ -175,8 +177,20 @@ export class Bot {
     }
     const w = weaponFromCode(my[4]);
     let buttons = 0;
+    if (w !== 'plunger') this.pumping = 0;
+    // On the handle. Lets go when it feels full enough, which is a matter of temperament.
+    if (this.pumping > 0) return { ...input, dash: false, aim, buttons: --this.pumping > 0 ? BUTTON.alt : 0 };
     if (this.cool <= 0) {
       const full = (my[10] ?? -1) >= 0;
+      if (w === 'plunger' && !full && near > 1.4 && near < 15) {
+        // Ties two of them up, and then washes one.
+        const tied = snap.ro?.some((r) => r[1] === this.slot) ?? false;
+        if (tied || my[5] < 2) {
+          this.pumping = Math.round(9 + this.random() * 28);
+          this.cool = this.pumping + 24;
+          return { ...input, dash: false, aim, buttons: BUTTON.alt };
+        }
+      }
       if (full ? near < 7.5 : my[1] > 110 && my[2] !== 0 && !w ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
       // Nothing to hand. Something will be.
       else if (!full && !w && this.random() < 0.1) buttons |= BUTTON.interact;
@@ -198,7 +212,7 @@ export class Bot {
       case 'disco':
         return near > 1.5 && near < 6;
       case 'plunger':
-        return near > 2 && near < 7.5;
+        return near > 1.4 && near < 10;
       case 'mic':
         return near < 4.4;
       case 'eyes':

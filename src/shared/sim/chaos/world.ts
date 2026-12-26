@@ -20,7 +20,9 @@ import { Block } from './block.ts';
 import { Machines } from './gigs.ts';
 import { Shows } from './shows.ts';
 import { Supply } from './supply.ts';
-import { BIG, Tricks, type Hook } from './tricks.ts';
+import { Tethers } from './tether.ts';
+import { Washer } from './washer.ts';
+import { BIG, Tricks } from './tricks.ts';
 import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
@@ -77,6 +79,12 @@ export interface FighterStats {
   complaints: number;
   /** Health found lying about and put away. */
   eaten: number;
+  /** Tiles on the end of a rope that somebody else was in charge of, and the highest up on one. */
+  dragged: number;
+  hoisted: number;
+  /** People who went while they were on a rope of yours and it was not you who hit them, and the oddest thing you have tied anybody to. */
+  roped: number;
+  oddest: { rank: number; what: string };
   /** Damage and kills against each other slot. */
   against: Map<number, { damage: number; kills: number }>;
 }
@@ -127,7 +135,8 @@ export interface Fighter {
   big: number;
   /** The cause of the belly flop in progress, or -1. */
   flop: number;
-  hook: Hook | null;
+  /** Seconds of pumping so far. 0 is nobody's hand on the handle, less is waiting for them to let go of the button. */
+  pump: number;
   clashed: number;
   /** The highest it has been since its feet were last on something, and when it may flop again. */
   peak: number;
@@ -246,6 +255,8 @@ export interface WorldHooks {
   spill(x: number, y: number, n: number, by: number, z?: number): void;
   /** Something edible has come out of something, n times. */
   food(x: number, y: number, z: number, n: number): void;
+  /** Somebody is going a long way on the end of a rope. */
+  towed?(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void;
   /** A floor went, or came back. Anything lying on it should look down. */
   moved?(): void;
 }
@@ -265,7 +276,7 @@ interface Blast {
 const newStats = (): FighterStats => ({
   dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
   topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0,
-  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, eaten: 0, against: new Map(),
+  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, eaten: 0, dragged: 0, hoisted: 0, roped: 0, oddest: { rank: 0, what: '' }, against: new Map(),
 });
 
 /**
@@ -298,6 +309,8 @@ export class ChaosWorld {
   readonly tricks = new Tricks(this);
   readonly block = new Block(this);
   readonly supply = new Supply(this);
+  readonly tethers = new Tethers(this);
+  readonly washer = new Washer(this);
   /** What only this street has. */
   readonly machines: Machines;
   /** The big ones: geese and worse. */
@@ -321,6 +334,10 @@ export class ChaosWorld {
   layoutTick = 0;
   private nav: Nav | null = null;
   private navFor: Solid[] = [];
+  /** Tells the mode about somebody on a rope. */
+  towed(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void {
+    this.hooks.towed?.(slot, by, what);
+  }
   private readonly env: MoveEnv;
   private gone: number[] = [];
   private zonesDirty = true;
@@ -368,7 +385,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -384,7 +401,7 @@ export class ChaosWorld {
     f.away = away;
     f.swing = null;
     f.press = 0;
-    f.hook = null;
+    f.pump = 0;
     if (away) this.tricks.release(f);
     if (!away) f.safe = Math.max(f.safe, this.rules.spawnShield);
   }
@@ -412,6 +429,7 @@ export class ChaosWorld {
     this.env.flap = this.rules.flap !== false;
     if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
 
+    this.tethers.step();
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
     this.stepTaxi();
@@ -457,6 +475,7 @@ export class ChaosWorld {
     // Diving is a dash with nothing under it.
     const dive = input.dash && wasUp && b.stun <= 0 && f.flop === NOBODY;
     this.surround(b);
+    this.env.pulls = this.tethers.pullsOn(f.slot);
     stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
     this.env.onImpact = undefined;
     if (this.burst) {
@@ -513,6 +532,7 @@ export class ChaosWorld {
     if (f.body.stun > 0) {
       f.swing = null;
       f.press = 0;
+      this.washer.drop(f);
       if (f.carry >= 0) this.tricks.release(f);
       return;
     }
@@ -522,8 +542,9 @@ export class ChaosWorld {
       return;
     }
     // With something in hand you swing it, wherever you are. With nothing, you have yourself.
-    if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && !f.hook && pressed & BUTTON.attack && this.tricks.flop(f)) return;
-    if (f.flop !== NOBODY) return;
+    if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
+    if (f.flop !== NOBODY) return this.washer.drop(f);
+    if (this.washer.work(f, buttons, pressed)) return;
     if (f.swing) {
       f.swing.left -= DT;
       if (f.swing.left <= 0) {
@@ -533,8 +554,10 @@ export class ChaosWorld {
       }
     } else if (f.cool <= 0 && f.press <= 0) {
       const w = this.wielded(f);
-      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null;
-      if (alt || buttons & BUTTON.attack) {
+      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null && w.secondary !== 'pump';
+      // One left is not enough rope. It is enough water.
+      const short = f.hand !== null && f.hand.charges < (w.costs ?? 1);
+      if (alt || (buttons & BUTTON.attack && !short)) {
         f.swing = { left: alt ? 0.08 : w.windup, alt };
         f.cool = w.windup + w.cooldown;
         f.safe = 0;
@@ -571,9 +594,9 @@ export class ChaosWorld {
     if (w.primary === 'lob') this.toss(f, false);
     else if (w.primary === 'stick') {
       if (this.tricks.stick(f, w)) this.useUp(f);
-    } else if (w.primary === 'hook') {
-      this.tricks.hook(f, w);
-      this.useUp(f);
+    } else if (w.primary === 'tether') {
+      this.tethers.fire(f, w);
+      this.useUp(f, w.costs);
     } else if (w.primary === 'blare') {
       if (this.tricks.blare(f, w)) this.useUp(f);
     } else this.melee(f, w);
@@ -663,8 +686,8 @@ export class ChaosWorld {
     return this.inArc(f, t.x, t.y, t.spec.radius, range, arc);
   }
 
-  private useUp(f: Fighter): void {
-    if (!f.hand || --f.hand.charges > 0) return;
+  useUp(f: Fighter, n = 1): void {
+    if (!f.hand || (f.hand.charges -= n) > 0) return;
     this.emit({ k: 'fx', id: 'snap', x: c100(f.body.x), y: c100(f.body.y) });
     f.hand = null;
   }
@@ -811,7 +834,6 @@ export class ChaosWorld {
       b.vy = (h.dy / len) * v;
       b.dash = 0;
       t.flop = NOBODY;
-      t.hook = null;
       t.thrown = h.cause;
       t.thrownFrom = { x: b.x, y: b.y, tick: this.tick };
       t.stats.topSpeed = Math.max(t.stats.topSpeed, v);
@@ -904,7 +926,7 @@ export class ChaosWorld {
     this.tricks.release(t);
     t.float = t.dance = t.big = 0;
     t.flop = NOBODY;
-    t.hook = null;
+    t.pump = 0;
     t.swing = null;
     t.press = 0;
     t.ticking = 0;
@@ -1174,6 +1196,10 @@ export class ChaosWorld {
     const { z, on } = footing(this.about(x, y), x, y, Infinity, 0);
     if (on && !this.slabs.includes(on)) return null;
     return standable(this.about(x, y), x, y, z, r, this.map) ? z : null;
+  }
+  /** Only the floors, for anybody asking whether two things are on the same one. */
+  get floorsNow(): readonly Solid[] {
+    return this.slabs;
   }
   /** Nothing you could stand on is between an owl and that. */
   reaches(f: Fighter, to: { x: number; y: number; z: number }): boolean {
@@ -1839,6 +1865,7 @@ export class ChaosWorld {
       this.machines.banged(b.x, b.y, b.z, b.r, node, b.power);
       if (b.z < 1) this.block.jolt(b.x, b.y, b.r * 0.7, node);
       this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what === 'gas' ? 'barrel' : b.what) });
+      this.tethers.blown(b.x, b.y, b.z, b.r, b.power);
       const w = weapon('duck');
       const starter = this.fighters.get(this.causes.credit(b.cause));
       let caught = false;
@@ -2250,6 +2277,7 @@ export class ChaosWorld {
       if (!full) this.talliesDirty = false;
     }
     const g = this.chaos.gravity * this.floaty.scale;
+    if (this.tethers.ties.length || this.tethers.shots.length) snap.ro = this.tethers.rows();
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
     if (this.rules.flap === false) snap.nf = 1;
     const van = this.van.thing;

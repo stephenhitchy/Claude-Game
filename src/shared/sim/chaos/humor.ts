@@ -18,7 +18,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 
 /** Situations, most specific first: the first one with a fresh line wins. */
 export const TAGS = [
-  'loop', 'multi', 'chainLong', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
+  'loop', 'multi', 'chainLong', 'biscuit', 'outsourced', 'leashed', 'dangled', 'towed', 'walked', 'jet', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
   'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
 ] as const;
@@ -94,7 +94,16 @@ export const LINES: Record<Tag, readonly Line[]> = {
   mic: ['{v} is not a fan.', '{k} did all four verses at {v}.', '{v} left before the chorus.', ['unfiltered', '{k} sings like hell and {v} has been there.']],
   dance: ['{v} died doing what {v} was made to do.', 'Last dance, {v}.', '{v} could not stop. That was the problem.'],
   floated: ['{v} had a lovely time until the end.', 'It was somebody\'s birthday, {v}.', '{v} was let down.'],
-  plunger: ['{v} was unblocked.', '{k} caught {v}. Did not throw it back.', ['dark', '{k} pulled {v} without even buying a drink.']],
+  plunger: ['{v} was unblocked.', '{k} got {v} right in the face.', ['dark', '{k} did it with a plunger. Nobody is asking.']],
+  // On the end of a rope: finished off by what was on the other end, by whoever was, from a height, and by the dog.
+  outsourced: ['{k} outsourced it to {w}.', '{k} was not even there. {w} was.', '{v} was {k}\'s idea and {w}\'s job.', 'Technically {k} only tied a knot.', ['unfiltered', '{k} let {w} do the dirty work. Lazy asshole.']],
+  leashed: ['{v} and the other one are going to need a lawyer.', '{k} introduced them. It did not work out.', 'Till death did they part, {v}. It took six seconds.', ['dark', '{k} tied two people together and left the room.']],
+  dangled: ['{v} saw the whole street first.', '{v} was air mail.', 'Lovely view, {v}. Short stay.', '{k} got {v} an upgrade.'],
+  biscuit: ['Biscuit took {v} for a walk.', 'Biscuit has acquired a human. Briefly.', 'Good boy. {k} tied the knot, but good boy.'],
+  // And for the ones who are only on their way somewhere.
+  towed: ['{v} has been promoted to luggage.', '{v} discovered public transportation.', '{v} is being towed. Collect after nine.', 'No tickets, {v}.', ['unfiltered', '{v} is getting dragged like hell.']],
+  walked: ['{v} was taken for a walk.', 'Somebody is walking {v}.', '{v} has found a new friend. Neither of them can leave.', 'Two owls, one rope, no plan.'],
+  jet: ['{v} was cleaned.', '{v} was not dishwasher safe.', '{k} got that stain out, {v}.', 'Rinse and repeat, {k}.', ['unfiltered', '{k} washed {v} right off the damn street.'], ['dark', '{k} pumped for that. {v} was not ready.']],
   claw: ['{v} was a prize. Briefly.', 'The claw always drops it, {v}.', '{v} was picked. Finally.', 'So close. Insert coin to try {v} again.', ['unfiltered', 'The claw had {v} by the ass and still let go.']],
   ball: ['{v} was scheduled for demolition.', 'The ball was there first, {v}.', '{v} is part of the old building now.', 'Hard hats, {v}. It is on the sign.', ['unfiltered', '{v} got absolutely wrecked. It is right there in the damn name.'], ['dark', '{v} should have watched how it was swinging.']],
   bass: ['{v} felt that one in the chest.', '{v} requested it. Everybody heard {v}.', 'The drop was {v}.', ['unfiltered', 'The bass kicked {v} square in the ass.']],

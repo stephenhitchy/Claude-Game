@@ -132,7 +132,7 @@ export class Block {
     for (const z of world.zones) {
       if (z.kind !== 'hole') continue;
       for (const f of world.living()) {
-        if (f.safe > 0 || abs(f.body.z - z.z) > 0.05 || f.hook || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
+        if (f.safe > 0 || abs(f.body.z - z.z) > 0.05 || !!world.tethers.tied(f.slot) || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
         this.swallow(f, z);
       }
       for (const t of world.things.values()) {

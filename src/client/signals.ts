@@ -1,7 +1,6 @@
 import type { RoundEvent } from '../shared/sim/round.ts';
 import { RARITY, weapon, weaponFromCode, type Rarity, type WeaponId } from '../shared/sim/chaos/weapons.ts';
 import type { OwlView } from './net/game.ts';
-import type { ThingView } from './net/things.ts';
 
 export interface Beacon {
   id: WeaponId;
@@ -15,13 +14,15 @@ export interface Beacon {
   left: number;
   of: number;
 }
-export interface Rope {
-  from: number;
-  owl: number;
-  thing: number;
+/** Water, once, from here to there. `n` is how hard, 0 to 1. */
+export interface Jet {
   x: number;
   y: number;
-  left: number;
+  z: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  n: number;
 }
 export interface Note {
   x: number;
@@ -40,7 +41,9 @@ const FALLS = 0.75;
  */
 export class Signals {
   beacons: Beacon[] = [];
-  ropes: Rope[] = [];
+  jets: Jet[] = [];
+  /** Who has a hand on a handle, and for how many seconds. */
+  readonly pumps = new Map<number, number>();
   notes: Note[] = [];
 
   hear(e: RoundEvent, owls: readonly OwlView[]): void {
@@ -51,10 +54,15 @@ export class Signals {
       const left = e.ms / 1000 + FALLS;
       this.beacons.push({ id, rarity, color: RARITY[rarity].color, x: e.x / 100, y: e.y / 100, z: (e.z ?? 0) / 100, left, of: left });
       if (this.beacons.length > 12) this.beacons.shift();
-    } else if (e.k === 'rope') {
-      this.ropes = this.ropes.filter((r) => r.from !== e.p);
-      this.ropes.push({ from: e.p, owl: e.o, thing: e.t, x: e.x / 100, y: e.y / 100, left: e.ms / 1000 });
-    } else if (e.k === 'blare') {
+    } else if (e.k === 'pump') {
+      if (e.s) this.pumps.set(e.p, 0);
+      else this.pumps.delete(e.p);
+    } else if (e.k === 'jet') {
+      this.pumps.delete(e.p);
+      this.jets.push({ x: e.x / 100, y: e.y / 100, z: e.z / 100, tx: e.tx / 100, ty: e.ty / 100, tz: e.tz / 100, n: e.n / 100 });
+      if (this.jets.length > 6) this.jets.shift();
+    } else if (e.k === 'kill') this.pumps.delete(e.p);
+    else if (e.k === 'blare') {
       const o = owls.find((q) => q.slot === e.p);
       if (o) this.notes.push({ x: o.x, y: o.y, z: o.z, a: e.a / 100, t: 0 });
       if (this.notes.length > 6) this.notes.shift();
@@ -62,24 +70,15 @@ export class Signals {
   }
   update(dt: number): void {
     for (const b of this.beacons) b.left -= dt;
-    for (const r of this.ropes) r.left -= dt;
+    for (const [slot, t] of this.pumps) this.pumps.set(slot, t + dt);
     for (const n of this.notes) n.t += dt;
     this.beacons = this.beacons.filter((b) => b.left > 0);
-    this.ropes = this.ropes.filter((r) => r.left > 0);
     this.notes = this.notes.filter((n) => n.t < 0.55);
   }
   clear(): void {
     this.beacons = [];
-    this.ropes = [];
+    this.jets = [];
+    this.pumps.clear();
     this.notes = [];
-  }
-
-  /** Where the far end of a rope is now. Whatever it is stuck to may be moving. */
-  end(r: Rope, owls: readonly OwlView[], things: readonly ThingView[] | null): { x: number; y: number; z: number } {
-    const o = owls.find((q) => q.slot === r.owl);
-    if (o) return { x: o.x, y: o.y, z: o.z + 0.6 };
-    const t = things?.find((q) => q.id === r.thing);
-    if (t && !t.fixed) return { x: t.x, y: t.y, z: t.z + 0.4 };
-    return { x: r.x, y: r.y, z: 0.6 };
   }
 }

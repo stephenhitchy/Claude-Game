@@ -208,47 +208,6 @@ describe('odd weapons', () => {
       assert.equal(s.w.clear(t.x, t.y, 0.3), false, 'and in the way there');
     }
   });
-  test('the plunger brings light things to you, and you to heavy things', () => {
-    const a = stage('trash', 8, 7);
-    a.s.put(0, 3, 7);
-    a.s.put(1, 16, 2);
-    a.s.give(0, 'plunger');
-    a.s.click(0, RIGHT, 'attack', 1);
-    assert.equal(a.s.owl(0).carry, a.t.id, 'caught it');
-    const b = stage('dumpster', 9, 7);
-    b.s.put(0, 3, 7);
-    b.s.put(1, 16, 2);
-    b.s.give(0, 'plunger');
-    b.s.click(0, RIGHT, 'attack', 1);
-    assert.ok(b.s.owl(0).body.x > 5.6, `x ${b.s.owl(0).body.x}`);
-    assert.equal(b.t.x, 9);
-    assert.equal(b.s.owl(0).hp, 100, 'arriving is free');
-  });
-  test('the plunger fetches people', () => {
-    const { s } = stage();
-    s.put(0, 3, 7);
-    s.put(1, 8, 7);
-    s.give(0, 'plunger');
-    s.click(0, RIGHT, 'attack', 0.9);
-    assert.ok(s.owl(1).body.x < 6, `x ${s.owl(1).body.x}`);
-  });
-  test('hold on to a taxi and go where it goes', () => {
-    const { s } = stage();
-    s.put(0, 7, 8.6);
-    s.put(1, 16, 2);
-    s.give(0, 'plunger');
-    s.w.taxi = { lane: 0, dir: 1, left: 0.01, cause: -1 };
-    let near = false;
-    s.run(1.6, () => {
-      const t = s.find('taxi');
-      const b = s.owl(0).body;
-      const go = !!t && !near && t.x > 5.4 && t.x < 8;
-      if (go) near = true;
-      return { 0: { aim: t ? Math.atan2(t.y - b.y, t.x + 1 - b.x) : UP, buttons: go ? 1 : 0 } };
-    });
-    assert.ok(near);
-    assert.ok(s.owl(0).body.x > 10, `x ${s.owl(0).body.x}`);
-  });
   test('the mic breaks windows and sends people away', () => {
     const { s } = stage();
     s.put(0, 6.85, 2.6);

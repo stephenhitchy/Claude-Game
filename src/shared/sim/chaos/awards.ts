@@ -1,6 +1,7 @@
 import type { SlotAward } from '../round.ts';
 import type { Announcer, HumorId } from './humor.ts';
 import { humorRank } from './humor.ts';
+import { phrase } from './words.ts';
 import type { FighterStats } from './world.ts';
 
 /** Everything a round remembers about one owl. */
@@ -70,6 +71,10 @@ export const AWARDS: readonly AwardSpec[] = [
   { id: 'airborne', title: { clean: 'Frequent Flyer' }, value: (x) => over(x.airTicks / 30, 9), line: (x) => `Spent ${(x.airTicks / 30).toFixed(0)} seconds in the air. None of it planned.` },
   { id: 'movers', title: { clean: 'Moving Company' }, value: (x) => over(x.hurled, 4) * 1.15, line: (x) => `Threw ${x.hurled} pieces of the street. None of them were theirs.` },
   { id: 'noise', title: { clean: 'Noise Complaint' }, value: (x) => over(x.complaints, 2) * 1.25, line: (x) => `The neighbours have written ${x.complaints} letters and thrown several boots.` },
+  { id: 'luggage', title: { clean: 'Checked Baggage' }, value: (x) => over(x.dragged, 14) * 1.25, line: (x) => `Went ${x.dragged.toFixed(0)} tiles on the end of a rope. Walked none of them.` },
+  { id: 'hoisted', title: { clean: 'High Maintenance' }, value: (x) => over(x.hoisted, 4) * 1.2, line: (x) => `Got ${x.hoisted.toFixed(1)} tiles up while tied to something. It was not a balloon.` },
+  { id: 'roped', title: { clean: 'Plausible Deniability' }, value: (x) => over(x.roped, 1) * 1.3, line: (x) => `${x.roped === 1 ? 'Somebody' : `${x.roped} people`} had an accident on the end of their rope. They were nowhere near it.` },
+  { id: 'rigging', title: { clean: 'Creative Rigging' }, value: (x) => (x.oddest.rank >= 3 ? 0.95 + x.oddest.rank * 0.06 : 0), line: (x) => `Tied somebody to ${phrase(x.oddest.what)}. On purpose.` },
   { id: 'dancer', title: { clean: 'Did Not Ask to Dance' }, value: (x) => over(x.danced, 2) * 1.1, line: (x) => `Danced ${times(x.danced)}. Never once on purpose.` },
   { id: 'belly', title: { clean: 'Stuck the Landing' }, value: (x) => over(x.flops, 3) * 1.15, line: (x) => `Came down belly first ${times(x.flops)}. The street gave way before they did.` },
   { id: 'plumber', title: { clean: 'Knows the Pipes' }, value: (x) => over(x.sewers, 2) * 1.2, line: (x) => `Went through the sewer ${times(x.sewers)}. Smells like it.` },
