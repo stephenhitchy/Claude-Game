@@ -612,9 +612,45 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       else if (e.id === 'alarm') sfx.alarm();
       else if (e.id === 'over') sfx.over();
       break;
+    case 'show':
+      show(e.id, e.s, e.n);
+      break;
     case 'odd':
       sfx.odd();
       break;
+    default:
+  }
+}
+
+/** The big events. A siren first, always, or nobody looks up. */
+function show(id: string, s: number, n: number): void {
+  if (s === 0) return [0, 0.62, 1.24].forEach((at) => tone({ f: 420, to: 760, type: 'sawtooth', at, len: 0.56, gain: 0.13, attack: 0.05 }));
+  const honk = (at: number, f = 330) => {
+    tone({ f: vary(f, 0.12), to: f * 0.72, type: 'sawtooth', at, len: 0.24, gain: 0.2, vib: [26, 30], attack: 0.01 });
+    tone({ f: vary(f * 2.02, 0.1), to: f * 1.4, type: 'square', at, len: 0.16, gain: 0.05 });
+  };
+  switch (`${id}${s}`) {
+    case 'geese1':
+    case 'geese2':
+      return [0, 0.21, 0.3, 0.62, 0.8, 1.15, 1.32, 1.7].forEach((at, i) => honk(at, 270 + (i % 3) * 60));
+    case 'laser1':
+      tone({ f: 1500, to: 110, type: 'sawtooth', len: 0.5, gain: 0.26 });
+      return Array.from({ length: 9 }, (_, i) => i).forEach((i) => tone({ f: 88, to: 92, type: 'sawtooth', at: 0.3 + i, len: 1.05, gain: 0.13, vib: [14, 9], attack: 0.03 }));
+    case 'pigeons1':
+      return [0, 0.5, 1.1].forEach((at) => tone({ f: 250, to: 190, type: 'triangle', at, len: 0.4, gain: 0.26, vib: [24, 34], attack: 0.06 }));
+    case 'pigeons2':
+      if (n) return tone({ f: 120, to: 70, type: 'sawtooth', len: 1, gain: 0.34, vib: [19, 20], attack: 0.05 });
+      if (!every('coo', 260)) return;
+      return tone({ f: vary(270, 0.2), to: 190, type: 'triangle', len: 0.3, gain: 0.16, vib: [26, 40], attack: 0.04 });
+    case 'parcel1':
+      return hiss({ from: 500, to: 220, len: 3, gain: 0.18, attack: 0.8, type: 'lowpass' });
+    case 'slipper1':
+      // Footsteps, from upstairs of everything.
+      return [0, 0.5].forEach((at) => tone({ f: 62, to: 34, type: 'sine', at, len: 0.3, gain: 0.8, attack: 0.004 }));
+    case 'slipper2':
+      hiss({ from: 5200, to: 700, len: 0.13, gain: 1, attack: 0.001 });
+      tone({ f: 105, to: 26, type: 'sine', len: 0.62, gain: 1.2, attack: 0.002 });
+      return tone({ f: 310, to: 90, type: 'square', len: 0.07, gain: 0.2 });
     default:
   }
 }

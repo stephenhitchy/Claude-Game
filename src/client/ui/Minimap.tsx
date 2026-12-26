@@ -154,6 +154,33 @@ export function Minimap({ room }: { room: RoomView }) {
         c.stroke();
         c.fill();
       }
+      const { show } = world;
+      if (show) {
+        // Wherever it is, in the colour of the banner.
+        const [px, py] = at(show.x, show.y);
+        c.strokeStyle = c.fillStyle = show.id === 'parcel' ? '#ffd45c' : '#ff3b4e';
+        c.globalAlpha = calm ? 0.9 : 0.55 + 0.45 * Math.abs(Math.sin(now / 130));
+        if (show.id === 'geese') {
+          const r = 60;
+          c.lineWidth = 9;
+          c.save();
+          c.beginPath();
+          for (const [x, y] of [[0, 0], [map.w, 0], [map.w, map.d], [0, map.d]] as const) c.lineTo(...at(x, y));
+          c.clip();
+          c.beginPath();
+          c.moveTo(...at(show.x - Math.cos(show.a) * r, show.y - Math.sin(show.a) * r));
+          c.lineTo(...at(show.x + Math.cos(show.a) * r, show.y + Math.sin(show.a) * r));
+          c.globalAlpha *= 0.55;
+          c.stroke();
+          c.restore();
+        } else {
+          c.lineWidth = 3;
+          c.beginPath();
+          c.ellipse(px, py, 9, 9 * SLANT, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
       const van = world.van;
       if (van && van[0] !== VAN_PHASE.leaving) {
         // The egg on its roof, near enough.

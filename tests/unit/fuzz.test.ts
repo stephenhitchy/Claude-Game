@@ -90,7 +90,7 @@ describe('random nights', () => {
   }
 
   test('every setting at its maximum at once is still stable', () => {
-    const wild: ChaosSettings = { gravity: 0.3, knockback: 2.5, projectileSpeed: 1.6, ricochets: 10, toughness: 0.3, blastRadius: 1.8, weirdness: 1, malfunction: 0.6, selfDamage: 2, rareDeaths: 10, events: 10 };
+    const wild: ChaosSettings = { gravity: 0.3, knockback: 2.5, projectileSpeed: 1.6, ricochets: 10, toughness: 0.3, blastRadius: 1.8, weirdness: 1, malfunction: 0.6, selfDamage: 2, rareDeaths: 10, events: 10 , shows: 4};
     for (let seed = 1; seed <= 12; seed++) night(seed, wild, { seconds: 25, owls: 8, meddle: true });
   });
 

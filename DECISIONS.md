@@ -246,6 +246,12 @@ five times dearer. The same answers now cost half as much, and a floor that fall
 
 **66. Auto rotates.** Picking by crowd size alone meant that three friends never saw anything but The Corner.
 
+**67. Big events belong to no map.** Each is worked out from where people and floors are, so a new map gets all five without a line of its own. One row in the snapshot says what, where and how long, and both views draw the rest from it.
+
+**68. Every big event can be seen coming.** The marks are on the ground before anything falls, for longer than it takes to leave them. Being hit by one should be somebody's fault, ideally the one who was hit.
+
+**69. The care package has a heart on it.** A red cross is a protected emblem, and not ours to put on a box of bats.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

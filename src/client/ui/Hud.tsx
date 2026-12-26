@@ -15,6 +15,7 @@ import { type Action, clearInput, hold, prompt, queueDash, setTouchAttack, setTo
 import type { OwlView } from '../net/game.ts';
 import type { OutCard } from '../reel.ts';
 import { game } from '../net/connection.ts';
+import { showAim, showView } from '../shows.ts';
 import { useApp } from '../store.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
@@ -75,7 +76,7 @@ interface FeedItem {
   /** Whether the joke is shown, or just who did what. */
   told: boolean;
 }
-type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend';
+type Tone = 'plain' | 'odd' | 'news' | 'gem' | 'legend' | 'alarm';
 let announce: (text: string, tone?: Tone) => void = () => {};
 let report: (e: KillEvent) => void = () => {};
 export const hudBanner = (text: string, tone: Tone = 'plain') => announce(text, tone);
@@ -109,7 +110,7 @@ function useNews(room: RoomView) {
       busyUntil = performance.now() + 1500;
       setBanner({ id: ++n, text, tone });
       clearTimeout(timer);
-      timer = setTimeout(() => setBanner(null), 2100);
+      timer = setTimeout(() => setBanner(null), tone === 'alarm' ? 2700 : 2100);
     };
     took = (p, v) => announce(p === game.slot ? `Yours. Plus ${v}` : `${nameOf(room, p)} took the ${v >= FEATHER ? 'feather' : 'diamond'}`, 'gem');
     report = (e) => {
@@ -589,6 +590,10 @@ function Aim({ room }: { room: RoomView }) {
   const rows = useRows(room);
   const ring = useLive(() => (game.prize ? [game.prize[3], game.prize[6], game.prize[4]] as const : null), 90);
   const van = useLive(() => game.van?.[0] ?? -1, 90);
+  const big = useLive(() => {
+    const v = showView(game.show, 0);
+    return v && showAim(v);
+  }, 90);
   useFrame(() => {
     const r = game.prize;
     const o = me();
@@ -600,7 +605,8 @@ function Aim({ room }: { room: RoomView }) {
   const [first, second] = rows;
   let text = 'Hold the most Hoot Loot';
   let tone = '';
-  if (ring) {
+  if (big) [text, tone] = [big, ' aim-alarm'];
+  else if (ring) {
     const what = ring[0] >= FEATHER ? 'feather' : 'diamond';
     tone = ring[0] >= FEATHER ? ' aim-gold' : ' aim-gem';
     if (ring[1] === PRIZE_STATE.landing) text = `A ${what} is landing`;

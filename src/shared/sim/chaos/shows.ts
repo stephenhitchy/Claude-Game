@@ -270,7 +270,11 @@ export class Shows {
     const { world } = this;
     const t = world.things.get(s.thing);
     if (!t) return this.end();
-    Object.assign(s, this.inside(t.x, t.y, 0));
+    // A bat sends it a couple of tiles, and it is too good to lose over the side.
+    const at = this.inside(t.x, t.y, 1);
+    if (at.x !== t.x) Object.assign(t, { x: at.x, vx: (Math.sign(at.x - t.x) * abs(t.vx)) / 2, dirty: true });
+    if (at.y !== t.y) Object.assign(t, { y: at.y, vy: (Math.sign(at.y - t.y) * abs(t.vy)) / 2, dirty: true });
+    Object.assign(s, at);
     // Nobody wanted it. It opens itself, out of embarrassment.
     if (s.t <= 0) world.punish(t, 9999, s.cause);
   }

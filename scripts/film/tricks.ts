@@ -1,6 +1,6 @@
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import type { Staged } from './staged.ts';
-import { go, leap, on, press, towards, wait } from './yard.ts';
+import { go, leap, on, press, type Step, towards, wait } from './yard.ts';
 
 /**
  * What each street does that no other street does, one thing at a time. Real
@@ -69,4 +69,32 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   bridge: on('canal', 6, (s) => {
     s.put(0, 13.4, 11.4, 100, 1.6); s.put(1, 14.2, 13.4, 100, 1.6); s.put(2, 4.6, 12.4, 100, 1.05); s.put(3, 10.6, 7.6, 100, 1.2); s.put(4, 12.6, 12.6, 100, 0.04); s.put(5, 17.4, 8, 100, 1.2);
   }, { 4: [go(7.4, 12.5), wait(4)] }, { from: 2.4 }),
+  /* ---------- the big ones, each on a different map ---------- */
+  geese: on('district', 6, (s) => {
+    s.put(0, 9, 26); s.put(1, 11.4, 24); s.put(2, 6.8, 27.6); s.put(3, 13, 28); s.put(4, 8.4, 23.4); s.put(5, 16, 22.4);
+    s.w.shows.start('geese');
+    Object.assign(s.w.shows.now!, { x: 9.4, y: 26, a: -0.3 });
+  }, { 0: [wait(2.2), go(6, 21.6)], 5: [wait(2.6), go(8, 21)] }),
+  laser: on('strip', 5, (s) => {
+    s.put(0, 9, 7.2); s.put(1, 11.6, 9.4); s.put(2, 6.2, 10.4); s.put(3, 14.4, 5.8); s.put(4, 8.6, 4);
+    s.w.shows.start('laser');
+    Object.assign(s.w.shows.now!, { x: 9.4, y: 7 });
+  }, { 0: [wait(2), go(15, 7.4), go(20, 8.2), go(26, 6)] }),
+  pigeons: on('corner', 4, (s) => {
+    s.put(0, 8.6, 7); s.put(1, 12.4, 6.4); s.put(2, 5, 9.8); s.put(3, 14, 10); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
+    s.w.shows.start('pigeons');
+  }, { 0: [wait(3.4), ...Array.from({ length: 16 }, (_, i): Step => (_me, t) => (t > 0.75 ? null : { aim: i * 1.9, buttons: t < 0.1 ? attack : 0 }))] }),
+  parcel: on('canal', 5, (s) => {
+    s.put(0, 13.4, 6.8, 100, 1.2); s.put(1, 16.4, 6.9, 100, 1.2); s.put(2, 8.4, 6.2, 100, 1.2); s.put(3, 15.6, 5, 100, 1.2); s.put(4, 12.4, 5, 100, 1.2); s.give(0, 'bat'); s.owl(0).hand!.charges = 99;
+    s.w.shows.start('parcel');
+    Object.assign(s.w.shows.now!, { x: 14.9, y: 6.8 });
+  }, { 0: [wait(8), go(13.7, 6.8, 0.12), ...Array.from({ length: 16 }, (): Step => (me, t, w) => {
+    // It slides when it is hit, so go after it.
+    const box = [...w.things.values()].find((q) => q.kind === 'parcel');
+    return t > 0.6 || !box ? null : { ...towards(me, box.x, box.y), buttons: t < 0.1 ? attack : 0 };
+  })] }),
+  slipper: on('penthouse', 6, (s) => {
+    s.put(0, 12.4, 14.4, 100, 0.9); s.put(1, 14, 15.2, 100, 0.9); s.put(2, 10, 5.4, 100, 0.9); s.put(3, 17.4, 14, 100, 0.9); s.put(4, 12, 18.6); s.put(5, 6.4, 9, 100, 0.9);
+    s.w.shows.start('slipper');
+  }, { 0: [wait(3.6), go(16.6, 14.6), go(10, 14.2), go(16.6, 14.4), go(10, 14.2), go(16, 14.4)] }),
 };

@@ -37,6 +37,8 @@ Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 | 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
 | 10 | `feat/phase-1.95-map-tricks` into 9 | Two or more tricks on every street that no other street has |
 | 11 | `feat/phase-1.95-new-maps` into 10 | The Penthouse and The Canal, and Auto goes somewhere else every round |
+| 12 | `feat/phase-1.95-big-events` into 11 | Five big events that can happen on any map |
+| 13 | `feat/phase-1.95-finished-maps` into 12 | Finished art for The Penthouse, The Canal, The Roost District and The Building Site |
 
 Phase 1.95 has eight checkpoints (IDENTITY.md). A and B are done: he likes the camera. Most of D is in PR 5 with the new weapons.
 On 25 December he put **terrain** ahead of the rest, in six checkpoints of its own, D1 to D6. TERRAIN_BRIEF.md is his brief, whole, and

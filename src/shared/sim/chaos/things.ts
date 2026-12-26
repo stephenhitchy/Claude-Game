@@ -118,7 +118,7 @@ export const THINGS = {
   // What the big events bring with them (shows.ts).
   egg: { a: 'a goose egg', mass: 0.6, radius: 0.28, height: 0.6, bounce: 0, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 9, explosive: true },
   pigeon: { a: 'a zombie pigeon', mass: 1, radius: 0.34, height: 0.8, bounce: 0.4, drag: 7, hp: 20, value: 0, hurt: 1.2, ttl: 40, onBreak: 'feathers' },
-  parcel: { a: 'a care package', mass: 24, radius: 0.85, height: 1.5, bounce: 0.12, drag: 16, hp: 130, value: 0, hurt: 1, ttl: 60, onBreak: 'parcel' },
+  parcel: { a: 'a care package', mass: 90, radius: 0.85, height: 1.5, bounce: 0.12, drag: 16, hp: 100, value: 0, hurt: 1, ttl: 60, onBreak: 'parcel' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;

@@ -8,6 +8,7 @@ import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/s
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { footing, wallAt } from '../../shared/sim/ground.ts';
 import { carryAlong, snacks, stand, stateOf, type WorldView } from './game.ts';
+import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
 type Snap = ReturnType<Mayhem['snapshot']>;
@@ -33,6 +34,8 @@ export class LocalRound {
   private van: Snap['v'];
   private food: NonNullable<Snap['f']> = [];
   private foodAt = 0;
+  private show: Snap['h'];
+  private showAt = 0;
 
   constructor(
     readonly round: Mayhem,
@@ -79,6 +82,7 @@ export class LocalRound {
       this.gravity = s.g ?? 1;
       this.ring = s.w;
       this.van = s.v;
+      [this.show, this.showAt] = [s.h, this.clock];
     }
     const { acc } = this;
     const out = {
@@ -90,6 +94,7 @@ export class LocalRound {
         food: snacks(this.food, this.clock - this.foodAt),
         gravity: this.gravity,
         prize: this.ring ?? null,
+        show: showView(this.show, this.clock - this.showAt),
         van: this.van ?? null,
         taxi: this.warn,
         tick: this.round.tickCount + acc / TICK_DT,

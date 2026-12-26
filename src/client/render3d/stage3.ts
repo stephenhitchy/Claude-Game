@@ -1057,6 +1057,9 @@ export class Stage3 implements StageLike {
           if (e.id === 'splash') fx.drops(x, y, z, 14 + (e.n ?? 0) / 2, 5 + (e.n ?? 0) / 25);
           break;
         }
+        case 'show':
+          this.spectacular(e, at(mine), calm);
+          break;
         case 'duck': {
           const [x, y] = [e.x / 100, e.y / 100];
           this.street.mascot?.stir(e.s);
@@ -1131,6 +1134,39 @@ export class Stage3 implements StageLike {
     fx.low = 0;
   }
 
+  /** One of the big ones: said, begun, done again, or over. */
+  private spectacular(e: Extract<RoundEvent, { k: 'show' }>, me: OwlView | undefined, calm: boolean): void {
+    const { fx, overlay } = this;
+    const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+    const near = me ? Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 14) : 0.5;
+    if (e.id === 'slipper' && e.s === 2) {
+      fx.low = z;
+      fx.slam(x, y, 2.3, calm);
+      fx.crack(x, y, 2.6);
+      for (const [r, life] of [[3.2, 0.35], [5.6, 0.55]] as const) fx.ring(x, y, r, '#ffd1e4', life);
+      for (let i = 0; i < (calm ? 8 : 26); i++) fx.dust(x + Math.cos(i) * 2.2, y + Math.sin(i) * 2.2, 1, '#cfc4e6');
+      if (!calm) for (let i = 0; i < 12; i++) fx.debris(x + Math.cos(i) * 1.6, y + Math.sin(i) * 1.6, z + 0.2, ['#8f88b8', '#6a6496', '#ff9ec8'], 7, 0.8);
+      overlay.say(['WHAP', 'SLAP', 'THWACK'][Math.floor(Math.random() * 3)]!, x, y, z + 1.6, '#ff9ec8', 1.15);
+      if (!calm) fx.kick(0.35 + 0.9 * near);
+      fx.low = 0;
+    } else if (e.id === 'pigeons' && e.s === 2) {
+      fx.low = z;
+      for (let i = 0; i < (e.n ? 14 : 7); i++) fx.dust(x, y, 1, '#8fae7a');
+      fx.ring(x, y, e.n ? 1.8 : 0.9, '#b9ff5a', 0.4);
+      if (e.n) {
+        overlay.say('COO', x, y, z + 1.6, '#b9ff5a', 1);
+        fx.kick(0.4 * near);
+      }
+      fx.low = 0;
+    } else if (e.id === 'laser' && e.s === 1) {
+      fx.ring(x, y, 3, '#ffffff', 0.4);
+      if (!calm) {
+        fx.kick(0.6 * near);
+        this.glare = Math.max(this.glare, 0.5 * near);
+      }
+    } else if (e.id === 'geese' && e.s > 0 && e.s < 3) overlay.say('HONK', x, y, 3, '#ffffff', 0.8);
+  }
+
   /** The small print of the night. Returns whether it knew what that was. */
   private antics(id: string, x: number, y: number, me: OwlView | undefined, calm: boolean): boolean {
     const { fx, overlay } = this;
@@ -1143,6 +1179,22 @@ export class Stage3 implements StageLike {
         if (near > 0) overlay.say('CLASH', x, y, 0.5, '#fff6cf', 0.6);
         return true;
       case 'boink':
+        return true;
+      case 'yolk':
+        // Sunny side up.
+        fx.mark(x, y, 1.05, '#fff8ea', 0.85);
+        fx.mark(x + 0.1, y + 0.06, 0.45, '#ffb52e', 0.95);
+        for (let i = 0; i < (calm ? 4 : 12); i++) fx.emit('drop', x, y, fx.low + 0.3, { color: i % 3 ? '#fff3d6' : '#ffb52e', vx: Math.cos(i * 0.9) * 5, vy: Math.sin(i * 0.9) * 5, vz: 5, size: 0.12, life: 0.6 });
+        return true;
+      case 'crumble':
+        for (let i = 0; i < 6; i++) fx.smoke(x, y, fx.low + 0.4, '#8fae7a', 0.35);
+        fx.feathers(x, y, fx.low + 0.5, '#6d7592', 8);
+        return true;
+      case 'party':
+        fx.ring(x, y, 3.4, '#ffd45c', 0.55);
+        overlay.say('YOU SHOULD NOT HAVE', x, y, fx.low + 1.8, '#ffd45c', 0.8);
+        for (let i = 0; i < (calm ? 8 : 34); i++) fx.debris(x, y, fx.low + 1, ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf'], 8, 0.5);
+        fx.kick(0.5 * near);
         return true;
       case 'boing':
         fx.ring(x, y, 1.3, '#ff8ab8', 0.3);

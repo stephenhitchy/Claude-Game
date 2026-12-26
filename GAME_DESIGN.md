@@ -90,6 +90,21 @@ single value; the server refuses anything outside its range.
 one per owl. **Death certificates** record up to six of the most remarkable
 deaths and wait on the results screen.
 
+### The big events
+
+At a random time, on any map, one of five things happens to everybody. A siren and a banner first, always, and marks on the ground that say where.
+
+| Event | Warning | What it does | The way out, and the joke |
+| --- | --- | --- | --- |
+| **Goose air strike** | A line of crosses, 3 s | Five geese in goggles fly the line and drop eggs that explode. Then they turn round and do it again | Get off the crosses. An egg can be batted back up |
+| **Somebody has aimed the laser show** | A closing ring, 3 s | A beam from space walks after whoever is nearest, slightly slower than they are, and sets fire to things | It cannot see through a roof. Or run past somebody else |
+| **Zombie pigeons** | Hands, so to speak, out of the ground | A dozen, slow, and they bite. The last is a big one | One hit each, and they carry change |
+| **Care package** | A ring, then a parachute | Two legendary weapons, an epic and more, once somebody breaks it open | Standing under it is how it kills people |
+| **You woke his mother** | A shadow, 1.5 s each | A slipper the size of a van, five times, on somebody different each time | Keep moving. It stops following a moment before it lands |
+
+One or two a round normally, three in Chaos, up to five by house rule, none in Competitive. Whoever sets one off with a rooftop button is blamed for it.
+Rules in `sim/chaos/shows.ts`. *People have not tried them.*
+
 ### The regulars
 
 Seven owls who are always outside The Roost (`server/regulars.ts`). The host adds as

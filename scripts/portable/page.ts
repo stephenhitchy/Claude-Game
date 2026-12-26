@@ -31,6 +31,11 @@ import { YARD_SCENES } from '../film/yard.ts';
 
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
+  ['geese', 'Any map, any time: a goose air strike', 12.4, 0],
+  ['laser', 'Any map, any time: somebody has aimed the laser show', 9, 0],
+  ['pigeons', 'Any map, any time: zombie pigeons', 13, 0],
+  ['parcel', 'Any map, any time: a care package', 18, 0],
+  ['slipper', 'Any map, any time: you woke his mother', 13.6, 0],
   ['board', 'The Penthouse: the high board, and everybody who was having a quiet swim', 5, 0],
   ['toaster', 'The Penthouse: a toaster, in the pool', 5.6, 2],
   ['awning', 'The Penthouse: the quick way up to the bar', 3.6, 0],
