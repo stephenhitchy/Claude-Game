@@ -36,7 +36,7 @@ export class Street {
   put(slot: number, x: number, y: number, hp = 100, z = 0): Fighter {
     const f = this.owl(slot);
     Object.assign(f.body, { x, y, vx: 0, vy: 0, z, floor: z, vz: 0, stun: 0, hop: false });
-    f.peak = z;
+    f.peak = f.stood = z;
     f.hp = (hp / 100) * this.w.rules.health;
     f.safe = 0;
     return f;

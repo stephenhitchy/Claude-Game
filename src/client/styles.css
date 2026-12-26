@@ -454,12 +454,17 @@ kbd {
 }
 .dash span { position: relative; }
 .dash.jump { right: calc(var(--right) + 128px); bottom: calc(var(--bottom) + 26px); width: 84px; height: 84px; background: #8fe8ff; font-size: 21px; }
+.dash.spare { right: calc(var(--right) + 112px); bottom: calc(var(--bottom) + 122px); width: 66px; height: 66px; background: var(--mint); font-size: 18px; }
+.dash.pocket { right: calc(var(--right) + 22px); bottom: calc(var(--bottom) + 224px); width: 72px; height: 72px; background: var(--rose-2); }
 .dash.hit { bottom: calc(var(--bottom) + 128px); width: 84px; height: 84px; background: var(--lamp); font-size: 21px; }
 .touch-mayhem ~ .kit .disc-dash, .touch-mayhem ~ .kit kbd { display: none; }
 .dash.wait::before { content: ''; position: absolute; inset: 0; background: #8e9ac4; transform-origin: top; transform: scaleY(var(--cool)); }
 .lefty .stick { --x: calc(100vw - var(--right) - 74px); }
 .lefty .dash { right: auto; left: calc(var(--left) + 14px); }
 .lefty .dash.jump { left: calc(var(--left) + 128px); }
+.lefty .dash.spare { left: calc(var(--left) + 112px); }
+.lefty .dash.pocket { left: calc(var(--left) + 22px); }
+.lobby .dash:is(.spare, .pocket) { display: none; }
 .keys-only { display: none; }
 .tall-only { display: none; }
 @media (orientation: portrait) { .tall-only { display: block; } }

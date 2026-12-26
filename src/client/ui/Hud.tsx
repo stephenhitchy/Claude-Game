@@ -11,7 +11,7 @@ import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.t
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
-import { type Action, clearInput, prompt, queueDash, setTouchAttack, setTouchJump, stick } from '../input.ts';
+import { type Action, clearInput, hold, prompt, queueDash, setTouchAttack, setTouchJump, stick } from '../input.ts';
 import type { OwlView } from '../net/game.ts';
 import type { OutCard } from '../reel.ts';
 import { game } from '../net/connection.ts';
@@ -702,9 +702,16 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
   const knob = useRef<HTMLDivElement | null>(null);
   const dash = useRef<HTMLDivElement | null>(null);
   const jump = useRef<HTMLDivElement | null>(null);
+  const spare = useRef<HTMLDivElement | null>(null);
+  const pocket = useRef<HTMLDivElement | null>(null);
+  /** What the spare button does depends on what is in your wings. A thumb has no room for all of the keyboard. */
+  const [can, setCan] = useState<{ act: 'interact' | 'alt'; word: string; item: WeaponId | null }>({ act: 'interact', word: 'Grab', item: null });
+  const now = useRef(can);
+  now.current = can;
 
   useEffect(() => {
     const el = zone.current!;
+    const pressed = new Map<number, Action>();
     let id: number | null = null;
     let hitId: number | null = null;
     let jumpId: number | null = null;
@@ -753,7 +760,11 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
           const b = button?.getBoundingClientRect();
           return !!b && Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * 0.62;
         };
-        if (!mayhem || on(dash.current)) queueDash();
+        const extra = !mayhem ? null : on(spare.current) ? now.current.act : now.current.item && on(pocket.current) ? 'item' : null;
+        if (extra) {
+          pressed.set(e.pointerId, extra);
+          hold(extra, true);
+        } else if (!mayhem || on(dash.current)) queueDash();
         else if (on(jump.current)) {
           jumpId = e.pointerId;
           setTouchJump(true);
@@ -768,6 +779,11 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
       if (e.pointerId === id) steer(e.clientX, e.clientY);
     };
     const up = (e: PointerEvent) => {
+      const extra = pressed.get(e.pointerId);
+      if (extra) {
+        pressed.delete(e.pointerId);
+        hold(extra, false);
+      }
       if (e.pointerId === jumpId) {
         jumpId = null;
         setTouchJump(false);
@@ -811,6 +827,10 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     const cool = o ? Math.max(0, Math.min(1, o.cool)) : 0;
     dash.current?.style.setProperty('--cool', cool.toFixed(2));
     dash.current?.classList.toggle('wait', cool > 0.02);
+    if (!o || !mayhem) return;
+    const w = o.weapon ? weapon(o.weapon) : null;
+    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', w.secondary === 'waddle' ? 'Set' : 'Throw'] as const) : (['interact', 'Grab'] as const);
+    if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 
   return (
@@ -826,6 +846,16 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
       {mayhem ? (
         <div ref={jump} className="dash jump" data-testid="jump">
           <span>Jump</span>
+        </div>
+      ) : null}
+      {mayhem ? (
+        <div ref={spare} className="dash spare">
+          <span>{can.word}</span>
+        </div>
+      ) : null}
+      {mayhem && can.item ? (
+        <div ref={pocket} className="dash pocket">
+          <Gear id={can.item} size={54} />
         </div>
       ) : null}
       <div ref={dash} className="dash" data-testid="dash">

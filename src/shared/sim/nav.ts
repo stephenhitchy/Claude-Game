@@ -12,6 +12,12 @@ const ACROSS = 5;
 const HOP = 1.6;
 
 type Point = readonly [x: number, y: number, z: number];
+/** Distances to one place, and where the working out had got to. */
+interface Field {
+  f: Float64Array;
+  heap: Array<[number, number]>;
+  done: Uint8Array;
+}
 interface Way {
   to: number;
   cost: number;
@@ -37,7 +43,7 @@ export class Nav {
   private readonly at = new Map<number, number[]>();
   private readonly ways: Way[][] = [];
   private readonly back: Array<Array<{ from: number; cost: number }>> = [];
-  private readonly fields = new Map<number, Float64Array>();
+  private readonly fields = new Map<number, Field>();
   private readonly cols: number;
   /** What there is within a tile or so of each place, so nobody asks about the other end of the street. */
   private readonly by = new Map<number, Solid[]>();
@@ -46,12 +52,23 @@ export class Nav {
     private readonly solids: readonly Solid[],
     layout: readonly Placed[],
     readonly size: { w: number; d: number },
+    /** One from before some floors went. Everything well away from them is as it was, and is copied. */
+    was?: { nav: Nav; gone: readonly Solid[] },
   ) {
+    const from = (x: number, y: number) => Math.min(Infinity, ...was!.gone.map((s) => outside(s, x, y)));
+    /** Where a place in the old one has ended up. */
+    const moved = new Map<number, number>();
     this.cols = Math.ceil(size.w / CELL) + 1;
     // Where a moving floor stops counts as in the way, so nobody plans a route through the shaft.
     const shafts = layout.filter((p) => p.path && (p.z ?? 0) < 0.5).map((p) => footprint(p));
     for (let j = 1; j * CELL < size.d; j++) for (let i = 1; i * CELL < size.w; i++) {
       const [x, y] = [i * CELL, j * CELL];
+      const key = j * this.cols + i;
+      if (was && from(x, y) > 1.5) {
+        const same = was.nav.at.get(key);
+        if (same) this.at.set(key, same.map((id) => (moved.set(id, this.spots.push(was.nav.spots[id]!) - 1), moved.get(id)!)));
+        continue;
+      }
       const near = this.about(x, y);
       const levels = new Set<number>([0]);
       for (const s of near) if (outside(s, x, y) === 0 && Number.isFinite(topOf(s, x, y))) levels.add(Math.round(topOf(s, x, y) * 100) / 100);
@@ -62,13 +79,16 @@ export class Nav {
         const on = footing(near, x, y, z + 0.05, 0).on;
         if (z > 0.05 && (!on || on.kind === 'circle' || on.w < 0.9 || on.d < 0.9)) continue;
         const id = this.spots.push([x, y, z]) - 1;
-        const key = j * this.cols + i;
         this.at.set(key, [...(this.at.get(key) ?? []), id]);
       }
     }
     this.ways = this.spots.map(() => []);
     this.back = this.spots.map(() => []);
-    this.spots.forEach((p, a) => this.link(p, a));
+    if (was) for (const [old, id] of moved) {
+      const [x, y] = this.spots[id]!;
+      if (from(x, y) > 1.5 + ACROSS * CELL * 1.2) this.ways[id] = was.nav.ways[old]!.map((w) => ({ ...w, to: moved.get(w.to)! }));
+    }
+    this.spots.forEach((p, a) => this.ways[a]!.length || this.link(p, a));
     this.ways.forEach((list, from) => list.forEach((w) => this.back[w.to]!.push({ from, cost: w.cost })));
   }
 
@@ -80,7 +100,9 @@ export class Nav {
     return near;
   }
   private cell(x: number, y: number): readonly number[] {
-    return this.at.get(Math.round(y / CELL) * this.cols + Math.round(x / CELL)) ?? [];
+    const i = Math.round(x / CELL);
+    // Past the end of one row is the start of the next, which is at the other end of the street.
+    return (i >= 0 && i < this.cols && this.at.get(Math.round(y / CELL) * this.cols + i)) || [];
   }
   private link(p: Point, a: number): void {
     const [x, y, z] = p;
@@ -145,14 +167,20 @@ export class Nav {
     }
     return best;
   }
-  /** How far everywhere is from there, on foot. Remembered, because eight owls want the same coin. */
-  private field(to: number): Float64Array {
-    let f = this.fields.get(to);
-    if (f) return f;
-    f = new Float64Array(this.spots.length).fill(Infinity);
-    f[to] = 0;
-    const heap: Array<[number, number]> = [[0, to]];
-    while (heap.length) {
+  /**
+   * How far everywhere is from there, on foot, as far out as `until`. Remembered, because eight owls want the same coin,
+   * and worked out only as far as somebody has asked, because they are usually chasing each other.
+   */
+  private field(to: number, until: number): Float64Array {
+    let known = this.fields.get(to);
+    if (!known) {
+      known = { f: new Float64Array(this.spots.length).fill(Infinity), heap: [[0, to]], done: new Uint8Array(this.spots.length) };
+      known.f[to] = 0;
+      if (this.fields.size > 60) this.fields.delete(this.fields.keys().next().value!);
+      this.fields.set(to, known);
+    }
+    const { f, heap, done } = known;
+    while (heap.length && !done[until]) {
       const [d, n] = heap[0]!;
       const last = heap.pop()!;
       if (heap.length) {
@@ -168,6 +196,7 @@ export class Nav {
         heap[i] = last;
       }
       if (d > f[n]!) continue;
+      done[n] = 1;
       for (const w of this.back[n]!) {
         const e = d + w.cost;
         if (e >= f[w.from]!) continue;
@@ -182,20 +211,18 @@ export class Nav {
         heap[i] = [e, w.from];
       }
     }
-    if (this.fields.size > 40) this.fields.delete(this.fields.keys().next().value!);
-    this.fields.set(to, f);
     return f;
   }
   /** How far it is on foot, or Infinity. */
   far(from: Point, to: Point): number {
     const [a, b] = [this.nearest(...from), this.nearest(...to)];
-    return a < 0 || b < 0 ? Infinity : this.field(b)[a]!;
+    return a < 0 || b < 0 ? Infinity : this.field(b, a)[a]!;
   }
   /** The next thing to do about getting from one to the other. Null when there is no way, or nothing left to do. */
   next(from: Point, to: Point): Step | null {
     const [a, b] = [this.nearest(...from), this.nearest(...to)];
     if (a < 0 || b < 0 || a === b) return null;
-    const f = this.field(b);
+    const f = this.field(b, a);
     let here = a;
     let jump = false;
     // A few steps ahead, so they walk in lines and not from square to square.

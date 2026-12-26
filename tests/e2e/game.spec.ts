@@ -1,4 +1,6 @@
 import { expect, test } from 'playwright/test';
+import { weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
+import { BUTTON } from '../../src/shared/sim/movement.ts';
 import { at, contexts, createRoom, finish, houseRule, joinByLink, player, slotOf, watchForErrors, witness } from './helpers.ts';
 
 watchForErrors();
@@ -60,6 +62,40 @@ test('dash works from the thumb button and the shift key', async ({ browser, isM
   } else await page.keyboard.press('ShiftLeft');
   await w.until(() => w.snaps.some((s) => s.p[0]![7] > 0), 'a dash cooldown on the server');
   w.close();
+});
+
+test('thumbs can pick things up, throw what they are holding, and use what is in the pocket', async ({ browser, isMobile }) => {
+  test.skip(!isMobile, 'a keyboard has keys for these');
+  const page = await player(browser);
+  let seen = 0;
+  // Told that she has a bat and an energy drink. What the server hears back is what matters here.
+  let gear = false;
+  await page.routeWebSocket(/\/ws$/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((text) => {
+      const m = JSON.parse(String(text)) as { t: string; b?: number };
+      if (m.t === 'input') seen |= m.b ?? 0;
+      server.send(text);
+    });
+    server.onMessage((text) => {
+      const m = JSON.parse(String(text)) as { t: string; q?: number[][] };
+      if (gear && m.t === 'snap') for (const row of m.q ?? []) [row[4], row[6]] = [weaponCode('bat'), weaponCode('drink') * 10 + 1];
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await createRoom(page, 'Priya');
+  await page.getByRole('button', { name: 'Practice solo' }).click();
+  await expect(page.locator('.kit')).toBeVisible({ timeout: 20_000 });
+  const spare = page.locator('.spare');
+  await expect(spare).toHaveText('Grab');
+  await spare.tap({ force: true });
+  await expect.poll(() => seen & BUTTON.interact).toBeTruthy();
+  gear = true;
+  await expect(spare).toHaveText('Throw');
+  await spare.tap({ force: true });
+  await expect.poll(() => seen & BUTTON.alt).toBeTruthy();
+  await page.locator('.pocket').tap({ force: true });
+  await expect.poll(() => seen & BUTTON.item).toBeTruthy();
 });
 
 test('reloading mid-round puts you back in your own seat', async ({ browser }) => {

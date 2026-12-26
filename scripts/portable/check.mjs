@@ -16,19 +16,20 @@ const problems = [];
 /** Start a room, start a round, get hit until it is over. */
 async function play(page, name, keep) {
   const said = [];
+  let most = 0;
   await page.locator('canvas.city[data-renderer]').waitFor({ timeout: 180_000 });
   if ((await page.locator('canvas.city[data-renderer]').getAttribute('data-renderer')) !== '3d') problems.push(`${name}: it fell back to the flat view`);
   await keep('title');
   await page.getByPlaceholder('Your name').fill('Stephen');
   await page.getByRole('button', { name: 'Start a room' }).click();
   await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Corner', exact: true }).click();
+  await page.getByRole('radio', { name: name === 'desktop' ? 'The Roost District' : 'The Corner', exact: true }).click();
   await page.keyboard.press('Escape');
   await keep('lobby');
   await page.getByRole('button', { name: 'Start round' }).click();
   await page.locator('.kit').waitFor({ timeout: 90_000 });
   const got = {};
-  const until = Date.now() + 300_000;
+  const until = Date.now() + 420_000;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
@@ -38,24 +39,31 @@ async function play(page, name, keep) {
     }
     const calls = await page.evaluate(() => window.afterHours.stage.stats?.calls ?? 0);
     if (calls < 20) problems.push(`${name}: only ${calls} draw calls`);
+    most = Math.max(most, calls);
     // Somebody has to go and look for trouble.
     if (name === 'desktop') await page.keyboard.press(['w', 'a', 's', 'd', 'j'][Math.floor(Math.random() * 5)], { delay: 350 });
     else await page.waitForTimeout(350);
   }
-  said.push(...Object.keys(got));
+  said.push(...Object.keys(got), `at most ${most} draw calls`);
   if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
   else await keep('receipt');
-  console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${problems.length}`);
+  console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${[...new Set(problems)].join('; ') || 'none'}`);
 }
 
 for (const [name, options] of [['desktop', { viewport: { width: 960, height: 600 } }], ['phone', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }]]) {
-  const page = await (await browser.newContext(options)).newPage();
+  const context = await browser.newContext(options);
+  // The plainest picture, or a round is over before it has been drawn twice.
+  if (!path.basename(file).includes('yard')) await context.addInitScript(() => localStorage.setItem('ah:settings', JSON.stringify({ quality: 'low', shadows: 'off', bloom: false })));
+  const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`));
   await page.goto(pathToFileURL(path.resolve(file)).href);
-  const keep = (what) => pictures && page.screenshot({ path: `${pictures}/${name}-${what}.jpg`, type: 'jpeg', quality: 80 });
+  // A picture can take a minute where there is no graphics card. Not getting one is worth saying and not worth stopping for.
+  const keep = (what) => pictures && page.screenshot({ path: `${pictures}/${name}-${what}.jpg`, type: 'jpeg', quality: 80, timeout: 90_000 }).catch(() => console.log(`${name}: no picture of ${what}`));
   if (!path.basename(file).includes('yard')) {
-    await play(page, name, keep);
+    await play(page, name, keep).catch((e) => problems.push(`${name}: ${String(e.message).split('\n')[0]}`));
+    // Two rounds being drawn at once by one processor is a test of the processor.
+    await context.close();
     continue;
   }
   await page.waitForFunction(() => window.yard || window.yardFailed, null, { timeout: 180_000 });

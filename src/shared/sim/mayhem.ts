@@ -27,7 +27,7 @@ const VAN_GAP = 8;
 /** About one coin in this many is a chip worth three. */
 const CHIP_ODDS = 14;
 /** Money is good for you, a little. Food is what you want. */
-const HEAL_PER_COIN = 6;
+const HEAL_PER_COIN = 3;
 const LOOT_CAP = 44;
 /** Heavy enough to be furniture, whether or not it is bolted down. */
 const BULKY = 5;

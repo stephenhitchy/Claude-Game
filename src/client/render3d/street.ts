@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, type Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
+  AdditiveBlending, BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, PointLight,
   type Scene, Shape, ShapeGeometry, type Texture, Vector3,
 } from 'three';
 import { ARENA } from '../../shared/sim/arena.ts';
@@ -21,7 +21,8 @@ import { type Fx, smudge } from './fx.ts';
 import { lean, throwShadow } from './lean.ts';
 import type { Library } from './library.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
-import { partGeometry, slabGeometry } from './terrain.ts';
+import { districtGeometry, floorGeometry, partGeometry, slabGeometry } from './terrain.ts';
+import { settled } from './slabs.ts';
 import { Vip } from './vip.ts';
 
 /** Tall enough to hide behind, so these open up around you. */
@@ -78,6 +79,9 @@ const CLASSIC: readonly ThingView[] = ARENA.solids.map((s, id) => {
     id: 1000 + id, kind: s.prop, x: rect ? s.x + s.w / 2 : s.x, y: rect ? s.y + s.d / 2 : s.y, z: 0, a: 0, fixed: true, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0,
   };
 });
+/** Every lamp on any street, once each: the bigger ones have the smaller one's. */
+export const LAMPS = [...new Map([...MAPS.strip.layout, ...MAPS.district.layout].filter((p) => p.kind === 'lamp').map((p) => [`${p.x.toFixed(1)},${p.y.toFixed(1)}`, p])).values()];
+export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
 /** An untouched street, for the lobby. */
 
 /** Everything on the street that is not an owl. */
@@ -146,8 +150,7 @@ export class Street {
     this.city(lib.city);
 
     const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    for (const s of MAPS.strip.layout) {
-      if (s.kind !== 'lamp') continue;
+    for (const s of LAMPS) {
       const pool = new Mesh(flat, new MeshBasicMaterial({ map: this.soft, color: LAMP_LIGHT, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
       pool.position.set(s.x, 0.02, s.y);
       pool.scale.set(3.1, 1, 3.1);
@@ -287,6 +290,7 @@ export class Street {
     const p = time % 7.3;
     const off = !calm && ((p > 5.1 && p < 5.2) || (p > 5.32 && p < 5.75) || (p > 5.82 && p < 5.88));
     for (const m of this.landmark) m.toy.uGlow.value = off ? 0.45 : 1;
+    this.dance.toy.uGlow.value = calm ? 1 : 0.9 + 0.5 * Math.max(0, Math.sin(time * Math.PI * 2.1));
 
     const list = world.things ?? CLASSIC;
     const seen = new Set<number>();
@@ -332,13 +336,47 @@ export class Street {
   /** Change of street. The corner is always there; the rest of The Strip comes and goes round it. */
   setMap(map: StreetMap): void {
     this.map = map;
-    const lit = new Set(map.layout.filter((p) => p.kind === 'lamp').map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
+    const lit = lampsOf(map);
     for (const l of this.lamps) l.here = lit.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
-    const big = map.id === 'strip';
+    const big = !!map.strip;
     if (this.edge) this.edge.visible = !(big && this.strip);
-    if (this.strip) this.strip.visible = big;
+    if (this.strip) {
+      this.strip.visible = big;
+      const edge = this.strip.getObjectByName('strip_edge');
+      if (edge) edge.visible = map.id !== 'district';
+    }
     this.lane.scale.x = map.w / 2;
+    if (this.floors) this.scene.remove(this.floors);
+    this.floors = null;
+    if (map.layout.some(settled)) {
+      this.floors = new Mesh(floorGeometry(map), this.tall);
+      this.floors.castShadow = this.floors.receiveShadow = true;
+      this.floors.matrixAutoUpdate = false;
+      this.scene.add(this.floors);
+    }
+    if (map.id === 'district') this.newTown ??= this.build2(map);
+    if (this.newTown) this.newTown.visible = map.id === 'district';
     if (big && !this.strip) this.fetch();
+  }
+  /** Every floor that stays where it is. */
+  private floors: Mesh | null = null;
+  /** The District's ground and what is behind it. Made here, not downloaded, until it is worth sculpting. */
+  private newTown: Group | null = null;
+  private readonly dance = toyMaterial({ rim: 0.02 });
+  private build2(map: StreetMap): Group {
+    const g = new Group();
+    const { ground, behind, lit } = districtGeometry(map);
+    const flat = toyMaterial({ rim: 0.02 });
+    flat.color.set('#c2b9d2');
+    for (const [shape, material] of [[ground, flat], [behind, toyMaterial({ rim: 0.16 })], [lit, this.dance]] as const) {
+      const m = new Mesh(shape, material);
+      m.receiveShadow = true;
+      m.castShadow = shape === behind;
+      m.matrixAutoUpdate = false;
+      g.add(m);
+    }
+    this.scene.add(g);
+    return g;
   }
   /** Bring the other half in early, so it is there when it is needed. */
   fetch(): void {
@@ -360,7 +398,7 @@ export class Street {
   private geometry(t: ThingView): string {
     const placed = t.id < this.map.layout.length ? this.map.layout[t.id] : null;
     if (t.kind === 'window') return t.broken ? 'window_x' : '';
-    if (placed?.size) return t.broken ? '' : 'slab';
+    if (placed?.size) return t.broken || settled(placed) ? '' : `slab ${this.map.id} ${t.id}`;
     if (t.kind === 'sign') return `sign${Math.max(0, SIGNS.indexOf(placed?.text ?? 'PIZZA'))}`;
     if (t.broken && this.lib.props.has(`${t.kind}_x`)) return `${t.kind}_x`;
     return t.kind;

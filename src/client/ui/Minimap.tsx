@@ -9,6 +9,7 @@ import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import { game } from '../net/connection.ts';
+import { DANCE, FLOOR } from '../plan.ts';
 import { isCalm } from '../store.ts';
 
 const WIDE = 196;
@@ -67,9 +68,13 @@ export function Minimap({ room }: { room: RoomView }) {
     b.stroke();
     rect(b, 0, 0, map.w, map.d, '#6d6a96');
     rect(b, 0, ARENA.road.y0, map.w, ARENA.road.y1, map.shut ? '#5a5782' : '#39375c');
-    if (map.id === 'strip') {
-      rect(b, 0, 13, 15.2, map.d, '#357a5e');
-      rect(b, 15.2, 10.4, map.w, map.d, '#4c4a70');
+    if (map.strip) {
+      rect(b, 0, 13, 15.2, 20.4, '#357a5e');
+      rect(b, 15.2, 10.4, map.id === 'district' ? 32 : map.w, map.id === 'district' ? 22.6 : map.d, '#4c4a70');
+    }
+    if (map.id === 'district') {
+      for (let i = 0; i < 5; i++) rect(b, FLOOR.x + i * 1.28, FLOOR.y, FLOOR.x + (i + 1) * 1.28, FLOOR.y + 5.6, DANCE[i]!);
+      rect(b, 31.6, 21.4, 39.8, 31.8, '#7d6652');
     }
     // Floors over the ground, paler the higher they are.
     for (const p of map.layout.filter((q) => q.size && !q.path).toSorted((a, z) => (a.z ?? 0) + a.size!.h - (z.z ?? 0) - z.size!.h)) {
@@ -90,7 +95,7 @@ export function Minimap({ room }: { room: RoomView }) {
       b.lineTo(...(wall === 'y' ? at(to, -0.3) : at(-0.3, to)));
       b.stroke();
     }
-    if (map.id === 'strip') {
+    if (map.strip) {
       const [fx, fy] = at(7.2, 16.7);
       b.fillStyle = '#7fb4ff';
       b.beginPath();

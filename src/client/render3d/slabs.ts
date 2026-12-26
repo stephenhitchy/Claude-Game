@@ -1,4 +1,6 @@
+import { ARENA } from '../../shared/sim/arena.ts';
 import type { Placed } from '../../shared/sim/chaos/things.ts';
+import { BACKDROPS, DANCE, FLOOR, PATCHES } from '../plan.ts';
 
 /**
  * What terrain looks like, made from the same numbers it is walked on with.
@@ -51,6 +53,19 @@ class Maker {
     this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, f);
   }
 }
+/** Letters out of blocks, five high, for signs that have to be read from across town. */
+const LETTERS: Record<string, readonly string[]> = {
+  A: ['010', '101', '111', '101', '101'], F: ['111', '100', '110', '100', '100'], T: ['111', '010', '010', '010', '010'], E: ['111', '100', '110', '100', '111'], R: ['110', '101', '110', '101', '101'],
+  H: ['101', '101', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], U: ['101', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'],
+};
+function word(m: Maker, text: string, x: number, y: number, w: number, h: number, z: number): void {
+  const [cw, ch] = [w / (text.length * 4 - 1), h / 5];
+  [...text].forEach((c, i) => LETTERS[c]!.forEach((row, r) => [...row].forEach((on, k) => {
+    if (on !== '1') return;
+    const [a, b] = [x + (i * 4 + k) * cw, y + (4 - r) * ch];
+    m.quad([a, b, z], [a + cw, b, z], [a + cw, b + ch, z], [a, b + ch, z], paint('#fff6de'), LIT);
+  })));
+}
 /** The colours of a kind of floor, before anybody paints it. */
 const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: string; finish: Finish }> = {
   office: { side: '#d8705a', top: '#8d86b4', finish: MATT },
@@ -60,7 +75,92 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   boards: { side: '#9a6a44', top: '#d9a066', finish: MATT },
   beam: { side: '#e0a02c', top: '#ffcb45', finish: STEEL },
   lift: { side: '#54608f', top: '#9aa6dc', finish: STEEL },
+  parking: { side: '#4a5388', top: '#7a84b8', finish: MATT },
+  stone: { side: '#8a6fb8', top: '#b7a4da', finish: MATT },
+  pillar: { side: '#6d77ac', top: '#8d97c8', finish: MATT },
+  billboard: { side: '#1b2654', top: '#33427c', finish: STEEL },
 };
+
+/** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
+export function floors(layout: readonly Placed[]): Shape {
+  const all: Shape = { position: [], normal: [], color: [], surface: [] };
+  for (const p of layout) {
+    if (!settled(p)) continue;
+    const s = slab(p);
+    for (let i = 0; i < s.position.length; i += 3) all.position.push(s.position[i]! + p.x, s.position[i + 1]! + (p.z ?? 0), s.position[i + 2]! + p.y);
+    for (const k of ['normal', 'color', 'surface'] as const) for (const n of s[k]) all[k].push(n);
+  }
+  return all;
+}
+/** Terrain that will never move, break or be picked up. */
+export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === 'ramp';
+
+/**
+ * The ground of The Roost District past where The Strip stops, its edge, the
+ * road going on, and what stands behind it. `lit` is the dance floor, which
+ * has a light of its own.
+ */
+export function district(w: number, d: number): { ground: Shape; behind: Shape; lit: Shape } {
+  const [g, b, l] = [new Maker(), new Maker(), new Maker()];
+  const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
+  PATCHES.forEach((p, i) => {
+    // The first three are the pavement, side by side. Everything else goes on top, and never at the same height.
+    const y = i < 3 ? -0.006 : 0.002 + i * 0.0015;
+    lie(g, p.x0, p.y0, p.x1, p.y1, y, paint(p.color));
+    if (!p.joints) return;
+    const line = paint(p.joints.color, 0.8);
+    for (let x = p.x0 + p.joints.every; x < p.x1 - 0.1; x += p.joints.every) lie(g, x, p.y0, x + 0.045, p.y1, y + 0.0007, line);
+    for (let z = p.y0 + p.joints.every; z < p.y1 - 0.1; z += p.joints.every) lie(g, p.x0, z, p.x1, z + 0.045, y + 0.0007, line);
+  });
+  // The road goes on, a little below the kerb, and off the edge.
+  const { y0: r0, y1: r1 } = ARENA.road;
+  const end = w + 2.4;
+  g.box(32.4, -0.3, r0, end, -0.085, r1, paint('#45425f'));
+  for (let x = 32.8; x < end - 0.6; x += 1.6) lie(g, x, (r0 + r1) / 2 - 0.055, x + 0.82, (r0 + r1) / 2 + 0.055, -0.08, paint('#f3d583'));
+  for (const z of [r0 - 0.1, r1 + 0.1]) g.box(30, -0.14, z - 0.095, w, 0.005, z + 0.095, paint('#aaa6c4'));
+  // What it is all standing on, and the railing. The posts mark the line; past it there is only downwards.
+  const [side, dark, bar] = [paint('#46508c'), paint('#2f3768'), paint('#a9b4e6')];
+  const wall = (x0: number, z0: number, x1: number, z1: number) => {
+    g.box(x0, -0.5, z0, x1, -0.02, z1, side);
+    g.box(x0, -2.6, z0, x1, -0.5, z1, dark);
+  };
+  wall(0, d - 0.3, w, d);
+  wall(w - 0.3, 0, w, r0);
+  wall(w - 0.3, r1, w, d);
+  const rail = (x0: number, z0: number, x1: number, z1: number) => {
+    const long = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.round(long / 1.5);
+    for (let i = 0; i <= n; i++) {
+      const [x, z] = [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n];
+      g.box(x - 0.05, 0, z - 0.05, x + 0.05, 0.62, z + 0.05, bar, STEEL);
+    }
+    for (const y of [0.3, 0.58]) g.box(Math.min(x0, x1) - 0.025, y, Math.min(z0, z1) - 0.025, Math.max(x0, x1) + 0.025, y + 0.05, Math.max(z0, z1) + 0.025, bar, STEEL);
+  };
+  rail(0.05, d - 0.05, w - 0.05, d - 0.05);
+  rail(w - 0.05, 0.1, w - 0.05, r0 - 0.15);
+  rail(w - 0.05, r1 + 0.15, w - 0.05, d - 0.05);
+
+  for (const q of BACKDROPS) {
+    const [x1, z1] = [q.x + q.w, q.y + q.d];
+    b.box(q.x, 0, q.y, x1, q.h, z1, paint(q.color), MATT, paint(q.color, 0.6));
+    b.box(q.x - 0.06, q.h, q.y - 0.06, x1 + 0.06, q.h + 0.16, z1 + 0.06, paint(q.color, 1.3));
+    const shop = q.y < 0;
+    const cols = Math.round((shop ? q.w : q.d) / 1.15);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < q.rows; j++) {
+      const on = (i * 5 + j * 3) % 4 !== 1;
+      const [col, f]: [P3, Finish] = on ? [paint((i + j) % 3 ? '#ffcf7a' : '#ff9ec2', 0.85), LIT] : [paint('#232c5c'), [0.2, 0.2, 0]];
+      const [u0, u1] = [((i + 0.2) / cols), ((i + 0.8) / cols)];
+      const [y0, y1] = [0.55 + (j * (q.h - 0.7)) / q.rows, 0.55 + ((j + 0.62) * (q.h - 0.7)) / q.rows];
+      if (shop) b.quad([q.x + q.w * u0, y0, z1 + 0.012], [q.x + q.w * u1, y0, z1 + 0.012], [q.x + q.w * u1, y1, z1 + 0.012], [q.x + q.w * u0, y1, z1 + 0.012], col, f);
+      else b.quad([x1 + 0.012, y0, z1 - q.d * u0], [x1 + 0.012, y0, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u1], [x1 + 0.012, y1, z1 - q.d * u0], col, f);
+    }
+  }
+  for (let i = 0; i < FLOOR.cols; i++) for (let j = 0; j < Math.floor(FLOOR.rows); j++) {
+    const [x, z] = [FLOOR.x + i * FLOOR.size, FLOOR.y + j * FLOOR.size];
+    lie(l, x, z, x + FLOOR.size - 0.05, z + FLOOR.size - 0.05, 0.019, paint(DANCE[(i * 2 + j * 3) % DANCE.length]!, 0.8), [0.25, 0, 0.55]);
+  }
+  return { ground: g.shape, behind: b.shape, lit: l.shape };
+}
 
 /** One piece of terrain, about the middle of its footprint, with its bottom at 0. */
 export function slab(p: Placed): Shape {
@@ -110,6 +210,12 @@ export function slab(p: Placed): Shape {
   }
 
   const thin = h < 0.5;
+  if (look === 'pillar') {
+    // Holding something up, so there is nothing to promise about the top of it. Striped at bumper height, for all the good it does.
+    m.box(-x, 0, -z, x, h, z, side, f);
+    for (const [i, y] of [0.25, 0.55].entries()) m.box(-x - 0.012, y, -z - 0.012, x + 0.012, y + 0.22, z + 0.012, paint(i ? '#1c2142' : '#ffcb45'));
+    return m.shape;
+  }
   if (look === 'container' && !thin) {
     m.box(-x, 0, -z, x, h, z, dark, f, top);
     // Ribs, on the sides anybody sees.
@@ -141,6 +247,15 @@ export function slab(p: Placed): Shape {
   } else {
     m.box(-x, 0, -z, x, h, z, side, f, top);
     m.quad([-x, 0, -z], [x, 0, -z], [x, 0, z], [-x, 0, z], dark, f);
+    if (look === 'parking') {
+      // Bays. Nobody has ever parked in one.
+      const n = Math.round(w / 1.45);
+      for (let i = 1; i < n; i++) m.quad([-x + (w / n) * i - 0.035, h + 0.004, z - 0.25], [-x + (w / n) * i + 0.035, h + 0.004, z - 0.25], [-x + (w / n) * i + 0.035, h + 0.004, Math.max(-z + 0.25, z - 2)], [-x + (w / n) * i - 0.035, h + 0.004, Math.max(-z + 0.25, z - 2)], paint('#dfe5ff'));
+    } else if (look === 'billboard') {
+      m.box(-x + 0.12, 0.25, z, x - 0.12, h - 0.12, z + 0.04, paint('#ff5fa8'), LIT);
+      word(m, 'AFTER', -x + 0.3, h * 0.55, x * 2 - 0.6, h * 0.3, z + 0.05);
+      word(m, 'HOURS', -x + 0.3, h * 0.18, x * 2 - 0.6, h * 0.3, z + 0.05);
+    }
     if (look === 'boards') {
       const n = Math.round(w / 0.32);
       for (let i = 0; i < n; i++) if (i % 2) m.quad([-x + (w / n) * i, h + 0.004, z], [-x + (w / n) * (i + 0.94), h + 0.004, z], [-x + (w / n) * (i + 0.94), h + 0.004, -z], [-x + (w / n) * i, h + 0.004, -z], paint(base.top, 0.78), f);

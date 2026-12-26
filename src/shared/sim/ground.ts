@@ -31,6 +31,30 @@ export function outside(s: Solid, x: number, y: number): number {
   return Math.hypot(x - clamp(x, s.x, s.x + s.w), y - clamp(y, s.y, s.y + s.d));
 }
 
+/**
+ * The same solids, by where they are. A big street has over a hundred, and
+ * somebody asking about their own feet only cares about three. The order is
+ * kept, because the answers can depend on it.
+ */
+export class Nearby {
+  private readonly cells = new Map<number, readonly Solid[]>();
+  constructor(readonly all: readonly Solid[]) {}
+  /** Everything within `REACH` tiles of here, and some that is a little farther. */
+  about(x: number, y: number): readonly Solid[] {
+    const [i, j] = [Math.floor(x / PATCH), Math.floor(y / PATCH)];
+    const key = (j + 50) * 1000 + i + 50;
+    let list = this.cells.get(key);
+    if (!list) {
+      const [cx, cy] = [(i + 0.5) * PATCH, (j + 0.5) * PATCH];
+      this.cells.set(key, (list = this.all.filter((s) => outside(s, cx, cy) < REACH + PATCH * 0.71)));
+    }
+    return list;
+  }
+}
+/** Tiles along one side of a patch, and how far past it to look: more than anybody gets in one tick. */
+const PATCH = 2;
+export const REACH = 2.5;
+
 export interface Footing {
   z: number;
   on: Solid | null;

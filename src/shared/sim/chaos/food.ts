@@ -9,7 +9,7 @@ import type { Spot } from './maps.ts';
  * is counts for something. Append only: the position is what is sent.
  */
 export const SNACKS = [
-  { id: 'slice', name: 'Slice of pizza', heal: 100, back: 13, first: 0 },
+  { id: 'slice', name: 'Slice of pizza', heal: 100, back: 20, first: 0 },
   // Everything you have ever lost, on a plate. Worth crossing the street for, and everybody knows it.
   { id: 'feast', name: 'The whole pizza', heal: 300, back: 32, first: 14 },
 ] as const;

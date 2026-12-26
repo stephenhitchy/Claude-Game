@@ -319,7 +319,7 @@ export class Stage implements StageLike {
 
     this.blit(this.city!);
     this.sign(src.calm);
-    if (this.map.id === 'strip' && !world.things?.some((t) => t.kind === 'statue')) {
+    if (this.map.duck && !world.things?.some((t) => t.kind === 'statue')) {
       this.wobble = Math.max(0, this.wobble - dt);
       drawBigDuck(c, PERCH.x, PERCH.y, PERCH.z + 0.1, src.calm ? 0 : Math.sin(this.time * 13) * 0.12 * Math.min(1, this.wobble));
     }
@@ -736,7 +736,8 @@ export class Stage implements StageLike {
         continue;
       }
       if (t.kind === 'car') {
-        items.push({ key: t.x + t.y, draw: () => drawCar(c, { ...t, a: 0.06 }, carPaint(t.id), false, this.time) });
+        const up = placed.z ?? 0;
+        items.push({ key: this.depth(t.x, t.y, up), draw: () => this.raise(up, () => drawCar(c, { ...t, z: 0, a: 0.06 }, carPaint(t.id), false, this.time)) });
         continue;
       }
       if (t.kind === 'lamp' && t.broken) this.dark.add(`${placed.x},${placed.y}`);

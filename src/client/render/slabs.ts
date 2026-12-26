@@ -14,14 +14,18 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   boards: ['#9a6a44', '#d9a066'],
   beam: ['#e0a02c', '#ffcb45'],
   lift: ['#54608f', '#9aa6dc'],
+  parking: ['#4a5388', '#7a84b8'],
+  stone: ['#8a6fb8', '#b7a4da'],
+  pillar: ['#6d77ac', '#8d97c8'],
+  billboard: ['#1b2654', '#33427c'],
 };
 /** What a slab covers on screen, in tile units, with room for its outline. */
 export function slabBounds(p: Placed): { left: number; top: number; right: number; bottom: number } {
   const { w, d, h } = p.size!;
   const z = p.z ?? 0;
-  const rise = p.slope ? Math.max(0, p.slope.x * w + p.slope.y * d) : 0;
+  const rise = p.slope ? Math.max(0, p.slope.x * w, p.slope.y * d) : 0;
   const [x0, y0, x1, y1] = [p.x - w / 2, p.y - d / 2, p.x + w / 2, p.y + d / 2];
-  return { left: isoX(x0, y1) - 0.2, top: isoY(x0, y0, z + h + rise) - 0.2, right: isoX(x1, y0) + 0.2, bottom: isoY(x1, y1, z) + 0.3 };
+  return { left: isoX(x0, y1) - 0.2, top: isoY(x0, y0, z + h + rise) - 0.2 - (p.look === 'billboard' ? 0.4 : 0), right: isoX(x1, y0) + 0.2, bottom: isoY(x1, y1, z) + 0.3 };
 }
 
 export function drawSlab(p: Pen, s: Placed): void {
@@ -46,17 +50,22 @@ export function drawSlab(p: Pen, s: Placed): void {
     c.stroke();
   };
   if (s.slope) {
-    // Every ramp in the game goes up to the right.
-    const up = s.slope.x * w;
-    const n = look === 'stairs' ? Math.max(3, Math.round(up / 0.2)) : 1;
+    const { x: sx, y: sy } = s.slope;
+    const top_ = (a: number, b: number) => z + h + sx * (a - x) + sy * (b - y);
+    const along = sx ? w : d;
+    const up = Math.abs(sx * w + sy * d);
+    const n = look === 'stairs' ? Math.max(3, Math.round(up / 0.2)) : Math.max(4, Math.round(along / 0.4));
+    // From the back of the picture to the front, so each piece covers the one behind it.
     for (let i = 0; i < n; i++) {
-      const [a, b] = [x + (w / n) * i, x + (w / n) * (i + 1)];
-      const [za, zb] = look === 'stairs' ? [z + (up / n) * (i + 1), z + (up / n) * (i + 1)] : [z + h, z + h + up];
-      p.poly(side, [a, y + d, z], [b, y + d, z], [b, y + d, zb], [a, y + d, za]);
-      p.poly(i % 2 ? top : shade(top, 0.12), [a, y, za], [b, y, zb], [b, y + d, zb], [a, y + d, za]);
+      const [a0, a1] = sx ? [x + (w / n) * i, x + (w / n) * (i + 1)] : [x, x + w];
+      const [b0, b1] = sx ? [y, y + d] : [y + (d / n) * i, y + (d / n) * (i + 1)];
+      const step = look === 'stairs' ? Math.max(top_(a0, b0), top_(a1, b1)) : null;
+      const q = (a: number, b: number) => step ?? top_(a, b);
+      p.poly(shade(side, -0.3), [a1, b0, z], [a1, b1, z], [a1, b1, q(a1, b1)], [a1, b0, q(a1, b0)]);
+      p.poly(side, [a0, b1, z], [a1, b1, z], [a1, b1, q(a1, b1)], [a0, b1, q(a0, b1)]);
+      p.poly(i % 2 ? top : shade(top, 0.12), [a0, b0, q(a0, b0)], [a1, b0, q(a1, b0)], [a1, b1, q(a1, b1)], [a0, b1, q(a0, b1)]);
     }
-    p.right(shade(side, -0.3), x + w, y, z, d, h + up);
-    rim([x, y, z + h], [x + w, y, z + h + up], [x + w, y + d, z + h + up], [x, y + d, z + h]);
+    rim([x, y, top_(x, y)], [x + w, y, top_(x + w, y)], [x + w, y + d, top_(x + w, y + d)], [x, y + d, top_(x, y + d)]);
     return;
   }
   p.box(side, x, y, z, w, d, h, top);
@@ -65,6 +74,19 @@ export function drawSlab(p: Pen, s: Placed): void {
     const n = Math.max(1, Math.round(w / 1.15));
     for (let i = 0; i < n; i++) p.left(i % 3 === 1 ? '#2b3568' : '#ffcf7a', x + (w / n) * (i + 0.18), y + d + 0.002, z + h * 0.36, (w / n) * 0.64, h * 0.4);
   }
+  if (look === 'parking') for (let i = 1; i * 1.4 < w; i++) p.ground('#dfe5ff', x + i * 1.4, y + 0.2, 0.06, Math.min(1.8, d - 0.4), z + h);
+  if (look === 'billboard') {
+    p.left('#ff5fa8', x + 0.1, y + d + 0.002, z + 0.3, w - 0.2, h - 0.5);
+    p.onLeft(x, y + d + 0.004, z + h, (k) => {
+      k.fillStyle = '#fff6de';
+      k.textAlign = 'center';
+      k.textBaseline = 'middle';
+      k.font = '0.95px Anton, Impact, sans-serif';
+      k.fillText('AFTER', w / 2, h * 0.32);
+      k.fillText('HOURS', w / 2, h * 0.72);
+    });
+  }
+  if (look === 'pillar') return;
   if (look === 'boards') for (let i = 1; i * 0.4 < w; i++) p.ground(shade(top, -0.2), x + i * 0.4, y, 0.04, d, z + h);
   if (look === 'beam' || look === 'lift') for (let i = 0; i * 0.4 < w; i += 2) p.left('#1c2142', x + i * 0.4, y + d + 0.002, z, Math.min(0.4, w - i * 0.4), h);
   rim([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]);

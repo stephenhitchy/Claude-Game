@@ -28,7 +28,7 @@ export class Mascot {
   constructor(private readonly world: ChaosWorld) {}
 
   private get here(): boolean {
-    return this.world.map.id === 'strip';
+    return !!this.world.map.duck;
   }
 
   /** Something went off. */

@@ -1,6 +1,6 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
-import { floorBetween, footing, outside, OWL_HEIGHT, standable, topOf } from '../ground.ts';
+import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
 import { aloft, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, NO_INPUT, packAir, resolveStatics, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
@@ -25,6 +25,8 @@ const DT = TICK_DT;
 const OWL_MASS = 2;
 /** What the railing takes off you on the way past. A third of a fresh owl. */
 const OVERBOARD = 110;
+/** The most that being knocked off a roof costs. Being up there has to be worth something to whoever is not. */
+const ROOF_FALL = 60;
 /** How much further you go for being nearly finished, sideways and upward. Fresh owls are heavier. */
 const SPENT = { knock: 0.75, lift: 0.4 };
 /** Wings on the floor this close above a thing's top count as standing on it. */
@@ -127,6 +129,8 @@ export interface Fighter {
   clashed: number;
   /** The highest it has been since its feet were last on something, and when it may flop again. */
   peak: number;
+  /** How high up it was standing, the last time it was standing. */
+  stood: number;
   flopRest: number;
   stats: FighterStats;
 }
@@ -265,6 +269,9 @@ const newStats = (): FighterStats => ({
  * Nothing in here knows about loot, and no pair of objects has its own code:
  * mass, speed and toughness decide, and every event records its cause.
  */
+/** The way about each street before anything has happened to it. The same for everybody, every night. */
+const WAYS = new WeakMap<StreetMap, Nav>();
+
 export class ChaosWorld {
   tick = 0;
   readonly rng: Rng;
@@ -291,13 +298,16 @@ export class ChaosWorld {
   private still: Solid[] = [];
   /** The same, and wherever the moving floors have got to. */
   solids: readonly Solid[] = [];
+  private nearby = new Nearby([]);
+  /** Floors that go somewhere, where they are now. */
+  private moving: Solid[] = [];
   /** Only the floors: what stops a swing, a bang or a song from reaching the next storey. */
   private slabs: Solid[] = [];
   private readonly moves: boolean;
   /** Counts every time the street is rearranged, so nothing has to look down more often than it needs to. */
   layoutTick = 0;
   private nav: Nav | null = null;
-  private navFor = -1;
+  private navFor: Solid[] = [];
   private readonly env: MoveEnv;
   private gone: number[] = [];
   private zonesDirty = true;
@@ -340,7 +350,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -380,8 +390,7 @@ export class ChaosWorld {
     this.floaty.left = Math.max(0, this.floaty.left - DT);
     if (this.floaty.left <= 0) this.floaty.scale = 1;
     this.env.gravity = this.gravity;
-    if (this.moves) this.solids = [...this.still, ...movers(this.map.layout, this.tick)];
-    this.env.solids = this.solids;
+    if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
 
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
@@ -425,6 +434,7 @@ export class ChaosWorld {
     this.env.onImpact = flung ? (speed, nx, ny) => this.slam(f, speed, nx, ny) : undefined;
     // Diving is a dash with nothing under it.
     const dive = input.dash && wasUp && b.stun <= 0 && f.flop === NOBODY;
+    this.surround(b);
     stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
     this.env.onImpact = undefined;
     if (f.dead > 0) return;
@@ -443,9 +453,9 @@ export class ChaosWorld {
       if (f.dead > 0) return;
     } else {
       if (f.flop !== NOBODY) this.tricks.splash(f, f.peak - b.z);
-      else if (wasUp && fall < -15 && !f.away) this.pavement(f, -fall);
+      else if (wasUp && !f.away) this.pavement(f, -fall, f.thrown === NOBODY ? 0 : f.stood - b.z);
       if (f.dead > 0) return;
-      f.peak = b.z;
+      f.peak = f.stood = b.z;
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
@@ -863,7 +873,7 @@ export class ChaosWorld {
     t.swing = null;
     t.press = 0;
     t.ticking = 0;
-    t.peak = t.body.z;
+    t.peak = t.stood = t.body.z;
     this.hooks.died({ victim: t, by, assists, cause: how.cause, what, kind: how.kind, speed: how.speed });
   }
 
@@ -873,7 +883,7 @@ export class ChaosWorld {
     let bestScore = -Infinity;
     for (const p of this.spawns) {
       // The roof it was on may not be there any more.
-      if (!standable(this.solids, p[0], p[1], p[2] ?? 0, BODY_RADIUS, this.map)) continue;
+      if (!standable(this.about(p[0], p[1]), p[0], p[1], p[2] ?? 0, BODY_RADIUS, this.map)) continue;
       let score = 7 + this.rng() * 1.5;
       for (const o of this.living()) if (o !== f) score = Math.min(score, Math.hypot(o.body.x - p[0], o.body.y - p[1]));
       for (const t of this.things.values()) if (t.fuse > 0) score = Math.min(score, Math.hypot(t.x - p[0], t.y - p[1]) - 1.5);
@@ -882,7 +892,7 @@ export class ChaosWorld {
     }
     const z = this.floorAt(best[0], best[1], best[2] ?? 0);
     f.body = { ...makeBody(best[0], best[1], Math.atan2(this.map.d / 2 - best[1], this.map.w / 2 - best[0])), z, floor: z };
-    f.peak = z;
+    f.peak = f.stood = z;
     f.flopRest = 0;
     f.hp = this.rules.health;
     f.safe = this.rules.spawnShield;
@@ -947,9 +957,12 @@ export class ChaosWorld {
       return;
     }
   }
-  private pavement(f: Fighter, speed: number): void {
+  /** Coming down hard, or coming down off something: `down` is how much lower this is than where they were when somebody hit them. */
+  private pavement(f: Fighter, speed: number, down: number): void {
+    const amount = Math.max(speed > 15 ? Math.min(20, (speed - 14) * 1.7) : 0, down > 1 ? Math.min(ROOF_FALL, down * 14) : 0);
+    if (amount <= 0) return;
     const cause = this.causes.add('crash', 'pavement', NOBODY, f.thrown, this.tick);
-    this.hurt(f, { amount: Math.min(20, (speed - 14) * 1.7), kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.2, key: 'floor' });
+    this.hurt(f, { amount, kind: 'wall', cause, dx: 0, dy: 0, knock: 0, lift: 0, stun: 0.2, key: 'floor' });
   }
 
   private collideFighters(): void {
@@ -972,8 +985,10 @@ export class ChaosWorld {
         a.body.y -= ny * push;
         b.body.x += nx * push;
         b.body.y += ny * push;
-        resolveStatics(a.body, this.env);
-        resolveStatics(b.body, this.env);
+        for (const { body } of [a, b]) {
+          this.surround(body);
+          resolveStatics(body, this.env);
+        }
         this.shoulder(a, b, nx, ny);
         this.shoulder(b, a, -nx, -ny);
       }
@@ -1085,21 +1100,36 @@ export class ChaosWorld {
     const mark = (t: Thing) => footprint(t.placed ? { ...t.placed, x: t.x, y: t.y, z: t.z } : t);
     this.still = up.map(mark);
     this.slabs = up.filter((t) => t.spec.slab).map(mark);
-    this.solids = this.moves ? [...this.still, ...movers(this.map.layout, this.tick)] : this.still;
-    this.env.solids = this.solids;
+    this.nearby = new Nearby(this.still);
+    if (this.moves) this.moving = movers(this.map.layout, this.tick);
+    this.solids = [...this.still, ...this.moving];
+    // Somebody may be in the middle of going through the thing that just broke.
+    if (this.mid) this.surround(this.mid);
     this.layoutTick++;
     this.hooks.moved?.();
   }
 
   /** What somebody at this height would be standing on here. Leave the height out for whatever rain would hit. */
+  /** What there is to walk into, stand on or hit your head on round here. */
+  private about(x: number, y: number): readonly Solid[] {
+    const still = this.nearby.about(x, y);
+    const moving = this.moving.filter((s) => outside(s, x, y) < REACH);
+    return moving.length ? [...still, ...moving] : still;
+  }
+  /** Whoever is about to move only needs to know about the walls they could reach. */
+  private surround(b: { x: number; y: number }): void {
+    this.mid = b;
+    this.env.solids = this.about(b.x, b.y);
+  }
+  private mid: { x: number; y: number } | null = null;
   floorAt(x: number, y: number, z = Infinity): number {
-    return footing(this.solids, x, y, z, 0.05).z;
+    return footing(this.about(x, y), x, y, z, 0.05).z;
   }
   /** What the sky would hit that somebody could then walk about on: a roof, but not the top of a lamp. */
   private open(x: number, y: number, r: number): number | null {
-    const { z, on } = footing(this.solids, x, y, Infinity, 0);
+    const { z, on } = footing(this.about(x, y), x, y, Infinity, 0);
     if (on && !this.slabs.includes(on)) return null;
-    return standable(this.solids, x, y, z, r, this.map) ? z : null;
+    return standable(this.about(x, y), x, y, z, r, this.map) ? z : null;
   }
   /** Nothing you could stand on is between an owl and that. */
   reaches(f: Fighter, to: { x: number; y: number; z: number }): boolean {
@@ -1108,17 +1138,22 @@ export class ChaosWorld {
   /** How to get about, for owls who cannot see the street. Only streets with stairs need it. */
   get ways(): Nav | null {
     if (!this.map.tall) return null;
-    // Working it out takes a moment, so only for a floor that has gone. A lamp more or less can be walked round.
-    if (!this.nav || this.navFor !== this.slabs.length) {
-      this.nav = new Nav(this.still, this.map.layout, this.map);
-      this.navFor = this.slabs.length;
-    }
+    // Working it out takes a moment, so it is done once for each street, and again only round a floor that has gone.
+    // A lamp more or less can be walked round.
+    if (!this.nav) {
+      this.nav = WAYS.get(this.map) ?? new Nav(this.still, this.map.layout, this.map);
+      if (this.tick === 0) WAYS.set(this.map, this.nav);
+    } else if (this.navFor.length !== this.slabs.length) {
+      const gone = this.navFor.filter((s) => !this.slabs.some((o) => o.x === s.x && o.y === s.y && (o.z ?? 0) === (s.z ?? 0)));
+      this.nav = new Nav(this.still, this.map.layout, this.map, { nav: this.nav, gone });
+    } else return this.nav;
+    this.navFor = this.slabs;
     return this.nav;
   }
 
   /** Room for something of this size, among whatever is still standing. */
   clear(x: number, y: number, r: number, z = 0): boolean {
-    return standable(this.solids, x, y, z, r, this.map);
+    return standable(this.about(x, y), x, y, z, r, this.map);
   }
 
   /** How far out it counts when things touch. Most things are kinder than they look. */
@@ -1215,7 +1250,7 @@ export class ChaosWorld {
 
   /** What a loose thing would land on from this height. The really big ones roll over furniture instead of parking on it. */
   private under(t: Thing, z: number): number {
-    return footing(t.spec.mass > 24 ? this.slabs : this.solids, t.x, t.y, z, 0.04, RESTS).z;
+    return footing(t.spec.mass > 24 ? this.slabs : this.about(t.x, t.y), t.x, t.y, z, 0.04, RESTS).z;
   }
   /** The street has changed under it, or never stops changing. Find out what it is standing on. */
   private look(t: Thing): void {

@@ -129,7 +129,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -140,8 +140,11 @@ export interface Placed {
   glass?: readonly [top: number, wide: number, tall: number];
 }
 
-const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
-const loose = (kind: ThingKind, x: number, y: number): Placed => ({ kind, x, y, fixed: false });
+/** For writing layouts with: bolted down, not bolted down, a piece of terrain by its middle, a leg to stand one on. */
+export const at = (kind: ThingKind, x: number, y: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, fixed: true, ...more });
+export const loose = (kind: ThingKind, x: number, y: number, z?: number): Placed => ({ kind, x, y, fixed: false, ...(z ? { z } : {}) });
+export const slab = (kind: ThingKind, x: number, y: number, z: number, w: number, d: number, h: number, more: Partial<Placed> = {}): Placed => ({ kind, x, y, z, fixed: true, size: { w, d, h }, ...more });
+export const leg = (x: number, y: number, name: string): Placed => ({ kind: 'post', x, y, fixed: true, leg: name });
 
 /** How far it goes, seconds to get there, and seconds it waits at each end. */
 export interface Path {
@@ -216,7 +219,7 @@ export const LAYOUT: readonly Placed[] = [
   at('bouncer', 2.9, 1),
 ];
 /** Ids from here up are things that appeared during the round. */
-export const FIRST_LOOSE_ID = 100;
+export const FIRST_LOOSE_ID = 300;
 
 export function footprint(p: { kind: ThingKind; x: number; y: number; z?: number; size?: Placed['size']; slope?: Placed['slope'] }): Solid {
   const s = thingSpec(p.kind);

@@ -3,6 +3,7 @@ import {
   MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, type Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { LAMPS, lampsOf } from './street.ts';
 import type { Quality } from '../stageTypes.ts';
 import type { Fx } from './fx.ts';
 import { smudge } from './fx.ts';
@@ -81,6 +82,8 @@ export class Mood {
   /** Light does not lie on thin air, and where the air starts depends on the street. */
   private readonly size = { value: new Vector2(18, 13) };
   private big = false;
+  /** The lamps this street has. */
+  private lit: ReadonlySet<string> = lampsOf(MAPS.corner);
 
   constructor(
     scene: Scene,
@@ -107,8 +110,7 @@ export class Mood {
 
     // The light under a lamp, with something to shine on.
     const cone = new CylinderGeometry(0.16, 1.35, 2.35, 28, 1, true).translate(0, -1.175, 0);
-    for (const l of MAPS.strip.layout) {
-      if (l.kind !== 'lamp') continue;
+    for (const l of LAMPS) {
       const m = new Mesh(cone, new ShaderMaterial({
         transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
         uniforms: { uColor: { value: new Color('#ffbd6e') }, uK: { value: 0.16 } },
@@ -178,7 +180,8 @@ export class Mood {
     this.sort();
   }
   setMap(map: StreetMap): void {
-    this.big = map.id === 'strip';
+    this.big = !!map.strip;
+    this.lit = lampsOf(map);
     this.size.value.set(map.w, map.d);
     this.motes.scale.set(map.w / 18, 1, map.d / 13);
     this.sort();
@@ -188,7 +191,7 @@ export class Mood {
     for (const c of this.cones) c.visible = this.rich && this.here(c);
   }
   private here(c: Mesh): boolean {
-    return c.position.x < this.size.value.x && c.position.z < this.size.value.y;
+    return this.lit.has(c.userData.key as string);
   }
 
   /** `dark` names the lamps that have been put out. */

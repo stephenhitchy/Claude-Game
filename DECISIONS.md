@@ -230,6 +230,14 @@ delay anybody, and a browser without one shows the live street instead.
 **59. The whole game fits in one file because the server does not know it is in a browser.** `npm run portable` bundles the real server with a
 pretend socket. There is no second set of rules to keep in step, and the owner sees the real display on whatever he has in his hand.
 
+**60. The District grows out of The Strip.** Same coordinates, same shops, and the new part goes round them. It was playable in a day because
+the finished half already existed, and nobody has to learn where The Roost is twice.
+
+**61. One mesh for all the floors.** Sixty pieces of terrain that never move are drawn as one thing. The Yard used to draw each by itself.
+
+**62. Everybody only looks at nearby walls.** A hundred and eight of them, asked about by every owl and every can thirty times a second, had made a tick
+five times dearer. The same answers now cost half as much, and a floor that falls down mends the route map round it instead of starting again.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

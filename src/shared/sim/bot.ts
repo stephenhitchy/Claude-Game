@@ -4,7 +4,6 @@ import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
 import type { RoundSnapshot, SnackRow } from './round.ts';
-import { HEALTH } from './chaos/settings.ts';
 
 /**
  * A simple owl brain that sees only what a player's screen shows. Used by the
@@ -64,6 +63,8 @@ export class Bot {
   private want: Step | null = null;
   /** Where the food was, last anybody mentioned it. */
   private menu: readonly SnackRow[] = [];
+  /** The best it has ever felt. Not a constant: rooms made for testing hand out less. */
+  private most = 1;
 
   /** Nobody to hit, and a van full of money right there. */
   private rob(input: Input, snap: RoundSnapshot): Input {
@@ -167,7 +168,8 @@ export class Bot {
     }
     // The worse they feel, the farther they will walk for pizza.
     if (snap.f) this.menu = snap.f;
-    const ill = my ? 1 - my[3] / HEALTH : 0;
+    this.most = Math.max(this.most, my?.[3] ?? 0);
+    const ill = my ? 1 - my[3] / this.most : 0;
     if (ill > 0.35) {
       for (const [, , x100, y100, z100, wait] of this.menu) {
         const [x, y, z] = [x100 / 100, y100 / 100, z100 / 100];
