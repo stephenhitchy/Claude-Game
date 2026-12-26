@@ -89,7 +89,7 @@ describe('the ring in a round', () => {
     assert.equal(score - bonus, grabbed - lost);
   });
   test('the feather lands at last call, and time running out settles it', () => {
-    const m = new Mayhem({ seconds: 45, slots: [0, 1], seed: 12 });
+    const m = new Mayhem({ seconds: 45, slots: [0, 1], seed: 3 });
     const events: Array<[number, RoundEvent]> = [];
     while (!m.over) {
       const left = 45 - m.tickCount * TICK_DT;

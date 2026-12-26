@@ -94,6 +94,9 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
   quay: { side: '#8a5a4c', top: '#8f8fbe', finish: MATT },
   hull: { side: '#2f6fc4', top: '#c99a68', finish: [0.5, 0.1, 0] },
   pit: { side: '#04050f', top: '#04050f', finish: [1, 0, 0] },
+  // Drawn by `pads.ts`, and better.
+  pad: { side: '#232a52', top: '#39427a', finish: STEEL },
+  med: { side: '#cfe9dd', top: '#f4fffa', finish: MATT },
   mushroom: { side: '#f3e2c8', top: '#ff5d6e', finish: [0.4, 0, 0.05] },
   log: { side: '#6a4a34', top: '#8a6444', finish: MATT },
   trunk: { side: '#5d4232', top: '#c79a68', finish: MATT },

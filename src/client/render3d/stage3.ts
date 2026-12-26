@@ -612,7 +612,7 @@ export class Stage3 implements StageLike {
 
   /** Anything legendary that nobody has yet. */
   private treasure(world: WorldView): Array<{ x: number; y: number }> {
-    const out: Array<{ x: number; y: number }> = this.street.extras.signals.beacons.filter((b) => b.rarity === 'legendary').map(({ x, y }) => ({ x, y }));
+    const out: Array<{ x: number; y: number }> = [];
     for (const t of world.things ?? []) {
       const w = thingSpec(t.kind).weapon;
       if (w && weapon(w).rarity === 'legendary' && !t.thrown && t.z < 2) out.push({ x: t.x, y: t.y });

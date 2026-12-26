@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, gone, GRAVITY, height, HIGH, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, gone, GRAVITY, height, HIGH, LIP, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -14,6 +14,7 @@ import { Doorman } from './doorman.ts';
 import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type Spot, type StreetMap } from './maps.ts';
+import { PAD } from './pads.ts';
 import { Nav } from '../nav.ts';
 import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
@@ -206,6 +207,8 @@ export interface Thing {
   /** What is under it, and which arrangement of the street that was true for. */
   floor: number;
   rest: number;
+  /** Which platform it is waiting on, or -1. Nothing but a pair of wings moves it from there. */
+  pad: number;
 }
 /** Its footprint, if it has corners, and how tall it is. */
 export const rectOf = (t: Thing): { w: number; d: number } | undefined => t.placed?.size ?? t.spec.rect;
@@ -641,6 +644,8 @@ export class ChaosWorld {
       if (did) landed = true;
     }
     for (const t of [...this.things.values()]) {
+      // A platform is something you stand on, and what is on it stays there until somebody picks it up.
+      if (t.pad >= 0 || (t.fixed && t.spec.slab && t.spec.hp === Infinity && Math.abs(t.z + tallOf(t) - f.body.z) < LIP)) continue;
       if (t.held >= 0 || (t.spec.slab ? t.z - f.body.z > 1.3 : t.z - f.body.z > 2.6 || !this.reaches(f, t)) || t.z + tallOf(t) < f.body.z - 0.1 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
       if (this.causes.spent(t.cause)) continue;
       const cause = this.causes.add('hit', w.id, NOBODY, act, this.tick, t.kind);
@@ -1126,7 +1131,7 @@ export class ChaosWorld {
       id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
       ttl: spec.ttl ?? Infinity, fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
       mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
-      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1,
+      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1,
     };
     this.things.set(id, t);
     return t;
@@ -1272,7 +1277,7 @@ export class ChaosWorld {
       if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
       if (t.fuse <= 0) return this.detonate(t);
     }
-    if (t.fixed || t.kind === 'van' || t.held >= 0) return;
+    if (t.fixed || t.kind === 'van' || t.held >= 0 || t.pad >= 0) return;
     this.look(t);
     t.grace = Math.max(0, t.grace - DT);
     t.cool = Math.max(0, t.cool - DT);
@@ -2208,6 +2213,8 @@ export class ChaosWorld {
 
   /* ---------- supply ---------- */
 
+  /** Where somebody is standing in a ring waiting to win something. Nothing else is to turn up in it. */
+  ring: { x: number; y: number; r: number } | null = null;
   freeSpot(r: number, away = 2): [number, number, number] | null {
     let best: [number, number, number] | null = null;
     let bestScore = -1;
@@ -2216,6 +2223,8 @@ export class ChaosWorld {
       const y = 0.8 + this.rng() * (this.map.d - 1.6);
       const z = this.open(x, y, r);
       if (z === null) continue;
+      if (this.ring && Math.hypot(this.ring.x - x, this.ring.y - y) < this.ring.r + r) continue;
+      if ([...this.map.pads, ...this.map.food].some(([px, py, pz = 0]) => Math.abs(pz - z) < 1 && Math.hypot(px - x, py - y) < PAD.item.r + r)) continue;
       let near = away;
       for (const f of this.living()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const t of this.things.values()) if (!t.fixed) near = Math.min(near, Math.hypot(t.x - x, t.y - y) + 0.6);

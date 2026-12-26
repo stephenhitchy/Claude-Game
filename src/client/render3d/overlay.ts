@@ -453,15 +453,17 @@ export class Overlay {
     if (!this.lying || k < 0.03) return;
     const { x, y, z, kind } = best ?? this.lying;
     const spec = weapon(thingSpec(kind).weapon!);
-    const at = lens.project(x, y, z + 1.78);
+    const at = lens.project(x, y, z + 2.02);
     const size = Math.max(14, Math.min(lens.h * 0.024, 26));
     const { c } = this;
     c.font = `${size}px Anton, Impact, sans-serif`;
     c.textBaseline = 'middle';
     const w = c.measureText(spec.name).width;
-    if (!shelf.take({ x: at.x - w / 2, y: at.y - size / 2, w, h: size })) return;
+    if (!shelf.take({ x: at.x - w / 2, y: at.y - size / 2, w, h: size * 1.8 })) return;
     c.globalAlpha = k;
-    this.text(spec.name, at.x, at.y, size, RARITY[spec.rarity].color, INK);
+    this.text(spec.name, at.x, at.y, size, '#ffffff', INK);
+    c.font = `${size * 0.72}px Anton, Impact, sans-serif`;
+    this.text(RARITY[spec.rarity].name, at.x, at.y + size * 0.98, size * 0.72, RARITY[spec.rarity].color, INK);
     c.globalAlpha = 1;
   }
   private lying: NonNullable<WorldView['things']>[number] | null = null;

@@ -1,7 +1,8 @@
 import { TICK_DT } from '../../constants.ts';
 import { NOBODY } from './causes.ts';
 import type { ThingKind } from './things.ts';
-import { RARITIES, RARITY, rarityOdds, weapon, weaponCode, WEAPON_IDS, type Mutation, type Rarity, type WeaponId } from './weapons.ts';
+import { PAD } from './pads.ts';
+import { RARITIES, rarityOdds, weapon, weaponCode, WEAPON_IDS, type Mutation, type Rarity, type WeaponId } from './weapons.ts';
 import type { ChaosWorld, Thing } from './world.ts';
 
 export const SUPPLY_IDS = ['bare', 'scarce', 'balanced', 'generous', 'everywhere'] as const;
@@ -9,104 +10,89 @@ export type SupplyId = (typeof SUPPLY_IDS)[number];
 interface Level {
   name: string;
   blurb: string;
-  /** The most that may be lying about or on their way before nothing more is sent, for 2, 3, 4 ... 8 players. */
-  most: readonly number[];
-  /** Seconds between deliveries, at least and at most, for the same. */
-  every: ReadonlyArray<readonly [number, number]>;
-  /** Seconds one waits for somebody. The better ones wait longer. */
+  /** Seconds between somebody taking what is on a platform and there being something else on it. 0 for never anything. */
+  back: number;
+  /** Seconds one that was dropped waits for somebody else. The better ones wait longer. */
   waits: Record<Rarity, number>;
 }
 const WAITS: Record<Rarity, number> = { common: 16, uncommon: 18, rare: 20, epic: 24, legendary: 28 };
-const PACE = [[8, 11], [6, 9], [6, 9], [5, 7], [5, 7], [4, 6], [4, 6]] as const;
-const pace = (k: number) => PACE.map(([a, b]) => [a * k, b * k] as const);
+const longer = (k: number) => Object.fromEntries(RARITIES.map((r) => [r, Math.round(WAITS[r] * k)])) as Record<Rarity, number>;
 /**
- * How many weapons there are. How good they are is `weirdness`, and nothing to do with this. Balanced is the owner's own table,
- * from playing: with eleven weapons lying about, everybody walked past ten of them to the one they liked.
+ * How soon there is another one. Where they are never changes (`pads.ts`), and how good they are is `weirdness`, and nothing
+ * to do with this.
  */
 export const SUPPLY: Record<SupplyId, Level> = {
-  bare: { name: 'Bare Knuckle', blurb: 'No weapons. Wings, chairs, bins and whatever else is not nailed down.', most: [0, 0, 0, 0, 0, 0, 0], every: PACE, waits: WAITS },
-  scarce: { name: 'Scarce', blurb: 'One or two, and everybody saw it land.', most: [1, 1, 1, 2, 2, 2, 2], every: pace(1.7), waits: WAITS },
-  balanced: { name: 'Balanced', blurb: 'Take what you can get. Make it work.', most: [2, 2, 3, 3, 4, 4, 5], every: PACE, waits: WAITS },
-  generous: { name: 'Generous', blurb: 'There will be another one along in a moment.', most: [4, 4, 5, 6, 7, 7, 8], every: pace(0.6), waits: { common: 20, uncommon: 22, rare: 25, epic: 30, legendary: 36 } },
-  everywhere: { name: 'Weapons Everywhere', blurb: 'You will trip over them.', most: [6, 7, 8, 8, 9, 10, 11], every: PACE.map(() => [2.3, 2.3] as const), waits: { common: 24, uncommon: 26, rare: 30, epic: 36, legendary: 45 } },
+  bare: { name: 'Bare Knuckle', blurb: 'The platforms are empty. Wings, chairs, bins and whatever else is not nailed down.', back: 0, waits: WAITS },
+  scarce: { name: 'Scarce', blurb: 'A platform takes most of a minute to fill again. Everybody will be counting.', back: 45, waits: WAITS },
+  balanced: { name: 'Balanced', blurb: 'Twenty seconds or so, and there is something else on it.', back: 18, waits: WAITS },
+  generous: { name: 'Generous', blurb: 'There will be another one along in a moment.', back: 9, waits: longer(1.25) },
+  everywhere: { name: 'Weapons Everywhere', blurb: 'You will trip over them.', back: 4, waits: longer(1.5) },
 };
-const at = <T>(list: readonly T[], players: number): T => list[Math.max(0, Math.min(list.length - 1, players - 2))]!;
+/** The good platform takes this much longer, and starts the round empty, so that there is a race for it. */
+const GOOD = { wait: 1.5, first: 12, least: 2 } as const;
 
 /** What has just been has less of a chance of being next, and gets it back over this many deliveries. */
 const FORGETS = 6;
 /** What is left of its chances straight after, and for each one like it already on the street or in somebody's wings. */
 const JUST_HAD = 0.12;
 const ANOTHER = 0.45;
-/** Tiles the same thing should not land within of where it landed last time, if there is anywhere else. */
-const ELSEWHERE = 9;
-/** Seconds before the same dumpster has another one in it. */
-const REFILL = 45;
-
-interface Order {
-  id: WeaponId;
-  mut: Mutation;
+export interface Pad {
   x: number;
   y: number;
+  /** The top of it, which is where the thing is. */
   z: number;
+  good: boolean;
+  /** The id of what is on it, or -1. */
+  thing: number;
+  /** Seconds until there is something. */
   left: number;
 }
 
 /**
- * Where weapons come from. Every one is announced before it arrives, on the
- * spot where it will land, for longer the better it is. Ordinary ones fall out
- * of the sky. Epic and legendary ones come in a crate, which is a real object:
- * it can be hit out of the air, and it can land on you.
+ * Where weapons come from: platforms, always the same ones, always in the same places. One thing each. Take it, and there is
+ * another one after a while. Nothing useful falls out of the sky any more, or out of a bin.
  */
 export class Supply {
-  /** Seconds until the next one is ordered. */
-  wait = 1;
-  readonly orders: Order[] = [];
+  /** How many each one has been since. */
+  private readonly ago = new Map<WeaponId, number>();
+  private sent = 0;
+  private list: Pad[] | null = null;
+  /** Something about them has changed since anybody was last told. */
+  dirty = true;
+  /** Nobody fills them. For tests about something else. */
+  idle = false;
   constructor(private readonly world: ChaosWorld) {}
 
-  /** How many deliveries ago each one last came. */
-  private readonly ago = new Map<WeaponId, number>();
-  private readonly drops: Array<{ id: WeaponId; x: number; y: number }> = [];
-  private readonly emptied = new Map<number, number>();
-  private sent = 0;
-
+  get pads(): readonly Pad[] {
+    return (this.list ??= this.world.map.pads.map(([x, y, z = 0], i) => ({ x, y, z: z + PAD.item.h, good: i === 0, thing: -1, left: i ? 0.4 + i * 0.3 : GOOD.first })));
+  }
   get level(): Level {
     return SUPPLY[this.world.rules.supply ?? 'balanced'];
   }
-  private get players(): number {
-    let n = 0;
-    for (const f of this.world.fighters.values()) if (!f.away) n++;
-    return n;
-  }
-  /** Lying about, on their way down, in a crate, or announced. What is in somebody's wings is theirs. */
-  get about(): number {
-    let n = this.orders.length;
-    for (const t of this.world.things.values()) if ((t.spec.weapon && t.fuse <= 0) || t.inside) n++;
-    return n;
-  }
+  /** The most there may be on platforms at once. All of them, unless somebody has asked for a number. */
   get most(): number {
-    return this.world.rules.weapons ?? at(this.level.most, this.players);
+    return this.level.back === 0 ? 0 : Math.min(this.pads.length, this.world.rules.weapons ?? Infinity);
+  }
+  get about(): number {
+    return this.pads.reduce((n, p) => n + (p.thing >= 0 ? 1 : 0), 0);
   }
 
   step(): void {
-    for (const o of [...this.orders]) {
-      o.left -= TICK_DT;
-      if (o.left > 0) continue;
-      this.orders.splice(this.orders.indexOf(o), 1);
-      this.arrive(o);
-    }
-    this.wait -= TICK_DT;
-    if (this.wait > 0) return;
-    // One at a time, and never sooner because several went at once: eight people helping themselves is not an emergency.
-    const [lo, hi] = at(this.level.every, this.players);
-    const { about } = this;
-    // With nothing at all lying about it is nearer the short end.
-    this.wait = lo === hi ? lo : lo + (hi - lo) * this.world.rng() * (about ? 1 : 0.4);
-    if (about >= this.most) return;
-    // Nobody has anything yet, so the first few come quicker.
-    if (this.sent < this.most / 2) this.wait = Math.min(this.wait, 2.3);
-    const id = this.pick();
-    const spot = this.somewhere(id);
-    if (spot) this.order(id, spot[0], spot[1], spot[2]);
+    const { most, world } = this;
+    if (!most || this.idle) return;
+    this.pads.forEach((p, i) => {
+      if (p.thing >= 0) {
+        const t = world.things.get(p.thing);
+        // Nothing moves it but somebody taking it.
+        if (t && t.pad === i && t.held < 0) return void Object.assign(t, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
+        p.thing = -1;
+        p.left = this.level.back * (p.good ? GOOD.wait : 1);
+        this.dirty = true;
+        return;
+      }
+      p.left = Math.max(0, p.left - TICK_DT);
+      if (p.left <= 0 && this.about < most) this.fill(p, i, this.pick(p.good ? GOOD.least : 0));
+    });
   }
 
   /** How welcome one of these would be just now, 0 to 1 and a bit. */
@@ -114,13 +100,12 @@ export class Supply {
     const ago = this.ago.get(id);
     // Not seen at all tonight is better than not seen for a while, once there has been a while.
     let k = ago === undefined ? 1 + Math.min(0.5, this.sent * 0.05) : JUST_HAD + (1 - JUST_HAD) * Math.min(1, ago / FORGETS);
-    for (const o of this.orders) if (o.id === id) k *= ANOTHER;
-    for (const t of this.world.things.values()) if ((t.spec.weapon === id && t.fuse <= 0) || t.inside?.id === id) k *= ANOTHER;
+    for (const t of this.world.things.values()) if (t.spec.weapon === id && t.fuse <= 0) k *= ANOTHER;
     for (const f of this.world.fighters.values()) if (f.hand?.id === id || f.item?.id === id) k *= ANOTHER;
     return k;
   }
-  /** What comes next: how good it is, then which, and both of them mind what has just been. */
-  pick(): WeaponId {
+  /** What comes next: how good it is, then which, and both of them mind what has just been. `least` is the worst it may be. */
+  pick(least = 0): WeaponId {
     const { rng, chaos, rules } = this.world;
     const odds = rarityOdds(rules.luck ?? chaos.weirdness);
     // With no weirdness at all, nothing turns up that cannot be explained.
@@ -129,75 +114,41 @@ export class Supply {
       const of = list.filter((id) => weapon(id).rarity === r).map((id) => ({ id, w: weapon(id).weight * this.novelty(id) }));
       const [sum, full] = [of.reduce((n, o) => n + o.w, 0), of.reduce((n, o) => n + weapon(o.id).weight, 0)];
       // A shelf with one thing on it would otherwise be that thing, over and over. The root, because the odds are the host's and not this.
-      return { of, sum, w: full ? odds[i]! * Math.sqrt(sum / full) : 0 };
+      return { of, sum, w: full && (i >= least || chaos.weirdness <= 0) ? odds[i]! * Math.sqrt(sum / full) : 0 };
     });
     let roll = rng() * tiers.reduce((n, t) => n + t.w, 0);
     const tier = tiers.find((t) => (roll -= t.w) < 0) ?? tiers[0]!;
     let from = rng() * tier.sum;
     return tier.of.find((o) => (from -= o.w) < 0)?.id ?? 'pan';
   }
-  /** Not where the last one of these was, and not where the last one of anything was, if there is a choice. */
-  private somewhere(id: WeaponId): [number, number, number] | null {
-    const { world } = this;
-    const room = Math.min(ELSEWHERE, Math.min(world.map.w, world.map.d) * 0.45);
-    let best: [number, number, number] | null = null;
-    let most = -1;
-    for (let i = 0; i < 4; i++) {
-      const spot = world.freeSpot(0.6, 2.5);
-      if (!spot) continue;
-      let k = 1;
-      for (const [n, d] of this.drops.entries()) k = Math.min(k, Math.hypot(d.x - spot[0], d.y - spot[1]) / (d.id === id ? room : n === this.drops.length - 1 ? room * 0.5 : 0.01));
-      if (k > most) [most, best] = [k, spot];
-      if (k >= 1) break;
-    }
-    return best;
-  }
-  /** Something on a belt. It is one of the deliveries, and not as well as them. */
-  feed(id: WeaponId, x: number, y: number, z: number): void {
-    if (this.about >= this.most) return;
-    this.order(id, x, y, z);
-    this.wait = Math.max(this.wait, at(this.level.every, this.players)[0]);
-  }
-  /** Something out of a bin or a machine, if there is still something in there. */
-  scrounge(from: Thing, x: number, y: number, z: number): Thing | null {
-    const { tick } = this.world;
-    if (this.level.most[0] === 0 || (this.emptied.get(from.id) ?? -Infinity) > tick) return null;
-    this.emptied.set(from.id, tick + REFILL / TICK_DT);
-    return this.unpack(this.pick(), 'none', x, y, z);
-  }
-
-  order(id: WeaponId, x: number, y: number, z = this.world.floorAt(x, y)): void {
+  /** Puts one on a platform. */
+  fill(p: Pad, i: number, id: WeaponId): Thing | null {
     const { world } = this;
     const w = weapon(id);
     // Bigger, or three of it. Not everything makes sense in threes.
     const mut: Mutation = w.primary === 'swing' || w.primary === 'lob' ? (world.rng() < world.chaos.weirdness * 0.6 ? (world.rng() < 0.5 || w.category === 'questionable' ? 'giant' : 'triplets') : 'none') : 'none';
-    const left = RARITY[w.rarity].warn;
-    this.orders.push({ id, mut, x, y, z, left });
+    const t = world.spawn(id as ThingKind, p.x, p.y, p.z, NOBODY);
+    if (!t) return null;
+    Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
+    p.thing = t.id;
+    p.left = 0;
+    this.dirty = true;
     this.sent++;
     for (const [k, n] of this.ago) this.ago.set(k, n + 1);
     this.ago.set(id, 0);
-    this.drops.push({ id, x, y });
-    if (this.drops.length > FORGETS) this.drops.shift();
-    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(x * 100), y: Math.round(y * 100), ...(z > 0.05 ? { z: Math.round(z * 100) } : {}), ms: Math.round(left * 1000) });
+    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(p.x * 100), y: Math.round(p.y * 100), z: Math.round(p.z * 100), ms: 0 });
+    return t;
   }
-
-  private arrive(o: Order): void {
-    const { world } = this;
-    const { rarity } = weapon(o.id);
-    if (rarity === 'epic' || rarity === 'legendary') {
-      const c = world.spawn('crate', o.x, o.y, o.z + 12, NOBODY);
-      if (!c) return;
-      c.inside = { id: o.id, mut: o.mut };
-      c.vz = -8;
-      return;
-    }
-    const t = this.unpack(o.id, o.mut, o.x, o.y, o.z + 9);
-    if (t) t.vz = -5;
+  /** Milliseconds until each of them has something, in the order the map lists them. Nothing at all if there never will be. */
+  rows(full: boolean): number[] | null {
+    if (!full && !this.dirty) return null;
+    if (!full) this.dirty = false;
+    return this.most ? this.pads.map((p) => (p.thing >= 0 ? 0 : Math.max(1, Math.round(p.left * 1000)))) : [];
   }
 
   /** The weapon itself, on the street or on its way there. */
   unpack(id: WeaponId, mut: Mutation, x: number, y: number, z: number): Thing | null {
-    if (this.level.most[0] === 0) return null;
+    if (this.level.back === 0) return null;
     const t = this.world.spawn(id as ThingKind, x, y, z, NOBODY);
     if (!t) return null;
     t.ttl = this.waits(id);

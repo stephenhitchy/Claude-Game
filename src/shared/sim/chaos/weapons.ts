@@ -5,13 +5,13 @@
  */
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
-/** `color` is the beam it comes down in. `warn` is how long the street gets to look up. */
-export const RARITY: Record<Rarity, { name: string; color: string; warn: number }> = {
-  common: { name: 'Common', color: '#cfd8f5', warn: 0.6 },
-  uncommon: { name: 'Uncommon', color: '#6ff2cf', warn: 0.8 },
-  rare: { name: 'Rare', color: '#5fb8ff', warn: 1.1 },
-  epic: { name: 'Epic', color: '#c77dff', warn: 1.6 },
-  legendary: { name: 'Legendary', color: '#ffb52e', warn: 2.3 },
+/** `color` is the light round it, wherever it is. */
+export const RARITY: Record<Rarity, { name: string; color: string }> = {
+  common: { name: 'Common', color: '#cfd8f5' },
+  uncommon: { name: 'Uncommon', color: '#6ff2cf' },
+  rare: { name: 'Rare', color: '#5fb8ff' },
+  epic: { name: 'Epic', color: '#c77dff' },
+  legendary: { name: 'Legendary', color: '#ffb52e' },
 };
 /** Chances in a hundred, in the order of RARITIES, at a few settings of `weirdness`. */
 const ODDS: ReadonlyArray<readonly [number, readonly number[]]> = [

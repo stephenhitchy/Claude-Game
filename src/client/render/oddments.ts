@@ -1,108 +1,92 @@
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
-import type { SnackView } from '../net/game.ts';
+import { thingSpec } from '../../shared/sim/chaos/things.ts';
+import { RARITIES, RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
+import type { PadView, SnackView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
-import type { Beacon, Note } from '../signals.ts';
+import type { Note } from '../signals.ts';
 import { drawBalloons, drawWeapon, googly } from './gear.ts';
 import { type Ctx, INK, isoX, isoY, withAlpha, Z } from './iso.ts';
 import { arcs, drawFire } from './things.ts';
 
 const TAU = Math.PI * 2;
 
-/** Something is coming down here: a beam, a closing ring, and what it is. */
-/** Pizza, or the plate it will be on. The ring closes on the rim as it comes. */
+const across = (c: Ctx, reach: number, arm: number) => {
+  c.beginPath();
+  for (const [x, y] of [[-arm, reach], [arm, reach], [arm, arm], [reach, arm], [reach, -arm], [arm, -arm], [arm, -reach], [-arm, -reach], [-arm, -arm], [-reach, -arm], [-reach, arm], [-arm, arm]] as const) c.lineTo(x, y);
+  c.closePath();
+};
+/** A white step with a green cross over it, or the ring that says when there will be one. */
 export function drawSnack(c: Ctx, s: SnackView, t: number): void {
   const big = s.kind === 1;
-  const r = big ? 1 : 0.62;
+  const loose = s.id >= 100;
   c.save();
   c.translate(isoX(s.x, s.y), isoY(s.x, s.y));
-  c.save();
-  c.scale(1, 0.5);
-  c.lineWidth = 0.1;
-  c.strokeStyle = s.wait > 0 ? 'rgba(111,242,207,.35)' : '#6ff2cf';
-  c.beginPath();
-  c.arc(0, 0, r * 1.2, 0, TAU);
-  c.stroke();
-  if (s.wait > 0) {
-    c.strokeStyle = '#6ff2cf';
+  if (!loose) {
+    c.save();
+    c.scale(1, 0.5);
+    c.fillStyle = '#f4fffa';
+    c.strokeStyle = s.wait > 0 ? 'rgba(61,255,158,.35)' : '#3dff9e';
+    c.lineWidth = 0.1;
     c.beginPath();
-    c.arc(0, 0, r * 1.2, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - s.wait / SNACKS[s.kind]!.back));
+    c.arc(0, 0, 0.78, 0, TAU);
+    c.fill();
     c.stroke();
+    if (s.wait > 0) {
+      c.strokeStyle = '#12b866';
+      c.beginPath();
+      c.arc(0, 0, 0.55, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - s.wait / SNACKS[s.kind]!.back));
+      c.stroke();
+    }
+    c.restore();
   }
-  c.restore();
   if (s.wait <= 0) {
-    c.translate(0, -0.62 - Math.sin(t * 2.4 + s.id) * 0.06);
-    c.scale(big ? 1.5 : 1.15, big ? 1.5 : 1.15);
+    c.translate(0, -0.72 - Math.sin(t * 2.4 + s.id) * 0.06);
+    c.scale(big ? 1.4 : 1, big ? 1.4 : 1);
     c.lineJoin = 'round';
     c.strokeStyle = INK;
-    c.lineWidth = 0.08;
-    const dot = (x: number, y: number) => {
-      c.beginPath();
-      c.arc(x, y, 0.065, 0, TAU);
-      c.fill();
-    };
-    if (big) {
-      for (const [q, col] of [[0.44, '#e8a24c'], [0.35, '#ffcf4d']] as const) {
-        c.fillStyle = col;
-        c.beginPath();
-        c.ellipse(0, 0, q, q * 0.72, 0, 0, TAU);
-        c.fill();
-        if (q > 0.4) c.stroke();
-      }
-      c.fillStyle = '#d43d33';
-      for (const [x, y] of [[0, 0], [0.2, 0.05], [-0.19, 0.07], [0.06, -0.16], [-0.12, -0.13], [0.07, 0.17]] as const) dot(x, y);
-    } else {
-      c.fillStyle = '#ffcf4d';
-      c.beginPath();
-      c.moveTo(0, 0.4);
-      c.lineTo(-0.3, -0.26);
-      c.quadraticCurveTo(0, -0.42, 0.3, -0.26);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.strokeStyle = '#c9782f';
-      c.lineWidth = 0.13;
-      c.beginPath();
-      c.moveTo(-0.29, -0.27);
-      c.quadraticCurveTo(0, -0.43, 0.29, -0.27);
-      c.stroke();
-      c.fillStyle = '#d43d33';
-      for (const [x, y] of [[-0.09, -0.12], [0.11, -0.1], [0.01, 0.1]] as const) dot(x, y);
-    }
+    c.lineWidth = 0.2;
+    across(c, 0.4, 0.17);
+    c.stroke();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 0.1;
+    c.stroke();
+    c.fillStyle = '#12d873';
+    c.fill();
   }
   c.restore();
 }
-
-export function drawBeacon(c: Ctx, b: Beacon, t: number): void {
-  const k = Math.max(0, b.left / b.of);
+/** A dark step, a ring in the colour of what is on it, and a light over that. */
+export function drawPad(c: Ctx, p: PadView, on: ThingView | undefined): void {
+  const id = on && thingSpec(on.kind).weapon;
+  const color = id ? RARITY[weapon(id).rarity].color : '#3a4578';
+  const tier = id ? RARITIES.indexOf(weapon(id).rarity) : -1;
   c.save();
-  c.translate(isoX(b.x, b.y), isoY(b.x, b.y));
-  const good = b.rarity === 'epic' || b.rarity === 'legendary';
-  const w = good ? 0.5 : 0.28;
-  c.globalCompositeOperation = 'lighter';
-  const g = c.createLinearGradient(0, 0, 0, good ? -9 : -6);
-  g.addColorStop(0, withAlpha(b.color, good ? 0.6 : 0.4));
-  g.addColorStop(1, withAlpha(b.color, 0));
-  c.fillStyle = g;
-  c.fillRect(-w, good ? -9 : -6, w * 2, good ? 9 : 6);
-  c.globalCompositeOperation = 'source-over';
+  c.translate(isoX(p.x, p.y), isoY(p.x, p.y));
+  c.save();
   c.scale(1, 0.5);
-  c.strokeStyle = b.color;
-  c.lineWidth = 0.09;
-  c.setLineDash([0.3, 0.2]);
-  c.lineDashOffset = -t * 1.5;
+  c.fillStyle = '#1b2147';
+  c.strokeStyle = p.good ? '#ffc23d' : '#fff1c9';
+  c.lineWidth = 0.07;
   c.beginPath();
-  c.arc(0, 0, 0.7, 0, TAU);
+  c.arc(0, 0, 0.92, 0, TAU);
+  c.fill();
   c.stroke();
-  c.setLineDash([]);
+  c.strokeStyle = color;
+  c.lineWidth = 0.12;
   c.beginPath();
-  c.arc(0, 0, 0.7 + k * 1.6, 0, TAU);
-  c.globalAlpha = 1 - k * 0.7;
+  if (id || p.of <= 0) c.arc(0, 0, 0.62, 0, TAU);
+  else c.arc(0, 0, 0.62, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - p.wait / p.of));
   c.stroke();
   c.restore();
-  if (!good) return;
-  c.save();
-  c.translate(isoX(b.x, b.y) - 0.35, isoY(b.x, b.y) - 3.1 + Math.sin(t * 3) * 0.08);
-  drawWeapon(c, b.id, t);
+  if (id) {
+    const tall = 1.2 + tier * 0.55;
+    const g = c.createLinearGradient(0, 0, 0, -tall);
+    g.addColorStop(0, withAlpha(color, 0.35 + tier * 0.08));
+    g.addColorStop(1, withAlpha(color, 0));
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = g;
+    c.fillRect(-0.6, -tall, 1.2, tall);
+  }
   c.restore();
 }
 

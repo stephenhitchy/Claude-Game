@@ -56,12 +56,10 @@ export const STAGED: Record<string, () => Staged> = {
   rope: scene(4, (s) => {
     s.put(0, 4.4, 7); s.put(1, 9.5, 7); s.put(2, 13, 9.3); s.put(3, 7, 11.6); s.give(0, 'plunger'); s.give(2, 'plunger');
   }, (t) => ({ 0: { aim: 0, buttons: tap(t, 0.3, attack) }, 2: { aim: -1.35, buttons: tap(t, 1.6, attack) } })),
-  /** One of each tier, called in at once. */
+  /** Something on every platform, all at once. */
   drop: scene(4, (s) => {
     s.put(0, 6, 7); s.put(1, 12, 7); s.put(2, 9, 10); s.put(3, 7, 11.6);
-  }, ((order) => (t, w) => (order(t, w), {}))(once(0.2, (w) => {
-    w.supply.order('eyes', 9, 7.4); w.supply.order('mic', 6.4, 9.4); w.supply.order('plunger', 11.6, 9.3); w.supply.order('duck', 13.6, 7.4); w.supply.order('pan', 9.4, 5.4);
-  }))),
+  }, ((order) => (t, w) => (order(t, w), {}))(once(0.4, (w) => (['eyes', 'bat', 'plunger', 'mic'] as const).forEach((id, i) => w.supply.fill(w.supply.pads[i]!, i, id))))),
   /** Sung at a shop front, and the people over it have work in the morning. */
   noise: scene(4, (s) => {
     s.put(0, 9, 6.2); s.put(1, 8.6, 3.9); s.put(2, 7.6, 4.2); s.put(3, 7, 9); s.give(0, 'mic'); s.w.block.noise(9, 1, 8, -1);

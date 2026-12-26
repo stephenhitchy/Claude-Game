@@ -5,7 +5,7 @@ import { ClientMessage } from '../../src/shared/protocol.ts';
 import { MAYHEM_RULES } from '../../src/shared/sim/chaos/settings.ts';
 import { SUPPLY, SUPPLY_IDS, type SupplyId } from '../../src/shared/sim/chaos/supply.ts';
 import { RARITIES, rarityOdds, weapon, weaponFromCode, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
-import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
+import { MAP_IDS, type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { Street } from '../helpers/street.ts';
 
@@ -28,58 +28,97 @@ function quiet(o: { players?: number; supply?: SupplyId; seed?: number; seconds?
   const lying = () => [...m.world.things.values()].filter((t) => t.spec.weapon);
   return { m, w: m.world, sent, step, lying, run: (s: number) => { for (let i = 0; i < s * TICK_HZ; i++) step(); }, most: () => most };
 }
-/** Everybody has just helped themselves. */
-const clearOut = (q: ReturnType<typeof quiet>) => {
-  for (const t of q.lying()) q.w.remove(t);
-};
 
-describe('how many weapons there are', () => {
-  test('as many as the owner said, and as often, for every size of party', () => {
-    const table = { 2: [2, 8, 11], 3: [2, 6, 9], 4: [3, 6, 9], 5: [3, 5, 7], 6: [4, 5, 7], 7: [4, 4, 6], 8: [5, 4, 6] } as const;
-    for (const [n, [most, lo, hi]] of Object.entries(table)) {
-      const q = quiet({ players: Number(n), seconds: 90, map: 'corner' });
-      // Somebody keeps taking them, so there is always room for one more.
-      for (let i = 0; i < 80 * TICK_HZ; i++) {
+describe('platforms', () => {
+  test('every item there is comes from one, and each of them is where it always was', () => {
+    for (const map of MAP_IDS) {
+      const q = quiet({ map, seconds: 60, seed: 3 });
+      const places = MAPS[map].pads.map(([x, y]) => `${x},${y}`);
+      for (let i = 0; i < 55 * TICK_HZ; i++) {
         q.step();
-        if (q.lying().length > 1) q.w.remove(q.lying()[0]!);
+        if (i % 90 === 0 && q.lying()[0]) q.w.remove(q.lying()[0]!);
       }
-      assert.equal(q.w.supply.most, most);
-      const gaps = q.sent.slice(Math.ceil(most / 2) + 1).map((s, i) => s.t - q.sent[i + Math.ceil(most / 2)]!.t);
-      assert.ok(gaps.length > 4 && gaps.every((g) => g >= lo - 0.05), `${n} players: ${gaps.map((g) => g.toFixed(1)).join(' ')}`);
-      assert.ok(Math.min(...gaps) <= hi, `${n} players`);
+      assert.ok(q.sent.length > places.length, `${map}: ${q.sent.length}`);
+      assert.deepEqual(q.sent.filter((e) => !places.includes(`${e.x},${e.y}`)), [], map);
     }
   });
 
-  test('announced, falling and still in a crate all count, and a crate somebody left on the map does not', () => {
-    for (const map of ['yard', 'casino', 'airport'] as const) {
-      const q = quiet({ map, seconds: 60 });
-      for (let i = 0; i < 40 * TICK_HZ; i++) {
+  test('taking one empties that one, and that one only, for as long as the host said', () => {
+    for (const supply of ['scarce', 'balanced', 'generous', 'everywhere'] as const) {
+      const q = quiet({ supply, seconds: 170 });
+      q.run(16);
+      assert.equal(q.w.supply.about, q.w.supply.pads.length, 'all of them to begin with');
+      const [good, plain] = [q.w.supply.pads[0]!, q.w.supply.pads[2]!];
+      for (const p of [good, plain]) q.w.remove(q.w.things.get(p.thing)!);
+      const from = q.m.tickCount;
+      const back = new Map<object, number>();
+      for (let i = 0; i < 90 * TICK_HZ; i++) {
         q.step();
-        for (const t of q.lying()) t.ttl = 20;
+        for (const p of [good, plain]) if (p.thing >= 0 && !back.has(p)) back.set(p, (q.m.tickCount - from) / TICK_HZ);
       }
-      assert.ok(q.most() <= 5, `${map}: ${q.most()}`);
-      assert.equal(q.w.supply.about, 5, `${map} fills up`);
+      assert.ok(Math.abs(back.get(plain)! - SUPPLY[supply].back) < 0.2, `${supply}: ${back.get(plain)}`);
+      assert.ok(Math.abs(back.get(good)! - SUPPLY[supply].back * 1.5) < 0.2, `${supply}, the good one: ${back.get(good)}`);
     }
   });
 
-  test('taking all of them at once does not bring all of them back at once', () => {
-    const q = quiet();
-    q.run(40);
-    assert.ok(q.w.supply.about >= 4);
-    clearOut(q);
-    const from = q.sent.length;
-    q.run(8);
-    assert.ok(q.sent.length - from >= 1 && q.sent.length - from <= 2, `${q.sent.length - from} in eight seconds`);
+  test('the good one never has anything ordinary on it', () => {
+    const q = quiet({ seed: 2 });
+    for (let i = 0; i < 400; i++) assert.ok(RARITIES.indexOf(weapon(q.w.supply.pick(2)).rarity) >= 2);
   });
 
-  test('a better one waits longer, and none is taken from under your nose', () => {
+  test('nothing moves what is on one but somebody picking it up', () => {
+    const s = new Street({ slots: [0, 1], real: true });
+    s.w.supply.idle = false;
+    s.run(4);
+    const p = s.w.supply.pads[1]!;
+    const id = p.thing;
+    s.w.addBlast(p.x + 0.6, p.y, 3, 60, s.w.note('blast', 'duck', 1, -1), 'duck', p.z);
+    s.put(1, p.x - 1.2, p.y);
+    s.run(1, () => ({ 1: { x: 0, y: 0, aim: 0, buttons: 1 } }));
+    const t = s.w.things.get(id)!;
+    assert.deepEqual([t.x, t.y, t.z], [p.x, p.y, p.z]);
+    s.put(0, p.x, p.y);
+    s.run(0.4);
+    assert.ok(!s.w.things.has(id) && (s.owl(0).hand || s.owl(0).item), 'and that is how you do it');
+    assert.ok(Math.abs(s.owl(0).body.z - p.z) < 0.02, 'standing on it, not in it');
+  });
+
+  test('everybody is told how long is left, and only when it has changed', () => {
+    const q = quiet({ seconds: 60 });
+    assert.equal(q.m.snapshot(true).pd!.length, MAPS.yard.pads.length);
+    q.run(16);
+    assert.equal(q.m.snapshot(false).pd, undefined);
+    q.w.remove(q.w.things.get(q.w.supply.pads[1]!.thing)!);
+    q.m.tick(new Map());
+    assert.equal(q.m.snapshot(false).pd![1], SUPPLY.balanced.back * 1000);
+  });
+
+  test('five settings, from none to too many, and an exact number still wins', () => {
+    const sent = SUPPLY_IDS.map((supply) => {
+      const q = quiet({ supply, seconds: 90 });
+      for (let i = 0; i < 85 * TICK_HZ; i++) {
+        q.step();
+        if (i % 40 === 0 && q.lying()[0]) q.w.remove(q.lying()[0]!);
+      }
+      return q.sent.length;
+    });
+    assert.equal(sent[0], 0);
+    assert.deepEqual(sent, sent.toSorted((a, b) => a - b));
+    assert.ok(sent[4]! > sent[2]! * 1.5, sent.join(' '));
+    const three = quiet({ weapons: 3 });
+    three.run(20);
+    assert.equal(three.most(), 3);
+    assert.equal(quiet({ supply: 'bare' }).w.supply.unpack('bat', 'none', 5, 5, 0), null, 'not out of a machine either');
+  });
+
+  test('a better one that was dropped waits longer, and none is taken from under your nose', () => {
     const { waits } = SUPPLY.balanced;
     assert.deepEqual(RARITIES.map((r) => waits[r]), [16, 18, 20, 24, 28]);
     const s = new Street({ slots: [0] });
     const gone = (near: boolean) => {
-      s.put(0, near ? 8 : 3, 7);
+      s.put(0, near ? 7 : 3, 9.5);
       s.give(0, 'bat');
-      const t = s.w.supply.unpack('pan', 'none', near ? 10 : 12, 7, 0)!;
+      const t = s.w.supply.unpack('pan', 'none', near ? 9.4 : 12, 9.5, 0)!;
       let n = 0;
       while (s.w.things.has(t.id) && n < 40 * TICK_HZ) {
         s.run(1 / TICK_HZ);
@@ -90,29 +129,6 @@ describe('how many weapons there are', () => {
     assert.ok(Math.abs(gone(false) - 16) < 0.2);
     const held = gone(true);
     assert.ok(held > 21 && held < 23, `${held}`);
-  });
-
-  test('five settings, from none to too many, and an exact number still wins', () => {
-    const sent = SUPPLY_IDS.map((supply) => {
-      const q = quiet({ supply, seconds: 60 });
-      for (let i = 0; i < 55 * TICK_HZ; i++) {
-        q.step();
-        if (i % 60 === 0 && q.lying()[0]) q.w.remove(q.lying()[0]!);
-      }
-      return q.sent.length;
-    });
-    assert.equal(sent[0], 0);
-    assert.deepEqual(sent, sent.toSorted((a, b) => a - b));
-    assert.ok(sent[4]! > sent[2]! * 1.5, sent.join(' '));
-    assert.equal(quiet({ weapons: 9 }).w.supply.most, 9);
-    assert.equal(quiet({ supply: 'bare' }).w.supply.unpack('bat', 'none', 5, 5, 0), null, 'not out of a machine either');
-  });
-
-  test('a dumpster has one in it, and then it has a boot', () => {
-    const q = quiet();
-    const bin = [...q.w.things.values()].find((t) => t.kind === 'dumpster')!;
-    assert.ok(q.w.supply.scrounge(bin, 5, 5, 0));
-    assert.equal(q.w.supply.scrounge(bin, 5, 5, 0), null);
   });
 
   test('the host may ask for it, and may not make it up', () => {
@@ -129,8 +145,7 @@ describe('which weapons they are', () => {
     for (let i = 0; i < n; i++) {
       const id = w.supply.pick();
       out.push(id);
-      w.supply.order(id, 5, 5);
-      w.supply.orders.length = 0;
+      w.remove(w.supply.fill(w.supply.pads[1]!, 1, id)!);
     }
     return out;
   };

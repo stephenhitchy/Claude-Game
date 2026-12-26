@@ -663,14 +663,11 @@ describe('The Scrapyard', () => {
     assert.equal(gigs(s, 'press', 3).length, 1);
     assert.ok([...s.w.things.values()].some((t) => t.kind === 'can'));
   });
-  test('something ordinary is on the belt every third time, and nobody has to do anything', () => {
+  test('there is rubbish on the belt every third time, and nobody has to do anything', () => {
     const s = yard();
     s.run(12);
-    const out = gigs(s, 'press', 2);
-    assert.equal(out.length, 1);
-    assert.equal(weapon(weaponFromCode(out[0]!.n!)!).rarity, 'uncommon');
-    const t = [...s.w.things.values()].find((o) => o.spec.weapon === weaponFromCode(out[0]!.n!))!;
-    assert.ok(t && t.z < 0.1 && t.y > 18 && t.y < 22, 'where somebody can get at it');
+    assert.equal(gigs(s, 'press', 2).length, 0, 'weapons live on platforms');
+    assert.equal(gigs(s, 'press', 3).length, 1);
   });
   test('it does the same for whoever is holding it, and for whoever is not', () => {
     const s = yard();

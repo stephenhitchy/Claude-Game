@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
 import { ROOTED, THINGS, type ThingKind } from '../../src/shared/sim/chaos/things.ts';
-import { RARITIES, RARITY, rarityOdds, weapon, weaponFromCode, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { RARITIES, rarityOdds, weapon, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { LAYOUT } from '../../src/shared/sim/chaos/things.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { STATUS } from '../../src/shared/sim/round.ts';
@@ -51,31 +51,6 @@ describe('deliveries', () => {
     const n = share(0.5);
     for (const id of WEAPON_IDS) if (id !== 'wing') assert.ok((n[id] ?? 0) > 20, `${id}: ${n[id]}`);
     for (const r of RARITIES) assert.ok(WEAPON_IDS.some((id) => weapon(id).rarity === r));
-  });
-  test('it says where before it lands, for longer the better it is', () => {
-    const s = new Street();
-    for (const t of [...s.w.things.values()]) if (Math.hypot(t.x - 6, t.y - 7) < 3) s.w.remove(t);
-    s.put(0, 14, 7);
-    s.put(1, 16, 7);
-    s.w.supply.order('eyes', 6, 7);
-    s.run(0.1);
-    const [d] = s.of('drop');
-    assert.deepEqual([weaponFromCode(d!.w), d!.x, d!.y, d!.ms], ['eyes', 600, 700, RARITY.legendary.warn * 1000]);
-    assert.equal(s.find('eyes'), undefined, 'not yet');
-    s.run(RARITY.legendary.warn + 0.2);
-    assert.ok(s.find('crate'), 'good ones come in a crate');
-    s.run(2);
-    assert.equal(s.find('crate'), undefined, 'which does not survive the landing');
-    assert.ok(Math.hypot(s.find('eyes').x - 6, s.find('eyes').y - 7) < 2.5);
-    const warns = RARITIES.map((r) => RARITY[r].warn);
-    assert.deepEqual(warns, warns.toSorted((a, b) => a - b));
-  });
-  test('a crate can be stood under, once', () => {
-    const { s } = stage();
-    s.put(0, 6, 7);
-    s.w.supply.order('mic', 6, 7);
-    s.run(3.4);
-    assert.ok(s.owl(0).hp < 70 && s.owl(0).hp > 0, `hp ${s.owl(0).hp}: it hurts, it does not kill`);
   });
 });
 

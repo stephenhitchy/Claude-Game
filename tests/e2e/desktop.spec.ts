@@ -282,16 +282,16 @@ async function wiretap(page: Page) {
   return { tap, w, me, them: w.room!.players.find((p) => p.name !== 'Priya')!.slot, at: { x: 800, y: 700, z: 0 } };
 }
 
-test('you see who hit you, where the food is, what it did for you and what you picked up', async ({ browser }) => {
+test('you see who hit you, where the nearest health is, what it did for you and what you picked up', async ({ browser }) => {
   const page = await player(browser);
   const { tap, w, me, them, at } = await wiretap(page);
   tap.hp = 120;
   tap.news.push({ k: 'hit', p: me, by: them, d: 45, m: 'crack', ...at, a: 0, f: 800 });
   await expect(page.locator('.from').first()).toBeAttached();
   await expect(page.locator('.hp span')).toHaveText('120');
-  // Not much left, so it points at the nearest thing to eat.
+  // Not much left, so it points at the nearest green cross.
   await expect(page.locator('.way')).toHaveClass(/on/);
-  await expect(page.locator('.way')).toContainText(/pizza/);
+  await expect(page.locator('.way')).toContainText(/health/i);
   tap.hp = 220;
   tap.news.push({ k: 'ate', p: me, d: 100, s: 0, ...at });
   await expect(page.locator('.gain')).toHaveText('+100');
@@ -302,7 +302,7 @@ test('you see who hit you, where the food is, what it did for you and what you p
   w.close();
 });
 
-test('knocked out: the news, how it happened, and nothing else until you are back', async ({ browser }) => {
+test('knocked out: one line in the kill feed, a small countdown, and no box in the way', async ({ browser }) => {
   const page = await player(browser);
   const { tap, me, them, at, w } = await wiretap(page);
   // Something for the film to start with.
@@ -311,8 +311,12 @@ test('knocked out: the news, how it happened, and nothing else until you are bac
   tap.out = Date.now() + 8000;
   tap.news.push({ k: 'kill', p: me, by: them, what: 'bat', n: 1, anim: 'timber', seed: 1, ...at, a: 0, f: 900 });
   const scene = page.locator('section.out');
-  await expect(scene).toContainText('Knocked out');
-  await expect(scene).toContainText('With a baseball bat');
+  const row = page.locator('.feed li', { hasText: 'Priya' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveText(/.+Priya/);
+  // Nothing over the middle of the screen but the film.
+  const visible = scene.locator('h1, h2, h3, p:not(.sr-only)');
+  for (const box of await visible.all()) expect((await box.boundingBox())?.height ?? 0).toBeLessThan(60);
   await expect(scene.locator('.out-ring')).toHaveText(/^[678]$/);
   await expect(page.locator('.kit')).toHaveCSS('opacity', '0');
   await expect(scene).toHaveClass(/out-is-film/);

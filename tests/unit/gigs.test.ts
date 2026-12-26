@@ -44,7 +44,7 @@ describe('The Corner', () => {
   test('the night train goes by underneath, and whoever is on the grate goes up', () => {
     const s = new Street({ slots: [0, 1] });
     s.put(0, grate.x, grate.y);
-    s.put(1, grate.x + 3, grate.y + 1.2);
+    s.put(1, grate.x - 2.6, grate.y + 0.9);
     let top = 0;
     let other = 0;
     const gust = grate.gust!;

@@ -22,6 +22,7 @@
     "chains": "tsx scripts/chains.ts",
     "crowd": "tsx scripts/crowd.ts",
     "falls": "tsx scripts/falls.ts",
+    "pads": "tsx scripts/pads.ts",
     "models": "tsx scripts/models/build.ts",
     "sheet": "tsx scripts/sheet.ts",
     "film": "tsx scripts/film.ts",

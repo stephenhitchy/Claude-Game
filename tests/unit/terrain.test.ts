@@ -446,10 +446,6 @@ describe('fighting on more than one floor', () => {
       const spot = s.w.freeSpot(0.6, 2.5);
       if (spot) assert.ok(standable(s.w.solids, ...spot, 0.5, s.w.map), JSON.stringify(spot));
     }
-    s.w.supply.order('eyes', 11, 1.2);
-    s.run(4);
-    const crate = [...s.w.things.values()].find((t) => (t.kind === 'crate' || t.kind === 'eyes') && t.x < 18);
-    assert.ok(crate && crate.z >= 2.4, 'a delivery to the roof');
     for (const f of s.w.fighters.values()) {
       s.w.hurt(f, { amount: 999, kind: 'wall', cause: -1, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'test' });
     }

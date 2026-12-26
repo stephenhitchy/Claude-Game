@@ -6,7 +6,8 @@ import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
 import { Larder } from './chaos/food.ts';
 import { Highlights } from './chaos/highlights.ts';
-import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
+import { MAPS, type MapId, type Spot, type StreetMap } from './chaos/maps.ts';
+import { PAD } from './chaos/pads.ts';
 import { Announcer, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
 import { VAN_PHASE } from './chaos/van.ts';
@@ -131,7 +132,8 @@ export class Mayhem implements Round {
       towed: (slot, by, what) => this.remark(slot, by, what),
     }, map);
     this.world.shows.plan(o.seconds, this.chaos.shows);
-    this.larder = new Larder(map.food, map.feast);
+    const on = ([x, y, z = 0]: Spot): Spot => [x, y, z + PAD.health.h];
+    this.larder = new Larder(map.food.map(on), map.feast && on(map.feast));
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
   }
@@ -333,6 +335,7 @@ export class Mayhem implements Round {
       this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
     }
     this.prize = null;
+    this.world.ring = null;
     this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number; z: number }): void {
@@ -342,6 +345,8 @@ export class Mayhem implements Round {
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
       const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
       if (x > this.map.w - m || y > this.map.d - m || !isFree(x, y, 1, this.map.solids, this.map)) continue;
+      // Not on top of a drain. They open.
+      if (this.map.holes.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 1.1)) continue;
       // Level all the way round, and open to the sky it is about to arrive from.
       const z = this.map.tall ? this.level(x, y) : 0;
       if (z === null) continue;
@@ -350,9 +355,9 @@ export class Mayhem implements Round {
       // Furniture in the ring is cover at best and a bug at worst.
       let clutter = 0;
       for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && !t.spec.slab && (Math.abs(t.z - z) < 1 || (!t.fixed && t.z > z)) && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
-      // Nor should anything be on its way there by air.
-      for (const o of this.world.supply.orders) if (Math.hypot(o.x - x, o.y - y) < RING + 1) clutter++;
-      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
+      // Two reasons to stand in one place is one too many. Rather that than a parcel in the middle of it, though.
+      for (const [px, py, pz = 0] of [...this.map.pads, ...this.map.food]) if (Math.abs(pz - z) < 1 && Math.hypot(px - x, py - y) < RING + PAD.item.r) clutter += 0.6;
+      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 5 + 30;
       spots.push({ x, y, z, score });
     }
     // The best of them that anybody can get to. There are roofs with nothing on them but a view.
@@ -361,6 +366,7 @@ export class Mayhem implements Round {
     const spot = at ?? spots.sort((a, b) => b.score - a.score).slice(0, 8).find((s) => !ways || ways.far([hx, hy, hz], [s.x, s.y, s.z]) < Infinity);
     if (!spot) return;
     this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v, spot.z);
+    this.world.ring = { x: spot.x, y: spot.y, r: RING };
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
   }
   /** The floor under a whole ring, if it is all one floor. */
@@ -497,6 +503,8 @@ export class Mayhem implements Round {
       snap.l = this.loot.map((l): LootRow => (l.z > 0.05 ? [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v, Math.round(l.z * 100)] : [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]));
       if (!full) this.lootDirty = false;
     }
+    const pads = this.world.supply.rows(full);
+    if (pads) snap.pd = pads;
     const food = this.larder.rows(full);
     if (food) snap.f = food;
     if (this.prize) snap.w = this.prize.row();

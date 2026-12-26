@@ -19,7 +19,7 @@ import type { Quality } from '../stageTypes.ts';
 import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
 import { Fittings, midnight } from './fittings.ts';
-import { Food } from './food.ts';
+import { Pads } from './pads.ts';
 import { type Fx, pane, smudge } from './fx.ts';
 import { glint, LURE } from './lure.ts';
 import { chopped } from './chop.ts';
@@ -132,7 +132,7 @@ export class Street {
   private readonly vip: Vip;
   /** What has been done to it all: balloons, eyes, beams, holes. */
   readonly extras: Extras;
-  private readonly food: Food;
+  private readonly pads: Pads;
   private readonly rigs: Rigs;
   private readonly spectacle: Spectacle;
   private readonly fittings: Fittings;
@@ -210,7 +210,7 @@ export class Street {
     }).flat(), 3));
     this.vip = new Vip(scene, lib, fx, shaft);
     this.extras = new Extras(scene, lib, fx, shaft, this.soft);
-    this.food = new Food(scene, lib, fx, shaft);
+    this.pads = new Pads(scene, fx, shaft, this.soft);
     this.rigs = new Rigs(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.fittings = new Fittings(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.spectacle = new Spectacle(scene, lib, fx);
@@ -352,7 +352,7 @@ export class Street {
     }
     this.shine(dt);
     this.loot(world, dt, calm);
-    this.food.update(dt, world, calm);
+    this.pads.update(dt, world, calm);
     this.rigs.update(world, dt, calm);
     this.fittings.update(world, dt, calm);
     this.spectacle.update(world, dt, calm);

@@ -9,7 +9,7 @@ import type { Library } from '../../src/client/render3d/library.ts';
 import { ROUGHLY } from '../../src/client/render3d/terrain.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { THING_KINDS, type ThingKind, thingSpec } from '../../src/shared/sim/chaos/things.ts';
-import { weaponCode, WEAPON_IDS } from '../../src/shared/sim/chaos/weapons.ts';
+import { WEAPON_IDS } from '../../src/shared/sim/chaos/weapons.ts';
 import { ZONE_KINDS } from '../../src/shared/sim/round.ts';
 import { library } from '../helpers/models.ts';
 
@@ -84,16 +84,6 @@ describe('what has been done to the street, in 3D', () => {
     assert.equal(seen('lid').length, MAPS.strip.holes.length);
     step(world({ things: null, zones: [] }));
     assert.equal(seen('lid').length, 0, 'Classic is played on a road with no holes in it');
-  });
-  test('a delivery shows where, and what if it is a good one, and then stops', () => {
-    const { e, step, seen } = open();
-    e.signals.hear({ k: 'drop', w: weaponCode('mic'), x: 800, y: 700, ms: 1600 }, []);
-    step(world(), 0.3);
-    const [m] = seen('mic');
-    const p = m!.getWorldPosition(m!.position.clone());
-    assert.ok(Math.abs(p.x - 8) < 0.01 && Math.abs(p.z - 7) < 0.01 && p.y > 1);
-    step(world(), 2.4);
-    assert.equal(seen('mic').length, 0);
   });
   test('a rope goes from the one to the other, whoever moves', () => {
     const { step, seen } = open();

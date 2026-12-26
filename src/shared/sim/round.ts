@@ -196,6 +196,8 @@ export interface RoundSnapshot {
   nf?: 1;
   /** Food, when any of it comes, goes or falls. */
   f?: SnackRow[];
+  /** Milliseconds until there is something on each platform, in the order the map lists them, when that has changed. 0 is now. */
+  pd?: number[];
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */

@@ -109,7 +109,6 @@ export const STRIP_GIGS: Gigs = {
   wheel: { x: WHEEL.x, y: WHEEL.y, z: WHEEL.low + 0.16 + 1.85 + WHEEL.r, r: WHEEL.r, n: WHEEL.n, pace: WHEEL.pace },
 };
 export const STRIP_HOLES: readonly Spot[] = [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [17, 16.6]];
-export const STRIP_FOOD: readonly Spot[] = [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2], [21, 2.2], [27.2, 7, OVER.top], [8.4, 18.2], [13.6, 19.4], [22, 18.8, DECK2.top], [29.2, 17.6]];
 export const STRIP_SPAWNS: readonly Spot[] = [
   [4.4, 3.4], [16.2, 11.8], [17, 1.4], [1.8, 11.9], [8.4, 2.6], [22, 2.4], [27.1, 5.6, OVER.top], [28.8, 7], [6.2, 13], [8.4, 13], [14.5, 19.2], [22.2, 11.2], [22.5, 18.6, DECK2.top], [28.8, 18.4], [18.6, 7], [7.6, 6.9], [10.4, 12.4], [12.6, 11.4], [16.6, 15.2], [21, 14.6],
 ];

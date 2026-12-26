@@ -22,7 +22,7 @@ export class Street {
       seconds: o.seconds ?? 60, slots: o.slots ?? [0, 1], seed: o.seed ?? 7, humor: o.humor ?? 'clean',
       chaos: { ...CHAOS.party.settings, knockback: 1, events: 0, shows: 0, weirdness: 0, ...o.chaos },
     });
-    this.w.supply.wait = 1e9;
+    this.w.supply.idle = true;
     this.w.taxiIn = 1e9;
     // Nor do the machines get ideas in the middle of somebody else's test.
     if (this.w.machines.claw) this.w.machines.claw.t = 1e9;

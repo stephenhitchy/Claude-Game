@@ -29,6 +29,8 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   quay: ['#7d5148', '#7f7fae'],
   hull: ['#2f6fc4', '#c99a68'],
   pit: ['#04050f', '#04050f'],
+  pad: ['#232a52', '#39427a'],
+  med: ['#9fd8c0', '#f4fffa'],
   mushroom: ['#f3e2c8', '#ff5d6e'],
   log: ['#6a4a34', '#8a6444'],
   trunk: ['#5d4232', '#c79a68'],

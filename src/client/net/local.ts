@@ -8,7 +8,7 @@ import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { opaque, wallAt } from '../../shared/sim/ground.ts';
-import { carryAlong, ropeViews, snacks, stand, stateOf, type WorldView } from './game.ts';
+import { carryAlong, platforms, ropeViews, snacks, stand, stateOf, waits, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
@@ -35,6 +35,9 @@ export class LocalRound {
   private van: Snap['v'];
   private food: NonNullable<Snap['f']> = [];
   private foodAt = 0;
+  private pads: readonly number[] = [];
+  private padsAt = 0;
+  private padsOf: readonly number[] = [];
   private show: Snap['h'];
   private ropes: Snap['ro'];
   private showAt = 0;
@@ -53,6 +56,8 @@ export class LocalRound {
     this.gravity = s.g ?? 1;
     this.ring = s.w;
     this.food = s.f ?? [];
+    this.pads = s.pd ?? [];
+    this.padsOf = waits(this.pads, [], []);
     this.store.apply(s.o ?? [], [], 0, true);
   }
   get over(): boolean {
@@ -76,6 +81,7 @@ export class LocalRound {
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;
       if (s.f) [this.food, this.foodAt] = [s.f, this.clock];
+      if (s.pd) [this.pads, this.padsAt, this.padsOf] = [s.pd, this.clock, waits(s.pd, this.pads, this.padsOf)];
       this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);
       events.push(...(s.e ?? []));
       this.p = s.p;
@@ -95,6 +101,7 @@ export class LocalRound {
         loot: this.loot,
         zones: this.zones,
         food: snacks(this.food, this.clock - this.foodAt),
+        pads: platforms(this.round.world.map, this.pads, this.padsOf, this.clock - this.padsAt),
         gravity: this.gravity,
         prize: this.ring ?? null,
         show: showView(this.show, this.clock - this.showAt),

@@ -94,9 +94,9 @@ test('being knocked off a roof hurts, whoever did it gets the blame, and jumping
 });
 
 describe('food', () => {
-  test('every street has several slices and one whole pizza, all of them somewhere you can stand', () => {
+  test('every map has a few green crosses and one big one, all of them somewhere you can stand', () => {
     for (const map of Object.values(MAPS)) {
-      assert.ok(map.food.length >= 4 && map.feast, map.id);
+      assert.ok(map.food.length >= 2 && map.feast, map.id);
       const s = real({ map: map.id });
       for (const [x, y, z = 0] of [...map.food, map.feast]) {
         const f = s.put(0, x, y, 40, z);

@@ -53,10 +53,12 @@ export function facing(g: Geo): Geo {
 }
 
 export const settled = (p: Placed): boolean => p.kind === 'deck' || p.kind === 'ramp';
+/** A platform with something on it. The game makes those, so that they can be moved without sculpting the map again. */
+export const platform = (p: Placed): boolean => p.look === 'pad' || p.look === 'med';
 /** Is there something solid here already, so that nothing need be made? */
 export type Buried = (x: number, y: number, z: number) => boolean;
 export const buried = (layout: readonly Placed[]): Buried => {
-  const solid = layout.filter((p) => settled(p) && p.size && !p.slope && p.look !== 'water');
+  const solid = layout.filter((p) => settled(p) && !platform(p) && p.size && !p.slope && p.look !== 'water');
   return (x, y, z) => solid.some((p) => {
     const lo = p.z ?? 0;
     return abs(x - p.x) < p.size!.w / 2 - 0.02 && abs(z - p.y) < p.size!.d / 2 - 0.02 && y > lo + 0.01 && y < lo + p.size!.h - 0.01;
@@ -601,7 +603,7 @@ export type Special = (p: Placed, i: number) => ((j: Job) => void) | undefined;
 export function floors(k: Kit, layout: readonly Placed[], mine: Special = () => undefined): void {
   const shut = buried(layout);
   layout.forEach((p, i) => {
-    if (settled(p)) slabOf(k, p, shut, undefined, mine(p, i));
+    if (settled(p) && !platform(p)) slabOf(k, p, shut, undefined, mine(p, i));
   });
 }
 /** The ones that move, each about its own middle. */

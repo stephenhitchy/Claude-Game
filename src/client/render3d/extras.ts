@@ -3,7 +3,7 @@ import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, type Rarity } from '../../shared/sim/chaos/weapons.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
-import type { OwlView, WorldView } from '../net/game.ts';
+import { type OwlView, resting, type WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import { Signals } from '../signals.ts';
 import { audience, type Fx, pane } from './fx.ts';
@@ -15,7 +15,6 @@ import { type ToyMaterial, toyMaterial } from './toy.ts';
 const TAU = Math.PI * 2;
 const { sin, cos, max, min, floor, hypot, random } = Math;
 const BEAMS = 40;
-const LANDINGS = 8;
 const FLOORS = 3;
 const WEDGES = 10;
 /** How tall the light over a weapon is, and how bright, by tier. Even a frying pan gets one: from behind somebody it is a long way off and lying down. */
@@ -35,12 +34,6 @@ interface Costume {
   roll: number;
   seen: boolean;
 }
-interface Landing {
-  root: Group;
-  aim: Mesh;
-  edge: Mesh;
-  prize: Mesh;
-}
 
 /**
  * Everything that has been done to the street, as opposed to what is in it:
@@ -52,7 +45,6 @@ export class Extras {
   private readonly beams: InstancedMesh;
   /** Under every weapon that is lying about: a ring, and a soft pool of the same colour. */
   private readonly spots: InstancedMesh[];
-  private readonly landings: Landing[] = [];
   private readonly floors: Array<{ root: Group; tiles: Mesh[]; ball: Mesh; shown: number }> = [];
   private readonly ropes: Ropes;
   private readonly holes: Array<{ x: number; y: number; lid: Mesh; hole: Mesh }> = [];
@@ -89,19 +81,6 @@ export class Extras {
       q.frustumCulled = false;
       q.count = 0;
       scene.add(q);
-    }
-    const [near, far] = [flat(0.62, 0.11), flat(1, 0.1)];
-    for (let i = 0; i < LANDINGS; i++) {
-      const root = new Group();
-      const aim = new Mesh(near, paint('#ffffff', 0.95, 2));
-      const edge = new Mesh(far, paint('#ffffff', 0.8, 2));
-      const prize = new Mesh(lib.props.get('pan')!, this.toy);
-      aim.position.y = edge.position.y = 0.036;
-      aim.renderOrder = edge.renderOrder = 3;
-      root.add(aim, edge, prize);
-      root.visible = false;
-      scene.add(root);
-      this.landings.push({ root, aim, edge, prize });
     }
     for (let i = 0; i < FLOORS; i++) {
       const root = new Group();
@@ -154,7 +133,8 @@ export class Extras {
     for (const t of world.things ?? []) {
       const id = thingSpec(t.kind).weapon;
       const floor = t.ground ?? 0;
-      if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1) continue;
+      // The ones on a platform are the platform's business.
+      if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1 || world.pads?.some((p) => resting(p, t))) continue;
       const tier = weapon(id).rarity;
       const [high, bright] = SHINE[tier];
       if (s < SPOTS) {
@@ -174,32 +154,6 @@ export class Extras {
       q.instanceMatrix.needsUpdate = true;
       if (q.instanceColor) q.instanceColor.needsUpdate = true;
     }
-    this.landings.forEach((l, i) => {
-      const b = this.signals.beacons[i];
-      l.root.visible = !!b;
-      if (!b) return;
-      const k = max(0, min(1, b.left / b.of));
-      const fine = b.rarity === 'epic' || b.rarity === 'legendary';
-      l.root.position.set(b.x, b.z, b.y);
-      for (const q of [l.aim, l.edge]) (q.material as MeshBasicMaterial).color.set(b.color);
-      l.aim.scale.setScalar(fine ? 1.3 : 1);
-      // Closing in. When it gets there, so does the delivery.
-      l.edge.scale.setScalar(0.62 + k * (fine ? 2.4 : 1.4));
-      (l.edge.material as MeshBasicMaterial).opacity = 0.35 + 0.55 * (1 - k);
-      const on = min(1, (b.of - b.left) * 5);
-      const pulse = calm ? 1 : 0.8 + 0.2 * sin(this.time * (fine ? 13 : 9));
-      put(b.x, b.y, b.z, b.rarity, (fine ? 1.9 : 1.1) * on, fine ? 3.6 : 2.2, (fine ? 1.5 : 0.95) * pulse);
-      // What it is, for the ones worth running towards.
-      l.prize.visible = fine;
-      if (fine) {
-        const geo = this.lib.props.get(b.id);
-        if (geo && l.prize.geometry !== geo) l.prize.geometry = geo;
-        l.prize.position.set(0, 1.7 + (calm ? 0 : sin(this.time * 3) * 0.12), 0);
-        l.prize.rotation.y = calm ? audience.yaw : this.time * 2.2;
-        l.prize.scale.setScalar(1.5 * on);
-        if (!calm && random() < dt * 26) this.fx.emit('spark', b.x + (random() - 0.5) * 1.4, b.y + (random() - 0.5) * 1.4, b.z + random() * 2.6, { vz: -1.2, g: 0, life: 0.5, size: 0.08, color: b.color });
-      }
-    });
     this.beams.count = n;
     this.beams.instanceMatrix.needsUpdate = true;
     if (this.beams.instanceColor) this.beams.instanceColor.needsUpdate = true;

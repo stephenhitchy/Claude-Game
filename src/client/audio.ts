@@ -272,9 +272,8 @@ export const sfx = {
     else hiss({ from: 1100, to: 2600, len: 0.09, gain: 0.22 });
   },
   /** Something is on its way down. The better it is, the longer the whistle and the more of a chord there is under it. */
-  delivery: (tier: number, seconds: number) => {
-    tone({ f: 2100 - tier * 160, to: 420, type: 'sine', len: seconds + 0.5, gain: 0.05 + tier * 0.022, vib: [7, 14] });
-    if (tier < 2) return;
+  stocked: (tier: number) => {
+    if (tier < 2 || !every(`stocked-${tier}`, 900)) return;
     [523, 659, 784, 1047, 1319].slice(0, tier + 1).forEach((f, i) => tone({ f, type: tier > 3 ? 'square' : 'triangle', at: i * 0.075, len: 0.34, gain: tier > 3 ? 0.075 : 0.09 }));
     if (tier > 3) [262, 392, 523].forEach((f) => tone({ f, type: 'sawtooth', at: 0.42, len: 0.9, gain: 0.06, attack: 0.04, vib: [5, 4] }));
   },
@@ -634,7 +633,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'drop': {
       const id = weaponFromCode(e.w);
-      if (id) sfx.delivery(RARITIES.indexOf(weapon(id).rarity), e.ms / 1000);
+      if (id) sfx.stocked(RARITIES.indexOf(weapon(id).rarity));
       break;
     }
     case 'blare':

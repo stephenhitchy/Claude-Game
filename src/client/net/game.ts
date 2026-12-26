@@ -3,7 +3,8 @@ import { TICK_DT } from '../../shared/constants.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { Solid } from '../../shared/sim/arena.ts';
-import { movers } from '../../shared/sim/chaos/things.ts';
+import { PAD } from '../../shared/sim/chaos/pads.ts';
+import { movers, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { opaque, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { beneath, BUTTON, CLASSIC_ENV, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { CHEST, type Pull } from '../../shared/sim/rope.ts';
@@ -129,6 +130,8 @@ export interface WorldView {
   owls: OwlView[];
   loot: LootRow[];
   food?: readonly SnackView[];
+  /** Where the items are, whether or not there is one. */
+  pads?: PadView[];
   taxi: TaxiRow | null;
   /** Null in Classic, which has fixed scenery. */
   things: ThingView[] | null;
@@ -178,6 +181,9 @@ export class GameClient {
   zones: ZoneRow[] = [];
   food: SnackRow[] = [];
   private foodAt = 0;
+  private pads: readonly number[] = [];
+  private padsAt = 0;
+  private padsOf: readonly number[] = [];
   /** The big event that is on, and when that was true. */
   show: ShowRow | null = null;
   private showAt = 0;
@@ -231,6 +237,7 @@ export class GameClient {
     this.combat = [];
     this.zones = [];
     this.food = [];
+    this.pads = this.padsOf = [];
     this.tallies = [];
     this.queue = [];
     this.mayhem = false;
@@ -268,6 +275,7 @@ export class GameClient {
       this.gravity = s.g ?? 1;
       if (s.z) this.zones = s.z;
       if (s.f) [this.food, this.foodAt] = [s.f, s.n];
+      if (s.pd) [this.pads, this.padsAt, this.padsOf] = [s.pd, s.n, waits(s.pd, this.pads, this.padsOf)];
       if (s.kd) this.tallies = s.kd;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
       this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, flap: !s.nf, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
@@ -405,7 +413,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => (this.mayhem ? beneath({ solids: this.floors, size: this.map, open: true }, x, y, z).z : 0), wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), pads: this.mayhem ? platforms(this.map, this.pads, this.padsOf, t - this.padsAt) : [], things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => (this.mayhem ? beneath({ solids: this.floors, size: this.map, open: true }, x, y, z).z : 0), wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>
@@ -518,6 +526,25 @@ export class GameClient {
     return Math.hypot(this.errX, this.errY);
   }
 }
+
+/** How long each wait was when it started. What is still waiting keeps the number it had. */
+export const waits = (now: readonly number[], was: readonly number[], of: readonly number[]): number[] => now.map((n, i) => (n <= 0 ? 0 : (was[i] ?? 0) > 0 && (of[i] ?? 0) >= n ? of[i]! : n));
+/** A platform, and how long until there is something on it: of how many seconds altogether, so that the wait can be drawn. */
+export interface PadView {
+  x: number;
+  y: number;
+  /** Of the floor it stands on. */
+  z: number;
+  good: boolean;
+  wait: number;
+  of: number;
+}
+/** `rows` is what was last said about them, `since` ago. No rows at all means nobody is minding them. */
+export const platforms = (map: StreetMap, rows: readonly number[], longest: readonly number[], since: number): PadView[] =>
+  map.pads.map(([x, y, z = 0], i) => ({ x, y, z, good: i === 0, wait: Math.max(0, (rows[i] ?? 0) - since) / 1000, of: rows.length ? (longest[i] ?? 0) / 1000 : 0 }));
+/** Is this thing the one that is waiting on this platform? */
+export const resting = (p: Pick<PadView, 'x' | 'y' | 'z'>, t: Pick<ThingView, 'kind' | 'x' | 'y' | 'z' | 'fuse' | 'thrown'>): boolean =>
+  Math.abs(t.x - p.x) < 0.04 && Math.abs(t.y - p.y) < 0.04 && Math.abs(t.z - p.z - PAD.item.h) < 0.06 && !!thingSpec(t.kind).weapon && t.fuse <= 0 && !t.thrown;
 
 /** What each of them is standing on, or over. */
 export function stand(owls: readonly OwlView[], solids: readonly Solid[], except: number | null = null, size?: { w: number; d: number }): void {
