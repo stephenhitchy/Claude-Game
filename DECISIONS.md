@@ -258,7 +258,7 @@ five times dearer. The same answers now cost half as much, and a floor that fall
 
 **72. A place is boxes until its art arrives.** Each map is one file, fetched in the lobby when it could be next. A slow connection starts the round anyway and the walls get prettier in the middle of it.
 
-**73. Towns are cut into nine-tile squares when they load.** They are a few very large models, and the camera sees a corner. The squares share one set of points, so it costs nothing to keep, and a detailed map draws about as many triangles as its plain version did.
+**73. Towns are cut into nine-tile squares when they load.** They are a few very large models, and the camera sees a corner. The squares share one set of points, so it costs nothing to keep, and whatever is out of sight is not drawn.
 
 ## Tools we looked at
 
