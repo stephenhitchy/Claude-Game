@@ -49,7 +49,11 @@ async function play(page, name, keep) {
   let mark = began;
   // Two hundred things and three quarters of a million triangles, drawn by a processor, take their time.
   const until = began + 900_000;
+  // Nobody waits for the slowest screen for ever: after ninety seconds of results the room goes back to the lobby, film or no film.
+  let home = false;
   while (Date.now() < until && !(await page.locator('.receipt').count())) {
+    home = !!got.award && (await page.getByRole('button', { name: 'Start round' }).count()) > 0;
+    if (home) break;
     // Whatever turns up, once each.
     for (const [what, css] of [['round', '.kit'], ['pickup', '.got'], ['down', '.out-is-down'], ['film', '.out-is-film'], ['back', '.out-is-back'], ['award', '.reel-bonus']]) {
       if (got[what] || !(await page.locator(css).count())) continue;
@@ -74,7 +78,8 @@ async function play(page, name, keep) {
     else await page.waitForTimeout(350);
   }
   said.push(...Object.entries(got).map(([k, s]) => `${k} at ${s} s`), `at most ${most} draw calls and ${Math.round(heavy / 1000)} thousand triangles`);
-  if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
+  if (home) said.push('back to the lobby before this machine had finished drawing the highlights');
+  else if (!(await page.locator('.receipt').count())) problems.push(`${name}: the round never got to its receipt`);
   else await keep('receipt');
   console.log(`${name}, milliseconds a frame: ${pace.join(', ')}`);
   console.log(`${name}: played a round and saw ${said.join(', ')}. Problems so far: ${[...new Set(problems)].join('; ') || 'none'}`);
