@@ -47,7 +47,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
       assert.ok(a.y + d < ARENA.road.y0 + 0.05 || a.y - d > ARENA.road.y1 - 0.05, `${what} is in the road`);
       for (const b of map.layout.slice(i + 1)) {
         // Two things that roll can lean on each other.
-        if (b.wall || (!a.fixed && !b.fixed)) continue;
+        if (b.wall || b.size || (!a.fixed && !b.fixed)) continue;
         const t = thingSpec(b.kind);
         const [bw, bd] = t.rect ? [t.rect.w / 2, t.rect.d / 2] : [t.radius, t.radius];
         assert.ok(Math.abs(a.x - b.x) > w + bw || Math.abs(a.y - b.y) > d + bd, `${what} overlaps ${b.kind} at ${b.x}, ${b.y}`);

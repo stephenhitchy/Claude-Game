@@ -31,6 +31,8 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
+import { gigLook, marks } from '../gigs.ts';
+import { drawBall, drawClaw, drawMark, drawWind } from './machines.ts';
 import { drawCar, drawFire, drawGeyser, drawHanging, drawLoose, drawVan, drawPuddle, drawWindow, arcs, shadowAt } from './things.ts';
 
 const OWL_SCALE = 1.15;
@@ -339,6 +341,7 @@ export class Stage implements StageLike {
     else this.addProps(items);
     this.addShows(items, src.calm, dt);
     this.addWorld(items, src, world, dt);
+    for (const m of marks(this.map, src.calm ? 0 : (world.tick ?? 0))) items.push({ key: this.depth(m.x, m.y, m.z, -0.4), draw: () => drawMark(c, m) });
     items.sort((a, b) => a.key - b.key);
     for (const i of items) i.draw();
     for (const r of signals.ropes) {
@@ -357,6 +360,7 @@ export class Stage implements StageLike {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
+    drawWind(c, this.map, world.tick ?? 0, this.time, !src.calm);
     this.fx.drawAir(c);
     if (src.scene !== 'title') this.labels(src, world);
     this.drawLens(dt);
@@ -706,6 +710,14 @@ export class Stage implements StageLike {
           items.push({ key: t.x + t.y + (t.y < 0 ? -9 : 0), draw: () => drawBigDuck(c, t.x, t.y, t.z, t.a * 1.6) });
           continue;
         }
+        if (t.kind === 'claw') {
+          items.push({ key: t.x + t.y + 1.5 + t.z, draw: () => drawClaw(c, t.x, t.y, t.z, t.a, world.floorAt?.(t.x, t.y, t.z) ?? 0, this.time) });
+          continue;
+        }
+        if (t.kind === 'ball') {
+          items.push({ key: t.x + t.y + 0.5, draw: () => drawBall(c, t.x, t.y, t.z, this.map.gigs?.ball) });
+          continue;
+        }
         if (t.kind === 'van') {
           const alpha = Math.max(0, Math.min(1, (t.x + 2.2) / 1.6, (BLOCKS[this.map.id].roadEnd - 0.6 - t.x) / 1.4));
           const full = world.van?.[0] === VAN_PHASE.stopped ? world.van[3] : null;
@@ -948,6 +960,18 @@ export class Stage implements StageLike {
         case 'window':
           if (!e.s) fx.number(e.x / 100, e.y / 100, 3, 'SHH!', '#ffd23f', 1.1);
           break;
+        case 'gig': {
+          const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
+          const g = gigLook(e);
+          if (!g) break;
+          fx.number(x, y, z + 1.5, g.text, g.color, g.size * 1.25);
+          if (g.ring) fx.shockwave(x, y, g.ring, g.color);
+          if (g.kick) fx.kick(g.kick);
+          for (let i = 0; i < (g.sparks ?? 0) / 3; i++) fx.spark(x, y, z + 0.9, g.color);
+          if (g.confetti) fx.confetti(x, y);
+          if (e.id === 'weir') fx.splash(x, y, 16);
+          break;
+        }
         case 'door':
           if (e.s) {
             this.thrown = this.time;
@@ -1041,7 +1065,8 @@ export class Stage implements StageLike {
         case 'fx': {
           if (e.id === 'skid' || e.id === 'flop') for (let i = 0; i < (e.id === 'flop' ? 12 : 5); i++) fx.dust(e.x / 100, e.y / 100);
           if (e.id === 'flop') fx.shockwave(e.x / 100, e.y / 100, 2, '#c9d5ff');
-          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO', over: 'BYE' }[e.id];
+          const word = { clash: 'CLANG', pop: 'POP', grow: 'BIG', shrink: 'small', gulp: 'GLUG', flop: 'FLOP', alarm: 'WEEOO', over: 'BYE', boing: 'BOING', boink: '' }[e.id];
+          if (e.id === 'boink') break;
           if (word) fx.number(e.x / 100, e.y / 100, 1.2, word, e.id === 'pop' ? '#ff8ab8' : '#ffd23f', 0.9);
           if (word || e.id === 'skid') break;
           for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, 0.3, e.id === 'steam' ? '#e6efff' : '#aab6e0');

@@ -1,4 +1,5 @@
 import { ARENA, type Solid } from '../arena.ts';
+import type { Gigs } from './gigs.ts';
 import { DISTRICT, DISTRICT_FOOD, DISTRICT_SPAWNS } from './district.ts';
 import { at, LAYOUT, leg, loose, MAYHEM_SPAWNS, type Placed, slab } from './things.ts';
 
@@ -28,6 +29,8 @@ export interface StreetMap {
   tall?: boolean;
   /** Goes past the corner: the casino, the diner, the cinema and the park are there too. */
   strip?: boolean;
+  /** The things that only happen here. */
+  gigs?: Gigs;
   /** The casino still has its duck. */
   duck?: boolean;
 }
@@ -38,6 +41,18 @@ export type MapId = (typeof MAP_IDS)[number];
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
 export type MapChoice = (typeof MAP_CHOICES)[number];
 
+
+/** Over the night train. It goes by every thirteen seconds, and so does whatever was standing on it. */
+const TRAIN = { up: 4.6, every: 13, lasts: 1.3, from: 6 } as const;
+const grate = (x: number, y: number, w: number, d: number) => slab('deck', x, y, 0, w, d, 0.03, { look: 'grate', gust: TRAIN });
+/** What the corner has that nobody else does: the train underneath, and the arcade's idea of a prize. */
+const CORNER: readonly Placed[] = [
+  ...LAYOUT,
+  grate(6.4, 11.1, 1.6, 1.1),
+  grate(14.6, 1.95, 1.2, 1.1),
+  grate(12.95, 9.65, 1.3, 1),
+  at('cabinet', 0.6, 12.4),
+];
 
 /**
  * The Strip is the corner and everything next to it, at the same coordinates:
@@ -90,12 +105,14 @@ const STRIP: readonly Placed[] = [
   loose('cone', 25.6, 15.2),
   loose('cone', 29.2, 15.1),
   loose('mailbox', 15.4, 9.8),
+  // Outside the casino, for people who were not going to make it to the door.
+  at('slots', 19.6, 2.95),
 ];
 
 /**
- * The Yard. The corner, after the builders moved in and lost interest. It is
- * a place to try the terrain before anybody draws a proper map with it: every
- * kind of floor there is, close together, on five levels.
+ * The Building Site, called the yard everywhere in the code. The corner, after
+ * the builders moved in and lost interest: every kind of floor there is, close
+ * together, on five levels, and somebody left the wrecking ball going.
  */
 const YARD: readonly Placed[] = [
   at('bouncer', 2.9, 1),
@@ -121,6 +138,8 @@ const YARD: readonly Placed[] = [
   // A girder on a crane that somebody left running.
   slab('lift', 13.4, 11.7, 1.85, 2.4, 1.1, 0.2, { path: { x: -7.2, go: 4.2, wait: 1.2 }, look: 'beam' }),
   slab('deck', 3.2, 11.2, 0, 2.6, 1.9, 1.2, { look: 'container', paint: '#d9a441' }),
+  // Goes to the skip, whatever is on it.
+  slab('deck', 9.6, 12.5, 0, 9, 0.9, 0.26, { look: 'belt', belt: { x: 3.4, y: 0 } }),
   at('dumpster', 15.7, 11.9),
   at('vending', 0.5, 8.3),
   at('lamp', 3.4, 4.5),
@@ -141,12 +160,12 @@ const YARD: readonly Placed[] = [
 
 export const MAPS: Record<MapId, StreetMap> = {
   yard: {
-    id: 'yard', name: 'The Yard (test)', blurb: 'Roofs, ramps and a lift. A test site', w: ARENA.w, d: ARENA.d, layout: YARD, solids: [], holes: [[7.4, 5.6], [13, 10.4]], shut: true, tall: true,
-    spawns: [[4.4, 3.8], [16.8, 5], [9.3, 2.2, 2.4], [1.2, 11.9], [11, 9.2, 2.4], [15.9, 9.4, 2.1], [6.2, 12], [12.6, 6.8], [1.6, 8], [13.3, 2.35, 2.4], [7.4, 4.3], [17.4, 11.2]],
+    id: 'yard', name: 'The Building Site', blurb: 'Scaffolding, a crane, and a wrecking ball', w: ARENA.w, d: ARENA.d, layout: YARD, solids: [], holes: [[7.4, 5.6], [13, 10.4]], shut: true, tall: true, gigs: { ball: { x: 5.2, y: 5.9, rope: 7.4, way: 'x' } },
+    spawns: [[4.4, 3.8], [16.8, 5], [9.3, 2.2, 2.4], [1.2, 11.9], [11, 9.2, 2.4], [15.9, 9.4, 2.1], [6.2, 10.9], [12.6, 6.8], [1.6, 8], [13.3, 2.35, 2.4], [7.4, 4.3], [17.4, 11.2]],
     food: [[1.6, 5.4], [12.4, 5.6], [9.9, 11.6], [17.2, 6.2], [10.2, 1.2, 2.4]], feast: [16, 6.9, 3.35],
   },
   corner: {
-    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: LAYOUT, spawns: MAYHEM_SPAWNS, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
+    id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: CORNER, spawns: MAYHEM_SPAWNS, gigs: { claw: { x0: 1.5, y0: 4.6, x1: 10, y1: 12.3, home: [1, 11.4] } }, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],
     food: [[5.6, 2.1], [1.3, 11], [16.6, 6.2], [10.4, 11.2]], feast: [9, 6.4],
   },
   strip: {
@@ -157,7 +176,7 @@ export const MAPS: Record<MapId, StreetMap> = {
     ],
   },
   district: {
-    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops. New, and unfinished', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true,
+    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops. New, and unfinished', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: { bass: { x: 8.6, y: 26, r: 6 }, valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 } },
     holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
   },
 };

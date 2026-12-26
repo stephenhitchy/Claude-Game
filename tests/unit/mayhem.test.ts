@@ -7,7 +7,8 @@ import { DEATHS, pickDeath, type DeathScene } from '../../src/shared/sim/chaos/d
 import { Announcer, HEADLINES, HUMOR_IDS, LINES, TAGS } from '../../src/shared/sim/chaos/humor.ts';
 import { ODDITIES, pickOddity, type OddityId } from '../../src/shared/sim/chaos/oddities.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, LIMITS, RESPAWN } from '../../src/shared/sim/chaos/settings.ts';
-import { LAYOUT, layoutSolids, MAYHEM_SPAWNS } from '../../src/shared/sim/chaos/things.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { layoutSolids, MAYHEM_SPAWNS } from '../../src/shared/sim/chaos/things.ts';
 import { WEAPON_IDS, weapon, type DamageKind } from '../../src/shared/sim/chaos/weapons.ts';
 import { isFree } from '../../src/shared/sim/arena.ts';
 import { BODY_RADIUS } from '../../src/shared/sim/movement.ts';
@@ -270,7 +271,7 @@ describe('objects', () => {
     s.run(3);
     assert.ok(s.owl(0).stats.property > 10_000);
     const fresh = new Street({ slots: [0] });
-    assert.equal(fresh.w.things.size, LAYOUT.length);
+    assert.equal(fresh.w.things.size, MAPS.corner.layout.length);
     assert.ok([...fresh.w.things.values()].every((t) => !t.broken));
   });
 

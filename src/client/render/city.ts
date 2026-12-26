@@ -6,6 +6,7 @@ import { BACKDROPS, DANCE, FLOOR, PATCHES } from '../plan.ts';
 import { drawSlab, slabBounds } from './slabs.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
 import { paintFountain, paintTree, stripGround, stripLeft, stripLights, stripRight } from './flatStrip.ts';
+import { MACHINES } from './machines.ts';
 import { BROKEN, paintVending } from './things.ts';
 
 /** Tile-space extent of the whole model, buildings and base included. */
@@ -570,7 +571,7 @@ export function bakeFixed(p: Placed, broken: boolean, s: number): Sprite | null 
       (pen, c) => (p.kind === 'tree' ? paintTree : paintFountain)(pen, c, b, broken),
     );
   }
-  const paint = broken ? BROKEN[p.kind] : p.kind === 'vending' ? paintVending : undefined;
+  const paint = broken ? BROKEN[p.kind] : p.kind === 'vending' ? paintVending : MACHINES[p.kind];
   const classic = PROPS[p.kind as Solid['prop']];
   if (!paint && (broken || !classic)) return null;
   const pad = p.kind === 'lamp' ? 1.3 : broken ? 1 : 0.45;

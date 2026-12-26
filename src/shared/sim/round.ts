@@ -94,6 +94,8 @@ export type RoundEvent =
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
   | { k: 'fx'; id: string; x: number; y: number; z?: number }
+  /** Something only this street does: which, how far it has got, where, and to whom. See chaos/gigs.ts. */
+  | { k: 'gig'; id: string; s: number; x: number; y: number; z: number; n?: number; p?: number }
   | KillEvent
   | { k: 'say'; line: string; v?: number; o?: number };
 

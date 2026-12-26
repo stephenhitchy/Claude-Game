@@ -1,5 +1,6 @@
-import { ARENA, type Solid } from './arena.ts';
-import { blocksAt, ceiling, type Footing, footing, OWL_HEIGHT, STICK } from './ground.ts';
+import { TICK_DT } from '../constants.ts';
+import { ARENA, type Gust, type RectSolid, type Solid } from './arena.ts';
+import { blocksAt, ceiling, type Footing, footing, OWL_HEIGHT, STICK, topOf } from './ground.ts';
 
 export const BODY_RADIUS = 0.4;
 export const RUN_SPEED = 5.4;
@@ -116,6 +117,10 @@ export interface MoveEnv {
   open?: boolean;
   /** How big the street is. The corner, unless told otherwise. */
   size?: { w: number; d: number };
+  /** What the round's clock says, for floors that do things on time. */
+  tick?: number;
+  /** Told when a floor threw somebody back up, and how fast. */
+  onSpring?: (speed: number) => void;
   /** Told when a body is stopped by something, with the speed it lost. No direction means a ceiling. */
   onImpact?: (speed: number, nx: number, ny: number) => void;
 }
@@ -150,25 +155,33 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   b.wings = false;
 
   let up = false;
+  /** Some floors are harder going than others. */
+  let wade = 1;
   if (env.open) {
     let under: Footing | null = null;
     if (!aloft(b)) {
       // Floors move, and floors go away. Find out which before anything else.
       under = footing(env.solids, b.x, b.y, b.z);
-      const go = under.on?.kind === 'rect' ? under.on.vel : undefined;
-      if (go) {
-        b.x += go.x * dt;
-        b.y += go.y * dt;
+      const on = under.on?.kind === 'rect' ? under.on : undefined;
+      if (on?.vel) {
+        b.x += on.vel.x * dt;
+        b.y += on.vel.y * dt;
       }
+      wade = on?.slow ?? 1;
       if (under.z >= b.z - STICK) b.z = under.z;
       b.floor = under.z;
+      if (on?.gust && blowing(on.gust, env.tick ?? 0)) {
+        b.vz = 7;
+        b.hop = b.stun <= 0;
+      }
     }
     if (!aloft(b)) {
       b.coyote = COYOTE;
       b.glide = GLIDE;
     } else b.coyote = b.vz > 0 ? 0 : Math.max(0, b.coyote - 1);
     if (b.buffer > 0 && b.coyote > 0 && b.stun <= 0) {
-      const go = under?.on?.kind === 'rect' ? under.on.vel : undefined;
+      const on = under?.on?.kind === 'rect' ? under.on : undefined;
+      const go = on?.vel;
       if (b.dash > 0) {
         const v = Math.hypot(b.vx, b.vy) || 1;
         b.vx *= Math.min(1, LEAP / v);
@@ -178,7 +191,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
         b.vx += go.x;
         b.vy += go.y;
       }
-      b.vz = JUMP_SPEED + Math.max(0, go?.z ?? 0);
+      b.vz = JUMP_SPEED + Math.max(0, go?.z ?? 0) + (on?.spring ?? 0) * 0.3;
       b.buffer = b.coyote = 0;
       b.hop = true;
     }
@@ -210,6 +223,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
     const g = env.gravity * (env.open ? fallOf(b.hop, b.vz) : 1);
     b.vz -= g * dt;
+    for (const s of env.solids) if (s.kind === 'rect' && s.gust) waft(b, s, s.gust, dt, env.tick ?? 0);
     if (b.wings) {
       b.glide--;
       if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (g + FLAP) * dt);
@@ -227,11 +241,11 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
     if (b.dash > 0) {
       b.dash = Math.max(0, b.dash - dt);
-      b.vx = Math.cos(b.a) * DASH_SPEED;
-      b.vy = Math.sin(b.a) * DASH_SPEED;
+      b.vx = Math.cos(b.a) * DASH_SPEED * Math.sqrt(wade);
+      b.vy = Math.sin(b.a) * DASH_SPEED * Math.sqrt(wade);
     } else {
-      const dx = ix * RUN_SPEED - b.vx;
-      const dy = iy * RUN_SPEED - b.vy;
+      const dx = ix * RUN_SPEED * wade - b.vx;
+      const dy = iy * RUN_SPEED * wade - b.vy;
       const d = Math.hypot(dx, dy);
       const step = Math.min(d, ACCEL * dt);
       if (d > 1e-6) {
@@ -263,6 +277,21 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 }
 
+/** Is it blowing at this tick? */
+export const blowing = (g: Gust, tick: number): boolean => g.every <= 0 || (tick * TICK_DT + (g.from ?? 0)) % g.every < g.lasts;
+/** Seconds until it next blows. 0 while it does. */
+export const untilGust = (g: Gust, tick: number): number => (blowing(g, tick) ? 0 : g.every - ((tick * TICK_DT + (g.from ?? 0)) % g.every));
+/** The most any floor gives back. */
+const SPRING_MOST = 17;
+/** Air coming up. It pushes hardest near the bottom and holds you at the top. */
+function waft(b: Body, s: RectSolid, g: Gust, dt: number, tick: number): void {
+  if (b.x < s.x || b.y < s.y || b.x > s.x + s.w || b.y > s.y + s.d || !blowing(g, tick)) return;
+  const h = b.z - topOf(s, b.x, b.y);
+  if (h < -0.1 || h > g.up + 1) return;
+  const want = Math.min(11, (g.up - h) * 3.2);
+  if (b.vz < want) b.vz = Math.min(want, b.vz + 95 * dt);
+}
+
 /** The vertical part of a moment in the air. Returns whether it is still in it. */
 function rise(b: Body, dt: number, env: MoveEnv): boolean {
   const from = b.z;
@@ -281,6 +310,18 @@ function rise(b: Body, dt: number, env: MoveEnv): boolean {
   b.floor = f.z;
   if (b.z > f.z) return true;
   b.z = f.z;
+  const spring = f.on?.kind === 'rect' ? f.on.spring : undefined;
+  if (spring && b.vz < -3) {
+    // Hold jump to keep going. Let go and it dies away. Nobody asks you if you are being thrown about.
+    const back = -b.vz * (b.held || b.stun > 0 ? 0.92 : 0.7);
+    b.vz = Math.min(SPRING_MOST, b.held || b.stun > 0 ? Math.max(spring, back) : back);
+    if (b.vz > 3.4) {
+      b.glide = GLIDE;
+      b.hop = b.stun <= 0;
+      env.onSpring?.(b.vz);
+      return true;
+    }
+  }
   // On purpose, you land on your feet. Otherwise you land.
   if (b.hop && b.stun <= 0) b.vz = 0;
   else {

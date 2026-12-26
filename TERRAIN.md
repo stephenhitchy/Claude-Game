@@ -18,7 +18,7 @@ No racing and no other new mode until he has looked at the terrain and said so.
 | D5 | What the district looks like: business names, signs, lighting, materials | Not started |
 | D6 | Testing and balance across all of it | Goes on throughout |
 
-**D2, what is left:** underground passages, balconies as such, conveyor belts and escalators, launch pads, bouncy surfaces, weak
+**D2, what is left:** underground passages, balconies as such, escalators, weak
 railings, breakable floors, and the **material table** (concrete, glass, metal, wood, rubber, ice, oil, water, fabric, wet
 cement, inflatables). Metal, glass, wood and water already behave, each in its own code. The next step is one table that says
 what each material does, and a `made` on every piece of terrain.
@@ -49,7 +49,7 @@ what it is called is what happens. `tests/unit/sync.test.ts` plays them again on
 
 `npm run film -- staged:climb --you=0` films one. **`npm run portable`** puts all of them and a playable yard with seven
 computer players in one HTML file, with the real 3D view, to open on any machine with a graphics card. It also says how fast it ran.
-To play it with friends: House rules, Street, **The Yard (test)**. The lobby moves there too.
+To play it with friends: House rules, Street, **The Building Site**. The lobby moves there too.
 
 ## The Roost District
 
@@ -148,6 +148,14 @@ visual map to disagree with it.
 - **Legs.** Break more than half the posts of a scaffold and it comes down with everything on it, in planks, and the blame goes to
   whoever broke the last one.
 - **Money, deliveries, the ring and people coming back** only appear on floors.
+
+### Floors that do something
+
+Any slab can also have `spring` (you bounce; hold jump to go higher), `belt` (it carries you, and everything else on it), `gust` (air:
+how high, how often, for how long; no times means always), `slow` (wading) and `wet`. All of it is worked out from the round's clock,
+so your browser, the server and everybody else already agree (`sync.test.ts` checks a train and a belt over a bad connection). Machines
+with a mind of their own, like the claw, live in `sim/chaos/gigs.ts` and a map says where they are in its `gigs`. A scene for each is in
+`scripts/film/tricks.ts`: `npm run film -- staged:claw --you=1`.
 
 ### Building with it
 

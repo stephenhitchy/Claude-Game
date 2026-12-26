@@ -74,6 +74,9 @@ export const DISTRICT: readonly Placed[] = [
   loose('trash', 9.4, 19.2),
   // A stage along the wall, a floor to dance on, and somewhere to watch from.
   block(0, 22.6, 3.4, 30, 1.2, 'boards', '#7c4fd0'),
+  at('speaker', 2.7, 23.3, { z: 1.2 }),
+  at('speaker', 2.7, 29.4, { z: 1.2 }),
+  at('ticket', 11.7, 12.9),
   at('lamp', 4.6, 21.6),
   at('lamp', 4.6, 30.8),
   at('lamp', 12.6, 30.8),
@@ -173,10 +176,10 @@ export const DISTRICT: readonly Placed[] = [
 
 /** All over, on every floor, and none of them looking down at another. */
 export const DISTRICT_SPAWNS: readonly Spot[] = [
-  [4.4, 3.4], [17, 2], [8.4, 2.6], [22, 2.4], [33, 3.6, UP], [28.6, 9.7], [2, 16.6], [10.4, 15], [15.4, 19], [6, 24.4], [11.4, 27.4], [2, 28.4, 1.2], [23.4, 21.4, UP], [19.4, 14.4, UP], [27.6, 16.8, UP],
+  [4.4, 3.4], [17, 2], [8.4, 2.6], [22, 2.4], [33, 3.6, UP], [28.6, 9.7], [2, 16.6], [10.4, 15], [15.4, 19], [6, 24.4], [11.4, 27.4], [1.4, 27.6, 1.2], [23.4, 21.4, UP], [19.4, 14.4, UP], [27.6, 16.8, UP],
   [24.4, 12.8, ROOF], [33.6, 17, 1.2], [38.6, 11, 0], [20.6, 26.3, UP], [20, 23.4], [30.4, 31], [33.6, 25.4], [37.4, 31], [14.4, 31],
 ];
 /** Fewer than there is room for. With twice as many, nobody was ever knocked out. */
 export const DISTRICT_FOOD: readonly Spot[] = [
-  [7.6, 1.9], [21, 2.6], [34.6, 2.4, UP], [13.4, 21.4], [1.6, 24, 1.2], [20.4, 11.4, UP], [31.8, 10.4], [38.4, 15.6, ROOF], [26.6, 28.4],
+  [7.6, 1.9], [21, 2.6], [34.6, 2.4, UP], [13.4, 21.4], [1.4, 24.8, 1.2], [20.4, 11.4, UP], [31.8, 10.4], [38.4, 15.6, ROOF], [26.6, 28.4],
 ];

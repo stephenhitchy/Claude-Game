@@ -1,0 +1,97 @@
+import type { Placed } from '../shared/sim/chaos/things.ts';
+import type { StreetMap } from '../shared/sim/chaos/maps.ts';
+import { SPUN } from '../shared/sim/chaos/gigs.ts';
+import { blowing, untilGust } from '../shared/sim/movement.ts';
+import type { RoundEvent } from '../shared/sim/round.ts';
+
+/** What both views show and say about the things only one street does. The drawing is their own business. */
+export type GigEvent = Extract<RoundEvent, { k: 'gig' }>;
+export interface GigLook {
+  text: string;
+  color: string;
+  size: number;
+  /** A ring on the ground this wide. */
+  ring?: number;
+  /** How much the picture jumps. */
+  kick?: number;
+  sparks?: number;
+  confetti?: boolean;
+}
+const PINK = '#ff8ab8';
+const GOLD = '#ffd45c';
+const MINT = '#6ff2cf';
+const LOOKS: Record<string, readonly GigLook[]> = {
+  coin: [{ text: 'INSERT COIN', color: PINK, size: 0.5, sparks: 6 }],
+  claw: [
+    { text: 'THE CLAW', color: PINK, size: 0.75, ring: 1.4 },
+    { text: 'GOT ONE', color: GOLD, size: 0.6, ring: 1.6, kick: 0.4 },
+    { text: 'OOPS', color: PINK, size: 0.55 },
+    { text: 'NOTHING', color: '#c9d2f2', size: 0.45 },
+  ],
+  ball: [{ text: 'CLONK', color: GOLD, size: 0.55, kick: 0.25, sparks: 14 }, { text: 'WHAM', color: '#ffffff', size: 0.9, ring: 2.4, kick: 0.9, sparks: 20 }],
+  bass: [{ text: 'WUB', color: PINK, size: 0.6, ring: 1.6 }, { text: 'DROP', color: PINK, size: 1.1, ring: 6, kick: 1 }],
+  valet: [{ text: 'DING', color: GOLD, size: 0.5 }, { text: 'YOUR CAR', color: GOLD, size: 0.8, kick: 0.3 }],
+  pool: [{ text: 'PHEW', color: MINT, size: 0.4 }, { text: 'BZZZZT', color: '#fff6a0', size: 1, kick: 0.5, sparks: 30 }],
+  weir: [{ text: 'SPLOSH', color: '#9fdcff', size: 0.7, ring: 1.8 }],
+  bridge: [{ text: 'MIND THE GAP', color: GOLD, size: 0.6 }],
+};
+const SPIN: Record<number, GigLook> = {
+  [SPUN.nothing]: { text: 'UNLUCKY', color: '#c9d2f2', size: 0.5 },
+  [SPUN.coins]: { text: 'WINNER', color: GOLD, size: 0.65, sparks: 12 },
+  [SPUN.jackpot]: { text: 'JACKPOT', color: GOLD, size: 1.1, ring: 3, kick: 0.6, sparks: 40, confetti: true },
+  [SPUN.ducks]: { text: 'DUCK DUCK DUCK', color: '#ffd23f', size: 0.7, kick: 0.2 },
+  [SPUN.fridge]: { text: 'FRIDGE', color: '#dfe6ff', size: 0.8, kick: 0.3 },
+};
+export function gigLook(e: GigEvent): GigLook | null {
+  if (e.id === 'slots') return e.s === 0 ? { text: 'SPINNING', color: GOLD, size: 0.45, sparks: 5 } : (SPIN[e.n ?? 0] ?? null);
+  return LOOKS[e.id]?.[e.s] ?? null;
+}
+
+/** Air coming up out of the ground: where, whether it is now, and how nearly. */
+export interface Vent {
+  p: Placed;
+  /** 0 to 1: how hard it is blowing. */
+  on: number;
+  /** Seconds until it does. */
+  soon: number;
+}
+export function vents(map: StreetMap, tick: number): Vent[] {
+  const out: Vent[] = [];
+  for (const p of map.layout) if (p.gust) out.push({ p, on: blowing(p.gust, tick) ? 1 : 0, soon: untilGust(p.gust, tick) });
+  return out;
+}
+/** Marks on anything that carries you, moving the way it does: x, y, height, and which way. */
+export interface Mark {
+  x: number;
+  y: number;
+  z: number;
+  a: number;
+  /** 0 to 1, so they come and go at the ends. */
+  k: number;
+  water: boolean;
+}
+export function marks(map: StreetMap, tick: number, most = 90): Mark[] {
+  const out: Mark[] = [];
+  for (const p of map.layout) {
+    if (!p.belt || !p.size) continue;
+    const { x: vx, y: vy } = p.belt;
+    const v = Math.hypot(vx, vy);
+    const a = Math.atan2(vy, vx);
+    const along = Math.abs(vx) > Math.abs(vy);
+    const [long, wide] = along ? [p.size.w, p.size.d] : [p.size.d, p.size.w];
+    const water = p.look === 'water';
+    const step = water ? 1.7 : 0.75;
+    const n = Math.floor(long / step);
+    const rows = water ? Math.max(1, Math.round(wide / 0.9)) : 1;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n && out.length < most; i++) {
+      // Water is less organised.
+      const jig = water ? ((i * 7 + r * 13) % 10) / 10 : 0;
+      const s = ((((i + jig) * step + (tick / 30) * v) % (n * step)) + n * step) % (n * step);
+      const side = rows > 1 ? ((r + 0.5 + (water ? (((i * 5 + r * 3) % 7) - 3) * 0.05 : 0)) / rows - 0.5) * wide : 0;
+      const t = (s / (n * step) - 0.5) * long;
+      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      out.push({ x: p.x + ux * t - uy * side, y: p.y + uy * t + ux * side, z: (p.z ?? 0) + p.size.h, a, k: Math.min(1, Math.min(s, n * step - s) / 0.5), water });
+    }
+  }
+  return out;
+}

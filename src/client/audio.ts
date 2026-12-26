@@ -368,6 +368,10 @@ export const sfx = {
     // Something small and rubber survives, briefly.
     if (Math.random() < 0.4) tone({ f: 1500, to: 380, type: 'square', at: 0.75, len: 0.3, gain: 0.06 });
   },
+  boing: (big: boolean) => {
+    if (!every('boing', 60)) return;
+    tone({ f: vary(big ? 150 : 230, 0.1), to: big ? 420 : 380, type: 'sine', len: big ? 0.42 : 0.2, gain: big ? 0.42 : 0.2, vib: [22, 40] });
+  },
   /** A whole owl arriving on a pavement. `n` is how hard. */
   thud: (n: number, near: boolean) => {
     if (n < 0.4 || !every('thud', 70)) return;
@@ -594,8 +598,12 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'window':
       if (!e.s) sfx.sash();
       break;
+    case 'gig':
+      gig(e.id, e.s, e.n ?? 0);
+      break;
     case 'fx':
-      if (e.id === 'clash') clang(vary(520, 0.1), 0.9, 0.7);
+      if (e.id === 'boing' || e.id === 'boink') sfx.boing(e.id === 'boing');
+      else if (e.id === 'clash') clang(vary(520, 0.1), 0.9, 0.7);
       else if (e.id === 'pop') sfx.pop();
       else if (e.id === 'grow') sfx.grow();
       else if (e.id === 'shrink') sfx.shrink();
@@ -607,6 +615,54 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'odd':
       sfx.odd();
       break;
+    default:
+  }
+}
+
+/** What each street's own machinery sounds like. Which, how far it has got, and how it went. */
+function gig(id: string, s: number, n: number): void {
+  const notes = (fs: readonly number[], gap: number, type: OscillatorType = 'square', gain = 0.12, len = 0.1) => fs.forEach((f, i) => tone({ f, at: i * gap, type, len, gain }));
+  switch (`${id}${s}`) {
+    case 'coin0':
+      return notes([988, 1319], 0.08, 'square', 0.12, 0.16);
+    case 'claw0':
+      // The tune it has been playing outside the arcade since 1994.
+      return notes([659, 784, 880, 784, 659, 523, 587, 659], 0.13);
+    case 'claw1':
+      clang(420, 0.5, 0.3);
+      return tone({ f: 180, to: 520, type: 'sawtooth', at: 0.1, len: 0.9, gain: 0.1, vib: [18, 12] });
+    case 'claw2':
+      return notes([523, 392, 262], 0.12, 'triangle', 0.24, 0.16);
+    case 'claw3':
+      return notes([330, 311, 294, 277], 0.17, 'square', 0.1, 0.18);
+    case 'slots0':
+      return Array.from({ length: 16 }, (_, i) => i).forEach((i) => tone({ f: 700 + (i % 4) * 160, at: i * 0.085, type: 'square', len: 0.05, gain: 0.09 }));
+    case 'slots1':
+      if (n === 0) return notes([311, 294, 277, 262], 0.22, 'sawtooth', 0.13, 0.26);
+      if (n === 2) return [0, 0.62].forEach((at) => [784, 988, 1175, 1568, 1175, 1568].forEach((f, i) => tone({ f, at: at + i * 0.09, type: 'square', len: 0.12, gain: 0.13 })));
+      return notes([784, 988, 1175], 0.08, 'square', 0.13, 0.13);
+    case 'bass0':
+      return [0, 0.2, 0.38, 0.52, 0.62, 0.69].forEach((at, i) => tone({ f: 58 + i * 14, to: 44, type: 'sawtooth', at, len: 0.12, gain: 0.4 }));
+    case 'bass1':
+      tone({ f: 70, to: 24, type: 'sine', len: 1.3, gain: 1.1, attack: 0.003 });
+      tone({ f: 140, to: 40, type: 'sawtooth', len: 0.7, gain: 0.34, vib: [9, 30] });
+      return hiss({ from: 260, to: 60, len: 0.6, gain: 0.8, type: 'lowpass', attack: 0.002 });
+    case 'valet0':
+      return [0, 0.3].forEach((at) => clang(1480, 0.28, 0.5 + at));
+    case 'valet1':
+      hiss({ from: 300, to: 2400, len: 0.7, gain: 0.34, attack: 0.1 });
+      return tone({ f: 90, to: 260, type: 'sawtooth', len: 0.8, gain: 0.26, vib: [30, 14] });
+    case 'ball0':
+      return clang(150, 0.7, 0.9);
+    case 'ball1':
+      tone({ f: 95, to: 30, type: 'sine', len: 0.34, gain: 1, attack: 0.002 });
+      return clang(120, 0.6, 1.2);
+    case 'pool1':
+      return hiss({ from: 2600, to: 4200, len: 1.1, gain: 0.4, q: 5, type: 'bandpass' });
+    case 'weir0':
+      return hiss({ from: 1800, to: 300, len: 0.8, gain: 0.5, type: 'lowpass', q: 0.6 });
+    case 'bridge0':
+      return [0, 0.55, 1.1].forEach((at) => clang(880, 0.2, 0.4 + at * 0));
     default:
   }
 }

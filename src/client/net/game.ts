@@ -105,6 +105,8 @@ export interface WorldView {
   prize?: PrizeRow | null;
   /** The cash van, while it is about. */
   van?: VanRow | null;
+  /** The round's clock as drawn, for things that run on time. */
+  tick?: number;
   /** The height of whatever somebody at this height would come down on here. */
   floorAt?: (x: number, y: number, z: number) => number;
   /** Is there something in the way of a body with its feet at z? */
@@ -288,8 +290,9 @@ export class GameClient {
 
   /** The street at a tick: what stands still, and wherever the rest of it will be. */
   private at(tick: number): MoveEnv {
-    if (!this.mayhem || !this.map.tall) return this.env;
-    return { ...this.env, solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
+    if (!this.mayhem) return this.env;
+    if (!this.map.tall) return { ...this.env, tick };
+    return { ...this.env, tick, solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
   }
 
   private get isDead(): boolean {
@@ -355,7 +358,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, tick: present, floorAt: (x: number, y: number, z: number) => footing(this.floors, x, y, z).z, wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>

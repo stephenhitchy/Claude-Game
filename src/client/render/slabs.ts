@@ -18,6 +18,13 @@ const LOOKS: Record<string, readonly [side: string, top: string]> = {
   stone: ['#8a6fb8', '#b7a4da'],
   pillar: ['#6d77ac', '#8d97c8'],
   billboard: ['#1b2654', '#33427c'],
+  grate: ['#2a2f55', '#0f1230'],
+  fan: ['#5d6796', '#10153a'],
+  water: ['#1d5f9c', '#2f8fd0'],
+  board: ['#d9e2ff', '#5fd0ff'],
+  float: ['#ff7fb4', '#ffa6cb'],
+  awning: ['#c8443f', '#ff8a6b'],
+  belt: ['#3b4270', '#23284d'],
 };
 /** What a slab covers on screen, in tile units, with room for its outline. */
 export function slabBounds(p: Placed): { left: number; top: number; right: number; bottom: number } {
@@ -68,7 +75,20 @@ export function drawSlab(p: Pen, s: Placed): void {
     rim([x, y, top_(x, y)], [x + w, y, top_(x + w, y)], [x + w, y + d, top_(x + w, y + d)], [x, y + d, top_(x, y + d)]);
     return;
   }
+  if (look === 'water') return p.ground(top, x, y, w, d, z + h);
   p.box(side, x, y, z, w, d, h, top);
+  if (look === 'grate' || look === 'fan') {
+    const n = Math.max(4, Math.round(w / 0.18));
+    for (let i = 0; i <= n; i++) p.ground(look === 'fan' ? '#c9d2f2' : '#8f97c8', x + (w / n) * i - 0.03, y, 0.06, d, z + h);
+    p.ground('#ffcb45', x, y, w, 0.07, z + h);
+    p.ground('#ffcb45', x, y + d - 0.07, w, 0.07, z + h);
+    return;
+  }
+  if (look === 'belt') {
+    p.ground('#ffcb45', x, y, w, 0.09, z + h);
+    p.ground('#ffcb45', x, y + d - 0.09, w, 0.09, z + h);
+    return;
+  }
   if (look === 'container' && h > 0.5) for (let i = 1; i * 0.3 < w; i++) p.left(shade(side, -0.16), x + i * 0.3, y + d, z + 0.1, 0.1, h - 0.2);
   if (look === 'office') {
     const n = Math.max(1, Math.round(w / 1.15));
