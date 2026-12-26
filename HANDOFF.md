@@ -5,14 +5,13 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/phase-1.95-rooms-and-levels`**, the last of fifteen stacked branches.
+**`main` holds one README and nothing else. The game is on `feat/phase-1.96-wings-and-plungers`**, the last of sixteen stacked branches.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/phase-1.95-rooms-and-levels
+    git checkout feat/phase-1.96-wings-and-plungers
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
-The last commit that changed the game is `11e1970`. Everything after it on that branch is tests, tools and documents.
 
 Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no other new
 mode until he approves all of Phase 1.95; one checkpoint at a time, then stop and show him.**
@@ -20,13 +19,13 @@ mode until he approves all of Phase 1.95; one checkpoint at a time, then stop an
 ## What this is
 
 **After Hours**: a multiplayer party game for desktop browsers, up to eight friends. Eight dysfunctional owls try to get into The Roost, a
-nightclub, on one increasingly disastrous night. Isometric 3D (Three.js), an authoritative Node server, physics that write the jokes, React
+nightclub, on one increasingly disastrous night. 3D (Three.js), seen from behind your owl or from overhead, an authoritative Node server, physics that write the jokes, React
 menus. Thirteen maps, eight owls, eleven weapons, five big events. No accounts, database, paid services or secrets. The repository is public.
 
 ## Branches and pull requests
 
-Fifteen, **all open, none merged, nothing deployed**. Each sits on the one above it, in a straight line: every branch contains all of the
-branches before it, so number 15 contains everything.
+Sixteen, **all open, none merged, nothing deployed**. Each sits on the one above it, in a straight line: every branch contains all of the
+branches before it, so number 16 contains everything.
 
 | PR | Branch | Into | Holds |
 | --- | --- | --- | --- |
@@ -46,9 +45,11 @@ branches before it, so number 15 contains everything.
 | 14 | `feat/phase-1.95-far-places` | 13 | Fool's Gold, The Understory, Quiet Hours |
 | 15 | `feat/phase-1.95-rooms-and-levels` | 14 | Every older map rebuilt or added to, and four more: Gate 13, High Noon, All In, The Building Site |
 
-- **Start new work on a new branch from number 15**, with a pull request into it.
-- **If he asks for merging:** in order, 1 to 15, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
-  branch is built on, and every later pull request conflicts. Or point number 15 at `main` and merge only that; it is the same code.
+| 16 | `feat/phase-1.96-wings-and-plungers` | 15 | Higher jumps, Panic Flap, fewer weapons, the Double Plunger, the Pressure Washer, the camera behind you, models with backs |
+
+- **Start new work on a new branch from number 16**, with a pull request into it.
+- **If he asks for merging:** in order, 1 to 16, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
+  branch is built on, and every later pull request conflicts. Or point number 16 at `main` and merge only that; it is the same code.
 - `scratch/pace-before` on GitHub is a leftover timing experiment of Claude's. Nothing needs it. It could not be deleted from the session; he can.
 
 ## Where it stands
@@ -57,9 +58,11 @@ Phase 1.95 has eight checkpoints, A to H (IDENTITY.md). **A and B are done. Most
 maps and events first, and those are built as far as he has asked. **C, E, F, G and the rest of H have not been started.** What works, in detail, and what
 is left: PROGRESS.md and ROADMAP.md.
 
-**Waiting for him:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of
-the 26th he was sent the game, a tour and a sheet of pictures, and asked which map is his favorite and which is the weakest. **He has not answered yet.** Do not
-build further on the maps before he does.
+**Phase 1.96 is two briefs he sent on 26 December**, saved whole: [MOVEMENT_BRIEF.md](MOVEMENT_BRIEF.md) first (its checkpoints A to E are built, F is under way), then [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md) (the audit has been
+started in [MAP_QUALITY.md](MAP_QUALITY.md), nothing refined yet). In the middle of it he asked for the camera to be behind the player, which is built. Six ideas for maps are in [FUTURE_MAPS.md](FUTURE_MAPS.md): **ideas, not orders**.
+
+**Before that:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of
+the 26th he was sent the game, a tour and a sheet of pictures, and asked which map is his favorite and which is the weakest. He answered on the 26th: very happy with the variety, no more maps for now, make these ones better.
 
 ## What the owner has said
 
@@ -67,7 +70,9 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 
 | He said | So |
 | --- | --- |
-| "I like the camera" | **Approved. Keep it** (CAMERA.md) |
+| "I like the camera", then on 26 December: "I want to change the camera view to being 3rd person where the camera follows your character from behind like Fortnite" | **Behind is the default now.** The old one is kept in Settings (CAMERA.md) |
+| "Too many weapons spawn". "I want players to appreciate and experiment with whatever they find" | Balanced supply, five settings (WEAPONS.md) |
+| The jump is "slightly too low and restrictive" | 1.89 tiles, and Panic Flap (TERRAIN.md) |
 | "I approve the guest list" | **Approved, then postponed** until he has reviewed the terrain and maps. Not dropped (GUEST_LIST.md) |
 | Interactions "with random things that you might not expect", "the more random the better", "be super random and funny" | Creative freedom, and use it |
 | Weapon arrivals "noticeable", "dramatic". "Common should be less common and rare epic and legendary should be more common" | Beams, crates, banners, and the odds in WEAPONS.md. **Keep them** |
@@ -101,9 +106,9 @@ during play; and not without asking: React Three Fiber, Drei, react-three-rapier
 
 ## Things a new session might undo by accident
 
-1. **The bat.** `terrain.test.ts` and `demo.test.ts` check a home run, but not to the inch. Anything that changes falling, drag or `SPENT` changes the bat.
+1. **The bat.** `terrain.test.ts` holds it to the inch now: 15.1 tiles. Anything that changes falling, drag or `SPENT` changes the bat.
 2. **Lists that travel**: `WEAPONS`, `THINGS`, `ZONE_KINDS`, `SNACKS`. They are sent by position. Add at the end, never sort or remove.
-3. **`PROTOCOL_VERSION`** (15) goes up whenever the shape of a message does.
+3. **`PROTOCOL_VERSION`** (16) goes up whenever the shape of a message does.
 4. **A layout and its art are two files.** Change `sim/chaos/<map>.ts` and you must run `npm run models -- <map>` and commit the `.glb`. A test fails if you forget.
 5. **Shared coordinates.** The Strip and The Roost District contain The Corner at the same coordinates, and the lobby, bouncer and waiting places rely on it. The
    Scrapyard contains the old test yard the same way, and about fifteen tests and eleven film scenes are staged on it.
@@ -136,6 +141,8 @@ Node 24 is what GitHub uses; 22 works. `npm ci`, then:
 Scenes are in `scripts/film/tricks.ts` (54, one or more for every map), `yard.ts` (11) and `staged.ts` (weapons and the street). Every option is listed at the top of `scripts/film.ts`.
 
 **Without a graphics card** 3D takes about a second a frame: film a few seconds, run it in the background, and keep the turn open until it ends.
+
+**If npm says it cannot find `registry.npmjs.org`**, it may only be going round the proxy: `export NO_PROXY=localhost NPM_CONFIG_NOPROXY=localhost`, then `npm ci`. That worked on 26 December, after he turned the setting on, and films from GitHub could be downloaded too.
 
 **If npm is refused**, he can allow package managers in Claude's settings under Capabilities, and start a new chat. Do not go round it. Until then:
 
@@ -178,7 +185,7 @@ All 88, with reasons, are in DECISIONS.md. The ones people ask about:
 **Bugs:** none known in the game. PROGRESS.md lists its limits. One test, "two players walk up to each other and fight", timed out once on a slow GitHub machine and then hung for 40
 minutes. It now waits longer and cannot hang.
 
-1. **The stack.** Fifteen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
+1. **The stack.** Sixteen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
 2. **Real speed in 3D is unknown.** Drawn in software: up to 233 draw calls and 1.24 million triangles on any map, against 400 allowed calls. If a PC struggles, look first at antialiasing plus glow, then triangles.
 3. **The server works harder than it did.** One full room now takes 10 to 13% of a core here (it was 9%), and 131 MB. The free host allows about 10% of one. Measure there first (TESTING.md).
 4. **The models are big**: 121 MB in the repository, 19 MB as sent, about 1.2 MB of that for each map when it is first played. Every rebuild adds megabytes to the history for good, so commit a `.glb` once, when it is finished.
@@ -190,8 +197,7 @@ minutes. It now waits longer and cannot hang.
 ## Never tested
 
 - **No two people have ever played it together.** He has played alone against computer players, on his phone. Fun, balance and pace come from bots.
-- **He has not said anything about PR 15's maps yet.** Since PR 5 no Claude session has watched the game move in 3D either: only stills of the models, the flat view, and
-  GitHub's word that every scene, and a whole round on all thirteen maps, ran without an error.
+- **He has not said anything about PR 15's maps yet.** On 26 December a session could draw the real game for the first time since PR 5, and looked at pictures of every map but The Strip.
 - 3D on a real graphics card in a desktop browser, so frame rate; 3D in Firefox, Safari on a Mac, or Edge.
 - Sound and music by ear, rumble, and a real controller. A pretend one passes.
 - Deployment, the free host under load, real networks. Lag is simulated.

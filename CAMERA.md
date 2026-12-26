@@ -1,6 +1,31 @@
 # Camera
 
-Everyone has their own. It is orthographic, looks down at **40 degrees**, and
+**There are two now.** On 26 December 2026 he asked for it to be "3rd person where the camera follows your character from behind like Fortnite". That is the default. The one overhead, which he had approved
+before that, is still there: Settings, Picture, Camera, Overhead. Everything from "Overhead" down is about that one.
+
+## Behind you
+
+| | | Where |
+| --- | --- | --- |
+| Place | 4.3 tiles back at Medium (3.1 to 8.2 on the slider or the wheel), over the head and half a tile to the right, 58 degrees top to bottom | `render3d/chase.ts` |
+| You | About a third of the picture's height | `chase.test.ts` |
+| Turning | Mouse (the first click takes hold of it, Esc lets go and opens the menu), right stick, or a thumb on the side that does not steer | `gaze.ts`, `input.ts`, `gamepad.ts`, `Hud.tsx` |
+| Walking | Forward is the way you are looking | `stickToWorld` |
+| Aiming | A cross in the middle. What you hit is worked out from what is under it, because you are not standing where the camera is | `aimAhead` in `stage3.ts` |
+| Up and down | Only looking. The rules aim along the ground, and tip shots at somebody on another floor by themselves | |
+| Walls | It comes in close at once rather than go through one, and out again slowly. Lamp posts and bins do not count | `opaque` in `ground.ts` |
+| Hidden things | The see-through hole round you still works. **Names and health do not show through walls**, which they did from overhead, where there are none | `overlay.ts` `inSight` |
+| Launches | It drops back by up to half and widens a little | |
+| When | In a round, on your feet. The lobby, the kill cam, the highlights, the title and the TV are still from overhead | `settle` in `main.tsx` |
+
+It changed what a map has to have. **Every model used to have the faces taken off that the one camera could not see**, a third of all of them. They are back (`facing` in `scripts/models/floors.ts`), so the files are about 1.7
+times the size. There is a sky with a horizon in it (`sky.ts`, four draw calls), and flat things face wherever the camera is (`audience` in `fx.ts`). What still looks wrong from here is in [MAP_QUALITY.md](MAP_QUALITY.md).
+
+`npm run film -- round --map=casino --you=0 --camera=behind` films it. `--yaw=` and `--pitch=` hold it still.
+
+# Overhead
+
+It is orthographic, looks down at **40 degrees**, and
 never turns, so "up" on the keyboard always means the same thing.
 
 | Preset | Tiles top to bottom | Average owl, share of screen height |

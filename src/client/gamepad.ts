@@ -1,5 +1,6 @@
 import { type Action, clearInput, hold, pad, pointer } from './input.ts';
 import { nextBox, stickOf } from './padMath.ts';
+import { gaze, turn } from './gaze.ts';
 import { app } from './store.ts';
 
 /**
@@ -16,6 +17,8 @@ const REPEAT = [380, 130] as const;
 const down = new Set<number>();
 let going: { dx: number; dy: number; at: number } | null = null;
 let live: Gamepad | null = null;
+/** When the right stick was last asked. */
+let turned = 0;
 
 const dialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? null;
 const choices = () =>
@@ -83,6 +86,14 @@ export function pollPad(now = performance.now()): void {
   const street = !box && !tv && (room?.phase === 'lobby' || room?.phase === 'playing' || room?.phase === 'countdown');
   const round = street && room?.phase !== 'lobby';
   [pad.x, pad.y] = street ? [x, y] : [0, 0];
+  if (round && gaze.on) {
+    // The right stick turns your head. Slow near the middle, for aiming.
+    const { look, lookFlip } = app.get().settings;
+    const k = Math.min(0.05, Math.max(0, (now - turned) / 1000)) * look;
+    const push = Math.hypot(ax, ay);
+    turn(ax * push * 3.6 * k, ay * push * 2.3 * k * (lookFlip ? -1 : 1));
+  }
+  turned = now;
   if (street && (ax || ay)) pad.aim = { x: ax, y: ay };
   else if (street && (x || y)) pad.aim = { x, y };
 

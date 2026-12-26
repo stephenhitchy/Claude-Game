@@ -39,8 +39,15 @@ const SHARE: Record<Quality, number> = { low: 0.3, medium: 0.65, high: 1 };
 const DECALS = 34;
 const CRACKS = 12;
 const STARS = 48;
-/** The camera never turns, so anything that faces it faces it for good. */
+/** What faces the camera, faces this way. */
 const TOWARD = new Quaternion().setFromEuler(new Euler(-ELEVATION, Math.PI / 4, 0, 'YXZ'));
+/** Where the audience is, as a turn and a tilt. Overhead it never moves. From behind somebody it is wherever they are not looking. */
+export const audience = { yaw: Math.PI / 4, tilt: ELEVATION };
+export function sitAt(yaw: number, tilt: number): void {
+  if (audience.yaw === yaw && audience.tilt === tilt) return;
+  Object.assign(audience, { yaw, tilt });
+  TOWARD.setFromEuler(new Euler(-tilt, yaw, 0, 'YXZ'));
+}
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const WHITE = new Color('#ffffff');
 

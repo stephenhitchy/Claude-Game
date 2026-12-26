@@ -17,9 +17,10 @@ const STEEL: Surface = [0.42, 0.55, 0, 0];
 const STONE: Surface = [0.78, 0, 0, 0];
 const INK = '#1c2142';
 
-/** Which way the camera is, always. It never turns. */
-const EYE: V3 = [0.542, 0.643, 0.542];
-/** Throw away the backs of things. Nobody has ever seen them. */
+/**
+ * Throw away what nobody can see. While there was one camera and it never turned, that was the backs of everything, and it
+ * was a third of every model. Since the camera went behind people's shoulders it is only what is lying on the ground.
+ */
 export function facing(g: Geo): Geo {
   const p = g.position;
   const index: number[] = [];
@@ -29,7 +30,7 @@ export function facing(g: Geo): Geo {
     const [vx, vy, vz] = [p[c]! - p[a]!, p[c + 1]! - p[a + 1]!, p[c + 2]! - p[a + 2]!];
     const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
     const l = hypot(nx, ny, nz);
-    if (l < 1e-10 || (nx * EYE[0] + ny * EYE[1] + nz * EYE[2]) / l < -0.06) continue;
+    if (l < 1e-10 || (ny / l < -0.85 && Math.max(p[a + 1]!, p[b + 1]!, p[c + 1]!) < 0.1)) continue;
     index.push(g.index[i]!, g.index[i + 1]!, g.index[i + 2]!);
   }
   // Points nobody uses any more go too.

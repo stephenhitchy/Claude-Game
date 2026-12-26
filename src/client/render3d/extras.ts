@@ -6,7 +6,7 @@ import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import { Signals } from '../signals.ts';
-import type { Fx } from './fx.ts';
+import { audience, type Fx } from './fx.ts';
 import type { Library } from './library.ts';
 import { ribbon } from './outline.ts';
 import { Ropes } from './ropes.ts';
@@ -14,8 +14,6 @@ import { type ToyMaterial, toyMaterial } from './toy.ts';
 
 const TAU = Math.PI * 2;
 const { sin, cos, max, min, floor, hypot, random } = Math;
-/** The camera never turns, so anything that should look at it always looks this way. */
-const AUDIENCE = Math.PI / 4;
 const BEAMS = 40;
 const LANDINGS = 8;
 const FLOORS = 3;
@@ -172,7 +170,7 @@ export class Extras {
         const geo = this.lib.props.get(b.id);
         if (geo && l.prize.geometry !== geo) l.prize.geometry = geo;
         l.prize.position.set(0, 1.7 + (calm ? 0 : sin(this.time * 3) * 0.12), 0);
-        l.prize.rotation.y = calm ? AUDIENCE : this.time * 2.2;
+        l.prize.rotation.y = calm ? audience.yaw : this.time * 2.2;
         l.prize.scale.setScalar(1.5 * on);
         if (!calm && random() < dt * 26) this.fx.emit('spark', b.x + (random() - 0.5) * 1.4, b.y + (random() - 0.5) * 1.4, b.z + random() * 2.6, { vz: -1.2, g: 0, life: 0.5, size: 0.08, color: b.color });
       }
@@ -286,8 +284,8 @@ export class Extras {
       e.visible = !!t.alive;
       e.scale.setScalar(size);
       // Side by side, on the side that faces the room.
-      e.position.set(cos(AUDIENCE) * out + s * gap * 0.7071, min(height * 0.78, 1.5), sin(AUDIENCE) * out - s * gap * 0.7071);
-      e.rotation.set(-0.35, AUDIENCE, c.roll * (i ? 1 : -1.13), 'YXZ');
+      e.position.set(cos(audience.yaw) * out + s * gap * sin(audience.yaw), min(height * 0.78, 1.5), sin(audience.yaw) * out - s * gap * cos(audience.yaw));
+      e.rotation.set(-0.35, audience.yaw, c.roll * (i ? 1 : -1.13), 'YXZ');
     });
   }
   /** Fire, current and offence. */

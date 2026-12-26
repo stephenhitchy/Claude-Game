@@ -63,7 +63,7 @@ describe('the finished maps', () => {
       const all = MAPS[id].layout.filter((p) => settled(p) && !p.pit).map((p) => footprint({ ...p, round: false })).filter((s) => s.kind === 'rect');
       const f = g.nodes.find((q) => q.name === `${id}_floors`)!;
       const { min, max } = g.accessors[g.meshes[f.mesh]!.primitives[0]!.attributes.POSITION]!;
-      assert.ok(Math.abs(max![0]! - Math.max(...all.map((s) => s.x + s.w))) < 0.45 && (id === 'strip' || Math.abs(min![0]! - Math.min(...all.map((s) => s.x))) < 2), `${id} has moved since it was sculpted: npm run models -- ${id}`);
+      assert.ok(Math.abs(max![0]! - Math.max(...all.map((s) => s.x + s.w))) < 0.45 && (id === 'strip' || Math.abs(min![0]! - Math.min(...all.map((s) => s.x))) < 3.2), `${id} has moved since it was sculpted: npm run models -- ${id}`);
     }
   });
   test('whatever only lives in some places has come with them', () => {
@@ -87,8 +87,9 @@ describe('the finished maps', () => {
       const mb = brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1e6;
       const g = contents(b);
       const tris = g.meshes.reduce((n, m) => n + g.accessors[m.primitives[0]!.indices]!.count / 3, 0);
-      assert.ok(mb < 2.3, `${id}: ${mb.toFixed(1)} MB`);
-      assert.ok(tris < 260_000, `${id}: ${tris} triangles`);
+      // With their backs on, since there is a camera that sees them. As sent they are a quarter smaller than this.
+      assert.ok(mb < 3.4, `${id}: ${mb.toFixed(1)} MB`);
+      assert.ok(tris < 460_000, `${id}: ${tris} triangles`);
     }
   });
 });

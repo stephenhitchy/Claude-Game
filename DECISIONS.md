@@ -316,6 +316,11 @@ same function runs on the server and in the prediction of whoever is on it. What
 
 **94. Between two owls each end gets 80% and not half.** Half each is right by weight and could not shift somebody standing still, whose feet are stronger than that. It was tried.
 
+**95. The camera behind you is a second lens, not a second game.** The rules still aim along the ground and know nothing about where anybody is looking. `Lens` has an eye or it does not, and everything that turned a place into a pixel carried on working. The
+overhead camera stays because he liked it, because the TV and the kill cam need it, and because it costs nothing to keep.
+
+**96. The models got their backs back.** A third of every model had been thrown away as invisible. Keeping it costs 1.6 to 2.4 MB a map as sent instead of 1.2, once, and 56 MB in the repository.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

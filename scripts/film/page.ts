@@ -23,6 +23,7 @@ import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
 import { type Clarity, clarity } from './clarity.ts';
 import { STAGED } from './staged.ts';
+import { gaze } from '../../src/client/gaze.ts';
 import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
 import { YARD_SCENES } from './yard.ts';
@@ -45,6 +46,11 @@ export interface Shot {
   /** Follow this player, the way their own screen would. Left out, it is a TV. */
   you?: number;
   zoom: number;
+  /** From behind them, looking where a person playing them would: the way they are going, or at whoever they are fighting. */
+  camera?: 'behind' | 'above';
+  /** Degrees, to hold it still. */
+  yaw?: number;
+  pitch?: number;
   show?: StageSource['show'];
   /** Hold the 3D camera here: x, y, height, and tiles from top to bottom. */
   at?: { x: number; y: number; z: number; tall: number };
@@ -148,7 +154,7 @@ async function open(shot: Shot): Promise<unknown> {
   const wide = both ? shot.width / 2 : shot.width;
   const source = (): StageSource => ({
     scene: shot.room === 'title' ? 'title' : shot.room === 'lobby' ? 'lobby' : shot.you === undefined ? 'tv' : 'arena',
-    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
+    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, camera: shot.camera ?? 'above', show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
   });
   const make = () => {
     const canvas = document.createElement('canvas');
@@ -217,6 +223,15 @@ async function open(shot: Shot): Promise<unknown> {
       view.events.forEach(hear);
     }
     const mine = view.world.owls.find((o) => o.slot === shot.you);
+    if (mine && shot.camera === 'behind') {
+      const near = view.world.owls.filter((o) => o !== mine && o.dead <= 0).sort((a, b) => Math.hypot(a.x - mine.x, a.y - mine.y) - Math.hypot(b.x - mine.x, b.y - mine.y))[0];
+      const v = Math.hypot(mine.vx, mine.vy);
+      const want = shot.yaw !== undefined ? (shot.yaw * Math.PI) / 180 : near && Math.hypot(near.x - mine.x, near.y - mine.y) < 5 ? Math.atan2(near.y - mine.y, near.x - mine.x) : v > 1.5 && !mine.stun ? Math.atan2(mine.vy, mine.vx) : gaze.yaw;
+      // Nobody turns their head any faster than this.
+      const by = Math.atan2(Math.sin(want - gaze.yaw), Math.cos(want - gaze.yaw));
+      gaze.yaw += now < 80 ? by : by * (1 - Math.exp((-3.4 * shot.speed) / shot.fps));
+      if (shot.pitch !== undefined) gaze.pitch = (shot.pitch * Math.PI) / 180;
+    }
     conduct({
       scene: shot.room ?? 'playing', since: now / 1000, lastCall, inside: false, dead: (mine?.dead ?? 0) > 0,
       door: mine ? Math.hypot(mine.x - DOOR.x, mine.y - DOOR.y) : 6, heat: (view.world.prize?.[6] ?? 0) >= 2 || view.world.van?.[0] === 1,

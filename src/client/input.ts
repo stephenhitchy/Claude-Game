@@ -1,5 +1,6 @@
 import { BUTTON, type Input } from '../shared/sim/movement.ts';
 import { type Action, actionOf, type Bindings, keysOf } from './keymap.ts';
+import { gaze, stickToWorld, turnBy } from './gaze.ts';
 import { app } from './store.ts';
 
 export { ACTION_IDS, ACTIONS, bind, type Action, type Bindings } from './keymap.ts';
@@ -79,6 +80,8 @@ export const view = { slope: 2 };
  * screen, which on an isometric street is diagonal in the world.
  */
 export function screenToWorld(sx: number, sy: number, slope = view.slope): [number, number] {
+  // From behind you, up is away from you, whichever way that is.
+  if (gaze.on) return stickToWorld(sx, sy);
   const mag = Math.min(1, Math.hypot(sx, sy));
   if (mag < 0.01) return [0, 0];
   const wx = sx + sy * slope;
@@ -105,7 +108,7 @@ export function readInput(aim: () => number | null): Input {
   const classic = room?.settings.mode === 'classic' && room.phase !== 'lobby';
   const dash = tapped.has('dash') || (classic && (tapped.has('attack') || tapped.has('jump')));
   tapped.clear();
-  return { x, y, dash, aim: (app.get().pad ? padAim() : aim()) ?? undefined, buttons };
+  return { x, y, dash, aim: (app.get().pad && !gaze.on ? padAim() : aim()) ?? undefined, buttons };
 }
 
 /** Called for actions that belong to the screen rather than the owl. */
@@ -161,6 +164,8 @@ export function bindControls(): void {
   window.addEventListener('mousedown', (e) => {
     // Buttons on the screen stay buttons.
     if (inMenu(e) || (e.target instanceof HTMLElement && e.target.closest('button, a, [data-ui]'))) return;
+    // The first click takes hold of the mouse, and is not also a swing.
+    if (gaze.on && !holding() && grab()) return;
     press(`Mouse${e.button}`, e);
   });
   window.addEventListener('mouseup', (e) => release(`Mouse${e.button}`));
@@ -177,5 +182,42 @@ export function bindControls(): void {
   window.addEventListener('pointerdown', (e) => {
     pointer.at = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : null;
   });
+  window.addEventListener('mousemove', (e) => {
+    // The moment it is taken hold of, some browsers report the trip to the middle of the screen as a movement.
+    if (!gaze.on || (!holding() && !refused) || inMenu(e) || performance.now() - heldSince < 80) return;
+    const { look, lookFlip } = app.get().settings;
+    turnBy(e.movementX, e.movementY, 'mouse', look, lookFlip);
+  });
+  // Some places a page can be shown will not let it have the mouse. Then moving it turns you anyway, until it runs out of table.
+  document.addEventListener('pointerlockerror', () => (refused = true));
+  // Esc lets go of the mouse, and the browser keeps that key press to itself. Whoever pressed it wanted the menu.
+  document.addEventListener('pointerlockchange', () => {
+    heldSince = performance.now();
+    if (holding() || letting || !gaze.on || document.querySelector('dialog[open]')) return void (letting = false);
+    clearInput();
+    onUi('menu', true);
+  });
   window.addEventListener('blur', clearInput);
+}
+let refused = false;
+let heldSince = -999;
+/** We are the ones letting go, so it does not mean anything. */
+let letting = false;
+export const holding = (): boolean => document.pointerLockElement !== null;
+/** Take hold of the mouse. False if there is no such thing here. */
+function grab(): boolean {
+  if (refused || !document.body.requestPointerLock) return false;
+  try {
+    // Newer browsers answer with a promise, and a refusal nobody listens to is an error on the console.
+    (document.body.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => (refused = true));
+    return true;
+  } catch {
+    refused = true;
+    return false;
+  }
+}
+export function letMouseGo(): void {
+  if (!holding()) return;
+  letting = true;
+  document.exitPointerLock();
 }

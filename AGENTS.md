@@ -7,7 +7,7 @@ which branch is newest. Then [PROGRESS.md](PROGRESS.md) for the current state an
 
 - **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a pull request is fine.
 - **No racing and no other new mode** until he has approved all of Phase 1.95. One checkpoint at a time, then stop and show him.
-- **Do not change how far the bat sends people**, or the camera, or anything else HANDOFF.md lists as approved.
+- **Do not change how far the bat sends people**, or anything else HANDOFF.md lists as approved.
 - Not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
 
 ## Direction, set by the owner
@@ -28,7 +28,7 @@ will see. The short version of the rest:
 - **Deaths are big, and ridiculous.** Lots of health, food to get it back, and being
   knocked out is an event: ten seconds, and you watch how it happened (his words, 25 December).
 - **The street should look different at the end.** Prefer real destruction.
-- **The game is 3D.** An isometric Three.js city, a camera per player, and a cast
+- **The game is 3D.** A Three.js city, a camera behind each player (or overhead, in Settings), and a cast
   of owls nobody could mistake for each other. The flat 2D view stays as a
   fallback and gets fixes, not features.
 - **You must be able to tell what is happening.** You first, danger second,
@@ -55,6 +55,8 @@ will see. The short version of the rest:
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run film -- round --map=casino --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
+| `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |
+| `npm run jump`, `npm run reach`, `npm run arms` | What a jump is worth; what it opens up on every map; how many weapons there are and who uses them |
 | `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |

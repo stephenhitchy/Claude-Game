@@ -7,7 +7,7 @@ import type { Input } from '../../shared/sim/movement.ts';
 import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
-import { footing, wallAt } from '../../shared/sim/ground.ts';
+import { footing, opaque, wallAt } from '../../shared/sim/ground.ts';
 import { carryAlong, ropeViews, snacks, stand, stateOf, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
@@ -103,6 +103,7 @@ export class LocalRound {
         tick: this.round.tickCount + acc / TICK_DT,
         floorAt: (x: number, y: number, z: number) => footing(this.round.world.solids, x, y, z).z,
         wallAt: (x: number, y: number, z: number) => wallAt(this.round.world.solids, x, y, z),
+        solidAt: (x: number, y: number, z: number) => opaque(this.round.world.solids, x, y, z),
         things: this.store.view(this.clock - TICK_DT * 1000 + acc * 1000, this.round.tickCount + acc / TICK_DT),
         owls: this.p.map((r, i) => {
           const k = this.q[i]!;

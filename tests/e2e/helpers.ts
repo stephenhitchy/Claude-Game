@@ -37,7 +37,8 @@ export async function player(browser: Browser, opts: BrowserContextOptions & { d
   const { deep, settings: more, ...rest } = opts;
   const ctx = await browser.newContext(rest);
   // The highlights have a test of their own. Every other test is waiting for what comes after them.
-  const settings = { highlights: false, ...(!deep ? { renderer: '2d' } : deep === 'low' ? { quality: 'low', shadows: 'off', bloom: false } : {}), ...more };
+  // The camera behind you has a test of its own too, and these know where the mouse points from overhead.
+  const settings = { highlights: false, camera: 'above', ...(!deep ? { renderer: '2d' } : deep === 'low' ? { quality: 'low', shadows: 'off', bloom: false } : {}), ...more };
   await ctx.addInitScript((mine) => {
     const s = JSON.parse(localStorage.getItem('ah:settings') ?? '{}') as object;
     localStorage.setItem('ah:settings', JSON.stringify({ ...mine, ...s }));

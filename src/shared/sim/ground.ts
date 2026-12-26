@@ -92,6 +92,10 @@ export const blocksAt = (s: Solid, x: number, y: number, z: number): boolean => 
 /** Would somebody at x, y with their feet at z be up against something? */
 export const wallAt = (solids: readonly Solid[], x: number, y: number, z: number, r = 0.4): boolean => solids.some((s) => outside(s, x, y) < r && blocksAt(s, x, y, z));
 
+/** Something big enough to hide behind, here: walls, floors and the sides of things, and no lamp posts. */
+export const opaque = (solids: readonly Solid[], x: number, y: number, z: number, r = 0.16): boolean =>
+  solids.some((s) => !s.pit && (s.kind === 'circle' ? s.r > 0.7 : Math.max(s.w, s.d) > 1.1) && outside(s, x, y) < r && bottomOf(s) - 0.1 < z && topOf(s, x, y) + 0.1 > z);
+
 /** Room to stand at x, y, z: nothing against the sides, a floor under all of it, and somewhere for the head. */
 export function standable(solids: readonly Solid[], x: number, y: number, z: number, r: number, size: { w: number; d: number }): boolean {
   if (x < r || y < r || x > size.w - r || y > size.d - r) return false;

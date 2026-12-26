@@ -35,6 +35,16 @@ export interface Shot {
   tall: number;
 }
 
+/** An eye behind somebody, in place of the one overhead: where it is and which way it looks. See chase.ts. */
+interface Looking {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  fov: number;
+  dist: number;
+}
 /** Screen to world and back, for one frame. Sizes are CSS pixels. */
 export class Lens {
   w = 1;
@@ -43,13 +53,38 @@ export class Lens {
   /** Shifts the picture sideways, to sit beside a panel. CSS pixels. */
   offX = 0;
   offY = 0;
+  /** Set while the picture is from behind you. Then nothing about `shot` but its place means anything. */
+  eye: Looking | null = null;
 
+  /** Pixels to a tile, where you are standing. */
   get scale(): number {
-    return this.h / this.shot.tall;
+    return this.eye ? this.reach / Math.max(1.5, this.eye.dist) : this.h / this.shot.tall;
+  }
+  /** Pixels to a tile, one tile away. */
+  private get reach(): number {
+    return this.h / 2 / Math.tan(this.eye!.fov / 2);
+  }
+  /** How far in front of the eye a place is, how far to the right, and how far up. */
+  private from(x: number, y: number, z: number): readonly [ahead: number, right: number, up: number] {
+    const e = this.eye!;
+    const [dx, dy, dz] = [x - e.x, y - e.y, z - e.z];
+    const [c, s, cp, sp] = [Math.cos(e.yaw), Math.sin(e.yaw), Math.cos(e.pitch), Math.sin(e.pitch)];
+    const flat = dx * c + dy * s;
+    return [flat * cp - dz * sp, dy * c - dx * s, flat * sp + dz * cp];
+  }
+  /** How many times smaller something there is than it would be where you stand. 1 from overhead, where nothing is. */
+  shrink(x: number, y: number, z = 0): number {
+    return this.eye ? Math.max(0, Math.min(1.6, this.eye.dist / Math.max(0.4, this.from(x, y, z)[0]))) : 1;
   }
   /** Simulation point to screen pixel. */
   project(x: number, y: number, z = 0): { x: number; y: number } {
     const { shot } = this;
+    if (this.eye) {
+      const [ahead, right, up] = this.from(x, y, z);
+      // Behind you is off the bottom of the picture, on whichever side it is.
+      if (ahead < 0.12) return { x: this.w / 2 + (right / (Math.hypot(right, ahead) || 1)) * this.w * 4, y: this.h * 4 };
+      return { x: this.w / 2 + (right / ahead) * this.reach, y: this.h / 2 - (up / ahead) * this.reach };
+    }
     const [dx, dy, dz] = [x - shot.x, y - shot.y, z - shot.z];
     return {
       x: this.w / 2 + this.offX + (dx - dy) * S * this.scale,
@@ -59,6 +94,15 @@ export class Lens {
   /** Screen pixel to the simulation point at a given height. */
   unproject(px: number, py: number, z = 0): { x: number; y: number } {
     const { shot } = this;
+    if (this.eye) {
+      const e = this.eye;
+      const [r, u] = [(px - this.w / 2) / this.reach, (this.h / 2 - py) / this.reach];
+      const [c, s, cp, sp] = [Math.cos(e.yaw), Math.sin(e.yaw), Math.cos(e.pitch), Math.sin(e.pitch)];
+      const [dx, dy, dz] = [c * (cp + u * sp) - s * r, s * (cp + u * sp) + c * r, -sp + u * cp];
+      // Above the horizon there is no ground to point at. Far away will do.
+      const k = Math.abs(dz) < 1e-4 || (z - e.z) / dz <= 0 ? 40 : Math.min(40, (z - e.z) / dz);
+      return { x: e.x + dx * k, y: e.y + dy * k };
+    }
     const right = (px - this.w / 2 - this.offX) / this.scale / S;
     const down = ((py - this.h / 2 - this.offY) / this.scale + (z - shot.z) * COS) / (S * SIN);
     return { x: shot.x + (down + right) / 2, y: shot.y + (down - right) / 2 };

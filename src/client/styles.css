@@ -296,6 +296,12 @@ kbd {
 .feed-who em { font: 400 17px/1 var(--display); background: var(--lamp); color: var(--ink); border-radius: 4px; padding: 2px 6px 1px; }
 .feed-joke { font-size: 14px; line-height: 1.25; padding: 0 0 5px 6px; text-wrap: balance; color: #dfe5ff; }
 
+/* The mouse is not ours yet */
+.look-hint {
+  position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font: 400 24px/1 var(--display); color: var(--ink); background: var(--lamp);
+  padding: 9px 16px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+}
+
 /* Your owl. Health in one corner, whatever you are holding in the other. */
 .kit { position: absolute; left: var(--left); right: var(--right); bottom: var(--bottom); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
 .vitals { --hp: 100%; position: relative; display: flex; align-items: flex-end; }

@@ -6,7 +6,7 @@ import { createRoom, player, PORT, slotOf, watchForErrors, witness } from './hel
 
 /** The 3D view, in the real app, against the real server. */
 watchForErrors();
-type Hooked = Window & { afterHours: { stage: Stage3 } };
+type Hooked = Window & { afterHours: { stage: Stage3; gaze: { on: boolean; yaw: number; pitch: number } } };
 
 const ready = (page: Page, kind = '3d') => expect(page.locator('canvas.city[data-renderer]')).toHaveAttribute('data-renderer', kind, { timeout: 60_000 });
 /** How many clearly different colours are on the WebGL canvas. A blank one has very few. */
@@ -217,4 +217,74 @@ test('if the graphics card gives up mid-round, the round carries on', async ({ b
   // A slow machine may only get here once the test's 13-second round is over. Either way nobody was thrown out.
   await expect(page.locator('.kit, .receipt').first()).toBeVisible();
   await expect(page.locator('.receipt')).toBeVisible({ timeout: 40_000 });
+});
+
+const gaze = (page: Page) => page.evaluate(() => ({ ...(window as unknown as Hooked).afterHours.gaze }));
+
+test('from behind you: a click takes the mouse, the mouse turns you, and forward is the way you are facing', async ({ browser }) => {
+  test.slow();
+  const page = await player(browser, { ...SMALL, settings: { camera: 'behind' } });
+  await page.goto('/');
+  await ready(page);
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await expect.poll(async () => (await gaze(page)).on, { message: 'outside it is still from above' }).toBe(false);
+  await start(page);
+  await expect.poll(async () => (await gaze(page)).on).toBe(true);
+  // Straight on with it: a round here is 13 seconds, and this machine draws two frames in one of them. Legs first, because they need the round.
+  const slot = slotOf(w, 'Priya');
+  await w.until(() => w.row(slot), 'somewhere to start from');
+  const from = [...w.row(slot)!];
+  const { yaw } = await gaze(page);
+  await page.keyboard.down('KeyW');
+  await w.until(() => Math.hypot(w.row(slot)![1]! - from[1]!, w.row(slot)![2]! - from[2]!) > 40, 'a walk', 12_000);
+  const to = [...w.row(slot)!];
+  await page.keyboard.up('KeyW');
+  const way = Math.atan2(to[2]! - from[2]!, to[1]! - from[1]!);
+  expect(Math.abs(Math.atan2(Math.sin(way - yaw), Math.cos(way - yaw))), `went ${way.toFixed(2)}, facing ${yaw.toFixed(2)}`).toBeLessThan(0.9);
+  // Once a mouse is held, a pretend one goes there and straight back again, so the movement is handed over by hand, and all in one go.
+  await page.mouse.click(480, 300);
+  const turned = await page.evaluate(async () => {
+    const { gaze: g } = (window as unknown as Hooked).afterHours;
+    for (let i = 0; i < 100 && !document.pointerLockElement; i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 150));
+    const was = g.yaw;
+    for (let i = 0; i < 4; i++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 5 }));
+    return { held: !!document.pointerLockElement, on: g.on, by: g.yaw - was };
+  });
+  expect(turned.held, 'the click took the mouse').toBe(true);
+  if (turned.on) expect(Math.abs(turned.by), 'and the mouse turned her head').toBeGreaterThan(0.1);
+  w.close();
+});
+
+test('from behind you with thumbs: one side walks, the other turns your head, and a tap is a swing', async ({ browser }) => {
+  test.slow();
+  const page = await player(browser, { ...SMALL, hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 }, settings: { camera: 'behind' } });
+  await page.goto('/');
+  await ready(page);
+  const code = await createRoom(page, 'Priya');
+  const w = await witness(code);
+  await start(page);
+  await expect.poll(async () => (await gaze(page)).on).toBe(true);
+  const before = await gaze(page);
+  // A finger, by hand: Playwright only taps.
+  await page.evaluate(async () => {
+    const zone = document.querySelector('[data-testid=touch]')!;
+    const send = (type: string, x: number, y: number) => zone.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    send('pointerdown', 620, 120);
+    for (let i = 1; i <= 8; i++) send('pointermove', 620 + i * 9, 120);
+    send('pointerup', 692, 120);
+  });
+  expect(Math.abs((await gaze(page)).yaw - before.yaw), 'a drag turns').toBeGreaterThan(0.2);
+  const slot = slotOf(w, 'Priya');
+  const swings = () => w.snaps.flatMap((s) => s.e ?? []).filter((e) => e.k === 'swing' && e.p === slot).length;
+  const were = swings();
+  await page.evaluate(() => {
+    const zone = document.querySelector('[data-testid=touch]')!;
+    const send = (type: string) => zone.dispatchEvent(new PointerEvent(type, { pointerId: 8, pointerType: 'touch', clientX: 560, clientY: 120, bubbles: true, cancelable: true }));
+    send('pointerdown');
+    send('pointerup');
+  });
+  await expect.poll(swings, { timeout: 20_000 }).toBeGreaterThan(were);
+  w.close();
 });

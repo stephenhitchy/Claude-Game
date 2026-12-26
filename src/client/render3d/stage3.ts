@@ -1,7 +1,7 @@
 import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { freeArea, panels, strolled } from '../free.ts';
 import {
-  CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PlaneGeometry, RingGeometry, Scene, Shape,
+  CanvasTexture, DoubleSide, Fog, HalfFloatType, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape,
   ShapeGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, Group,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -18,7 +18,10 @@ import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { BIG } from '../../shared/sim/chaos/tricks.ts';
 import { weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
+import { Chase } from './chase.ts';
+import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
@@ -34,7 +37,7 @@ import { type EffectsLevel, fuses, LEVELS } from './clarity.ts';
 import { cityBelow } from './below.ts';
 import { Danger } from './danger.ts';
 import { Demise, filmFor } from './demise.ts';
-import { Fx, smudge } from './fx.ts';
+import { Fx, sitAt, smudge } from './fx.ts';
 import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary, PLACES } from './library.ts';
 import { Night } from './light.ts';
@@ -78,7 +81,13 @@ export class Stage3 implements StageLike {
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
   private readonly scene = new Scene();
-  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
+  private readonly overhead = new OrthographicCamera(-1, 1, 1, -1, 0.1, 220);
+  private readonly shoulder = new PerspectiveCamera(58, 1, 0.08, 420);
+  /** Whichever of them is the picture. */
+  private camera: OrthographicCamera | PerspectiveCamera = this.overhead;
+  private readonly chase = new Chase();
+  private readonly sky: Sky;
+  private pass: RenderPass | null = null;
   private readonly night: Night;
   private readonly fx: Fx;
   private readonly street: Street;
@@ -172,6 +181,7 @@ export class Stage3 implements StageLike {
     this.danger = new Danger(scene);
     this.landings = new Landings(scene);
     cityBelow(scene);
+    this.sky = new Sky(scene);
     this.neighbours = new Neighbours(scene);
     this.interiors = new Interiors(scene);
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
@@ -180,7 +190,7 @@ export class Stage3 implements StageLike {
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
     this.composer = new EffectComposer(renderer, target);
-    this.composer.addPass(new RenderPass(scene, this.camera));
+    this.composer.addPass((this.pass = new RenderPass(scene, this.camera)));
     // Only what is brighter than white glows: tubes, lamps, sparks.
     this.bloom = new UnrealBloomPass(new Vector2(4, 4), 0.2, 0.45, 1.05);
     this.composer.addPass(this.bloom);
@@ -368,6 +378,7 @@ export class Stage3 implements StageLike {
     const { lens } = this;
     lens.w = this.w;
     lens.h = this.h;
+    lens.eye = null;
     const mine = this.slotOf(src);
     const me = world.owls.find((o) => o.slot === mine) ?? null;
     const phase = src.room?.phase;
@@ -393,6 +404,17 @@ export class Stage3 implements StageLike {
       const [nx, ny] = p ? [cap((p.x - this.w / 2) / (this.h / 2)), cap((p.y - this.h / 2) / (this.h / 2))] : [0, 0];
       const cursor = p && phase === 'playing' ? { x: (nx + ny) * Math.SQRT1_2, y: (ny - nx) * Math.SQRT1_2 } : null;
       if (this.fresh) this.follow.cut(me.x, me.y, src.zoom);
+      if (src.camera === 'behind' && world.solidAt && world.floorAt && me.dead <= 0) {
+        if (this.fresh) this.chase.cut();
+        this.fresh = false;
+        const eye = this.chase.update(dt, me, gaze.yaw, gaze.pitch, src.zoom, (x, y, z) => x < 0.12 || y < 0.12 || world.solidAt!(x, y, z), world.floorAt, src.calm);
+        lens.eye = eye;
+        lens.offX = lens.offY = 0;
+        // Everything that asks where the picture is means what it is of, which is what is in front of you.
+        const out = Math.min(5, eye.dist);
+        lens.shot = this.shot = { x: me.x + Math.cos(eye.yaw) * out, y: me.y + Math.sin(eye.yaw) * out, z: me.z, tall: 9 };
+        return;
+      }
       this.fresh = false;
       // A small screen shows no less of the street than a big one.
       want = this.follow.update(dt, me, src.zoom, this.w / this.h, cursor, src.calm);
@@ -410,7 +432,7 @@ export class Stage3 implements StageLike {
     lens.offY = s ? mix(lens.offY, want.oy ?? 0) : (want.oy ?? 0);
   }
   private placeCamera(src: StageSource): void {
-    const { camera, lens } = this;
+    const { overhead: camera, lens } = this;
     const { shot, scale } = lens;
     const on = src.calm ? 0 : src.shake;
     const amp = this.fx.shake * this.fx.shake * 0.5 * on;
@@ -419,6 +441,21 @@ export class Stage3 implements StageLike {
     const sx = (Math.sin(this.time * 71) + 0.8 * Math.sin(this.time * 29 + 1)) * amp + punch.x * on;
     const sy = (Math.cos(this.time * 83) + 0.8 * Math.cos(this.time * 24)) * amp + punch.y * on;
     const near = 1 - punch.z * on;
+    this.look();
+    if (lens.eye) {
+      const e = lens.eye;
+      const eye = this.shoulder;
+      eye.fov = ((e.fov * 180) / Math.PI) * near;
+      eye.aspect = this.w / this.h;
+      eye.updateProjectionMatrix();
+      eye.position.set(e.x, e.z, e.y);
+      // The same shaking, as turning your head and not as moving the street.
+      eye.rotation.set(-e.pitch + sy * 0.03, -e.yaw - Math.PI / 2 + sx * 0.03, punch.r * on, 'YXZ');
+      eye.updateMatrixWorld();
+      this.night.dusk(this.street.dark.size, 1 / 60);
+      this.night.follow(shot.x, shot.y, 17);
+      return;
+    }
     camera.left = (-(this.w / 2 + lens.offX) / scale) * near + sx;
     camera.right = ((this.w / 2 - lens.offX) / scale) * near + sx;
     camera.top = ((this.h / 2 + lens.offY) / scale) * near + sy;
@@ -432,6 +469,19 @@ export class Stage3 implements StageLike {
     const reach = (shot.tall * Math.hypot(1, this.w / this.h)) / 2 + 2.5;
     this.night.dusk(this.street.dark.size, 1 / 60);
     this.night.follow(shot.x, shot.y, Math.min(20, Math.ceil(reach)));
+  }
+
+  /** Overhead or behind: which camera it is, what is far away, and which way everything flat should face. */
+  private look(): void {
+    const { eye } = this.lens;
+    this.camera = eye ? this.shoulder : this.overhead;
+    if (this.pass) this.pass.camera = this.camera;
+    const fog = this.scene.fog as Fog;
+    [fog.near, fog.far] = eye ? [26, 120] : [72, 118];
+    fog.color.set(eye ? '#2b2768' : '#1d1f4a');
+    this.sky.update(!!eye, eye?.x ?? 0, eye?.y ?? 0, eye?.z ?? 0, this.map.id);
+    if (eye) sitAt(-eye.yaw - Math.PI / 2, eye.pitch);
+    else sitAt(Math.PI / 4, ELEVATION);
   }
 
   /** Shove the camera the way a blow went. `k` of 1 is as much as anyone should get. */
@@ -908,6 +958,23 @@ export class Stage3 implements StageLike {
 
   /* ---------- reactions ---------- */
 
+  /** From behind you, you aim with the middle of the picture. That is not quite where you are standing, so it is worked out from what is there. */
+  aimAhead(from: { x: number; y: number; z?: number }): number {
+    const { eye } = this.lens;
+    if (!eye) return gaze.yaw;
+    const [c, s, cp, sp] = [Math.cos(eye.yaw), Math.sin(eye.yaw), Math.cos(eye.pitch), Math.sin(eye.pitch)];
+    let far = eye.dist + 9;
+    let near = 1.1;
+    for (const o of this.source().world().owls) {
+      if (o.dead > 0 || Math.hypot(o.x - from.x, o.y - from.y) < 0.05) continue;
+      const [dx, dy, dz] = [o.x - eye.x, o.y - eye.y, o.z + 0.6 - eye.z];
+      const t = dx * c * cp + dy * s * cp - dz * sp;
+      if (t < eye.dist * 0.8 || t > 26) continue;
+      const off = Math.hypot(dx - c * cp * t, dy - s * cp * t, (dz + sp * t) * 0.6);
+      if (off < near) [near, far] = [off, t];
+    }
+    return Math.atan2(eye.y + s * cp * far - from.y, eye.x + c * cp * far - from.x);
+  }
   aimAt(clientX: number, clientY: number, from: { x: number; y: number; z?: number }): number {
     const r = this.canvas.getBoundingClientRect();
     // Aim at chest height, where the weapon is, not at the pavement.

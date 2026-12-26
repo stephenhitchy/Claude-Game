@@ -12,12 +12,13 @@ import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.t
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
+import { gaze, turnBy } from '../gaze.ts';
 import { type Action, clearInput, hold, prompt, queueDash, setTouchAttack, setTouchJump, stick } from '../input.ts';
 import type { OwlView } from '../net/game.ts';
 import type { OutCard } from '../reel.ts';
 import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
-import { useApp } from '../store.ts';
+import { app, useApp } from '../store.ts';
 import { tip } from '../tips.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
@@ -296,6 +297,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
   const hand: WeaponId = kit.weapon ?? 'wing';
   const w = weapon(hand);
   const you = useApp((s) => s.you);
+  const loose = useApp((s) => s.loose);
   const look = room.players.find((p) => p.id === you)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
   if (room.phase !== 'playing') return null;
   const news = got && weapon(got.id);
@@ -311,6 +313,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
           </p>
         </div>
       ) : null}
+      {loose && !out ? <p className="look-hint">Click to look around</p> : null}
       <div className="kit">
         <div ref={vitals} className="vitals" style={{ '--c': colorHex(look.color) }}>
           <div className="mugshot">
@@ -676,6 +679,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
   const [n, set] = useState(3);
   const seen = useRef(0);
   useApp((s) => s.settings.keys);
+  const behind = useApp((s) => s.settings.camera === 'behind' && !s.flat);
   const pad = useApp((s) => s.pad);
   useFrame(() => {
     const left = Math.min(3, Math.max(1, Math.ceil(((room.startsAt ?? 0) - game.clock.now()) / 1000)));
@@ -701,12 +705,12 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       ) : null}
       {tv ? null : (
         <>
-          <p className="touch-only">Drag on one side to run. Tap the other side to {mayhem ? 'attack, jump or dash' : 'dash'}.</p>
+          <p className="touch-only">{behind ? 'Drag on one side to run. On the other, drag to look round and tap to attack.' : `Drag on one side to run. Tap the other side to ${mayhem ? 'attack, jump or dash' : 'dash'}.`}</p>
           <p className="keys-only">
             {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, again to flap, hold it to glide</> : null}, {key('dash')} dash
             {mayhem ? (
               <>
-                , mouse aims, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item
+                , mouse {behind ? 'looks round' : 'aims'}, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item
               </>
             ) : null}
           </p>
@@ -726,6 +730,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
   const dash = useRef<HTMLDivElement | null>(null);
   const jump = useRef<HTMLDivElement | null>(null);
   const spare = useRef<HTMLDivElement | null>(null);
+  const hitter = useRef<HTMLDivElement | null>(null);
   const pocket = useRef<HTMLDivElement | null>(null);
   /** What the spare button does depends on what is in your wings. A thumb has no room for all of the keyboard. */
   const [can, setCan] = useState<{ act: 'interact' | 'alt'; word: string; item: WeaponId | null }>({ act: 'interact', word: 'Grab', item: null });
@@ -738,6 +743,8 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     let id: number | null = null;
     let hitId: number | null = null;
     let jumpId: number | null = null;
+    /** A thumb that is turning your head, where it was, and whether it has moved enough not to be a tap. */
+    let look: { id: number; x: number; y: number; far: number; at: number; hit: boolean } | null = null;
     let ox = 0;
     let oy = 0;
     const steer = (x: number, y: number) => {
@@ -793,13 +800,25 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
           setTouchJump(true);
         }
         else {
-          hitId = e.pointerId;
-          setTouchAttack(true);
+          // From behind you, this side is also for looking round. On the button it hits and looks; anywhere else a tap hits and a drag looks.
+          const hit = !gaze.on || on(hitter.current);
+          if (gaze.on && !look) look = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, at: performance.now(), hit };
+          if (hit) {
+            hitId = e.pointerId;
+            setTouchAttack(true);
+          }
         }
       }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId === id) steer(e.clientX, e.clientY);
+      if (look && e.pointerId === look.id) {
+        const [dx, dy] = [e.clientX - look.x, e.clientY - look.y];
+        look.far += Math.hypot(dx, dy);
+        [look.x, look.y] = [e.clientX, e.clientY];
+        const { look: speed, lookFlip } = app.get().settings;
+        if (look.far > 6) turnBy(dx, dy, 'thumb', speed, lookFlip);
+      }
     };
     const up = (e: PointerEvent) => {
       const extra = pressed.get(e.pointerId);
@@ -810,6 +829,10 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
       if (e.pointerId === jumpId) {
         jumpId = null;
         setTouchJump(false);
+      }
+      if (look && e.pointerId === look.id) {
+        if (!look.hit && look.far < 12 && performance.now() - look.at < 260) hold('attack', true), hold('attack', false);
+        look = null;
       }
       if (e.pointerId === hitId) {
         hitId = null;
@@ -852,7 +875,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     dash.current?.classList.toggle('wait', cool > 0.02);
     if (!o || !mayhem) return;
     const w = o.weapon ? weapon(o.weapon) : null;
-    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', w.secondary === 'waddle' ? 'Set' : 'Throw'] as const) : (['interact', 'Grab'] as const);
+    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', w.secondary === 'waddle' ? 'Set' : w.secondary === 'pump' ? 'Pump' : 'Throw'] as const) : (['interact', 'Grab'] as const);
     if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 
@@ -862,7 +885,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
         <div ref={knob} className="knob" />
       </div>
       {mayhem ? (
-        <div className="dash hit">
+        <div ref={hitter} className="dash hit">
           <span>Hit</span>
         </div>
       ) : null}
