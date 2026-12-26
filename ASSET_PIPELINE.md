@@ -8,6 +8,7 @@ made them.
 | `mochi` `greg` `twoguys` `tony` `vex` `kevin` `win98` `pablo` `.glb` | One skinned mesh and its skeleton each |
 | `city.glb` | One mesh per building, plus `ground`, `edge`, `landmark`, `skyline` |
 | `strip.glb` | The same for what The Strip adds. Only fetched to play there |
+| `penthouse.glb`, `canal.glb`, `district.glb`, `yard.glb` | One place each, fetched when somebody might be going there. `<id>_ground` (darker), `<id>_floors` (opens up round the player), `<id>_town` and `_edge`, `<id>_far` (no shadows), and `<id>_slab_<n>` for every piece of the map's layout that moves, about its own middle. Made by `scripts/models/<id>.ts`; every floor comes from the map's own layout through `scripts/models/floors.ts`, so **after changing a layout run `npm run models -- <id>`**. `places.test.ts` fails if you forget. Until the file arrives the place is drawn as boxes and plays the same. Faces that point away from the camera are thrown out, because it never turns |
 | `props.glb` | One mesh per object, named after it. Broken ones end in `_x` |
 
 ## Today: sculpted in code

@@ -8,7 +8,8 @@ wrong and why. A and B are done (PR 4; he likes the camera). Weapons and most of
 He then asked for highlights: `feat/phase-1.95-highlights` (PR 7, on top of PR 6), and after playing again for **much more space**, far more
 health, food, a proper display and a ten-second kill cam. The second half is `feat/phase-1.95-survival` (PR 8, on top of PR 7); the space is The
 Roost District (PR 9). He likes it, as **one of several maps**, and asked for the others and for **a couple of tricks on every map**: PR 10
-and PR 11. The Guest List is approved and postponed until the maps have been looked at.
+and PR 11. He then asked for maps that look **finished** and for something big that can happen on any of them: PR 12 and PR 13. The Guest List is approved and
+postponed until the maps have been looked at.
 No racing until he has approved the whole phase.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first.
@@ -88,6 +89,11 @@ New in PR 5 (weapons and a street that joins in):
 - **The street answers back**: neighbours who throw things at whoever is loud, manholes that are all one sewer, fire that
   spreads, metal that carries current, machines and dumpsters with things in them, car alarms (COMBAT.md)
 - Five new awards, about fifty new lines, fourteen new models
+
+New in PR 13 (maps that look finished):
+
+- **The Penthouse, The Canal, The Roost District and The Building Site have proper art**: planks, tiles, brick, windows with people in them, signs, rooftops,
+  a skyline, a weir, a stage, a helicopter and a crane. The Corner and The Strip already did. The flat view keeps the plain shapes
 
 New in PR 12 (big events, on every map; the table is in GAME_DESIGN.md):
 
@@ -186,10 +192,10 @@ More worth fixing or watching: HANDOFF.md.
 
 ## Next
 
-1. **Look at both in 3D.** `npm run portable` and open the file, or `npm run film -- staged:climb --you=0`. Look hardest at: the cut-away under
+1. **Look at the four new maps and the five events in 3D.** `npm run portable` and open the file. Is anybody hard to see against all that detail? Look hardest at: the cut-away under
    roofs (you are half hidden more often than you should be, on The Strip too), the landing ring, whether launches leave the picture, the lift, beams and eyes from PR 5, eight players on a dance floor.
 2. **Owner: watch some highlights.** Too long? Is two points right? He has no PC yet, so do not ask him for frame rates.
-3. Then the rest of D2, the material table first, or straight to D3's greybox if he would rather see the map (TERRAIN.md).
+3. Then the rest of D2, the material table first (TERRAIN.md), or whatever he asks for after playing these.
 4. Owner, whenever there is a PC: the speed the yard file shows at the top, and the name of the PC.
-5. Owner: merge PR 1 to 7 in that order, once each looks right.
+5. Owner: merge PR 1 to 13 in that order, once each looks right.
 6. The Guest List, after he has reviewed the terrain.

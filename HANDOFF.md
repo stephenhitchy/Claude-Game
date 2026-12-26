@@ -22,7 +22,7 @@ React menus. No accounts, no database, no paid services, no secrets.
 
 ## Where it stands
 
-Seven pull requests, stacked. All open, **none merged, nothing deployed**.
+Thirteen pull requests, stacked. All open, **none merged, nothing deployed**.
 
 | PR | Branch | Holds |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Seven pull requests, stacked. All open, **none merged, nothing deployed**.
 | 5 | `feat/phase-1.95-weapons-street` into 4 | Eleven weapons in five tiers, deliveries, pick up and throw, a street that answers back |
 | 6 | `feat/phase-1.95-terrain` into 5 | Jumping, gliding, floors at any height, much bigger launches, a yard to test it in |
 | 7 | `feat/phase-1.95-highlights` into 6 | Three awards played back after each round, with points |
-| 9 | `feat/phase-1.95-district` into 8 | The Roost District: 40 by 32, three floors, plain boxes |
+| 9 | `feat/phase-1.95-district` into 8 | The Roost District: 40 by 32, three floors |
 | 8 | `feat/phase-1.95-survival` into 7 | 300 health, food, ten-second kill cam, a display that tells you things, the game in one file |
 | 10 | `feat/phase-1.95-map-tricks` into 9 | Two or more tricks on every street that no other street has |
 | 11 | `feat/phase-1.95-new-maps` into 10 | The Penthouse and The Canal, and Auto goes somewhere else every round |
@@ -50,7 +50,8 @@ TERRAIN.md is the plan, how it works and how far it is. D1 and the smallest usef
    nobody has seen either move. `npm run portable` and open the file, `npm run film -- staged:climb --you=0`, then
    `npm run baseline -- after`. PROGRESS.md says where to look hardest.
 2. **Then what he says about the two new maps** (PR 11). "That looks great" was about the District, which he wants as one of several maps. He has not
-   said whether fights there are too rare. Then the next map or making these ones pretty, whichever he picks. One checkpoint at a time, and stop for him.
+   said whether fights there are too rare. He then asked for maps that look finished and for big events on all of them: PR 12 and 13 are both, and are
+   waiting for his verdict. One checkpoint at a time, and stop for him.
 3. **The Guest List is approved and postponed**, not dropped (GUEST_LIST.md). It comes after he has reviewed the terrain. Racing after all of 1.95.
 
 After each terrain checkpoint he wants seven things: what was built, what is not finished, before and after pictures, **real 3D

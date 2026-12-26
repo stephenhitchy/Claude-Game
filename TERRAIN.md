@@ -16,7 +16,7 @@ hotel pool is The Penthouse and the canal is The Canal (PR 11). Market, concert 
 | 0 | See PR 5 in the real 3D view and fix what looks wrong | **Half done.** Filmed on GitHub, checks pass, **nobody has watched the films** |
 | D1 | Movement in three dimensions: jump, glide, falling, landing | **Built** (PR 6), unplayed |
 | D2 | A terrain system, and a yard to test it in | **The smallest useful part is built** (PR 6) |
-| D3 | The Roost District: a new, bigger, many-levelled map, as a greybox | **First playable version** (PR 9): plaza, garage, the Perch, and rough versions of the market and the building site |
+| D3 | The Roost District: a new, bigger, many-levelled map, as a greybox | **First playable version** (PR 9), sculpted in PR 13: plaza, garage, the Perch, and rough versions of the market and the building site |
 | D4 | Weapons that use the terrain | Not started, except that they hit much harder |
 | D5 | What the district looks like: business names, signs, lighting, materials | Not started |
 | D6 | Testing and balance across all of it | Goes on throughout |

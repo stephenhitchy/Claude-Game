@@ -182,7 +182,7 @@ export const MAPS: Record<MapId, StreetMap> = {
     ],
   },
   district: {
-    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops. New, and unfinished', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: { bass: { x: 8.6, y: 26, r: 6 }, valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 } },
+    id: 'district', name: 'The Roost District', blurb: 'Plaza, car park, rooftops, and room for everybody', w: 40, d: 32, layout: DISTRICT, solids: [], strip: true, tall: true, gigs: { bass: { x: 8.6, y: 26, r: 6 }, valet: { x: 16.5, y: 12, z: 5.1, vx: -11, vy: 9.5, vz: 3 } },
     holes: [[12.6, 7.9], [4.4, 6.1], [23.4, 6.1], [33.2, 7.9], [13.9, 22.4], [31.6, 23.4]], spawns: DISTRICT_SPAWNS, food: DISTRICT_FOOD, feast: [8.6, 26],
   },
   penthouse: {

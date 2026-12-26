@@ -44,7 +44,7 @@ export function district(): Part[] {
     const star = floor(hypot(x - cx, z - cz) * 0.9 + 0.35 * cos(Math.atan2(z - cz, x - cx) * 8)) % 2;
     return mottle(tint(star ? '#9d8fd0' : '#6f64a6', pick(['#ffffff', '#4a3f80', '#c98fc0']), rnd() * 0.16), 0.24, '#37305f');
   }, { sink: 0.008, div: 0.5, surf: [0.55, 0, 0, 0], skip: (x, z, a, b) => abs(x - cx) + a < hx && abs(z - cz) + b < hz });
-  g.box(cx, -0.03, cz, hx * 2, 0.046, hz * 2, { col: '#140f30', r: 0.01, div: 0.6, surf: GLOSS });
+  g.box(cx, -0.04, cz, hx * 2, 0.046, hz * 2, { col: '#140f30', r: 0.01, div: 0.6, surf: GLOSS });
   for (const s of [-1, 1]) {
     g.box(cx, -0.02, cz + s * hz, hx * 2 + 0.16, 0.062, 0.16, { col: '#e0a93f', r: 0.02, div: 0.6, surf: METAL });
     g.box(cx + s * hx, -0.02, cz, 0.16, 0.062, hz * 2, { col: '#e0a93f', r: 0.02, div: 0.6, surf: METAL });

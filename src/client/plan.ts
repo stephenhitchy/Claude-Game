@@ -2,8 +2,8 @@ import type { MapId } from '../shared/sim/chaos/maps.ts';
 
 /**
  * What is painted on the ground of The Roost District, and what stands behind
- * it: the parts nobody can touch. Both views draw it from here. It is a
- * greybox, so it is rectangles. The old corner and The Strip have their own
+ * it: the parts nobody can touch. The flat view draws it from here, and so does
+ * the 3D view until its art has arrived (scripts/models/), so it is rectangles. The old corner and The Strip have their own
  * art, and this goes round them.
  */
 export interface Patch {
@@ -60,7 +60,7 @@ export const BACKDROPS: readonly Backdrop[] = [
 
 /**
  * Everything about a place that is nowhere near the corner, besides what can
- * be walked on: that is the map's business. Boxes, for now.
+ * be walked on: that is the map's business. The sculpted version takes its sizes from here.
  */
 export interface Plan {
   patches: readonly Patch[];
