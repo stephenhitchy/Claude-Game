@@ -72,6 +72,11 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 | --- | --- |
 | "I like the camera", then on 26 December: "I want to change the camera view to being 3rd person where the camera follows your character from behind like Fortnite" | **Behind is the default now.** The old one is kept in Settings (CAMERA.md) |
 | "Too many weapons spawn". "I want players to appreciate and experiment with whatever they find" | Balanced supply, five settings (WEAPONS.md) |
+| "it's just a kill feed like in call of duty, there shouldn't be a giant text box that pops up for when someone dies" | One line, top right. No box (DECISIONS.md 98) |
+| "when you fall off the map you fall for a while and then completely die giving kill credit to whoever hit you last" | 2.6 seconds, then it counts (97) |
+| "weapon spawn areas to always be in the same location", an "item platform", "a glowing aura that tells you the item rarity" | Fixed platforms on every map (WEAPONS.md, 99) |
+| "I'd also make the healing items a 3d green cross medical symbol instead of food", with "their own locations and unique platforms" | Done (100). Do not bring the pizza back |
+| "Camera feels good you are free to continue" | The camera behind you stays. The map audit is done from there |
 | The jump is "slightly too low and restrictive" | 1.89 tiles, and Panic Flap (TERRAIN.md) |
 | "I approve the guest list" | **Approved, then postponed** until he has reviewed the terrain and maps. Not dropped (GUEST_LIST.md) |
 | Interactions "with random things that you might not expect", "the more random the better", "be super random and funny" | Creative freedom, and use it |

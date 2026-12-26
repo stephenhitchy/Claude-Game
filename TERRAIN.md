@@ -56,7 +56,7 @@ To play there with friends: House rules, Street, **The Scrapyard**, which has th
 grows out of The Strip at the same coordinates, so the shops, the park and The Roost are where they were. `sim/chaos/district.ts` is the
 floor plan, with a map in the comment at the top. `client/plan.ts` is what is painted on the ground and what stands behind it.
 
-- **The plaza**: the old park and fountain, a stage, a dance floor. The whole pizza turns up in the middle of the floor, in full view.
+- **The plaza**: the old park and fountain, a stage, a dance floor. The full health is there.
 - **The garage**: three floors round a hole with a car lift in it. Three ramps to the first floor, two more to the roof, cars on every level.
 - **The Perch**: three big steps and an AFTER HOURS sign. Stairs, a bridge from the garage roof, a bridge from the kitchen roof across the road.
 - **The container market** and **the building site**: rough, but climbable. The site's floor stands on four poles.
@@ -76,7 +76,7 @@ On foot from an arrival point, typically and at worst, at 5.4 tiles a second wit
 garage roof 33 and 40, the top of the Perch 29 and 46.
 
 Nowhere wins more fights than it loses by much, so no camping spot has shown itself, but computer players hardly fight upstairs, so that proves little.
-**Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer pizzas, or the van and the ring closer together.
+**Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer health platforms, or the van and the ring closer together.
 `npm run crowd -- district 8` prints all this. Which maps **Auto** picks, for how many people: `TURNS` in `sim/chaos/maps.ts`.
 
 *The figures above are from PR 9. For today's: `npm run crowd -- district 8`.*

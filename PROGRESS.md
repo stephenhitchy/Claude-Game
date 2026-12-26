@@ -7,20 +7,20 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 ## Next
 
-1. **Hear from him about the camera behind you.** It changes everything after it. If he keeps it, the map audit is done from there.
-2. **Finish the audit** ([MAP_QUALITY.md](MAP_QUALITY.md)): it has first impressions of twelve maps and proper notes on none. Then **The Scrapyard**, the first flagship.
-3. **Tune from what he noticed**: bare wings for three quarters of a round between bots (WEAPONS.md), and whether a flap that climbs a storey makes stairs pointless (TERRAIN.md, `PANIC`).
-4. **Ropes that still need work**: things on a conveyor are not carried along by the rope end stuck to it; nothing flies yet, so nobody can hang under the helicopter until it has a departure; Biscuit can be tied to somebody but does not react to it.
-5. The Guest List, and the rest of 1.95, once he says so. No racing, no new maps, no merging.
+1. **Finish the audit** ([MAP_QUALITY.md](MAP_QUALITY.md)): it has first impressions of twelve maps and proper notes on none. Then **The Scrapyard**, the first flagship.
+2. **Tune from what he noticed**: bare wings for three quarters of a round between bots (WEAPONS.md), and whether a flap that climbs a storey makes stairs pointless (TERRAIN.md, `PANIC`).
+3. **Ropes that still need work**: things on a conveyor are not carried along by the rope end stuck to it; nothing flies yet, so nobody can hang under the helicopter until it has a departure; Biscuit can be tied to somebody but does not react to it.
+4. The Guest List, and the rest of 1.95, once he says so. No racing, no new maps, no merging.
 
 ## Works now
 
 **Playing**
 - **Mayhem** (the default) and **Classic**. Rooms by code for 2 to 8, reconnecting, host duty, a TV page, seven computer players the host can add
 - Two-minute rounds unless the host picks otherwise. Hoot Loot, diamond rings, a cash van, last call
-- **300 health**, food that gives it back, and a ten-second kill cam when you are knocked out
+- **300 health**, green crosses that give it back, and a ten-second kill cam when you are knocked out
+- **Over the edge is a long fall and a knock-out**, for whoever hit you last
 - **Space jumps, again in the air to panic, hold it to glide, Shift dashes, E picks up, Q uses.** Everything can be moved in Settings. Controllers and touch as well
-- **Eleven weapons in five tiers**, two to five about at a time, seldom the same one twice, delivered with a beam and a ring. The host picks how many (WEAPONS.md)
+- **Eleven weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
 - **The Double Plunger** ties any two things together, and washes people
 - **Everything hits hard**, harder when you are hurt. The bat is a home run and the pan goes straight up
 - Pick up and throw almost anything. Belly flops from above. Swings that clash
@@ -39,7 +39,7 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 **Watching**
 - **A camera behind you**, with a sky and a horizon for each place, or the one overhead. A pin and an outline so you can find yourself, blast rings, a landing ring
-- A display with health, waits that run round like clocks, a card for what you pick up, arrows to food and danger, a small map on the bigger ones
+- A display with health, waits that run round like clocks, a card for what you pick up, a one-line kill feed, arrows to health and danger, a small map on the bigger ones
 - **Highlights** after a round: Most Killed, Most Damage Done, Top Killer, two points each. Then the winner is let into The Roost
 - One thing to try about the map you are on, before a round and while you wait to come back
 - Original music and sound. Three humor levels. Three levels of effects, and reduced motion

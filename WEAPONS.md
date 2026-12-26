@@ -69,49 +69,42 @@ The tier is drawn first (`rarityOdds`), then something from it. Percent:
 
 Competitive never gets anything questionable. The lobby is generous on purpose: it is where people learn.
 
-## How many
+## How many, and where
 
-He played it and said there were too many: people walked past ten weapons to the one they liked. So there are fewer, and the good ones come as often among them as before. The host picks
-(`SUPPLY` in `supply.ts`, "Weapons" in House rules), separately from chaos and from how good they are.
+**Every weapon and item lives on a platform, in the same place every round** (26 December 2026, he asked for it). Nothing comes from the sky any more. A platform is a low dark step with claws at the corners; the thing on
+it floats and turns, inside **an aura in the color of its rarity**: gray, green, blue, purple, gold. Taller, brighter and with more pips the rarer it is. An empty one is dim, with a ring that fills up as the next one comes.
 
-| | Bare Knuckle | Scarce | **Balanced** (default) | Generous | Weapons Everywhere (as it was) |
-| --- | --- | --- | --- | --- | --- |
-| Most lying about, 2 / 4 / 6 / 8 players | none | 1 / 1 / 2 / 2 | **2 / 3 / 4 / 5** | 4 / 5 / 7 / 8 | 6 / 8 / 9 / 11 |
-| Seconds between, 2 / 4 / 6 / 8 | | x 1.7 | **8-11 / 6-9 / 5-7 / 4-6** | x 0.6 | 2.3 |
-| Waits for somebody, common to legendary | | as Balanced | **16, 18, 20, 24, 28 s** | 20 to 36 | 24 to 45 |
+- **Where**: `PLACES` in `chaos/pads.ts`, four on The Corner to ten on the biggest maps. `npm run pads -- check` measures every one: level, clear, off the road, not on or under anything that can be knocked
+  down or that moves, and reachable. `npm run pads -- move yard 9.1 6.4` finds the nearest places one could go instead without blocking a way through. A test holds them all to it.
+- **The good one.** One platform on each map has a gold crown: never anything common, a wait half as long again, and further to go. It is empty for the first twelve seconds, so that nobody is born next to it.
+- **On the small map**: a dot for each, in the color of what is on it, hollow while it is empty.
+- What people drop lies where they dropped it, with a ring of its color, until somebody takes it or it goes.
 
-- **What counts**: lying about, falling, in a crate, and announced. What somebody is holding does not, nor does an ordinary crate that came with the map (it used to, so Gate 13 and All In were short).
-- **One at a time.** If everybody helps themselves at once, the next is still one, after an ordinary wait. Only the first few of a round come quicker. With nothing lying about, the wait is nearer the short end.
-- **Variety.** Something that has just come has an eighth of its usual chance and gets it back over six deliveries; one already on the street or in somebody's wings halves it again; one not seen tonight
-  gains. It does not land where the last one of it landed. All from the round's own seed.
-- **Nothing disappears from under your nose**: up to six seconds more if somebody is within about three tiles.
-- **Other places they come from.** A dumpster or a vending machine has one in it and then boots and cans for 45 seconds (you could stand there and farm them). The Scrapyard's belt is one of the deliveries.
-  The compactor, the care package, and whatever people drop are as they were, and count while they lie there. Bare Knuckle stops all of it.
+The host picks how quickly a platform fills up again ("Weapons" in House rules, `SUPPLY` in `supply.ts`):
 
-Counted with `npm run arms`, twelve rounds each on four maps, **between computer players**:
-
-| Before, then after | 2 players | 4 | 6 | 8 |
+| Bare Knuckle | Scarce | **Balanced** (default) | Generous | Weapons Everywhere |
 | --- | --- | --- | --- | --- |
-| Sent in a round | 27 → 11 | 40 → 16 | 45 → 21 | 51 → 26 |
-| Picked up | 9 → 6 | 21 → 11 | 32 → 17 | 41 → 23 |
-| Nobody wanted | 13 → 4 | | → 5 | 7 → 4 |
-| Lying about, on average | 4.9 → 1.3 | 5.8 → 1.7 | 5.8 → 1.9 | 5.5 → 2.1 |
-| Time with bare wings | 45 → 69% | 54 → 74% | 60 → 78% | 64 → 77% |
-| Different ones used | 5.9 → 4.8 | 9.1 → 7.6 | 10 → 8.8 | 10.6 → 10.4 |
-| Bits of street thrown | 3 → 7 | 13 → 15 | 14 → 20 | 18 → 24 |
-| Same one again within three | 25 → 9% | 29 → 11% | 26 → 7% | 26 → 10% |
-| Knock-outs | 2.1 → 2.2 | 5.9 → 4.5 | 10.7 → 8.7 | 16.8 → 12.2 |
+| never | 45 s | **18 s** | 9 s | 4 s |
 
-**What to watch.** Bare wings for three quarters of the time is a lot. Bots use a weapon up in seconds and do not go looking for the next, so people should do better, but if it feels like a slapping contest the wait is what to
-shorten, not the cap: with eight there are two lying about, not five. Some of the fall in knock-outs is the higher jump (about 8%), and some of the furniture is that bots were told to pick more of it up.
+Counted between computer players on all thirteen maps, Balanced, one round each:
 
-## How they arrive
+| | 4 players | 8 players |
+| --- | --- | --- |
+| Platforms with something on them, at any moment | 68% | 48% |
+| Picked up in a round | 15 | 27 |
+| Time with something in hand | 40% | 30% |
+| Knock-outs | 5.5 | 17.9 |
 
-Every one is announced where it will land: a beam and a closing ring in the tier's colour, for 0.6 seconds
-(common) up to 2.3 (legendary). **Epic and legendary come in a crate**, which is an object like any other. It can
-be batted out of the air, and it can land on you, for about 50 damage: it hurts, it does not kill from full health. Good ones
-keep a light over them while they lie there, show on the small map, and a legendary one also gets a banner and an arrow
-at the edge of the screen. The first two times you pick something up, a card says what to do with it.
+**Variety** works as it did: something that has just come has an eighth of its usual chance and gets it back over six more; one already lying about or in somebody's wings halves it again; one not seen tonight gains. All from the round's own seed.
+
+**Other places they come from**: the Scrapyard's compactor turns one into a better one, a care package has some in it, and people drop them. Dumpsters and vending machines give boots and cans. Bare Knuckle stops all of it.
+
+**What to watch.** With eight players half the platforms are empty when you get there. If that annoys people, shorten `back`; more platforms would only make them matter less.
+
+### Health
+
+**A green cross, not food**, also because he asked. Its platform is smaller, round and white, so you cannot mistake one for the other. A small cross gives 100 back in 20 s, the one big cross on each map gives all of it. Two to seven small
+ones a map (`health` and `full` in `PLACES`), always in the same places. In code it is still called food (`food.ts`, `Larder`): the names travel, and nobody sees them.
 
 ## Without a weapon
 

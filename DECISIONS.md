@@ -321,6 +321,17 @@ overhead camera stays because he liked it, because the TV and the kill cam need 
 
 **96. The models got their backs back.** A third of every model had been thrown away as invisible. Keeping it costs 1.6 to 2.4 MB a map as sent instead of 1.2, once, and 56 MB in the repository.
 
+**97. Going over the edge is the end of you.** You fall for 2.6 seconds, in full view, and then it counts, for whoever hit you last in this life, however long ago. A flap or a glide still saves you until you are below the
+kerb. It used to put you back on the street 60 damage poorer, which nobody was ever proud of. The fall comes out of the ten seconds, so it costs no extra waiting. A hard hit now tips you over a waist-high railing
+(`TIPS`), or the edge would only matter where there is no railing. Between computer players two thirds of knock-outs are now falls.
+
+**98. A kill feed and no box.** One line, top right: who, with what, whom. The jokes that used to fill the middle of the screen are on the death certificate, where people read them.
+
+**99. Everything worth having is on a platform that never moves.** Deliveries from the sky were an event, and also meant that nobody could learn a map. Now you can say "I'll take the roof, you take the gold one". The things that made
+deliveries interesting (which one, how good) are still drawn from the round's seed.
+
+**100. A cross and not a pizza.** Eight kinds of food were eight things to recognize while somebody is hitting you. One shape and one color, used for nothing else in the game.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

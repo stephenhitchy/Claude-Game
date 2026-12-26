@@ -25,7 +25,7 @@ will see. The short version of the rest:
   as many tricks no other map has as it can hold (MAPS.md).
 - **Comedy is the point, not a coat of paint.** Every mode, including the
   planned ones, should be asked: what is the funniest thing the rules allow?
-- **Deaths are big, and ridiculous.** Lots of health, food to get it back, and being
+- **Deaths are big, and ridiculous.** Lots of health, green crosses to get it back, and being
   knocked out is an event: ten seconds, and you watch how it happened (his words, 25 December).
 - **The street should look different at the end.** Prefer real destruction.
 - **The game is 3D.** A Three.js city, a camera behind each player (or overhead, in Settings), and a cast
@@ -57,6 +57,8 @@ will see. The short version of the rest:
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
 | `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |
 | `npm run jump`, `npm run reach`, `npm run arms` | What a jump is worth; what it opens up on every map; how many weapons there are and who uses them |
+| `npm run pads -- check` | Every platform on every map: level, clear, reachable. `-- move yard 9.1 6.4` finds it a better place |
+| `npm run falls -- 2 8` | How many go over the edge on each map, and who gets the credit |
 | `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
