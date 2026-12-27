@@ -125,7 +125,7 @@ export class Fame {
     this.storm = new Storm(root, fx, warp, bolt);
     const line = this.line.bind(this);
     this.hoops = new Hoops(root);
-    this.well = new Well(root, fx, warp, lib.props.get('rubble'), toy);
+    this.well = new Well(root, fx, warp, lib.props.get('chunk'));
     this.hornets = new Hornets(root, fx, lib.props.get('bee'), toy);
     this.wards = new Wards(root, fx, warp);
     this.fuse = new Fuse(root, fx, warp, line);

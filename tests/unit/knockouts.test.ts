@@ -147,7 +147,7 @@ describe('What the weapons leave in the air', () => {
     assert.equal(h.flying.length, 0);
   });
   test('a Graviton Caster opens one hole, and shuts it', () => {
-    const w = new Well(new Group(), noEffects(), new Warp(), undefined, toyMaterial());
+    const w = new Well(new Group(), noEffects(), new Warp(), undefined);
     const [at, d] = [new Vector3(0, 1, 0), new Vector3(1, 0, 0)];
     for (let t = 0; t < 1; t += DT) {
       w.pull(0, at, d, new Vector3(1.4, 1, 0), 0.4, DT, true, 0, false);

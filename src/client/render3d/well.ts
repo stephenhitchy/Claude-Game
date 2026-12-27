@@ -2,7 +2,7 @@ import { AdditiveBlending, BoxGeometry, Color, DoubleSide, DynamicDrawUsage, typ
 import { cues } from '../cues.ts';
 import type { Fx } from './fx.ts';
 import { part, smooth } from './spring.ts';
-import type { ToyMaterial } from './toy.ts';
+import { toyMaterial } from './toy.ts';
 import type { Warp } from './warp.ts';
 
 const { cos, sin, PI, max } = Math;
@@ -81,8 +81,11 @@ export class Well {
     private readonly fx: Fx,
     private readonly warp: Warp,
     chunk: ConstructorParameters<typeof InstancedMesh>[0] | undefined,
-    toy: ToyMaterial,
   ) {
+    // They are given their colours one at a time, and not by whoever sculpted them.
+    const toy = toyMaterial({ rim: 0.6 });
+    toy.vertexColors = false;
+    toy.toy.uGlow.value = 0.6;
     this.bits = new InstancedMesh(chunk ?? new BoxGeometry(0.1, 0.1, 0.1), toy, BITS * WELLS);
     this.coil = new InstancedMesh(new SphereGeometry(1, 6, 5), new MeshBasicMaterial({ color: '#8fe8ff', transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }), COILS * WELLS);
     for (const i of [this.bits, this.coil]) {
@@ -91,6 +94,8 @@ export class Well {
       i.count = 0;
       root.add(i);
     }
+    const stone = ['#e4e9ff', '#8fe8ff', '#a39bd0', '#c9c4e6'].map((c) => new Color(c));
+    for (let i = 0; i < BITS * WELLS; i++) this.bits.setColorAt(i, stone[i % 4]!);
     this.coil.renderOrder = 6;
     const hoop = new TorusGeometry(1, 0.05, 6, 36);
     for (let i = 0; i < 6; i++) {
@@ -250,7 +255,7 @@ export class Well {
       this.p.set(at.x + x, at.y + y * sin(tilt), at.z + y * cos(tilt));
       if (this.p.y < 0.03) continue;
       this.q.setFromAxisAngle(this.u.set(sin(i), cos(i * 1.7), 0.4).normalize(), this.time * (3 + (i % 4)));
-      this.bits.setMatrixAt(this.bit++, this.m.compose(this.p, this.q, this.s.setScalar((0.1 + 0.2 * ((i * 13) % 7) / 7) * k)));
+      this.bits.setMatrixAt(this.bit++, this.m.compose(this.p, this.q, this.s.setScalar((0.24 + 0.42 * ((i * 13) % 7) / 7) * k)));
     }
   }
   /** Between the two of them, a rope of light, wound round nothing and always running back toward the gun. */
@@ -271,7 +276,7 @@ export class Well {
       const up = sin(w) * r;
       this.p.copy(a).addScaledVector(this.u, t * long).addScaledVector(this.v, cos(w) * r);
       this.p.y += up;
-      this.coil.setMatrixAt(this.turn++, this.m.compose(this.p, this.q.identity(), this.s.setScalar(k * 0.017 * (0.6 + sin(t * PI)))));
+      this.coil.setMatrixAt(this.turn++, this.m.compose(this.p, this.q.identity(), this.s.setScalar(k * 0.026 * (0.6 + sin(t * PI)))));
     }
   }
   private shut(slot: number): void {
