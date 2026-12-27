@@ -58,7 +58,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Checked, and how
 
-- Unit and network tests: 694, all run with Three.js installed
+- Unit and network tests: 696, all run with Three.js installed
 - Browser tests on GitHub: Chrome, Firefox and Edge at desktop sizes, and phone layouts. 3D in Chrome only, drawn in software
 - Real 3D on GitHub, in software, on commit `f4d5886`, which has everything the game has now: all 65 tour scenes at desktop and phone size, and a whole round on all
   thirteen maps. No errors
