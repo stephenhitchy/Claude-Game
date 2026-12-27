@@ -60,6 +60,8 @@ import { Director, ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from '.
 const DISTANCE = 60;
 const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
 const MAX_DEMISES = 6;
+/** What an item says when it has gone off, as opposed to when somebody has only pulled the trigger. */
+const GOES_OFF: ReadonlySet<string> = new Set(['shot', 'beam', 'loose', 'fling', 'punch']);
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
 const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
 /** The pavement outside The Roost, where everybody waits. */
@@ -1104,6 +1106,8 @@ export class Stage3 implements StageLike {
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
           this.fame.hear(e, o, this.hands, mine === -2 ? e.p : mine, calm);
+          const by = weaponFromCode(e.w);
+          if (by && GOES_OFF.has(e.s) && by !== 'gunship') act(e.p)?.fired(by);
           if (e.s === 'last') {
             this.glare = Math.max(this.glare, 0.5);
             // The street has jokes about being blown through a wall. Not now.
@@ -1163,6 +1167,7 @@ export class Stage3 implements StageLike {
         case 'swing': {
           const w = weaponFromCode(e.w);
           if (w) act(e.p)?.brain.onSwing(w);
+          if (w === 'maul') act(e.p)?.fired(w);
           break;
         }
         case 'toss':

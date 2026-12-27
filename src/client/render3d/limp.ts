@@ -57,6 +57,8 @@ export class Limp {
       this.chains.push({ links, drag: l.drag });
     }
   }
+  /** The wings have hold of something, and are not to be given ideas. */
+  held = false;
   /** Start again from wherever the animation has them. */
   reset(): void {
     this.fresh = true;
@@ -68,7 +70,8 @@ export class Limp {
     this.left = Math.min(0.06, this.left + dt);
     const n = Math.floor(this.left / STEP);
     this.left -= n * STEP;
-    for (const { links, drag } of this.chains) {
+    for (const [c, { links, drag }] of this.chains.entries()) {
+      const trace = this.held && c < 2 ? 0 : 0.12;
       const root = links[0]!.bone;
       root.parent!.updateWorldMatrix(true, false);
       const grow = root.parent!.getWorldScale(this.d).y;
@@ -122,7 +125,7 @@ export class Limp {
         const len = this.d.copy(l.p).sub(from).length();
         this.d.divideScalar(len || 1).applyQuaternion(this.q);
         this.q2.setFromUnitVectors(this.b.copy(l.out).normalize(), this.d);
-        l.bone.quaternion.slerp(this.q2, Math.min(1, 0.12 + amount * 1.1));
+        l.bone.quaternion.slerp(this.q2, Math.min(1, trace + amount * 1.1));
         l.bone.scale.y = 1 + (Math.max(0.85, Math.min(STRETCH, len / (l.long * grow))) - 1) * amount;
         l.bone.updateWorldMatrix(false, false);
         from = l.p;
