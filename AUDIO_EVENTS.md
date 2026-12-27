@@ -26,12 +26,18 @@ All of these go through `playEvent` in `audio.ts`. `gig` events have an `id`, a 
 | It lands | `gig`, `landslide`, 0 | On contact. The biggest thud in the game | tower |
 | **Somebody goes over the edge** | `fx`, `over`, `p` | As their feet leave. 2.6 s of falling | owl reaction with whistle |
 | They reach the bottom | `kill`, `what` is `edge` or `pit` | The end of it. The Canal and Gate 13 have water there | splash or thud |
-| **A platform fills up** | `drop`, `w`, `ms` 0 | As it appears. `w` says what, and so how rare | Placeholder |
-| Health | `ate`, `s` | 0 is a green cross, 1 is the big one | Placeholder: it still sounds like eating |
+| **A platform fills up** | `drop`, `w`, `ms` 0 | As it appears. `w` says what, and so how rare | 5 tier cues, from a quiet click to brass. Nonzero ms retains the delivery warning |
+| Health | `ate`, `s` | 0 is a green cross, 1 is the big one | Single bubble or double bubble with chime |
+| Gear equipped | `take` | Local or featured slot | Belt clip |
+| Coins | `grab` | Single or valuable | Pitch rises with score on single coins. Bonus gets a cascade |
+
+## Movement
+
+Both renderers call movementAudio with the displayed world. Footwork tracks jump, dash, flap and touchdown on the local or replay owl. Ground height is relative to the supporting floor. Existing heavy slam effects remain. See src/client/feedbackAudio.ts for gains and retrigger intervals.
 
 ## In the menus
 
-These are not round events. `sfx` in `audio.ts` has a name for each, so that a sound can be given to one without touching the screens. All three are the ordinary tap for now.
+These are not round events. `sfx` in `audio.ts` has a name for each, so that a sound can be given to one without touching the screens. Page flick, map stamp and separate on/off clicks use the menu bank on FX.
 
 | | Called when |
 | --- | --- |
