@@ -154,6 +154,24 @@ export const THINGS = {
   label: { a: 'a return label', mass: 0.3, radius: 0.28, height: 0.3, bounce: 0.3, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'label' },
   goose: { a: 'an emotional support goose', mass: 1.6, radius: 0.36, height: 0.9, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'goose' },
   honker: { a: 'a goose with opinions', mass: 1.9, radius: 0.38, height: 1.05, bounce: 0.3, drag: 6, hp: 420, value: 0, hurt: 0.3, onBreak: 'feathers', was: 'goose' },
+  // The Hall of Fame. Each is waiting to be somebody's. The last three are what comes out of some of them.
+  gavel: { a: 'a very large gavel', mass: 2.2, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'gavel' },
+  pointer: { a: 'a laser pointer', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'pointer', metal: true },
+  bun: { a: 'a sticky bun', mass: 0.4, radius: 0.24, height: 0.35, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bun' },
+  birder: { a: 'a birdwatching scope', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'birder', metal: true },
+  news: { a: 'a telephone', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'news', metal: true },
+  lastcall: { a: 'the last orders bell', mass: 1.2, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'lastcall', metal: true },
+  bow: { a: 'a coat hanger bow', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bow' },
+  cream: { a: 'some vanishing cream', mass: 0.3, radius: 0.3, height: 0.35, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'cream' },
+  magnum: { a: 'a magnum', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'magnum' },
+  vacuum: { a: 'a vacuum cleaner', mass: 1.6, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'vacuum', metal: true },
+  stapler: { a: 'the golden stapler', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'stapler', metal: true },
+  tea: { a: 'a bubble tea', mass: 0.5, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'tea' },
+  glove: { a: 'a boxing glove on a spring', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'glove' },
+  hive: { a: 'a beehive', mass: 0.7, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'hive' },
+  pencil: { a: 'a pencil', mass: 0.12, radius: 0.08, height: 0.1, bounce: 0, drag: 9, hp: Infinity, value: 0, hurt: 0, ttl: 8, was: 'bow' },
+  bees: { a: 'a great many bees', mass: 0.1, radius: 0.3, height: 0.7, bounce: 0, drag: 0, hp: Infinity, value: 0, hurt: 0, was: 'hive' },
+  chopper: { a: 'the news helicopter', mass: 200, radius: 0.4, height: 0.1, bounce: 0, drag: 0, hp: Infinity, value: 0, hurt: 0, was: 'news' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;

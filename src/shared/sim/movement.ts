@@ -177,6 +177,8 @@ export interface MoveEnv {
   flap?: boolean;
   /** Whoever this is has an umbrella, and holding the other button puts it up. */
   brolly?: boolean;
+  /** The buttons that slow them down while they are held: a scope, a bow, something that takes a moment. */
+  steady?: number;
   /** How big the street is. The corner, unless told otherwise. */
   size?: { w: number; d: number };
   /** What the round's clock says, for floors that do things on time. */
@@ -260,6 +262,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     // Something large is breathing out.
     for (const s of env.solids) if (s.kind === 'rect' && s.gust && sideways(s.gust)) shoved(b, s, s.gust, dt * (brolly ? SAIL : 1), env.tick ?? 0);
     if (brolly) wade *= SHELTER.walk;
+    if (env.steady && b.stun <= 0 && (input.buttons ?? 0) & env.steady) wade *= STEADY;
     if (!aloft(b)) {
       b.coyote = COYOTE;
       b.glide = GLIDE;
@@ -383,6 +386,8 @@ export function fizzed(b: Body, a: number, left: number, gravity: number, dt: nu
 /** Under an umbrella: how fast you still fall, how much of a hurry you can be in, and how much more the wind has to hold on to. */
 export const SHELTER = { fall: 1.9, walk: 0.62 } as const;
 const SAIL = 1.7;
+/** How fast somebody walks who is trying to keep something straight. */
+export const STEADY = 0.55;
 
 /** This near the floor, and coming down, the button means the next jump. */
 const NEARLY = 0.5;

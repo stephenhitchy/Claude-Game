@@ -44,14 +44,15 @@ export interface WeaponSpec {
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
   /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise, `ride` gets you in it, `roll` sends it
-   * off to get somebody, `sign` puts it on yourself, `free` lets it go and hopes for the best. */
-  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride' | 'roll' | 'sign' | 'free';
+   * off to get somebody, `sign` puts it on yourself, `free` lets it go and hopes for the best. `shoot` is a straight line, `charge` is a
+   * very straight one after `windup` seconds of holding the button, `draw` lets go when you do, `slam` is everybody round you, and `punt` is a draught. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride' | 'roll' | 'sign' | 'free' | 'shoot' | 'charge' | 'draw' | 'slam' | 'punt';
   /**
    * `pump` is held down, and does something when it is let go: a tap is one thing and a hold is another. `shelter` is held as well, for as long as you
    * like. The rest happen on the click: `self` does it to yourself, `cling` holds on instead of letting go, `shove` sends it off without you, `sit` is the
-   * other way about, `address` puts it on somebody else, `sic` lets it go at somebody.
+   * other way about, `address` puts it on somebody else, `sic` lets it go at somebody. `scope` is held: slower, and straighter. `suck` is held until something comes.
    */
-  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | 'sit' | 'address' | 'sic' | null;
+  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | 'sit' | 'address' | 'sic' | 'scope' | 'suck' | null;
   /** What the primary uses up, if not one. */
   costs?: number;
   damage: number;
@@ -73,6 +74,30 @@ export interface WeaponSpec {
   windup: number;
   cooldown: number;
   charges: number;
+  /** For the ones that shoot (guns.ts). Angles are radians either side. */
+  gun?: {
+    spread: number;
+    /** Through the scope, once it has been up for `settle` seconds, and what that is worth in damage. */
+    steady?: number;
+    settle?: number;
+    scoped?: number;
+    /** What a shot adds to `bloom`, 0 to 1, and how far all of it opens the spread. */
+    heats?: number;
+    bloom?: number;
+    /** How many it goes through first. */
+    pierce?: number;
+    /** Half as wide as this. A glove is wider than a cork. */
+    fat?: number;
+    /** What it does to whoever is holding it. */
+    kick: number;
+    loud?: number;
+    /** More for somebody with their feet off the ground. */
+    crits?: boolean;
+    /** How much closer the scope brings everything. */
+    zoom?: number;
+  };
+  /** The buttons that slow you down while they are held. */
+  steady?: number;
   throwSpeed: number;
   /** Relative chance of appearing, among others as rare. 0 never does. */
   weight: number;
@@ -235,6 +260,139 @@ export const WEAPONS = {
     rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'free', secondary: 'sic',
     damage: 13, thrown: 0, kind: 'bite', knockback: 9, lift: 4.5, stun: 0.12, shove: 0,
     range: 1, arc: 0, windup: 0.14, cooldown: 0.6, charges: 1, throwSpeed: 10, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
+  // The Hall of Fame (HALL_OF_FAME.md): how fourteen of the most famous things anybody ever picked up in a game feel, and none of their names or faces.
+  gavel: {
+    id: 'gavel', name: 'The Gavel', a: 'a very large gavel',
+    description: 'Brings the room to order, and then out of the room. Whatever was flying at you is overruled. Swung in the air, it appeals to a higher court.',
+    hint: 'Click slams it. Everybody near leaves. Jump first and it sends you up.',
+    counterplay: 'It takes nearly half a second to come down. Be in the air, or be somewhere else.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'slam', secondary: null,
+    damage: 64, thrown: 0, kind: 'crack', knockback: 21, lift: 12, stun: 0.6, shove: 30,
+    range: 3.1, arc: 0, windup: 0.4, cooldown: 0.85, charges: 6, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+  },
+  pointer: {
+    id: 'pointer', name: 'Laser Pointer', a: 'a laser pointer',
+    description: 'For presentations. Hold it on somebody for a second and a half and it makes its point, through them, through whoever is behind them, and through the car.',
+    hint: 'Hold click. A second and a half later, everything that way.',
+    counterplay: 'There is a red line on you and it hums. Move, or hit them before it finishes.',
+    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'charge', secondary: null,
+    damage: 190, thrown: 0, kind: 'blast', knockback: 23, lift: 8, stun: 0.7, shove: 60,
+    range: 34, arc: 0, windup: 1.5, cooldown: 0.9, charges: 3, throwSpeed: 0, weight: 8, muts: [], modes: ['mayhem'],
+    gun: { spread: 0, fat: 0.22, kick: 9, loud: 6 }, steady: 1,
+  },
+  bun: {
+    id: 'bun', name: 'Sticky Bun', a: 'a sticky bun',
+    description: 'Extra icing. It stays on whatever it touches, and then it goes off. If that is you, somebody nearby would like to hear about it.',
+    hint: 'Throw it at somebody. It stays.',
+    counterplay: 'If it is on you, water takes it off. Or go and stand next to whoever threw it.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 78, thrown: 0, kind: 'blast', knockback: 16, lift: 12, stun: 0.5, shove: 22,
+    range: 2.5, arc: 0, windup: 0.1, cooldown: 0.65, charges: 3, throwSpeed: 17, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
+  birder: {
+    id: 'birder', name: 'The Birdwatcher', a: 'a birdwatching scope',
+    description: 'For looking at owls from a long way away. One look at a time, and they feel every one. Through the scope it does not miss. You do.',
+    hint: 'Hold right click to look through it. Click. Then it needs a moment.',
+    counterplay: 'The lens flashes when it is up. Get close, where it is only a long stick.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
+    damage: 105, thrown: 0, kind: 'crack', knockback: 17, lift: 6, stun: 0.45, shove: 26,
+    range: 44, arc: 0, windup: 0.03, cooldown: 1.25, charges: 5, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+    gun: { spread: 0.075, steady: 0, settle: 0.17, scoped: 1.65, pierce: 1, kick: 5, loud: 4, crits: true, zoom: 2.6 }, steady: 2,
+  },
+  news: {
+    id: 'news', name: 'Breaking News', a: 'a news helicopter',
+    description: 'A helicopter, a crew, and nine seconds of tomorrow\'s papers, delivered. You stand there with the telephone and tell them where.',
+    hint: 'Q calls it. Move the light, hold click. You are standing still.',
+    counterplay: 'Get under something. Or find whoever is on the telephone, and hang up for them.',
+    rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 25, thrown: 0, kind: 'object', knockback: 2.6, lift: 2.4, stun: 0.05, shove: 12,
+    range: 1.15, arc: 0, windup: 0.7, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 6, muts: [], modes: ['mayhem'],
+  },
+  lastcall: {
+    id: 'lastcall', name: 'Last Call', a: 'the last orders bell',
+    description: 'Ring it, and stay standing for ten seconds. Then the night is over for everybody but you.',
+    hint: 'Q rings it. Everybody has ten seconds to do something about you.',
+    counterplay: 'Ten seconds, and everybody can see who it was. Knock them out and it never happened.',
+    rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 300, thrown: 0, kind: 'blast', knockback: 27, lift: 17, stun: 1, shove: 26,
+    range: 60, arc: 0, windup: 0.9, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 4, muts: [], modes: ['mayhem'],
+  },
+  bow: {
+    id: 'bow', name: 'Coat Hanger Bow', a: 'a coat hanger bow',
+    description: 'A coat hanger, an elastic band and a box of pencils. A little pull is a joke. All of it is not.',
+    hint: 'Hold click to pull it back. Let go. All the way back hurts most.',
+    counterplay: 'You can see it being pulled, and a pencil can be sidestepped, batted or sent back.',
+    rarity: 'common', category: 'standard', slot: 'weapon', primary: 'draw', secondary: null,
+    damage: 66, thrown: 0, kind: 'object', knockback: 13, lift: 4.5, stun: 0.25, shove: 16,
+    range: 22, arc: 0, windup: 0.85, cooldown: 0.22, charges: 10, throwSpeed: 29, weight: 9, muts: ['triplets'], modes: ['mayhem'],
+    gun: { spread: 0, kick: 0 }, steady: 1,
+  },
+  cream: {
+    id: 'cream', name: 'Vanishing Cream', a: 'some vanishing cream',
+    description: 'Rub it in and you are gone. Your hat is not, and neither is whatever you are holding, but people do not always look up.',
+    hint: 'Q. Nobody can see you for nine seconds, until you do something.',
+    counterplay: 'Watch for a frying pan with nobody behind it. Footprints. Anything that hits them.',
+    rarity: 'rare', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 0, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 0, arc: 0, windup: 0.45, cooldown: 1, charges: 1, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+  },
+  magnum: {
+    id: 'magnum', name: 'The Magnum', a: 'a magnum',
+    description: 'Of champagne. Six corks, and each of them is the end of a conversation. It pushes back.',
+    hint: 'Click. Six corks. Each one is a big one.',
+    counterplay: 'There is a good half second between corks, and there are only six.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
+    damage: 56, thrown: 0, kind: 'crack', knockback: 12.5, lift: 5, stun: 0.25, shove: 24,
+    range: 16, arc: 0, windup: 0.04, cooldown: 0.56, charges: 6, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+    gun: { spread: 0.018, heats: 0.5, bloom: 0.09, kick: 4.5, loud: 4, crits: true },
+  },
+  vacuum: {
+    id: 'vacuum', name: 'Reversible Vacuum', a: 'a vacuum cleaner',
+    description: 'One switch has everything, and the other has had enough of it. Anything that is not nailed down, and some things that are.',
+    hint: 'Hold right click at something: it comes. Click: it goes.',
+    counterplay: 'What they are holding is in front of them, and only in front of them. Go round.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'punt', secondary: 'suck',
+    damage: 12, thrown: 0, kind: 'blast', knockback: 15, lift: 6, stun: 0.3, shove: 36,
+    range: 2.7, arc: 1.1, windup: 0.05, cooldown: 0.5, charges: 10, throwSpeed: 27, weight: 10, muts: [], modes: ['mayhem'],
+  },
+  stapler: {
+    id: 'stapler', name: 'The Golden Stapler', a: 'the golden stapler',
+    description: 'Somebody got this for thirty years in accounts. Thirty-two staples, as fast as you can file them.',
+    hint: 'Hold click. Hold right click as well and it keeps together.',
+    counterplay: 'It wanders the longer they hold it. Break the line, and count to thirty-two.',
+    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
+    damage: 15, thrown: 0, kind: 'object', knockback: 1.5, lift: 0, stun: 0, shove: 5,
+    range: 17, arc: 0, windup: 0.01, cooldown: 0.105, charges: 32, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+    gun: { spread: 0.02, steady: 0.008, settle: 0.12, scoped: 1.1, heats: 0.13, bloom: 0.12, kick: 0.35, loud: 1.5, zoom: 1.5 }, steady: 2,
+  },
+  tea: {
+    id: 'tea', name: 'Bubble Tea', a: 'a bubble tea',
+    description: 'Large, with extra bubble. The bubble goes round the outside, and it goes before you do.',
+    hint: 'Q, and stand still for a moment. A shield, on top of your health.',
+    counterplay: 'It takes a second and a bit to drink, and one good hit spills it.',
+    rarity: 'uncommon', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 0, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 0, arc: 0, windup: 1.2, cooldown: 0.4, charges: 2, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+  },
+  glove: {
+    id: 'glove', name: 'Boxing Glove on a Spring', a: 'a boxing glove on a spring',
+    description: 'You press the button here and it happens over there. At a wall, it happens to you.',
+    hint: 'Click. It reaches a long way. Hit a wall with it and you are the one who leaves.',
+    counterplay: 'It goes out, and then it has to come all the way back.',
+    rarity: 'common', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
+    damage: 24, thrown: 0, kind: 'object', knockback: 18.5, lift: 6.5, stun: 0.4, shove: 30,
+    range: 5.6, arc: 0, windup: 0.13, cooldown: 0.85, charges: 8, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+    gun: { spread: 0, fat: 0.24, kick: 0.5, loud: 1.5 },
+  },
+  hive: {
+    id: 'hive', name: 'Somebody\'s Beehive', a: 'a beehive',
+    description: 'They were asleep. They do not know who threw it, and they are not going to ask.',
+    hint: 'Throw it, and then leave.',
+    counterplay: 'Water. Or run past somebody slower.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 9, thrown: 0, kind: 'bite', knockback: 0, lift: 0, stun: 0, shove: 8,
+    range: 11, arc: 0, windup: 0.14, cooldown: 0.8, charges: 1, throwSpeed: 13, weight: 8, muts: ['giant', 'triplets'], modes: ['mayhem'],
   },
 } as const satisfies Record<string, WeaponSpec>;
 
