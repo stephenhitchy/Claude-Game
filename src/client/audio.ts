@@ -821,6 +821,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'gig': {
       const key = hazardCue(e, map);
+      // Keep the timed warnings audible over the mechanism.
+      if (e.id === 'bridge' && e.s === 0) details?.play('gear', .55);
+      if (e.id === 'pool' && e.s === 2) details?.play('zap', .48);
       if (!heard && !(key && hazards?.play(key))) gig(e.id, e.s, e.n ?? 0);
       break;
     }

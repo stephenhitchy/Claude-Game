@@ -5,7 +5,7 @@ import { detailCue, detailFiles, distantKeys, DetailAudio, Stride, texture } fro
 import { kindCode } from '../../src/shared/sim/chaos/things.ts';
 import { weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
 
-const pose = { x: 1, y: 2, vx: 4, vy: 0, z: 0, dead: 0, giant: false, stun: false, dash: false, slot: 1 };
+const pose = { x: 1, y: 2, vx: 4, vy: 0, z: 0, dead: 0, ticking: false, giant: false, stun: false, dash: false, slot: 1 };
 test('wind follows real height, speed and flight states, including gentle glides', () => {
   const air = (p: Partial<Parameters<typeof texture>[0]>) => texture({...pose,...p},[],'strip').wind;
   assert.equal(air({z:4,ground:4,vx:10}),0);
@@ -78,4 +78,13 @@ test('single wind loop follows speed, stops at touchdown and never starts a flyo
   assert.deepEqual(starts,[true,false]);
   a.frame(undefined,false,2,undefined,{zones:[]});
   assert.equal(stops,2);
+});
+
+test('hazard warnings keep their original timing, empty magnets and drained pools audibly fizzle', () => {
+  const gig = (id:string,s:number) => detailCue({k:'gig',id,s,x:0,y:0,z:0});
+  assert.equal(gig('pool',2),undefined);
+  assert.equal(gig('bridge',0),undefined);
+  assert.equal(gig('pool',0),'fizzle');
+  assert.equal(gig('magnet',3),'fizzle');
+  assert.equal(gig('weir',1),'plop');
 });

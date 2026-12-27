@@ -25,14 +25,16 @@ const accents: Partial<Record<string, Detail>> = {
   boing:'boing', boink:'boing', pop:'pop', shrink:'shrink',
 };
 const scenic: Partial<Record<string, Detail>> = {
+  door0:'latch', shelf1:'crumble', shelf2:'shut', floor2:'wood', glass3:'clink',
+  vault2:'shut', target3:'tin', target2:'latch', crack2:'stone', plaster2:'drop',
   door1:'door', door2:'shut', slam0:'shut', shelf0:'door', floor1:'rumble',
   lever0:'latch', plate0:'latch', passage1:'release', armor0:'metal', armor1:'clang',
-  claw0:'gear', claw1:'reel', claw2:'latch', claw3:'metal', bridge0:'gear',
+  claw0:'gear', claw1:'reel', claw2:'latch', claw3:'metal', magnet3:'fizzle',
   bell0:'bell', chandelier0:'clink', chandelier1:'clang', press1:'stomp',
   dog3:'yip', dog4:'yip', boulder0:'rumble', boulder1:'stone', boulder2:'crumble',
   cart0:'basket', ore0:'tin', ore1:'clang', ore2:'metal', ore3:'stone',
   vault0:'gear', vault1:'metal', cavein0:'rumble', gas0:'steam', gas1:'boom',
-  splash0:'splash', splash1:'splash', weir0:'spray', pool2:'zap', magnet2:'metal',
+  splash0:'splash', splash1:'splash', weir0:'spray', weir1:'plop', pool0:'fizzle', magnet2:'metal',
   plaster3:'crumble', crack3:'stone', works2:'stone', ball1:'clang',
   spinner0:'skitter', bumper0:'boing', bumper1:'boing', valet1:'skid',
 };
