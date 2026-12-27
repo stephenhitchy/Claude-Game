@@ -15,7 +15,7 @@
 
 ## Branch
 
-`feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. The changes from PR 25 came in with PR 27, and those from PR 28 with PR 29. Pull request into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map is changed or removed.**
+`feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. The changes from PR 25 came in with PR 27, and those from PR 28 with PR 29. Pull request 32 into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map is changed or removed.**
 
 ## Read, in this order
 
