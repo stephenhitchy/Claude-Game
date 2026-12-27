@@ -279,6 +279,20 @@ describe('3D overlay', () => {
     t.step(2);
     assert.equal(t.totals.length, 0);
   });
+  test('a critical stays a critical, and the last number is the one that was struck out', () => {
+    const t = new Tally();
+    t.add(3, false, 40, 1, 1, 0, true);
+    t.step(0.1);
+    t.add(3, false, 12, 1, 1, 0);
+    t.add(4, false, 9, 1, 1, 0);
+    t.add(3, true, 5, 1, 1, 0);
+    t.finish(3);
+    assert.deepEqual(t.totals.map((q) => [q.slot, q.amount, !!q.big, !!q.out]), [[3, 52, true, true], [4, 9, false, false], [3, 5, false, false]]);
+    // Nobody was there. That is not a crash.
+    t.finish(7);
+    t.step(1.2);
+    assert.equal(t.totals.length, 1, 'and it is up for a little longer than the rest');
+  });
   test('it warns about trouble you cannot see, and never about other players', () => {
     const thing = (more: Partial<ThingView>): ThingView => ({ id: 200, kind: 'duck', x: 0, y: 0, z: 0, a: 0, fixed: false, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: 0, vy: 0, ...more });
     const world = (things: ThingView[], more: Partial<WorldView> = {}): WorldView => ({ owls: [owl({ slot: 5, x: 12, y: 6 })], loot: [], taxi: null, things, zones: [], gravity: 1, ...more });

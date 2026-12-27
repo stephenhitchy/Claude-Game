@@ -111,7 +111,7 @@ export class Well {
       const [ball, plate, halo] = [
         new Mesh(new SphereGeometry(1, 18, 14), new MeshBasicMaterial({ color: '#02030c', fog: false })),
         new Mesh(new PlaneGeometry(2, 2), m),
-        new Mesh(new SphereGeometry(1, 14, 10), new MeshBasicMaterial({ color: '#2f8dff', transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false, fog: false })),
+        new Mesh(new SphereGeometry(1, 14, 10), new MeshBasicMaterial({ color: '#1f5dff', transparent: true, opacity: 0.12, blending: AdditiveBlending, depthWrite: false, fog: false })),
       ];
       plate.renderOrder = halo.renderOrder = 7;
       this.root.add(ball, plate, halo);
@@ -125,7 +125,8 @@ export class Well {
     else h.held = null;
     h.size = size;
     const { fx } = this;
-    fx.flares.glow(`well${slot}`, h.at.x, h.at.z, h.at.y, '#5fc8ff', 0.35 + (held ? 0.35 : 0), 4.5);
+    // Enough to see by, and not enough to lose what it is holding in.
+    fx.flares.glow(`well${slot}`, h.at.x - d.x * 0.3, h.at.z - d.z * 0.3, h.at.y - 0.45, '#5fc8ff', held ? 0.13 : 0.2, 4);
     if (calm) return;
     // Air, dust and light, in from the front, winding as they come.
     for (let n = dt * (held ? 26 : 62); n > 0; n--) {
@@ -210,13 +211,13 @@ export class Well {
       h.ball.position.copy(h.at);
       h.disc.position.copy(h.at);
       h.halo.position.copy(h.at);
-      const r = (h.held ? 0.3 : 0.38) * k * beat;
-      h.ball.scale.setScalar(max(0.001, r * 0.27));
+      const r = (h.held ? 0.36 : 0.44) * k * beat;
+      h.ball.scale.setScalar(max(0.001, r * 0.3));
       h.disc.scale.setScalar(max(0.001, r));
       h.halo.scale.setScalar(max(0.001, r * 0.72));
       h.disc.quaternion.copy(this.toward);
       h.m.uniforms.uT!.value = this.time;
-      h.m.uniforms.uK!.value = k * 1.3;
+      h.m.uniforms.uK!.value = k * 0.85;
       if (!calm) this.around(h, k);
       if (h.held) this.thread(h, k);
     }

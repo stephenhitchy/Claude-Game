@@ -203,7 +203,7 @@ export class Street {
     }
     scene.add(this.ember);
 
-    const loot = toyMaterial({ rim: 0.7 });
+    const loot = (this.gilt = toyMaterial({ rim: 0.7 }));
     loot.toy.uGlow.value = 1;
     this.money = ([[1, 'token', 110], [3, 'chip', 36], [5, 'gem', 14], [10, 'plume', 6]] as const).map(([v, name, max]) => {
       const full = lib.props.get(name)!;
@@ -959,8 +959,16 @@ export class Street {
     const w = this.where.get(id);
     this.flights.push({ x: w?.[0] ?? to.x, y: w?.[1] ?? to.y, z: (w?.[3] ?? to.z) + 0.5, to: to.slot, t: 0, v: w?.[2] ?? 1 });
   }
+  /** Money, and how much it is allowed to be noticed. 1 is in the middle of a fight, when it can wait. */
+  private gilt: ToyMaterial;
+  fight = 0;
+  private faded = 0;
   private loot(world: WorldView | null, dt: number, calm: boolean): void {
     const { dummy, time, money } = this;
+    this.faded += (this.fight - this.faded) * (1 - Math.exp(-dt * (this.fight > this.faded ? 5 : 1.6)));
+    const quiet = 1 - 0.72 * this.faded;
+    this.gilt.toy.uGlow.value = quiet;
+    for (const i of [this.halos, this.beams]) (i.material as MeshBasicMaterial).opacity = (i.userData.full ??= (i.material as MeshBasicMaterial).opacity) as number * quiet;
     let [h, g] = [0, 0];
     this.where.clear();
     for (const q of money) q.n = 0;
@@ -1000,7 +1008,7 @@ export class Street {
         this.beams.setMatrixAt(g, pane(this.m, s, best === 3 ? 1.25 : 0.9, x, y, z + 0.03));
         this.beams.setColorAt(g++, GLOWS[best!]!);
       }
-      if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]!) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), z + rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });
+      if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]! * quiet * quiet) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), z + rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });
     }
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const f = this.flights[i]!;

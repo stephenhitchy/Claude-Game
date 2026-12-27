@@ -163,6 +163,8 @@ export class Stage3 implements StageLike {
   private glare = 0;
   /** What weapons and explosions do to a camera that is behind somebody, and what they do to the air. */
   private readonly recoil = new Recoil();
+  /** Seconds since you last hit anybody, or they you. */
+  private fought = 9;
   /** Seeing heat, 0 to 1, and which way the floor of the thing they are sitting in is lying. */
   private seeing = 0;
   private readonly tip = { roll: 0, dip: 0 };
@@ -682,6 +684,8 @@ export class Stage3 implements StageLike {
       if (t && o.dead <= 0) t.z = o.z + tall(o.slot) + 0.04;
     }
     this.afloat(world, dt);
+    this.fought += dt;
+    this.street.fight = this.fought < 3 ? 1 : 0;
     this.street.update(dt, world, src.calm);
     this.street.extras.update(dt, world, src.calm, tall, this.slotOf(src));
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
@@ -1341,7 +1345,8 @@ export class Stage3 implements StageLike {
           if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);
           // Numbers are for the two people involved, and only when they count.
           if (near && !this.idle && e.by !== e.p) overlay.grudges.hit(e.p === mine ? e.by : e.p);
-          if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
+          if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z, !!e.c);
+          if (near && e.by !== e.p && e.by >= 0) this.fought = 0;
           if (e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by))) {
             // A number says enough.
           } else if (kind === 'crack' && f > 24 && (near || mine < 0)) {
@@ -1479,6 +1484,7 @@ export class Stage3 implements StageLike {
           break;
         case 'kill':
           this.die(e, look(e.p), e.p === mine, calm, world);
+          if (e.by === mine && e.p !== mine) overlay.tally.finish(e.p);
           if (e.by === mine && e.p !== mine) this.stop((e.what in FEEL ? FEEL[e.what as WeaponId] : PLAIN).pause.out, calm, mine);
           break;
         default:
