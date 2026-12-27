@@ -1,7 +1,8 @@
+import { owlKeys } from '../../src/client/owlAudio.ts';
 import { expect, test } from 'playwright/test';
 import { mix } from '../../src/client/itemAudio.ts';
 
-test('the production build decodes each item WAV once on audio unlock', async ({ page }, info) => {
+test('the production build decodes each item and owl WAV once on audio unlock', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Check embedded assets once on Chromium');
   await page.addInitScript(() => {
     const decode = AudioContext.prototype.decodeAudioData;
@@ -20,5 +21,5 @@ test('the production build decodes each item WAV once on audio unlock', async ({
   await page.goto('/');
   await page.getByPlaceholder('Your name').click();
   await page.keyboard.press('Shift');
-  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(mix).length));
+  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(mix).length + owlKeys.length));
 });

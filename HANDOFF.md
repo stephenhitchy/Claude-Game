@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/item-foley`**, based on the wings and plungers branch (PR 16).
+**`main` holds one README and nothing else. The game is on `feat/owl-reactions`**, based on the item audio branch (PR 17).
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/item-foley
+    git checkout feat/owl-reactions
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
