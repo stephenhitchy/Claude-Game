@@ -55,6 +55,8 @@ const models = await Promise.all(names.map(async (n) => {
   const packed = gzipSync(pack(await read(`public/models/${n}.glb`)), { level: 9 });
   return `<script type="text/plain" id="m-${n}">${packed.toString('base64')}</script>`;
 }));
+// The pictures of maps and items, for the same reason.
+const shots = Object.fromEntries(await Promise.all((await readdir(path.join(root, 'public/previews'))).filter((f) => f.endsWith('.webp')).map(async (f) => [f.slice(0, -5), `data:image/webp;base64,${(await read(`public/previews/${f}`)).toString('base64')}`])));
 const WAIT = '#wait{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;text-align:center;font:26px Anton,sans-serif;background:#191a44;color:#fff1c9}';
 const page = yard
   ? {
@@ -99,6 +101,7 @@ ${page.css}
 </head><body>
 ${page.body}
 ${models.join('\n')}
+${yard ? '' : `<script>window.ahPictures=${JSON.stringify(shots)}</script>`}
 <script type="module" onerror="document.getElementById('wait').textContent='This needs the internet to start. Connect, then open it again.'">${code}</script>
 </body></html>
 `);

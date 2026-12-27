@@ -761,7 +761,7 @@ export class ChaosWorld {
     f.decision = 'pressing the button';
     const cause = this.causes.add('press', 'button', f.slot, NOBODY, this.tick);
     if (--f.item.charges <= 0) f.item = null;
-    this.odd(pickOddity(this.rng, this.chaos, true), f.slot, cause);
+    this.odd(pickOddity(this.rng, this.chaos, true, this.rules.off), f.slot, cause);
   }
   odd(id: keyof typeof ODDITIES, slot: number, cause: number): void {
     this.emit({ k: 'odd', id, p: slot });
@@ -1782,9 +1782,10 @@ export class ChaosWorld {
 
   /** Three things nobody should have, a pizza, and a great deal of money. */
   private unwrap(t: Thing, cause: number): void {
-    const all = (r: Rarity) => WEAPON_IDS.filter((id) => weapon(id).rarity === r && weapon(id).weight > 0);
+    const all = (r?: Rarity) => this.supply.choices.filter((id) => !r || weapon(id).rarity === r);
     const pick = (r: Rarity) => {
-      const list = all(r);
+      // The best of what is switched on, if none of the best is.
+      const list = all(r).length ? all(r) : all();
       return list[Math.floor(this.rng() * list.length)];
     };
     for (const [i, r] of (['legendary', 'legendary', 'epic'] as const).entries()) {
@@ -2256,7 +2257,7 @@ export class ChaosWorld {
     this.eventIn -= DT;
     if (this.eventIn > 0) return;
     this.eventIn = this.nextEvent();
-    this.odd(pickOddity(this.rng, this.chaos, false), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
+    this.odd(pickOddity(this.rng, this.chaos, false, this.rules.off), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
   }
 
   /* ---------- telling people ---------- */

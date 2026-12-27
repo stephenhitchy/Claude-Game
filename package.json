@@ -27,6 +27,7 @@
     "sheet": "tsx scripts/sheet.ts",
     "film": "tsx scripts/film.ts",
     "baseline": "tsx scripts/baseline.ts",
+    "previews": "tsx scripts/previews.ts",
     "portable": "node scripts/portable.mjs",
     "flat": "node scripts/portable/flat.mjs",
     "still": "tsx scripts/still.ts",

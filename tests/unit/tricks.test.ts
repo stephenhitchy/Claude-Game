@@ -28,7 +28,7 @@ describe('deliveries', () => {
     const m = new Mayhem({ seconds: 60, slots: [0], seed: 4, chaos: { ...CHAOS.party.settings, weirdness } });
     const n: Record<string, number> = {};
     for (let i = 0; i < 6000; i++) {
-      const id = m.world.supply.pick();
+      const id = m.world.supply.pick()!;
       n[weapon(id).rarity] = (n[weapon(id).rarity] ?? 0) + 1 / 60;
       n[id] = (n[id] ?? 0) + 1;
     }

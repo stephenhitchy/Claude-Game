@@ -215,7 +215,7 @@ test('nothing important is cut off at any common size', async ({ browser, isMobi
       expect(Math.min(box.width, box.height), `${label}: ${await b.getAttribute('aria-label')}`).toBeGreaterThanOrEqual(28);
     }
     await createRoom(page, 'A name with W');
-    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.flyer .btn', '.btn-main', '.go p']) await inside(s);
+    for (const s of ['.stub-code strong', '.stub .btn', '.guest', '.bill-map', '.btn-main', '.go p']) await inside(s);
     await page.getByRole('button', { name: 'Practice solo' }).click();
     for (const s of ['.clock', '.scores', '.countdown strong']) await inside(s);
     await expect(page.locator('.countdown')).toBeHidden({ timeout: 8000 });

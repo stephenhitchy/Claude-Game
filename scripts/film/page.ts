@@ -56,6 +56,8 @@ export interface Shot {
   show?: StageSource['show'];
   /** Hold the 3D camera here: x, y, height, and tiles from top to bottom. */
   at?: { x: number; y: number; z: number; tall: number };
+  /** Stand here instead and look that way: x, y, height, then degrees round, down, and from top to bottom. */
+  eye?: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number };
   /** 2D camera, in tiles. */
   look?: { x: number; y: number; zoom: number };
   /** No words over the picture. */
@@ -180,6 +182,7 @@ async function open(shot: Shot): Promise<unknown> {
     // A film cannot start before the scenery has arrived.
     if (shot.map) await deep.ready(shot.map);
     if (shot.at) deep.hold = shot.at;
+    if (shot.eye) deep.stand = { ...shot.eye, yaw: (shot.eye.yaw * Math.PI) / 180, pitch: (shot.eye.pitch * Math.PI) / 180, fov: (shot.eye.fov * Math.PI) / 180, dist: 11 };
     stages.push(deep);
     look = () => {
       const c = shot.you === undefined ? null : clarity(deep, shot.you);
@@ -187,7 +190,8 @@ async function open(shot: Shot): Promise<unknown> {
     };
     const words = canvas.nextElementSibling as HTMLCanvasElement;
     words.style.cssText = canvas.style.cssText;
-    sheets.push([canvas, words]);
+    // A picture of a place has no names over it and nobody going BONK.
+    sheets.push(shot.eye && shot.bare ? [canvas] : [canvas, words]);
   }
   const out = document.createElement('canvas');
   out.width = shot.width;

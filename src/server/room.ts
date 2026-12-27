@@ -6,6 +6,7 @@ import { chooseMap, type MapId, MAPS } from '../shared/sim/chaos/maps.ts';
 import { Hangout } from '../shared/sim/hangout.ts';
 import { busy, type Input } from '../shared/sim/movement.ts';
 import type { Round } from '../shared/sim/round.ts';
+import { WEAPON_IDS } from '../shared/sim/chaos/weapons.ts';
 import type { ServerConfig } from './config.ts';
 import { Regular, REGULARS, sightOf } from './regulars.ts';
 import type { Conn } from './conn.ts';
@@ -53,7 +54,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced' };
+  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [] };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   /** The street people are standing on. */
@@ -284,9 +285,10 @@ export class Room {
           const { t: _t, ...patch } = msg;
           // Picking a preset clears the fine-tuning made on top of the last one.
           if (patch.chaos && !patch.tweaks) patch.tweaks = {};
+          if (patch.off) patch.off = WEAPON_IDS.filter((id) => id !== 'wing' && patch.off!.includes(id));
           this.settings = { ...this.settings, ...patch };
           // People find out what jumping does out here.
-          if (this.round instanceof Hangout) this.round.world.rules.flap = this.settings.flap;
+          if (this.round instanceof Hangout) Object.assign(this.round.world.rules, { flap: this.settings.flap, off: this.settings.off });
           // Everyone waits on the street the round will use, so they can look round it first.
           if (this.outside() !== this.map) {
             this.hangAbout();
@@ -390,7 +392,7 @@ export class Room {
   /** Put everybody outside, on a fresh street. */
   private hangAbout(now = Date.now()): void {
     this.map = this.outside();
-    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map, flap: this.settings.flap });
+    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map, flap: this.settings.flap, off: this.settings.off });
     this.newScene();
     this.nextTickAt = now + TICK_MS;
     // Players must hear about the lobby before the first look at it.
