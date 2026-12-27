@@ -164,7 +164,8 @@ describe('which weapons they are', () => {
     const again = (k: number) => all.filter((id, i) => i >= k && all.slice(i - k, i).includes(id)).length / all.length;
     assert.ok(again(1) < 0.04, `${again(1)} twice running`);
     assert.ok(again(3) < 0.14, `${again(3)} within three`);
-    assert.equal(new Set(picks(60, 3)).size, WEAPON_IDS.length - 1);
+    // All but the bell, which does not come out this early.
+    assert.equal(new Set(picks(160, 3)).size, WEAPON_IDS.length - 2);
   });
 
   test('more kinds of thing is not more things', () => {
@@ -187,7 +188,7 @@ describe('which weapons they are', () => {
   test('not where the last one of them came down', () => {
     let near = 0;
     let of = 0;
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 12; seed++) {
       const q = quiet({ seed, supply: 'everywhere', seconds: 90 });
       for (let i = 0; i < 80 * TICK_HZ; i++) {
         q.step();

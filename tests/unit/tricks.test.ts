@@ -26,6 +26,8 @@ function stage(kind?: ThingKind, x = 6, y = 7) {
 describe('deliveries', () => {
   const share = (weirdness: number) => {
     const m = new Mayhem({ seconds: 60, slots: [0], seed: 4, chaos: { ...CHAOS.party.settings, weirdness } });
+    // Late enough for the bell to be about.
+    m.world.tick = 50 * 30;
     const n: Record<string, number> = {};
     for (let i = 0; i < 6000; i++) {
       const id = m.world.supply.pick()!;

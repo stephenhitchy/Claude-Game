@@ -20,7 +20,7 @@ export const LEGENDS = {
   /** The helicopter: how long, how fast it can look elsewhere, how often, how wide, and how far off. */
   news: { lasts: 9, speed: 11, every: 5, wide: 0.75, r: 1.35, reach: 26, takes: 14 },
   /** Last orders. */
-  bell: { lasts: 10, power: 420, knock: 27, lift: 17, not: 40 },
+  bell: { lasts: 10 },
 } as const;
 
 interface Swarm {
@@ -41,7 +41,7 @@ export class Legends {
   private readonly air = new Map<number, Air>();
   /** Somebody has rung it. Everybody has this long. */
   last: { by: number; left: number; cause: number } | null = null;
-  /** Once a night. */
+  /** Once a night (supply.ts). */
   rung = false;
   constructor(private readonly world: ChaosWorld) {}
 
@@ -99,13 +99,13 @@ export class Legends {
   /** Time, ladies and gentlemen. */
   private time(by: Fighter, cause: number): void {
     const { world } = this;
-    const { bell } = LEGENDS;
+    const w = weapon('lastcall');
     this.tell('last', 'lastcall', by.slot, by.body);
     world.block.noise(by.body.x, by.body.y, 9, cause);
     for (const f of world.living()) {
       if (f === by) continue;
       const [dx, dy] = [f.body.x - by.body.x, f.body.y - by.body.y];
-      world.hurt(f, { amount: bell.power, kind: 'blast', cause: world.note('blast', 'lastcall', NOBODY, cause, 'owl', f.slot), dx: dx || 0.01, dy, knock: bell.knock, lift: bell.lift, stun: 1, key: `n${world.tick}` });
+      world.hurt(f, { amount: w.damage, kind: 'blast', cause: world.note('blast', 'lastcall', NOBODY, cause, 'owl', f.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `n${world.tick}` });
     }
     for (const t of [...world.things.values()]) {
       if (t.held >= 0 || t.pad >= 0 || t.fixed || t.hover >= 0) continue;

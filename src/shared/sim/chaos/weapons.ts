@@ -296,7 +296,7 @@ export const WEAPONS = {
     hint: 'Hold right click to look through it. Click. Then it needs a moment.',
     counterplay: 'The lens flashes when it is up. Get close, where it is only a long stick.',
     rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
-    damage: 105, thrown: 0, kind: 'crack', knockback: 17, lift: 6, stun: 0.45, shove: 26,
+    damage: 100, thrown: 0, kind: 'crack', knockback: 17, lift: 6, stun: 0.45, shove: 26,
     range: 44, arc: 0, windup: 0.03, cooldown: 1.25, charges: 5, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
     gun: { spread: 0.075, steady: 0, settle: 0.17, scoped: 1.65, pierce: 1, kick: 5, loud: 4, crits: true, zoom: 2.6 }, steady: 2,
   },
@@ -315,7 +315,7 @@ export const WEAPONS = {
     hint: 'Q rings it. Everybody has ten seconds to do something about you.',
     counterplay: 'Ten seconds, and everybody can see who it was. Knock them out and it never happened.',
     rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
-    damage: 300, thrown: 0, kind: 'blast', knockback: 27, lift: 17, stun: 1, shove: 26,
+    damage: 420, thrown: 0, kind: 'blast', knockback: 27, lift: 17, stun: 1, shove: 26,
     range: 60, arc: 0, windup: 0.9, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 4, muts: [], modes: ['mayhem'],
   },
   bow: {

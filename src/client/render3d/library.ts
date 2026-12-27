@@ -67,7 +67,7 @@ export function again(shelf: Map<string, BufferGeometry>): void {
   // A glove is a box with a fist on the end of it, until somebody presses the button.
   const [box, fist] = [shelf.get('glove_box'), shelf.get('glove_fist')];
   if (box && fist && !shelf.has('glove')) shelf.set('glove', together(box, fist.clone().scale(0.82, 0.82, 0.82).translate(0, 0.34, 0.42)));
-  for (const [name, of] of [['basket', 'trolley'], ['swivel', 'chair'], ['honker', 'goose']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
+  for (const [name, of] of [['basket', 'trolley'], ['swivel', 'chair'], ['honker', 'goose'], ['bees', 'bee']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
 }
 
 let pending: Promise<Library> | null = null;

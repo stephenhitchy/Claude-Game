@@ -108,7 +108,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
       k.box(-0.51, 0, 0.55, 0.98, 0.05, 1.08, { col: '#38936e', r: 0.02, div: 0.3 });
       k.box(0.51, 0, 0.55, 0.98, 0.05, 1.08, { col: '#38936e', r: 0.02, div: 0.3 });
     }, { rx: -1.15 });
-    for (const [x, z, r, c] of [[-0.5, 0.05, 0.36, '#3a3357'], [0.15, -0.1, 0.4, '#2f2b4c'], [0.62, 0.12, 0.3, '#443a63']] as const) k.clay(relief(egg([x, 0.72, z], [r, r * 0.82, r * 0.9]), (a, b, c2) => 0.02 * sin(a * 21) * sin(b * 17 + c2 * 19)), [[x - 0.5, 0.35, z - 0.5], [x + 0.5, 1.15, z + 0.5]], 0.065, { col: c, surf: [0.25, 0, 0, 0] });
+    for (const [x, z, r, c] of [[-0.5, 0.05, 0.36, '#3a3357'], [0.15, -0.1, 0.4, '#2f2b4c'], [0.62, 0.12, 0.3, '#443a63']] as const) k.clay(relief(egg([x, 0.72, z], [r, r * 0.82, r * 0.9]), (a, b, c2) => 0.02 * sin(a * 21) * sin(b * 17 + c2 * 19)), [[x - 0.5, 0.35, z - 0.5], [x + 0.5, 1.15, z + 0.5]], 0.075, { col: c, surf: [0.25, 0, 0, 0] });
     for (const x of [-0.85, 0.85]) for (const z of [-0.42, 0.42]) k.post(x, 0, z, 0.07, 0.07, 0.13, { col: RUBBER, seg: 8 });
   },
   planter(k) {
@@ -116,7 +116,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (const x of [0.95, -0.95]) for (let i = 0; i < 2; i++) k.box(x, 0.03 + i * 0.22, 0, 0.1, 0.205, 0.72, { col: '#935a40', r: 0.03, div: 0.28 });
     for (const x of [0.95, -0.95]) for (const z of [0.4, -0.4]) k.box(x, 0, z, 0.14, 0.52, 0.14, { col: '#6d3f36', r: 0.03 });
     k.box(0, 0.05, 0, 1.84, 0.36, 0.74, { col: '#3b2434', r: 0, div: 0.3 });
-    const bush = (x: number, y: number, z: number, r: number, c: string): void => void k.clay(relief(egg([x, y, z], [r, r * 0.92, r * 0.9]), (a, b, c2) => 0.045 * abs(sin(a * 14 + b * 5) * sin(b * 15) * sin(c2 * 14 + a * 3))), [[x - r - 0.08, y - r, z - r - 0.08], [x + r + 0.08, y + r + 0.05, z + r + 0.08]], 0.052, { col: (a, b, c2, _nx, ny) => tint(c, '#d2ff9a', 0.32 * smooth(0, 1, ny) + 0.15 * speck(a, b, c2, 12)), surf: [0.8, 0, 0, 0] });
+    const bush = (x: number, y: number, z: number, r: number, c: string): void => void k.clay(relief(egg([x, y, z], [r, r * 0.92, r * 0.9]), (a, b, c2) => 0.045 * abs(sin(a * 14 + b * 5) * sin(b * 15) * sin(c2 * 14 + a * 3))), [[x - r - 0.08, y - r, z - r - 0.08], [x + r + 0.08, y + r + 0.05, z + r + 0.08]], 0.059, { col: (a, b, c2, _nx, ny) => tint(c, '#d2ff9a', 0.32 * smooth(0, 1, ny) + 0.15 * speck(a, b, c2, 12)), surf: [0.8, 0, 0, 0] });
     bush(-0.58, 0.62, 0, 0.36, '#2f8a63');
     bush(0.05, 0.72, 0.02, 0.42, '#3a9a68');
     bush(0.62, 0.6, -0.02, 0.35, '#2c7d62');

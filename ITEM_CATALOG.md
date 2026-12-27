@@ -532,7 +532,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Primary | One very straight shot, through one owl and into the next. Then more than a second before another |
 | Secondary | Hold it to look through it: four times nearer from behind, and the camera leans down the street from above. A sixth of a second after it is up it is exact, and hits for 65% more. You walk slowly |
 | Charges | 5 |
-| Damage | 105. 173 through the scope. A third more for somebody in the air |
+| Damage | 100. 165 through the scope. A third more for somebody in the air |
 | Knockback | 17 along, 6 up |
 | Cooldown | 1.25 s, after a wind-up of 0.03 s |
 | Mutations | none |
@@ -578,7 +578,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Primary | Q rings it. Everybody sees who, with a column of light on them and a countdown. Ten seconds later it is over for everybody who is not them |
 | Secondary | None |
 | Charges | 1 |
-| Damage | 300. 420, which is more than anybody has. A full Bubble Tea and all of your health together survive it, just |
+| Damage | 420. More than anybody has. A full Bubble Tea and all of your health together survive it, just |
 | Knockback | 27 along, 17 up |
 | Cooldown | 1.2 s, after a wind-up of 0.9 s |
 | Mutations | none |
