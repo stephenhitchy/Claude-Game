@@ -98,6 +98,8 @@ export class Fame {
   private readonly tube = new CylinderGeometry(1, 1, 1, 7, 1, true);
   private readonly spring = coil();
   private readonly steel = new MeshBasicMaterial({ color: '#8a90a8' });
+  /** When each of them last let something go from a Graviton Caster. */
+  private readonly sent = new Map<number, number>();
   /** Zero Hour: whose it is, and how long is left. */
   last: { slot: number; left: number } | null = null;
 
@@ -251,6 +253,7 @@ export class Fame {
         fx.kick(0.25 * near);
       }
     } else if (e.s === 'fling') {
+      this.sent.set(e.p, this.time);
       const [dx, dy] = [cos(owl?.aim ?? 0), sin(owl?.aim ?? 0)];
       this.flash(from, dx, dy, 0.34, '#7fe0ff');
       fx.kick(0.45 * near);
@@ -306,6 +309,10 @@ export class Fame {
       else fx.ring(e.x / 100, e.y / 100, 3.5 + (10 - (e.n ?? 10)) * 0.35, '#ff3b3b', 0.55, e.z / 100 + 0.6);
       this.last = { slot: e.p, left: e.n ?? 0 };
     } else if (e.s === 'lapse' && id === 'zerohour') this.last = null;
+  }
+  /** Was that thrown by a Graviton Caster? Then nothing says BONK. */
+  sentBy(slot: number): boolean {
+    return this.time - (this.sent.get(slot) ?? -9) < 1.6;
   }
   /** One of them has got there. Sparks and light, off whoever it was. */
   land(e: Extract<RoundEvent, { k: 'hit' }>, calm: boolean): void {

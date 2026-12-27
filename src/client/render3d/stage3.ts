@@ -1104,7 +1104,11 @@ export class Stage3 implements StageLike {
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
           this.fame.hear(e, o, this.hands, mine === -2 ? e.p : mine, calm);
-          if (e.s === 'last') this.glare = Math.max(this.glare, 0.5);
+          if (e.s === 'last') {
+            this.glare = Math.max(this.glare, 0.5);
+            // The street has jokes about being blown through a wall. Not now.
+            overlay.hold(2.6);
+          }
           if (e.s === 'breath' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
           if ((e.s === 'return' || e.s === 'post') && !calm) fx.papers(x, y, z + 1, 8);
           if (e.s === 'leave' && !calm) fx.feathers(x, y, z + 0.4, '#fbf7f0', 9, 0, 2.4);
@@ -1181,7 +1185,7 @@ export class Stage3 implements StageLike {
           // Numbers are for the two people involved, and only when they count.
           if (near && !this.idle && e.by !== e.p) overlay.grudges.hit(e.p === mine ? e.by : e.p);
           if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
-          if (e.w !== undefined) {
+          if (e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by))) {
             // A number says enough.
           } else if (kind === 'crack' && f > 24 && (near || mine < 0)) {
             // Out of the park.
