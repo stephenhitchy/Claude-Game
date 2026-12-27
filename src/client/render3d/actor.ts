@@ -615,7 +615,7 @@ export class Actor {
     this.ouch = Math.max(0, this.ouch - dt * 1.9);
     this.crying = Math.max(0, this.crying - dt);
     const u = this.toy.toy;
-    u.uFlashAmount.value = Actor.gentle ? Math.min(0.4, this.flash) : this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
+    u.uFlashAmount.value = Actor.gentle ? Math.min(0.4, this.flash) : this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.72 : 0.22) : this.flash > 0.35 ? 0.6 : this.flash;
     u.uSoot.value = (pose.soot ?? 0) * 0.85;
     u.uFade.value = (o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1) * this.here * this.veil;
     if (this.kit) this.kit.toy.uFade.value = this.here;
@@ -871,7 +871,7 @@ export class Actor {
     const k = o.aiming ? Math.min(1, this.aiming / weapon('bow').windup) : 0;
     const eased = 1 - (1 - k) ** 2;
     const shake = k >= 1 ? (Math.random() - 0.5) * 0.012 : 0;
-    const back = -0.05 - 0.46 * eased;
+    const back = -0.05 - 0.46 * eased + this.handling.twang;
     const { up, down, arrow } = this.string;
     for (const [m, y] of [[up, 0.455], [down, -0.455]] as const) {
       m.position.set(0, 0.28 + y / 2, back / 2);

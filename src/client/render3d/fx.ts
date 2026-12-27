@@ -181,6 +181,9 @@ export class Fx {
   /** The height of the floor that dust, rings, cracks and scorch marks are on. Whoever asks for one sets it first, and puts it back. */
   low = 0;
 
+  get load(): { bits: number; smoke: number; scars: number } {
+    return { bits: Object.values(this.pools).reduce((n, p) => n + p.bits.length, 0), smoke: this.blaze.count, scars: this.scars.count };
+  }
   /** Seconds since the last explosion. */
   private quiet = 9;
 

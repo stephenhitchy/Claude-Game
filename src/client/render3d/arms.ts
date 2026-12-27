@@ -14,6 +14,8 @@ export interface Arm {
 }
 /** As much longer as an arm gets before it gives up. */
 const GIVE = 1.5;
+/** And one that is all hand. */
+const GIVE_ALL = 2.1;
 
 /** Where the hand is on a wing: near the far end of whatever the last bone moves. */
 function handOf(skin: SkinnedMesh, bone: Object3D, from: Vector3, along: Vector3): Vector3 {
@@ -83,7 +85,7 @@ export function reachFor(arm: Arm, at: Vector3, pole: Vector3, k: number): void 
   const far = Math.max(0.02, D.length());
   D.divideScalar(far);
   // Too far: a longer arm. Too near: a folded one.
-  const long = Math.min(GIVE, Math.max(1, far / ((a + b) * 0.985)));
+  const long = Math.min(fore ? GIVE : GIVE_ALL, Math.max(1, far / ((a + b) * 0.985)));
   const [al, bl] = [a * long, b * long];
   const d = Math.min((al + bl) * 0.9999, Math.max(Math.abs(al - bl) + 0.01, far));
   const along = (al * al + d * d - bl * bl) / (2 * al * d);

@@ -52,7 +52,7 @@ const SPECIAL: Partial<Record<WeaponId, Partial<Feel>>> = {
     view: { up: 2.6, side: 0.55, roll: 0.9, wide: 2.2, back: 0.14, hz: 3.4, ring: 0.72, shake: 0.34, speed: 17 },
     pause: { hit: 28, crit: 45, out: 60 },
     light: { color: '#ffb35c', power: 1, reach: 7, life: 0.11 },
-    flash: 0.62, smoke: 1, wave: 0.18, rest: 0.42,
+    flash: 0.95, smoke: 1, wave: 0.18, rest: 0.42,
   },
   sniper: {
     heft: 0.45,
@@ -62,7 +62,7 @@ const SPECIAL: Partial<Record<WeaponId, Partial<Feel>>> = {
     brace: { back: 0, tight: 0, shake: 0.02 },
     pause: { hit: 34, crit: 55, out: 70 },
     light: { color: '#9fdcff', power: 0.9, reach: 7, life: 0.1 },
-    flash: 0.6, smoke: 0.7, wave: 0.3, rest: 0.95,
+    flash: 0.85, smoke: 0.7, wave: 0.3, rest: 0.95,
   },
   aurum: {
     heft: 0.35,
@@ -71,7 +71,7 @@ const SPECIAL: Partial<Record<WeaponId, Partial<Feel>>> = {
     view: { up: 0.55, side: 0.32, roll: 0.22, wide: 0.5, back: 0.02, hz: 6, ring: 0.6, shake: 0.12, speed: 19 },
     pause: { hit: 0, crit: 14, out: 48 },
     light: { color: '#ffd45c', power: 0.5, reach: 5, life: 0.05 },
-    flash: 0.34, smoke: 0.18, wave: 0, rest: 0.35,
+    flash: 0.5, smoke: 0.18, wave: 0, rest: 0.35,
   },
   lance: {
     heft: 0.85,

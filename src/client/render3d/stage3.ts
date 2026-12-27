@@ -146,6 +146,10 @@ export class Stage3 implements StageLike {
   private shadowQuality: StageSource['shadows'] = 'high';
   private show: EffectsLevel = 'clear';
   private relief = 0;
+  /** How much of everything there is right now, for whoever is keeping an eye on it. */
+  get load(): { bits: number; smoke: number; scars: number } {
+    return this.fx.load;
+  }
   private slow = 0;
   private demo = makeDemo();
   private readonly hops = new Map<string, number>();
@@ -547,7 +551,7 @@ export class Stage3 implements StageLike {
     const id = me.weapon;
     const swing = id === 'maul' && a.handling.swinging ? 1 - a.handling.falling : 0;
     this.recoil.hold(Math.max(a.charge, swing), id ? FEEL[id].brace : PLAIN.brace);
-    this.chase.clear = Math.max(0, a.persona.thick - 0.2) * 0.7 + (Handling.knows(id) ? 0.16 : 0) + (id === 'lance' ? 0.16 : 0);
+    this.chase.clear = Math.max(0, a.persona.thick - 0.2) * 0.7 + (Handling.knows(id) ? 0.36 : 0) + (id === 'lance' ? 0.14 : 0);
   }
   /** Overhead or behind: which camera it is, what is far away, and which way everything flat should face. */
   private exposure = 1;

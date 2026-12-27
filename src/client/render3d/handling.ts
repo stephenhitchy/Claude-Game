@@ -113,6 +113,10 @@ export class Handling {
   get falling(): number {
     return this.swing && !this.swing.landed ? part(this.swing.t, this.swing.hit * TIP, this.swing.hit) : 0;
   }
+  /** A string that has just been let go of: how far forward of straight it is, this instant. */
+  get twang(): number {
+    return this.id === 'bow' && this.since < 0.5 ? 0.09 * sin(this.since * 120) * exp(-this.since * 11) : 0;
+  }
   /** How far up it has been got, 0 to 1. Down again counts as nothing. */
   get lifted(): number {
     return this.swing && !this.swing.landed ? min(1, this.swing.t / (this.swing.hit * TIP)) : 0;
@@ -347,6 +351,16 @@ export class Handling {
     if (grip < 0.03) return;
     const [main, other] = hold.hand === 'R' ? (['R', 'L'] as const) : (['L', 'R'] as const);
     this.grab(main, hold.main, hold, grip);
+    const { since: t2 } = this;
+    if (this.id === 'bow') {
+      // Two of them on the string while there is something to pull; then it is gone, and the hand is still back there.
+      const pulled = 1 - (1 - d.charge) ** 2;
+      const k = d.aiming ? smooth(part(d.charge, 0, 0.12)) : 1 - smooth(part(t2, 0.12, 0.45));
+      if (k > 0.01) this.grab('R', [0, 0.28, -0.07 - 0.46 * (d.aiming ? pulled : 1) - 0.08 * part(t2, 0, 0.1)], hold, grip * k);
+    }
+    // Off the grip, on to the bolt, back, forward, and home again.
+    const working = this.id === 'sniper' ? smooth(part(t2, 0.18, 0.28)) * (1 - smooth(part(t2, 0.74, 0.86))) : 0;
+    if (working > 0.02) this.grab(main, [0.12, 0.27, -0.12 - 0.16 * smooth(part(t2, 0.34, 0.46)) * (1 - smooth(part(t2, 0.52, 0.66)))], hold, grip * working);
     if (hold.other && !(this.id === 'maul' && !this.swing && d.run > 0.6)) this.grab(other, hold.other, hold, grip);
   }
   private grab(side: 'L' | 'R', at: readonly [number, number, number], hold: Hold, k: number): void {

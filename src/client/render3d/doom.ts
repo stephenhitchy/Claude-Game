@@ -27,6 +27,7 @@ export class Doom {
   private left: number | null = null;
   /** The last number that was read out. */
   private said = 0;
+  private silent = 0;
   /** Seconds since it went off. */
   since = 99;
   private x = 0;
@@ -70,6 +71,7 @@ export class Doom {
   toll(n: number, x: number, y: number, z: number, mine: boolean, calm: boolean): void {
     this.left = n;
     this.said = n;
+    this.silent = 0;
     [this.x, this.y, this.z] = [x, y, z];
     const k = 1 - n / LASTS;
     // The ground says it too.
@@ -142,7 +144,7 @@ export class Doom {
     if (this.left !== null) {
       this.left = max(this.said - 1.15, this.left - dt);
       // Nobody has said anything for a while, so nobody is going to.
-      if (this.left < -1.4) this.left = null;
+      if ((this.silent += dt) > 1.9) this.left = null;
     }
     const want = this.left === null ? 0 : smooth(part(LASTS - this.left, 0, LASTS)) * 0.92 + 0.08;
     this.dread += (want - this.dread) * (1 - Math.exp(-dt * (want > this.dread ? 2.2 : 4)));
