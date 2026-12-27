@@ -1,3 +1,4 @@
+import { detailCue, DetailAudio } from './detailAudio.ts';
 import { Crossing, MapSound, hazardCue, hazardMix, toolCue, toolMix } from './mapAudio.ts';
 import { Footwork, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
 import type { StageSource } from './stageTypes.ts';
@@ -32,6 +33,7 @@ let arrivals: SampleBank<keyof typeof stockMix> | undefined;
 let locationAudio: MapSound | undefined;
 let hazards: SampleBank<keyof typeof hazardMix> | undefined;
 let tools: SampleBank<keyof typeof toolMix> | undefined;
+let details: DetailAudio | undefined;
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -58,6 +60,8 @@ export function unlock(): void {
     void locationAudio.load();
     void hazards.load();
     void tools.load();
+    details = new DetailAudio(ctx, bus.fx!);
+    void details.load();
     menus = new SampleBank(ctx, bus.fx!, menuMix, 3, true);
     movement = new SampleBank(ctx, bus.fx!, moveMix, 4);
     pickups = new SampleBank(ctx, bus.fx!, pickupMix, 5, true);
@@ -215,7 +219,9 @@ export function movementAudio() {
     if (rail.update(map === 'desert' ? track : undefined, world.tick, src.take)) hazards?.play('map-train');
     const focus = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
       ? src.room?.players.find(p => p.id === src.you)?.slot : undefined;
-    steps.frame(focus === undefined ? undefined : world.owls.find(o => o.slot === focus), src.take, play);
+    const owl = focus === undefined ? undefined : world.owls.find(o => o.slot === focus);
+    steps.frame(owl, src.take, play);
+    details?.frame(live || src.film ? map : undefined, live, src.take, owl, world);
   };
 }
 
@@ -373,7 +379,7 @@ export const sfx = {
     let n = 0;
     const next = () => {
       const f = 480 + n * 62;
-      tone({ f, to: f * (n % 2 ? 0.72 : 1.45), type: 'triangle', len: 0.07, gain: 0.15 });
+      if (!details?.play('pump', .8, f/590)) tone({ f, to: f * (n % 2 ? 0.72 : 1.45), type: 'triangle', len: 0.07, gain: 0.15 });
       if (++n < 14) squeaks.set(slot, setTimeout(next, Math.max(55, 170 - n * 13)));
     };
     next();
@@ -678,6 +684,17 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
   const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
   const env = environmentCue(e, map);
   const level = e.k === 'clank' ? Math.min(1, e.f / 1500) : involved || e.k === 'break' || e.k === 'gig' ? 1 : 0.58;
+  const accent = detailCue(e);
+  if (accent && (e.k !== 'back' || involved)) {
+    const pitch = e.k === 'jet' ? 1.18 - .34 * e.n / 100
+      : e.k === 'fx' && e.id === 'boink' ? 1.37
+      : e.k === 'swing' && weaponFromCode(e.w) === 'bat' ? .79 : 1;
+    // Stop the charging sequence even when the jet recording wins.
+    if (details?.play(accent, level, pitch)) {
+      if (e.k === 'jet') sfx.pump(false,e.p);
+      if (e.k !== 'hit') return;
+    }
+  }
   const heard = env && (env in machinery
     ? machines?.play(env as keyof typeof machinery)
     : street?.play(env as keyof typeof impacts, level));
@@ -694,6 +711,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'taxi':
       if (!heard) sfx.bump();
       if (e.p === me) sfx.lose();
+      break;
+    case 'pie':
+      if (!pickups?.play('feel-bonus',.57,1.3)) sfx.pie();
       break;
     case 'prize':
       sfx.drop(e.v >= 10);
@@ -801,6 +821,9 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'gig': {
       const key = hazardCue(e, map);
+      // Keep the timed warnings audible over the mechanism.
+      if (e.id === 'bridge' && e.s === 0) details?.play('gear', .55);
+      if (e.id === 'pool' && e.s === 2) details?.play('zap', .48);
       if (!heard && !(key && hazards?.play(key))) gig(e.id, e.s, e.n ?? 0);
       break;
     }

@@ -26,7 +26,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Slapping something with googly eyes makes it change sides',
     animations: 'Slap, carry, throw, belly flop',
     audio: '`swing`, `hit` (`slap`), `flop`',
-    now: 'Synthesized',
+    now: 'Recorded feather swing and slap',
     left: 'Nothing',
   },
   pan: {
@@ -38,7 +38,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Bounces a duck, a thrown pan or a bottle away',
     animations: 'Uppercut from the knees, the throw, the spin',
     audio: '`swing`, `hit` (`clang`), `toss`',
-    now: '**Recording** on the hit (`pan-hit`). The rest synthesized',
+    now: '**Recording** on the hit (`pan-hit`). Recorded swing',
     left: 'Nothing',
   },
   bat: {
@@ -50,7 +50,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Hits ducks, bottles, pans and carts. A cart hit with one goes where the bat says, with whoever is in it',
     animations: 'Wind-up, swing, follow-through',
     audio: '`swing`, `hit` (`crack`), `toss`',
-    now: '**Recording** on the hit (`bat`). The rest synthesized',
+    now: '**Recording** on the hit (`bat`). Recorded swing',
     left: 'Nothing. Leave it alone',
   },
   duck: {
@@ -61,7 +61,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Can be kicked, batted, panned, sent back by an umbrella, or carried off by balloons while it ticks',
     animations: 'Throw, waddle, squeak, swell',
     audio: '`toss`, `boom`',
-    now: '**Recording** as it is thrown or set down (`duck`). The bang is synthesized',
+    now: '**Recording** as it is thrown or set down (`duck`). Recorded squeak and blast',
     left: 'Nothing',
   },
   button: {
@@ -85,7 +85,7 @@ export const BUILT: Record<WeaponId, Built> = {
     counter: 'An umbrella stops all three.',
     animations: 'Two shots, the rope, the pump and the jet, hauling yourself up hand over hand',
     audio: '`tether`, `stuck`, `snap`, `jet`; `act` `hook`, `reel`, `arrive`',
-    now: '**Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Water still uses synthesis',
+    now: '**Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Recorded pump, jet, rope strain and release',
     left: 'Swinging from the grapple like a pendulum was "explore" in his brief. It climbs and does not swing. Try it if people ask',
   },
   soda: {
@@ -120,7 +120,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Dancers can be tied, floated and run over',
     animations: 'Throw, ball, floor, everybody dancing their own way',
     audio: '`toss`; the floor is a zone, not an event',
-    now: '**Recording** as it opens (`disco`)',
+    now: '**Recording** as it opens (`disco`), plus throw and party cues',
     left: 'Nothing',
   },
   balloons: {
@@ -131,7 +131,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'A cart with balloons flies, with everybody in it. A rope hung from something floating takes people along',
     animations: 'Tying, dangling, popping',
     audio: '`fx` (`balloons`), `fx` (`pop`)',
-    now: '**Recording** as they are tied (`balloons`)',
+    now: '**Recording** as they are tied (`balloons`), plus pop and flight wind',
     left: 'Nothing',
   },
   eyes: {
@@ -154,7 +154,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Too big to be scooped by a cart: it stops the cart',
     animations: 'Drinking, growing, stomping, lifting, shrinking',
     audio: '`grow`, `toss`',
-    now: '**Recording** on the drink (`drink`)',
+    now: '**Recording** on the drink (`drink`), plus heavy steps and shrink',
     left: 'Nothing',
   },
   umbrella: {
@@ -249,7 +249,7 @@ export const NEXT: readonly Next[] = [
       ['Counterplay', 'It is light. Anything stops it, and a slap spins it round'],
       ['Animations', 'Sitting, spinning, pushing off, falling off it backwards'],
       ['Audio events', '`act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail` again, with `w` saying it is a chair'],
-      ['Audio now', 'None'],
+      ['Audio now', 'Recordings in audio/standby pending gameplay events'],
       ['Work left', 'Small. `wheels` and `seat` are there. A model, a pose, and how it spins'],
     ],
   },
@@ -265,7 +265,7 @@ export const NEXT: readonly Next[] = [
       ['Counterplay', 'Do not be what is on its list. Or give it a slap: it reconsiders'],
       ['Animations', 'Waddle, neck out, wings up, honk, bite, sulk'],
       ['Audio events', 'New ones: arrives, honks, changes its mind, bites, leaves'],
-      ['Audio now', 'None'],
+      ['Audio now', 'Recordings in audio/standby pending gameplay events'],
       ['Work left', 'Medium. It walks like the raccoons and Biscuit do. A model with a neck, the list, and lines that make the list funny'],
     ],
   },
@@ -281,7 +281,7 @@ export const NEXT: readonly Next[] = [
       ['Counterplay', 'The label shows. Hit them with something small first'],
       ['Animations', 'Licking it, slapping it on, the stamp, the parcel leaving'],
       ['Audio events', 'New ones: stuck on, returned, expired'],
-      ['Audio now', 'None'],
+      ['Audio now', 'Recordings in audio/standby pending gameplay events'],
       ['Work left', 'Medium. Who sent what is known already (`causes`). What is new is sending back things that are not things, like a punch'],
     ],
   },
