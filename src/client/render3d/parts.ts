@@ -1,4 +1,4 @@
-import { Box3, BufferGeometry, Group, type Material, Mesh, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BoxGeometry, BufferGeometry, Color, Group, type Material, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
 
 /**
@@ -95,6 +95,12 @@ export function apart(id: WeaponId, g: BufferGeometry): Map<string, BufferGeomet
   return got;
 }
 
+/** Slots in the back of it, facing whoever is behind: their only way of knowing how full it is. */
+const VENTS: Partial<Record<WeaponId, ReadonlyArray<readonly [number, number, number, number, number, number]>>> = {
+  lance: [0, 1, 2, 3].map((i) => [0, 0.27 + i * 0.07, -0.545, 0.12, 0.03, 0.012] as const),
+};
+const COOL = new Color('#ff6a1c');
+const HOT = new Color('#fff0c4');
 /** A weapon that can be taken hold of, with whatever moves on it as a thing that can be moved. */
 export class Built extends Group {
   readonly part = new Map<string, Group>();
@@ -116,6 +122,20 @@ export class Built extends Group {
       this.add(hinge);
       this.part.set(name, hinge);
     }
+    const at = VENTS[id];
+    if (!at) return;
+    this.vent = new MeshBasicMaterial({ color: '#000000', transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
+    for (const [x, y, z, w, h, d] of at) {
+      const m = new Mesh(new BoxGeometry(w, h, d), this.vent);
+      m.position.set(x, y, z);
+      m.renderOrder = 6;
+      this.add(m);
+    }
+  }
+  private vent: MeshBasicMaterial | null = null;
+  /** Something in there is hot, and it shows: 0 to 1, and past that it is white. */
+  heat(k: number): void {
+    this.vent?.color.copy(COOL).lerp(HOT, Math.min(1, k)).multiplyScalar(0.12 + k * 1.9);
   }
   /** Turned this far, and slid this far, from where it was made. */
   set(name: string, rx = 0, ry = 0, rz = 0, dx = 0, dy = 0, dz = 0): void {

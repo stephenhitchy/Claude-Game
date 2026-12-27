@@ -1,10 +1,12 @@
 import {
-  AdditiveBlending, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion,
+  AdditiveBlending, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion,
   type Scene, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, Vector3, type BufferGeometry, Euler,
 } from 'three';
 import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import type { Quality } from '../stageTypes.ts';
 import { Blaze } from './blaze.ts';
+import { Flares } from './flares.ts';
+import { Scars } from './scars.ts';
 import type { Library } from './library.ts';
 import { type Level, LEVELS } from './clarity.ts';
 import { parting, toyMaterial } from './toy.ts';
@@ -36,8 +38,6 @@ interface Bit {
 }
 const ROOM: Record<Kind, number> = { feather: 220, puff: 150, chunk: 150, shard: 110, spark: 200, flame: 130, drop: 170, paper: 60 };
 const SHARE: Record<Quality, number> = { low: 0.3, medium: 0.65, high: 1 };
-const DECALS = 34;
-const CRACKS = 12;
 const STARS = 48;
 /** What faces the camera, faces this way. */
 const TOWARD = new Quaternion().setFromEuler(new Euler(-ELEVATION, Math.PI / 4, 0, 'YXZ'));
@@ -130,45 +130,6 @@ export function smudge(inner = 0.0, power = 1.6): CanvasTexture {
   return t;
 }
 
-/** Broken paving, drawn once: jagged lines that fork as they run outward. */
-function fracture(): CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  g.lineCap = g.lineJoin = 'round';
-  g.strokeStyle = '#fff';
-  const run = (x: number, y: number, a: number, len: number, w: number) => {
-    g.beginPath();
-    g.moveTo(x, y);
-    let [px, py] = [x, y];
-    for (let d = 0; d < len; d += 9) {
-      a += rand(-0.55, 0.55);
-      px += Math.cos(a) * 9;
-      py += Math.sin(a) * 9;
-      g.lineTo(px, py);
-      if (w > 1.6 && Math.random() < 0.28) {
-        const [bx, by] = [px, py];
-        g.lineWidth = w;
-        g.stroke();
-        run(bx, by, a + (Math.random() < 0.5 ? 0.8 : -0.8), len * 0.4, w * 0.55);
-        g.beginPath();
-        g.moveTo(bx, by);
-      }
-    }
-    g.lineWidth = w;
-    g.stroke();
-  };
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + rand(-0.2, 0.2);
-    run(128 + Math.cos(a) * 14, 128 + Math.sin(a) * 14, a, rand(55, 100), rand(3, 5.5));
-  }
-  const pit = g.createRadialGradient(128, 128, 0, 128, 128, 42);
-  pit.addColorStop(0, 'rgba(255,255,255,.75)');
-  pit.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = pit;
-  g.fillRect(0, 0, 256, 256);
-  return new CanvasTexture(c);
-}
 /** The shape comics put behind a punch. */
 function burst(points: number, inner: number): Shape {
   const s = new Shape();
@@ -201,8 +162,8 @@ export class Fx {
   private readonly blaze: Blaze;
   private readonly pows: Pow[] = [];
   private readonly comets: Comet[] = [];
-  private readonly cracks: Array<{ mesh: Mesh; t: number; life: number }> = [];
-  private crackAt = 0;
+  readonly scars: Scars;
+  readonly flares: Flares;
   private readonly stars: InstancedMesh;
   private starAt = 0;
   private readonly m = new Matrix4();
@@ -212,10 +173,6 @@ export class Fx {
   private readonly pools: Record<Kind, Pool>;
   private readonly rings: Array<{ mesh: Mesh; t: number; life: number; r: number }> = [];
   private readonly balls: Array<{ mesh: Mesh; t: number; life: number; r: number }> = [];
-  private readonly marks: Array<{ mesh: Mesh; t: number; r: number; k: number }> = [];
-  private markAt = 0;
-  private readonly flashLight = new PointLight('#ffb35c', 0, 11, 1.4);
-  private flash = 0;
   private share = 1;
   /** How busy the last second has been, 0-1. */
   private crowd = 0;
@@ -243,15 +200,6 @@ export class Fx {
       drop: new Pool(cube, new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }), ROOM.drop, false),
     };
     for (const p of Object.values(this.pools)) scene.add(p.mesh);
-    const soft = smudge(0.15, 1.3);
-    const flat = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    for (let i = 0; i < DECALS; i++) {
-      const m = new Mesh(flat, new MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-      m.visible = false;
-      m.renderOrder = 1;
-      this.marks.push({ mesh: m, t: 0, r: 0, k: 0 });
-      scene.add(m);
-    }
     const hoop = this.hoop();
     for (let i = 0; i < 8; i++) {
       const m = new Mesh(hoop, new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false }));
@@ -266,17 +214,10 @@ export class Fx {
       scene.add(m);
       this.balls.push({ mesh: m, t: 9, life: 0.2, r: 1 });
     }
-    scene.add(this.flashLight);
 
     this.blaze = new Blaze(scene);
-    const broken = fracture();
-    for (let i = 0; i < CRACKS; i++) {
-      const m = new Mesh(flat, new MeshBasicMaterial({ map: broken, color: '#0b0820', transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -5 }));
-      m.visible = false;
-      m.renderOrder = 1;
-      this.cracks.push({ mesh: m, t: 99, life: 9 });
-      scene.add(m);
-    }
+    this.scars = new Scars(scene);
+    this.flares = new Flares(scene);
     const loud = (color: string) => new MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, fog: false, side: DoubleSide });
     const rays = Array.from({ length: 13 }, (_, i) => {
       const a = (i / 13) * Math.PI * 2 + rand(-0.12, 0.12);
@@ -399,20 +340,9 @@ export class Fx {
     s.mesh.position.set(x, z, y);
     (s.mesh.material as MeshBasicMaterial).color.set(color);
   }
-  mark(x: number, y: number, r: number, color: string, opacity: number): void {
-    // Burning the same spot twice does not make it blacker than black.
-    const old = this.marks.find((q) => q.mesh.visible && Math.hypot(q.mesh.position.x - x, q.mesh.position.z - y) < Math.min(q.r, r) * 0.75);
-    const slot = old ?? this.marks[this.markAt++ % DECALS]!;
-    Object.assign(slot, { t: 0, r: Math.max(r, old?.r ?? 0), k: opacity });
-    r = slot.r;
-    const m = slot.mesh;
-    m.position.set(x, this.low + 0.012 + (this.markAt % 9) * 0.0015, y);
-    m.rotation.y = rand(0, 6.28);
-    m.scale.set(r * rand(0.9, 1.15), 1, r * rand(0.8, 1.05));
-    const mat = m.material as MeshBasicMaterial;
-    mat.color.set(color);
-    mat.opacity = opacity;
-    m.visible = true;
+  /** Burnt, or dirty, and it is staying that way. */
+  mark(x: number, y: number, r: number, _color: string, opacity: number): void {
+    this.scars.add('burn', x, y, this.low, r, { dark: opacity });
   }
 
   /* ---------- contact ---------- */
@@ -430,14 +360,8 @@ export class Fx {
     (p.root.material as MeshBasicMaterial).color.set(color);
   }
   /** The paving did not enjoy that either. */
-  crack(x: number, y: number, r: number, life = 8): void {
-    const c = this.cracks[this.crackAt++ % CRACKS]!;
-    c.t = 0;
-    c.life = life;
-    c.mesh.position.set(x, this.low + 0.015 + (this.crackAt % 5) * 0.001, y);
-    c.mesh.rotation.y = rand(0, 6.28);
-    c.mesh.scale.set(r, 1, r);
-    c.mesh.visible = true;
+  crack(x: number, y: number, r: number, o: Parameters<Scars['add']>[5] = {}): void {
+    this.scars.add('crack', x, y, this.low, r, { dark: 0.72, keep: 0.6, ...o });
   }
   /** Something heavy arrives. `k` runs from a stumble (0.3) to a problem (1.3). */
   slam(x: number, y: number, k: number, calm: boolean): void {
@@ -449,9 +373,23 @@ export class Fx {
     }
     this.ring(x, y, 0.8 + k * 1.1, '#fff0d8', 0.3);
     if (k > 0.75) {
-      this.crack(x, y, 0.55 + k * 0.5, 4);
+      this.crack(x, y, 0.55 + k * 0.5, { dark: 0.55, keep: 0.4 });
       for (let i = 0; i < 5; i++) this.debris(x, y, this.low + 0.1, ['#8f88b8', '#6a6496'], 2.4 + k * 1.6, 0.45);
     }
+  }
+  /** A lump of dust or smoke, going somewhere. With some `heat` in it, it was on fire first. */
+  puffAt(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, heat = -3): void {
+    if (Math.random() > Math.max(0.35, this.share)) return;
+    this.blaze.add({ x, y, z, vx, vy, vz, from: size * 0.35, to: size, heat, cool: heat > 0 ? 0.3 : 9, life, drag: 4.6, rise: 0.7 });
+  }
+  /** Dark, thick, and in no hurry. For whatever is left of something. */
+  column(x: number, y: number, z: number, size: number): void {
+    if (this.blaze.count > 130) return;
+    this.blaze.add({ x, y, z: z + 0.15, vx: rand(0.1, 0.5), vy: rand(-0.35, 0.05), vz: rand(1.5, 2.3), from: size * 0.35, to: size * rand(0.8, 1.25), heat: rand(-0.1, 0.4), cool: 0.5, life: rand(1.5, 2.4), drag: 0.3, rise: 0.3, shade: 0.3 });
+  }
+  /** A thread of smoke off something hot. */
+  wisp(x: number, y: number, z: number, size: number, life: number): void {
+    this.blaze.add({ x, y, z, vx: rand(-0.08, 0.08), vy: rand(-0.08, 0.08), vz: rand(0.35, 0.6), from: size * 0.6, to: size * 1.7, heat: -3, cool: 9, life, drag: 0.5, rise: 0.25 });
   }
   /** Left behind by anything flying. */
   wake(x: number, y: number, z: number): void {
@@ -491,14 +429,12 @@ export class Fx {
     const b = this.balls.toSorted((p, v) => v.t / v.life - p.t / p.life)[0]!;
     Object.assign(b, { t: 0, life: first ? 0.2 : 0.1, r: r * (first ? 1.15 : 0.6) });
     b.mesh.position.set(x, this.low + 0.5, y);
-    this.flash = calm ? 0.6 : first ? 1 : Math.max(this.flash, 0.4);
-    this.flashLight.position.set(x, this.low + 1.8, y);
-    this.flashLight.distance = 9 + r * 5;
+    this.flares.flash(x, y, this.low + 1.8, '#ffb35c', calm ? 2 : first ? 5.6 : 1.4, 9 + r * 5, first ? 0.34 : 0.2);
     this.ring(x, y, r * 1.75, '#ffe2b0', 0.34);
     this.ring(x, y, r * 1.15, '#ff9a4a', 0.55);
     if (!calm) this.pow(x, y, this.low + 1.1, r * 0.95, '#ff7a1f');
     this.mark(x, y, r * 0.95, '#0a0616', 0.78);
-    this.crack(x, y, r * 0.85, 8 * linger);
+    this.crack(x, y, r * 0.85, { hot: '#ff6a1c', cool: 2.2 });
 
     // The ball itself, already bigger than it should be.
     const { blaze } = this;
@@ -615,19 +551,6 @@ export class Fx {
       (p.core.material as MeshBasicMaterial).opacity = Math.min(1, (1 - k) * 3);
       (p.lines.material as MeshBasicMaterial).opacity = Math.min(1, (1 - k) * 1.8);
     }
-    for (const q of this.marks) {
-      if (!q.mesh.visible) continue;
-      // Always there, never the darkest thing on the street for long.
-      q.t += dt;
-      (q.mesh.material as MeshBasicMaterial).opacity = q.k * Math.max(0.42, 1 - Math.max(0, q.t - 2) * 0.12);
-    }
-    for (const c of this.cracks) {
-      if ((c.t += dt) > c.life) {
-        c.mesh.visible = false;
-        continue;
-      }
-      (c.mesh.material as MeshBasicMaterial).opacity = (this.level.part ? 0.56 : 0.72) * Math.min(1, (c.life - c.t) / 2.5);
-    }
     for (let i = this.comets.length - 1; i >= 0; i--) {
       const c = this.comets[i]!;
       c.t += dt;
@@ -663,20 +586,21 @@ export class Fx {
     this.stars.count = this.starAt;
     this.stars.instanceMatrix.needsUpdate = true;
     this.starAt = 0;
-    this.flash = Math.max(0, this.flash - dt * 3.1);
-    this.flashLight.intensity = this.flash * this.flash * 260;
+    this.scars.step(dt);
+    this.flares.step(dt);
     this.shake = Math.max(0, this.shake - dt * 2.6);
   }
   clear(): void {
     for (const p of Object.values(this.pools)) p.bits.length = 0;
-    for (const m of this.marks) m.mesh.visible = false;
-    for (const c of this.cracks) c.t = 99;
+    this.scars.clear();
+    this.flares.clear();
     this.blaze.clear();
     this.comets.length = this.embers.length = this.blasts.length = 0;
-    this.shake = this.flash = this.crowd = 0;
+    this.shake = this.crowd = 0;
   }
   dispose(): void {
     this.blaze.dispose();
+    this.scars.dispose();
     for (const p of Object.values(this.pools)) {
       this.scene.remove(p.mesh);
       p.mesh.dispose();

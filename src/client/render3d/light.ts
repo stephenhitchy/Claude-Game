@@ -58,11 +58,22 @@ export class Night {
     renderer.shadowMap.type = PCFShadowMap;
     this.setShadows(renderer, quality);
   }
+  private readonly is = { moon: 2.5, fill: 1.2 };
+  /** Somebody is standing in front of it. 1 is nobody. */
+  dim = 1;
+  /** The colours they are, whatever anybody has done to them since. */
+  reset(): void {
+    this.dim = 1;
+    this.moon.color.set('#c3cfff');
+    this.fill.color.set('#8d8ce8');
+  }
   /** The moon picks up the slack when the street lamps go. `out` is how many are broken. */
   dusk(out: number, dt: number): void {
     const k = Math.min(1, dt * 1.5);
-    this.moon.intensity += (2.5 + Math.min(5, out) * 0.2 - this.moon.intensity) * k;
-    this.fill.intensity += (1.2 + Math.min(5, out) * 0.17 - this.fill.intensity) * k;
+    this.is.moon += (2.5 + Math.min(5, out) * 0.2 - this.is.moon) * k;
+    this.is.fill += (1.2 + Math.min(5, out) * 0.17 - this.is.fill) * k;
+    this.moon.intensity = this.is.moon * this.dim;
+    this.fill.intensity = this.is.fill * this.dim;
   }
   setShadows(renderer: WebGLRenderer, quality: ShadowQuality): void {
     renderer.shadowMap.enabled = quality !== 'off';

@@ -175,10 +175,10 @@ export class Street {
     private readonly lib: Library,
     private readonly fx: Fx,
   ) {
-    this.near = toyMaterial({ rim: 0.28, airy: true });
-    this.grown = toyMaterial({ rim: 0.28, cutaway: true, airy: true });
-    this.paint = new Map(CAR_PAINT.map((c) => [c, toyMaterial({ rim: 0.28, accent: c })]));
-    this.tall = toyMaterial({ rim: 0.28, cutaway: true });
+    this.near = toyMaterial({ mains: true, rim: 0.28, airy: true });
+    this.grown = toyMaterial({ mains: true, rim: 0.28, cutaway: true, airy: true });
+    this.paint = new Map(CAR_PAINT.map((c) => [c, toyMaterial({ mains: true, rim: 0.28, accent: c })]));
+    this.tall = toyMaterial({ mains: true, rim: 0.28, cutaway: true });
     this.ash = [0.05, 0.3, 0.55, 0.75, 0.88].map((k) => {
       const m = toyMaterial({ rim: 0.12 * (1 - k * 0.6) });
       m.toy.uSoot.value = 0.18 + k * 0.12;
@@ -267,7 +267,7 @@ export class Street {
     this.arrows = new InstancedMesh(new ShapeGeometry(chev).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#fff3c9', transparent: true, opacity: 0.8, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }), 12);
     this.arrows.frustumCulled = false;
     this.arrows.count = 0;
-    const own = toyMaterial({ rim: 0.3 });
+    const own = toyMaterial({ mains: true, rim: 0.3 });
     this.taxi = { mesh: new Mesh(lib.props.get('taxi')!, own), own };
     this.taxi.mesh.castShadow = true;
     this.taxi.mesh.visible = false;
@@ -288,17 +288,17 @@ export class Street {
     to.add(b);
   }
   private build(g: Group): void {
-    const plain = toyMaterial({ rim: 0.16 });
+    const plain = toyMaterial({ mains: true, rim: 0.16 });
     // Ground a step darker than the birds, so the birds win.
-    const flat = toyMaterial({ rim: 0.02 });
+    const flat = toyMaterial({ mains: true, rim: 0.02 });
     flat.color.set('#c2b9d2');
-    const far = toyMaterial({ rim: 0, far: true });
+    const far = toyMaterial({ mains: true, rim: 0, far: true });
     let duck: Mesh | null = null;
     g.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       o.material = o.name.endsWith('ground') ? flat : o.name === 'skyline' || o.name === 'strip_far' ? far : plain;
       if (o.name === 'landmark') {
-        const m = toyMaterial({ rim: 0.16 });
+        const m = toyMaterial({ mains: true, rim: 0.16 });
         o.material = m;
         this.landmark.push(m);
       }
@@ -359,7 +359,7 @@ export class Street {
     const out = midnight(world.map, this.now);
     for (const l of this.lamps) {
       const lit = !out && l.here && !dark.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`);
-      l.on += ((lit ? 1 : 0) - l.on) * Math.min(1, dt * 20);
+      l.on += ((lit ? this.power(l.x, l.y) : 0) - l.on) * Math.min(1, dt * 24);
       l.pool.visible = l.on > 0.01;
       (l.pool.material as MeshBasicMaterial).opacity = 0.24 * l.on;
     }
@@ -447,9 +447,9 @@ export class Street {
         const group = new Group();
         const slabs = new Map<string, BufferGeometry>();
         const props = new Map<string, BufferGeometry>();
-        const flat = toyMaterial({ rim: 0.02 });
+        const flat = toyMaterial({ mains: true, rim: 0.02 });
         flat.color.set('#c2b9d2');
-        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0, far: true })];
+        const [plain, far] = [toyMaterial({ mains: true, rim: 0.16 }), toyMaterial({ mains: true, rim: 0, far: true })];
         for (const o of [...file.children]) {
           if (!(o instanceof Mesh)) continue;
           const part = o.name.slice(id.length + 1);
@@ -478,9 +478,9 @@ export class Street {
   private elsewhere(map: StreetMap): Group {
     const g = new Group();
     const { ground, behind, far } = awayGeometry(map);
-    const flat = toyMaterial({ rim: 0.02 });
+    const flat = toyMaterial({ mains: true, rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0, far: true })]] as const) {
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ mains: true, rim: 0.16 })], ['far', far, toyMaterial({ mains: true, rim: 0, far: true })]] as const) {
       const m: Mesh = new Mesh(shape, material);
       m.name = name;
       m.receiveShadow = shape !== far;
@@ -495,13 +495,13 @@ export class Street {
   private floors: Mesh | null = null;
   /** The District's ground and what is behind it, as boxes, and the part of the dance floor that lights up. */
   private newTown: Group | null = null;
-  private readonly dance = toyMaterial({ rim: 0.02 });
+  private readonly dance = toyMaterial({ mains: true, rim: 0.02 });
   private build2(map: StreetMap): Group {
     const g = new Group();
     const { ground, behind, lit } = districtGeometry(map);
-    const flat = toyMaterial({ rim: 0.02 });
+    const flat = toyMaterial({ mains: true, rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['lit', lit, this.dance]] as const) {
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ mains: true, rim: 0.16 })], ['lit', lit, this.dance]] as const) {
       const m: Mesh = new Mesh(shape, material);
       m.name = name;
       m.receiveShadow = true;
@@ -562,7 +562,7 @@ export class Street {
       const made = land?.size ? this.art.get(this.map.id)?.slabs.get(`slab_${t.id}`) : null;
       const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.model(geo));
       if (!g) return;
-      const own = special ? toyMaterial({ rim: 0.3 }) : null;
+      const own = special ? toyMaterial({ mains: true, rim: 0.3 }) : null;
       const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : land?.size || t.kind === 'post' ? this.tall : TALL.has(t.kind) ? this.grown : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
@@ -934,6 +934,12 @@ export class Street {
   }
 
   /** Everything near a bang jumps. */
+  /** How much electricity a lamp is getting. Somebody else may have views about that. */
+  power: (x: number, y: number) => number = () => 1;
+  /** Everything that is not nailed down has started to walk. */
+  tremble(k: number): void {
+    if (k > 0) for (const q of this.props.values()) q.rattle = Math.max(q.rattle, k);
+  }
   shock(x: number, y: number, r: number): void {
     for (const q of this.props.values()) {
       const d = Math.hypot(q.mesh.position.x - x, q.mesh.position.z - y);

@@ -336,8 +336,16 @@ export class Actor {
   /** Your swing landed on somebody. Both of you feel it. */
   onConnect(force: number): void {
     this.brain.onConnect(force);
-    this.freeze = Math.max(this.freeze, Math.min(0.11, 0.03 + force * 0.005));
+    this.pause(Math.min(0.09, 0.02 + force * 0.004));
+    this.handling.connect(Math.min(2, force / 12));
   }
+  /** Their half of the moment of contact. They stop. They do not flash: nothing happened to them. */
+  pause(seconds: number): void {
+    this.stopped = Math.max(this.stopped, seconds);
+  }
+  private stopped = 0;
+  /** Set for everybody at once, for somebody who would rather nothing flickered. */
+  static gentle = false;
   /** Something big went off nearby. Clothes notice. */
   gust(x: number, y: number, k: number): void {
     const rel = facing(Math.atan2(this.last.y - y, this.last.x - x)) - this.yaw;
@@ -371,7 +379,8 @@ export class Actor {
   update(frame: number, o: OwlView, around: Surroundings, fixedYaw?: number): void {
     // Contact: this owl, and only this owl, holds its breath. The world does not.
     this.freeze = Math.max(0, this.freeze - frame);
-    const dt = this.freeze > 0 && !around.calm ? frame * 0.05 : frame;
+    this.stopped = Math.max(0, this.stopped - frame);
+    const dt = (this.freeze > 0 || this.stopped > 0) && !around.calm ? frame * 0.05 : frame;
     this.dt = frame;
     const pose = this.brain.update(frame, o, around);
     // Wings full. Whatever else it was holding can wait.
@@ -606,7 +615,7 @@ export class Actor {
     this.ouch = Math.max(0, this.ouch - dt * 1.9);
     this.crying = Math.max(0, this.crying - dt);
     const u = this.toy.toy;
-    u.uFlashAmount.value = this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
+    u.uFlashAmount.value = Actor.gentle ? Math.min(0.4, this.flash) : this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
     u.uSoot.value = (pose.soot ?? 0) * 0.85;
     u.uFade.value = (o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1) * this.here * this.veil;
     if (this.kit) this.kit.toy.uFade.value = this.here;
@@ -884,8 +893,11 @@ export class Actor {
     const id = pose.weapon ?? null;
     const slow = id ? weapon(id).primary : null;
     const charge = o.aiming && (slow === 'charge' || slow === 'draw') ? Math.min(1, this.aiming / weapon(id!).windup) : 0;
+    this.charge = charge;
     return { id, aim: wrap(facing(o.aim) - this.yaw), aiming: !!o.aiming, charge, run, step: this.step, turning, loose, size: this.persona.grip.size * (o.giant ? 1.5 : 1), calm };
   }
+  /** How much of what it needs it has had, 0 to 1. */
+  charge = 0;
   /** It went off, whatever it was: `hit` is how long until it lands, for the ones that have to come down first. */
   fired(id: WeaponId): void {
     if (!Handling.knows(id)) return;

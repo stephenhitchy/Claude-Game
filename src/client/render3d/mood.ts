@@ -1,12 +1,13 @@
 import {
   AdditiveBlending, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, type Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3,
+  MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, type Scene, ShaderMaterial, SphereGeometry, TubeGeometry, Vector2, Vector3, Vector4,
 } from 'three';
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { LAMPS, lampsOf } from './street.ts';
 import type { Quality } from '../stageTypes.ts';
 import type { Fx } from './fx.ts';
 import { smudge } from './fx.ts';
+import { WAVES } from './warp.ts';
 
 /**
  * Air, damp and electricity. None of it can be touched, all of it stays under
@@ -198,14 +199,16 @@ export class Mood {
   }
 
   /** `dark` names the lamps that have been put out. */
-  update(dt: number, dark: ReadonlySet<string>, calm: boolean): void {
+  update(dt: number, dark: ReadonlySet<string>, calm: boolean, power: (x: number, y: number) => number = () => 1): void {
     this.time += dt;
     const { time: t } = this;
     if (this.rich) {
       for (const [i, s] of this.streaks.entries()) (s.material as MeshBasicMaterial).opacity = (s.userData.k as number) * (0.93 + (calm ? 0 : 0.07 * Math.sin(t * 2.1 + i * 2)));
       let n = 0;
       for (const c of this.cones) {
-        c.visible = this.here(c) && !dark.has(c.userData.key as string);
+        const on = power(c.position.x, c.position.z);
+        c.visible = on > 0.15 && this.here(c) && !dark.has(c.userData.key as string);
+        (c.material as ShaderMaterial).uniforms.uK!.value = 0.16 * on;
         for (let i = 0; i < 5; i++) {
           // Round and round, never quite arriving.
           const a = t * (1.6 + i * 0.5) * (i % 2 ? 1 : -1) + i * 2.2 + c.position.x;
@@ -239,22 +242,47 @@ export class Mood {
 /** The last thing that happens to every pixel: deeper corners, cooler shadows, warmer lights. */
 export const GRADE = {
   name: 'Grade',
-  uniforms: { tDiffuse: { value: null }, uFlash: { value: 0 }, uFocus: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uFlash: { value: 0 }, uFocus: { value: 0 }, uTint: { value: new Color('#fff2d6') }, uWave: { value: Array.from({ length: WAVES }, () => new Vector4()) }, uHaze: { value: new Vector4() }, uHeat: { value: new Vector2() }, uWide: { value: 1.78 }, uTime: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse;
-uniform float uFlash, uFocus;
+uniform float uFlash, uFocus, uWide, uTime;
+uniform vec3 uTint;
+uniform vec4 uWave[${WAVES}];
+uniform vec4 uHaze;
+uniform vec2 uHeat;
 varying vec2 vUv;
 void main() {
-  vec2 d = vUv - 0.5;
+  vec2 at = vUv;
+  float edge = 0.0;
+  // A wall of air: whatever is behind the front of it is somewhere else for a moment.
+  for (int i = 0; i < ${WAVES}; i++) {
+    vec4 w = uWave[i];
+    if (w.w == 0.0) continue;
+    vec2 off = (vUv - w.xy) * vec2(uWide, 1.0);
+    float r = length(off);
+    float wide = 0.035 + w.z * 0.22;
+    float front = exp(-pow((r - w.z) / wide, 2.0));
+    vec2 out2 = off / max(r, 0.001) / vec2(uWide, 1.0);
+    at -= out2 * front * w.w * 0.045;
+    edge += front * abs(w.w);
+  }
+  if (uHeat.x > 0.0) {
+    vec2 s = vec2(uWide, 1.0);
+    vec2 pa = (vUv - uHaze.xy) * s, ba = (uHaze.zw - uHaze.xy) * s;
+    float t = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+    float k = smoothstep(uHeat.y, 0.0, length(pa - ba * t)) * uHeat.x;
+    at += vec2(sin(vUv.y * 90.0 + uTime * 21.0) + sin(vUv.y * 41.0 - uTime * 13.0), sin(vUv.x * 70.0 - uTime * 17.0)) * k * 0.0022;
+  }
+  vec2 d = at - 0.5;
   // A blow pulls the colours apart at the edges, for a frame or two.
-  vec2 off = d * dot(d, d) * uFocus * 0.05;
-  vec3 c = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
+  vec2 off = d * (dot(d, d) * uFocus * 0.05 + min(edge, 1.0) * 0.006);
+  vec3 c = vec3(texture2D(tDiffuse, at - off).r, texture2D(tDiffuse, at).g, texture2D(tDiffuse, at + off).b);
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, 1.12);
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.14);
   c += mix(vec3(0.006, -0.004, 0.030), vec3(0.03, 0.016, -0.02), smoothstep(0.12, 0.85, l));
   c *= 1.0 - dot(d, d) * 0.4;
-  gl_FragColor = vec4(mix(c, vec3(1.0, 0.95, 0.84), uFlash), 1.0);
+  gl_FragColor = vec4(mix(c, uTint, uFlash), 1.0);
 }`,
 };

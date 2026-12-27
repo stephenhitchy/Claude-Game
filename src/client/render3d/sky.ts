@@ -120,6 +120,7 @@ export class Sky {
     this.where = id;
     const { edge, night, moon } = EDGES[id] ?? { edge: 'town' as const, night: '#ffffff', moon: true };
     this.dome.color.set(night);
+    this.night.set(night);
     this.town.visible = edge === 'town';
     this.wild.visible = edge !== 'town' && edge !== 'none';
     this.lights[0].visible = this.lights[1].visible = moon;
@@ -143,6 +144,11 @@ export class Sky {
     if (this.wild.instanceColor) this.wild.instanceColor.needsUpdate = true;
   }
   /** Goes where the eye goes, so it is never any nearer. */
+  /** The colour the night is, on this map, and the colour it is being. */
+  readonly night = new Color('#ffffff');
+  get dye(): Color {
+    return this.dome.color.copy(this.night);
+  }
   update(on: boolean, x: number, y: number, z: number, map: MapId = 'corner'): void {
     if (on && map !== this.where) this.go(map);
     this.root.visible = on;

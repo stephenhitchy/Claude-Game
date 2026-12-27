@@ -81,6 +81,8 @@ export class Handling {
   private readonly e = new Euler();
   private readonly m = new Matrix4();
   readonly muzzle = new Vector3();
+  /** Both ends of the head of a maul, for whatever is coming off it. */
+  readonly head = { a: new Vector3(), b: new Vector3() };
 
   constructor(
     private readonly rig: Rig,
@@ -109,7 +111,11 @@ export class Handling {
   }
   /** 0 on the way up, 1 the moment it lands, and still 1 while they get their breath back. */
   get falling(): number {
-    return this.swing ? part(this.swing.t, this.swing.hit * TIP, this.swing.hit) : 0;
+    return this.swing && !this.swing.landed ? part(this.swing.t, this.swing.hit * TIP, this.swing.hit) : 0;
+  }
+  /** How far up it has been got, 0 to 1. Down again counts as nothing. */
+  get lifted(): number {
+    return this.swing && !this.swing.landed ? min(1, this.swing.t / (this.swing.hit * TIP)) : 0;
   }
   get swinging(): boolean {
     return !!this.swing;
@@ -333,6 +339,10 @@ export class Handling {
     this.moving(dt, d);
     hand.updateMatrixWorld(true);
     this.muzzle.fromArray(hold.muzzle as unknown as number[]).applyMatrix4(this.built.matrixWorld);
+    if (this.id === 'maul') {
+      this.head.a.set(0, 0.6, 0).applyMatrix4(this.built.matrixWorld);
+      this.head.b.set(0, 1.06, 0).applyMatrix4(this.built.matrixWorld);
+    }
     const grip = 1 - this.limp;
     if (grip < 0.03) return;
     const [main, other] = hold.hand === 'R' ? (['R', 'L'] as const) : (['L', 'R'] as const);
@@ -374,6 +384,7 @@ export class Handling {
       this.drumAt += dt * (k > 0 ? 2 + 26 * k * k : max(0, 14 * (1 - t / 1.4)));
       for (let i = 0; i < 5; i++) b.set(`ring${i}`, 0, 0, this.drumAt * (i % 2 ? -1 : 1), 0, 0, 0.02 * k * sin(this.time * 8 + i));
       b.set('mouth', 0, 0, this.drumAt * 0.25, 0, 0, 0.05 * k - shut * 0.4);
+      b.heat(d.aiming ? 0.12 + 0.95 * d.charge ** 1.4 : 0.1 + 0.75 * max(0, 1 - t / 1.6));
     } else if (this.id === 'maul') {
       this.drumAt += dt * (1.2 + (this.swing ? 16 : 0));
       b.set('core', 0, 0, this.drumAt);

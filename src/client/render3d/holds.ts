@@ -56,17 +56,17 @@ export interface Hold {
   muzzle: readonly [number, number, number];
 }
 const at = (x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0): Place => ({ x, y, z, pitch, yaw, roll });
-/** Clear of the coat, whoever is in it. */
-const beside = (f: Frame) => 0.12 + f.deep * 0.55;
+/** Clear of the coat, whoever is in it, and far enough out to be seen from behind them. */
+const beside = (f: Frame) => 0.25 + f.deep * 0.62;
 
 /** One arm, held out. */
 const pistol: Omit<Hold, 'main' | 'muzzle' | 'size'> = {
   hand: 'R',
-  ready: (f) => at(-f.wide * 0.95, f.high - f.arm * 0.4, f.deep * 0.45 + f.arm * 0.62, 0.05, 0.06),
-  run: (f) => at(-f.wide * 1.15, f.high - f.arm * 0.12, f.deep * 0.35 + f.arm * 0.42, 0.85, 0),
-  aim: (f) => at(-f.wide * 0.86, f.high + f.arm * 0.03, f.deep * 0.35 + f.arm * 0.94),
+  ready: (f) => at(-f.wide - 0.2, f.high - f.arm * 0.36, f.deep * 0.4 + f.arm * 0.6, 0.06, 0.04),
+  run: (f) => at(-f.wide - 0.2, f.high - f.arm * 0.1, f.deep * 0.3 + f.arm * 0.4, 0.85, 0),
+  aim: (f) => at(-f.wide - 0.2, f.high + f.arm * 0.2, f.deep * 0.3 + f.arm * 0.9),
   stance: { spineY: 0.16, headY: -0.14, legs: -0.1 },
-  using: { spineY: 0.42, spineX: 0.04, headY: -0.4, legs: -0.22, crouch: 0.02, spare: 0.5 },
+  using: { spineY: 0.2, spineX: 0.04, headY: -0.2, legs: -0.22, crouch: 0.02, spare: 0.45 },
   elbows: [[-0.55, -0.8, 0], [0.7, -0.5, -0.5]],
 };
 /** Two hands, and a shoulder behind it. */
@@ -76,7 +76,7 @@ const rifle: Omit<Hold, 'main' | 'other' | 'muzzle' | 'size'> = {
   run: (f) => at(-beside(f), f.high - f.arm * 0.42, f.deep * 0.7 + f.arm * 0.3, 0.42, 0.75, -0.12),
   aim: (f) => at(-beside(f), f.high - f.arm * 0.2, f.deep * 0.6 + f.arm * 0.4),
   stance: { spineY: -0.28, headY: 0.24, legs: 0.12 },
-  using: { hipY: -0.12, spineY: -0.42, spineX: 0.09, headY: 0.5, headX: 0.05, headZ: -0.14, legs: 0.26, crouch: 0.035 },
+  using: { hipY: -0.14, spineY: -0.52, spineX: 0.09, headY: 0.6, headX: 0.05, headZ: -0.14, legs: 0.26, crouch: 0.035 },
   elbows: [[-0.85, -0.6, -0.1], [0.45, -0.9, 0.1]],
 };
 

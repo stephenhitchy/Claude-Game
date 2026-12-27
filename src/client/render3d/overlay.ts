@@ -177,9 +177,9 @@ export class Overlay {
 
   /** A comic-book word, if nobody has said anything for a moment. */
   /** Not a word from anything for this long, and none of what was already up. */
-  hold(seconds: number): void {
-    this.still = seconds;
-    this.shouts.length = 0;
+  hold(seconds: number, wipe = true): void {
+    this.still = Math.max(this.still, seconds);
+    if (wipe) this.shouts.length = 0;
   }
   shout(kind: DamageKind, x: number, y: number, z: number, big: number): void {
     if (this.still > 0 || (this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;

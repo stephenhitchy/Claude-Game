@@ -228,6 +228,7 @@ function PictureSettings() {
       ) : null}
       {document.fullscreenEnabled ? <Button onClick={toggleFullscreen}>{document.fullscreenElement ? 'Leave full screen' : 'Full screen'}</Button> : null}
       <Slider label="Camera shake" value={s.shake} disabled={isCalm()} onChange={(shake) => setSettings({ shake })} />
+      <Toggle label="Fewer flashes" hint="Softer muzzle flashes and explosions, and no flicker" on={s.gentle} onChange={(gentle) => setSettings({ gentle })} />
       <Toggle label="Reduced motion" hint="No shake, tumbling, flicker or confetti" on={isCalm()} onChange={(calm) => setSettings({ calm })} />
       <Toggle label="Highlights" hint="Three awards, played back before the results" on={s.highlights} onChange={(highlights) => setSettings({ highlights })} />
       <Toggle label="Show speed" hint="Frames a second, now and over the last round" on={s.speed} onChange={(speed) => setSettings({ speed })} />
