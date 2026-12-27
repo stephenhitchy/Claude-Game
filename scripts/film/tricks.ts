@@ -31,7 +31,7 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   /** It comes up behind the windows, where nobody at the windows is looking. */
   freight: on('deadletter', 3, (s) => {
     s.put(0, 14.7, 4.4, 100, 1.9); s.put(1, 15.2, 7, 100, 5.5); s.put(2, 20, 19.8, 100, 1.9); s.give(0, 'bat');
-  }, { 0: [(me, _t, w) => (w.solids.some((q) => q.kind === 'rect' && q.w === 2.6 && (q.z ?? 0) < 1.95 && (q.vel?.z ?? 1) === 0) || me.body.y < 3 ? null : { aim: -PI / 2 }), go(14.7, 1.9, 0.2), (me) => (me.body.z > 5.4 ? null : { aim: PI / 2 }), go(14.9, 5.6, 0.4), press(attack, PI / 2), wait(4, { aim: PI / 2 })], 1: [wait(20, { aim: PI / 2 })] }),
+  }, { 0: [(me, _t, w) => (w.solids.some((q) => q.kind === 'rect' && q.w === 2.3 && (q.z ?? 0) < 1.95 && (q.vel?.z ?? 1) === 0) || me.body.y < 3 ? null : { aim: -PI / 2 }), go(14.75, 1.8, 0.2), (me) => (me.body.z > 5.4 ? null : { aim: PI / 2 }), go(14.9, 5.6, 0.4), press(attack, PI / 2), wait(4, { aim: PI / 2 })], 1: [wait(20, { aim: PI / 2 })] }),
   /** There is a gap in the fence. There is nothing on the other side of it. */
   fence: on('deadletter', 3, (s) => {
     s.put(0, 29.6, 25, 100, 0.9); s.put(1, 29.7, 27.6, 100, 0.9); s.put(2, 23, 26, 100, 1.9); s.give(0, 'bat');

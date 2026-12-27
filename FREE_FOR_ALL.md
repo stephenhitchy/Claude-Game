@@ -1,0 +1,90 @@
+# Free-for-all
+
+The main mode from here on: everybody against everybody, first to a number of eliminations. His words, whole: [FREE_FOR_ALL_BRIEF.md](FREE_FOR_ALL_BRIEF.md). The map made for it: [DEAD_LETTER.md](DEAD_LETTER.md). What the matches measured: [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md).
+
+**It is playable, on its own, next to the old mode.** In a room: Free-for-all, then Dead Letter. Mayhem is still what a new room starts on, because that is one line to change and his to change (`server/room.ts`). Nobody has played it. Everything below about pace comes from computer players.
+
+## The rules
+
+| | Asked for | Built | |
+| --- | --- | --- | --- |
+| Players | 2 to 8 | 2 to 8 | |
+| Wins | First to 20 | First to 20. 10, 15, 25 and 30 in the room settings | See "Do the numbers work" |
+| Length | 6 minutes at most | 6. 3, 4, 5 and 8 in the room settings | |
+| Health | 300 | 300, no slow healing | |
+| Out for | 3 s | 3 s, and the replay is cut to fit | |
+| Protected | 2 s, gone when you attack | The same | |
+| Starts with | Standard melee | Bare wing, 12 a hit (it was 9) | |
+| A point | Any elimination | Any, however arranged. Full credit | |
+| Doing it to yourself | -1 | -1, and it can go below zero | |
+| An assist | Counted, not scored | 40 damage or a real shove in the last few seconds | |
+| Tied at the end | Sudden death between the leaders | Next point wins, up to 60 s, then it is shared | |
+
+**Mine, not his**: the bare wing, 1.6 times the ammunition, platforms and heals that come back faster in a full room and slower in an empty one, Zero Hour left out, the 60 seconds, and what counts as an assist. All in `src/shared/sim/ffa/rules.ts`.
+
+## What the old mode does that this one does not
+
+`Mayhem` (`src/shared/sim/mayhem.ts`) owns everything about money. The street, the weapons and the physics (`ChaosWorld`) have never heard of it, which is why a new mode could be a new class and not a set of switches.
+
+| System | Where | In free-for-all |
+| --- | --- | --- |
+| Coins on the ground, picking up, dropping, taking | `mayhem.ts` | Not made. Nothing ticks |
+| The capture ring and its golden duck, the cash van | `prize.ts`, `van.ts`, `mayhem.ts` | Not made. **Dead Letter has no ring places at all** |
+| Healing from what coins drop | `mayhem.ts` | Not made. Heals are places you go |
+| Grudges: more damage to whoever took your money | `world.ts` | Off |
+| Random street events, shows, weapons that go wrong by themselves | `settings.ts` | Off. What a match throws at you, somebody threw |
+| Placed by money held | `mayhem.ts`, `Results.tsx` | By points, then assists, then who got there first |
+| Purse, coin list, arrow to the ring, minimap | `Hud.tsx`, `Minimap.tsx` | Not drawn. Clock and leader at the top, everything else on Tab |
+| Computer players that forage for coins and stand in rings | `bot.ts` | A new one, `Hunter`, that never thinks about either |
+| Awards and films about money | `awards.ts`, `highlights.ts` | The rest of the awards, certificates and films work as they did |
+| Classic, and its paint | `lastSlice.ts` | Untouched |
+
+Nothing is deleted. Every older map and mode plays as before, and their tests say so.
+
+## Where things are
+
+| | |
+| --- | --- |
+| `src/shared/sim/ffa/rules.ts` | Every number |
+| `ffa/round.ts` | The match: points, sudden death, stock, statistics, films |
+| `ffa/blame.ts` | Who gets the point |
+| `ffa/places.ts` | Where you start and where you come back |
+| `ffa/hunter.ts` | The computer player. It knows only what it has seen, heard or been hit by |
+| `src/client/ui/Ffa.tsx` | The bar at the top, and the board on Tab |
+| `npm run ffa` | Whole matches between computer players, counted. `npm run ffa -- deadletter players=8 rounds=8` |
+| `npm run arrivals` | Who can see whom, from every place to start |
+
+The server decides all of it. The protocol went from 20 to 21 (`m`, `st` and `ln` in a snapshot, `with` on a knock-out), so a page and a server have to be the same age, as always.
+
+## Who gets the point
+
+The old log already followed a chain: throw a barrel, it hits a man, he falls on another, and both are yours. That answers most cases. `blame.ts` answers the four it got wrong, and each has a test:
+
+- **A fall** goes to whoever did most of the sending, not to whoever scratched them in the air.
+- **A scratch** (under 20, from somebody who has done under 40 lately) does not take the point from a load, a belt or a bang that just did 60 or more.
+- **Their own hand**: nearly finished, and blown up by their own rocket, still goes to whoever nearly finished them.
+- **Nobody's hand**: walking off by yourself costs you a point. Being put there does not, and somebody gets it.
+
+Turning the sorter round makes whoever pulled the lever the hand behind what it carries off. Dropping the load is the same.
+
+## Starting, and coming back
+
+Both pick from places written by hand and checked by a test, on the server, and differently.
+
+- **The opening** draws 60 sets at random and keeps one that is spread out, where nobody sees anybody and everybody is about as far from a weapon.
+- **Coming back** scores every place: how far the nearest opponent is, against a distance that suits the number of players; who can see it; who went out there lately; who used it last; anything lit or in the air or on the ground nearby; how far to a weapon. Then it picks at random among the best few, so it cannot be learned.
+
+## Do the numbers work
+
+@@NUMBERS@@
+
+## What I would do differently
+
+@@DISAGREE@@
+
+## Not done
+
+- The older maps can be chosen, and work, but they were laid out for rings. Nobody has tuned them for this.
+- No sound of its own. What it needs is in [AUDIO_EVENTS.md](AUDIO_EVENTS.md), for ChatGPT.
+- Accuracy counts shots that hit anybody. A bang that hits three is one hit.
+- Friends, lag and a graphics card. None of these has been near it.

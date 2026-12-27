@@ -23,6 +23,7 @@ import { app } from './store.ts';
  */
 type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
+let turning = { s: -1, t: -1000 };
 let cast: OwlAudio | undefined;
 export function playCast(...args: Parameters<OwlAudio['play']>) {
   return cast?.play(...args);
@@ -1034,7 +1035,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       // Keep the timed warnings audible over the mechanism.
       if (e.id === 'bridge' && e.s === 0) details?.play('gear', .55);
       if (e.id === 'pool' && e.s === 2) details?.play('zap', .48);
-      if (!heard && !(key && hazards?.play(key))) gig(e.id, e.s, e.n ?? 0);
+      // One lever turns the four sides of Dead Letter's sorter round, and that is one sound.
+      const sorter = map === 'deadletter' && e.id === 'works', again = sorter && turning.s === e.s && performance.now() - turning.t < 100;
+      if (sorter) turning = { s: e.s, t: performance.now() };
+      if (!heard && !again && !(key && hazards?.play(key))) gig(sorter && e.s === 0 ? 'sorter' : e.id, e.s, e.n ?? 0);
       break;
     }
     case 'fx':
@@ -1199,6 +1203,17 @@ function gig(id: string, s: number, n: number): void {
     case 'spinner0':
       hiss({ from: 700, to: 2400, len: 0.1, gain: 0.5, attack: 0.03 });
       return tone({ f: 200, to: 60, type: 'square', at: 0.06, len: 0.16, gain: 0.5, attack: 0.001 });
+    // Rough ones, for ChatGPT to replace (AUDIO_EVENTS.md). A warning nobody can hear is not one.
+    case 'sorter0':
+      return [0, 0.3, 0.6].forEach((at) => tone({ f: 466, to: 440, type: 'square', at, len: 0.18, gain: 0.1 }));
+    case 'load0':
+      return [0, 0.28, 0.52, 0.72].forEach((at) => tone({ f: vary(170, 0.2), to: 95, type: 'sawtooth', at, len: 0.2, gain: 0.14, vib: [23, 14] }));
+    case 'load1':
+      hiss({ from: 900, to: 70, len: 0.7, gain: 0.8, type: 'lowpass', attack: 0.001 });
+      tone({ f: 88, to: 26, type: 'sine', len: 0.6, gain: 1, attack: 0.002 });
+      return clang(150, 0.8, 0.5);
+    case 'load2':
+      return tone({ f: 60, to: 110, type: 'sawtooth', len: 1.4, gain: 0.08, attack: 0.3, vib: [11, 5] });
     case 'works1':
       hiss({ from: 300, to: 1800, len: 1.3, gain: 0.5, type: 'lowpass', attack: 0.3 });
       return tone({ f: 70, to: 180, type: 'sawtooth', len: 0.9, gain: 0.2, attack: 0.2 });

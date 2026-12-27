@@ -476,6 +476,9 @@ export class Bot {
     return this.walk(snap, dt, [tx, ty, tz], dash, ways);
   }
 
+  protected route(ways: Nav, from: readonly [number, number, number], to: readonly [number, number, number]): Step | null {
+    return ways.next(from, to);
+  }
   /** Legs, and only legs: one step nearer to there, without falling down anything on the way. */
   protected walk(snap: RoundSnapshot, dt: number, [tx, ty, tz]: readonly [number, number, number], dash: boolean, ways: Nav | null): Input {
     const me = snap.p.find((r) => r[0] === this.slot)!;
@@ -485,7 +488,7 @@ export class Bot {
     this.want = null;
     if (ways && this.leap && my && my[2] !== 0) [tx, ty] = [this.leap.x, this.leap.y];
     else if (ways && !this.holding) {
-      const step = ways.next([mx, my2, mz], [tx, ty, tz]);
+      const step = this.route(ways, [mx, my2, mz], [tx, ty, tz]);
       if (step) {
         [tx, ty] = [step.x, step.y];
         if (step.jump) this.want = step;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { ThingStore } from '../../src/client/net/things.ts';
 import { CARGO, LOAD_SIZE } from '../../src/shared/sim/chaos/cargo.ts';
-import { BELT, C, F, LOOP, M, W } from '../../src/shared/sim/chaos/deadletter.ts';
+import { BELT, C, F, LOOP, M, S, W } from '../../src/shared/sim/chaos/deadletter.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
@@ -160,14 +160,55 @@ describe('the load', () => {
 test('the lift in hand sorting comes up through the floor of Control with whoever is on it', () => {
   const { m, run } = open();
   let best = 0;
-  const f = put(m, 0, 14.7, 1.9, F + 0.2);
+  const f = put(m, 0, 14.75, 1.8, F + 0.2);
   // Wherever it is just now, wait for it at the bottom.
   for (let i = 0; i < 30 && best < M - 0.1; i++) {
-    if (f.body.z < F + 0.3 && Math.abs(f.body.x - 14.7) > 1.2) put(m, 0, 14.7, 1.9, F + 0.2);
+    if (f.body.z < F + 0.3 && Math.abs(f.body.x - 14.75) > 1.1) put(m, 0, 14.75, 1.8, F + 0.2);
     run(0.5);
     best = Math.max(best, f.body.z);
   }
   assert.ok(best >= M - 0.05, `got to ${best.toFixed(2)}`);
+});
+
+describe('floors, walls and glass', () => {
+  /** Slot 0 at `from` does its worst with that, at slot 1 at `to`. How much it hurt. */
+  const attack = (weapon: 'magnum' | 'maul' | 'wing' | 'mic', from: readonly [number, number, number], to: readonly [number, number, number], secs = 1.6): number => {
+    const { m, run } = open();
+    m.world.things.forEach((t) => t.spec.weapon || t.fixed || m.world.remove(t));
+    const [a, b] = [put(m, 0, ...from), put(m, 1, ...to)];
+    if (weapon !== 'wing') a.hand = { id: weapon, charges: 9, mut: 'none' };
+    const aim = Math.atan2(to[1] - from[1], to[0] - from[0]), before = b.hp;
+    let i = 0;
+    run(secs, {}, () => (put(m, 0, ...from), put(m, 1, ...to), m.tick(new Map([[0, { x: 0, y: 0, dash: false, aim, pitch: Math.atan2(to[2] - from[2], Math.hypot(to[0] - from[0], to[1] - from[1])), buttons: i++ % 6 < 3 ? 1 : 0 }]]))));
+    return before - b.hp;
+  };
+
+  test('what works in the open does not work through a floor', () => {
+    for (const w of ['wing', 'maul', 'mic'] as const) {
+      assert.ok(attack(w, [11, 21.5, F], [12.3, 21.5, F]) > 0, `${w}, side by side in the hall`);
+      assert.equal(attack(w, [11, 2.5, M], [12.2, 2.5, F]), 0, `${w}, Control on to hand sorting`);
+      assert.equal(attack(w, [11, 2.5, F], [12.2, 2.5, M]), 0, `${w}, hand sorting up into Control`);
+      assert.equal(attack(w, [17.5, 18, S], [17.5, 19.2, 0]), 0, `${w}, off the sorter into the trench under it`);
+    }
+  });
+
+  test('a shot stops at a wall, and goes through a doorway and over a rail', () => {
+    assert.ok(attack('magnum', [6.4, 9.8, F], [10, 9.8, F]) > 0, 'workshop to hall, through the door');
+    assert.equal(attack('magnum', [6.4, 12.6, F], [9.6, 12.6, F]), 0, 'workshop to hall, through the wall');
+    assert.ok(attack('magnum', [7.6, 16.5, M], [13.5, 20, F]) > 0, 'west gallery down into the hall');
+    assert.equal(attack('magnum', [4, 25.5, F], [2.2, 21, F]), 0, 'out of the trailer, through the outside wall');
+  });
+
+  test('a bang downstairs is only felt downstairs', () => {
+    const { m, run } = open([0, 1, 2]);
+    const [near, above, under] = [put(m, 0, 12, 2.6, F), put(m, 1, 12, 2.6, M), put(m, 2, 17.5, 18, 0)];
+    m.world.addBlast(12.6, 2.6, 3, 40, m.world.note('blast', 'comet', -1, -1), 'duck', F);
+    m.world.addBlast(17.5, 18, 3, 40, m.world.note('blast', 'comet', -1, -1), 'duck', S);
+    run(0.2);
+    assert.ok(near.hp < 300, 'next to it');
+    assert.equal(above.hp, 300, 'upstairs of it');
+    assert.equal(under.hp, 300, 'in the trench under the sorter');
+  });
 });
 
 test('nothing to hide behind is between a chest and a head', () => {

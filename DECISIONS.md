@@ -394,6 +394,26 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **127. The computer players' numbers did not choose the layout.** They were the same for the kit and for the recommendation. It was chosen for how long walks are, what one place can cover, where people fall, and that each side is different. Written down so that nobody later says that the bots preferred it.
 
+## Free-for-all, and The Well as a greybox (27 December 2026)
+
+**128. Free-for-all is the main mode, and a class of its own.** The owner's decision: no money, no rings, no vans. `FreeForAll` shares `ChaosWorld` with `Mayhem` and nothing else, so nothing about money exists to be switched off, nothing ticks for it, and the old mode cannot be broken by the new one. Whatever the shared street needed is opt-in and off by default.
+
+**129. A new room still starts on Mayhem.** One line, in `server/room.ts`. He said main mode; he also said keep it isolated and recoverable, and nobody has played it. It is first in the list, and the switch is his.
+
+**130. Who gets the point is decided from two books.** The log of causes says what led to what. The ledger says how much and how far. Neither alone is right: a chain cannot see that somebody else did most of the sending, and a ledger cannot see that a barrel hit a man who hit a man (FREE_FOR_ALL.md).
+
+**131. Protection from a bad arrival is in the places, not the choosing.** 60 random draws scored seven ways made little difference while half the pairs of places could see each other. Moving the places took it from 52% to 2% at the start for eight.
+
+**132. The trenches are 1.9 deep after all.** At 1 deep the camera was free and a head stuck out that could not be shot. That is a lie about the rules, and a tight camera is only a nuisance. So: nothing to hide behind between 0.6 and 1.9, anywhere.
+
+**133. The bare wing does 12 and guns carry 1.6 times as much, here only.** You spend more than half of a match with nothing in your hands. At 9 a hit, that half does nothing.
+
+**134. Zero Hour is out of free-for-all.** It ended one life in six to ten by itself. It is still in the old mode, unchanged.
+
+**135. From overhead, the floors above you come off.** A building with floors over floors cannot otherwise be seen into. `storeys` in `maps.ts`, so no older map changes.
+
+**136. Computer players may not cheat.** `Hunter` knows what it has seen, heard or been hit by. The one before knew where everybody was, and a map tested by something like that says nothing about how long people take to find each other.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

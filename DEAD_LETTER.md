@@ -2,77 +2,129 @@
 
 Map 01 of the new lineup: an overnight mail distribution facility, 2:37 AM, in a thunderstorm. The night shift has gone and the machinery has not.
 
-**This is the design. Nothing here is built.** Where it stands and what may happen next: [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md). The owner's words, whole:
-[DEAD_LETTER_BRIEF.md](DEAD_LETTER_BRIEF.md). How it was measured: [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md). How it should look: [ART_DIRECTION.md](ART_DIRECTION.md).
+**It is a greybox you can play, for free-for-all** ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). The shapes are meant. The surfaces, the light and most of the props are not. In a room: Free-for-all, then Dead Letter. The rules are in `src/shared/sim/chaos/deadletter.ts`.
 
-Distances are tiles and seconds. The layouts are data in `scripts/study`, which the game does not load.
+Where it stands: [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md). What was measured: [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md). How it should look one day: [ART_DIRECTION.md](ART_DIRECTION.md). His words: [the brief](DEAD_LETTER_BRIEF.md), then [the approval](FREE_FOR_ALL_BRIEF.md).
 
 ## The idea in one paragraph
 
-**The Well.** A sorter goes round and round a hole in the floor. Everything nobody could deliver ends up in the hole, and so does the best weapon on the map. **Height gives you sight and depth gives you the prize**: from upstairs you
-see most of the fight and hold nothing worth having, and whoever drops in for the good weapon is, for a few seconds, below everybody. That is the opposite of putting it on the highest ledge, where the strongest place and the best reward are the same place.
+**The Well.** A sorter goes round and round a hole in the floor. Everything nobody could deliver ends up in the hole, and so does the best weapon on the map. **Height gives you sight and depth gives you the prize**: from upstairs you see most of the fight and hold nothing worth having, and whoever drops in for the good weapon is, for a few seconds, below everybody, with a container hanging over them that anybody can let go of.
 
-## The recommended layout
+## As it is built
 
-34 x 29. Four heights: **yard, well and trenches 0, main floor 1, upstairs 4.6, crane 6.7.** The sorter is 1.28, as high as anybody steps without jumping.
+34 x 29. **Trenches 0, yard 0.9, the Well 0.95, main floor 1.9, sorter 2.18, upstairs 5.5, crane walk 7.6.**
 
 | | |
 | --- | --- |
-| ![Yard, Well and trenches](docs/dead-letter/plan-0.svg) | ![Main floor and sorter](docs/dead-letter/plan-1.svg) |
-| ![Upstairs](docs/dead-letter/plan-2.svg) | ![Crane](docs/dead-letter/plan-3.svg) |
+| ![Low](docs/dead-letter/plan-0.svg) | ![Main floor](docs/dead-letter/plan-1.svg) |
+| ![Upstairs](docs/dead-letter/plan-2.svg) | ![Crane walk](docs/dead-letter/plan-3.svg) |
 
-Star: premium weapon. Diamonds: the five others. Crosses: healing, and the ringed one is all of it. Numbers: places to start. Red dashes: where the capture ring may land. Red bars: the only ways out of the map on foot.
+Star: premium weapon. Diamonds: the five others. Crosses: healing, and the ringed one is all of it. Numbers: places to arrive. Red squares: levers, **S** for the sorter and **L** for the load. Arrows on a slope point up. Tan: cover. Red bars: the only ways out on foot. Drawn from the map's own data by `scripts/ffa/plans.ts`.
 
 ![North to south](docs/dead-letter/section-ns.svg)
 ![West to east](docs/dead-letter/section-ew.svg)
 
-White: how tall an owl is drawn. Red box: the part of it that can be hit.
+White: how tall an owl is drawn. Red box: the part that can be hit.
 
-### Every room, and why it is there
+### Every room, and what it is for now that there is nothing to capture
 
-Ways out are counted on the plan by the game's own route finder: on foot, and by dropping.
+Ways out are counted by the game's own route finder: on foot, then by dropping. Time is each room's share of everybody's, eight computer players.
 
-| Room | What it is for | Ways out | Cover | Pickups | How far you can see | Light |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Sorting hall** | The main fight. Big enough to be hit across | On every side: three doors north, three west, two east, open to the docks | Columns, two parcel cages, whatever is on the sorter | | 12 to 20 | Warm high-bay lamps, cold storm from the skylights |
-| **The sorter** | A floor that moves you. With it you run at 8.8 tiles a second, against it at 2 | Step off anywhere | Parcels going round, the scanner | | 12 to 20 | Red inside the scanner |
-| **The Well** | The prize, and the worst place to be seen in | Three trenches, or hop out over the rim anywhere | Two crates, and the rim | **Premium** | Under 6 | One work lamp, and the weapon's own light |
-| **Trenches** | The quiet way in. West from the workshop, south from the yard, east by a ramp | Hop out anywhere | The sides: 1 deep hides all that can be hit | | Along it only | Nearly none |
-| **Hand sorting** | Close fights between sorting frames. Where you go to heal in the middle of one | 4 | Two rows of frames | Heal | 6 to 9 | Fluorescent, one tube failing |
-| **Lockers** | A small room with one good thing in it and two doors. The ambush | 2 | A bank of lockers | W1 | Under 7 | Fluorescent, half of it off |
-| **Customs** | Farthest from the Well, so the full heal is here. Stairs to Control | 4 | A cage, 1.9 tall | **Full heal** | 8 to 13 | Cold white, over-lit |
-| **Workshop** | The back way: yard, trench, stairs and hall all meet here | 5 | Bench, tool cage | | 8 to 15 | Sodium orange |
-| **Plant** | The dark side. The overflow line runs out through the wall, and takes people with it | 6 | Machine housings | W3, heal | 8 to 15 | Cyan, and an emergency red |
-| **Yard** | Outside, in the rain. The long line, broken twice by trailers | 5 doors, two of them through a trailer, a ramp, the south trench | Two trailers, two containers | W2 in a trailer, W5, heal | Up to 33 along the fence, 13 anywhere else | Cold masts, orange over the doors, red and green dock lights |
-| **Control** | Sees the hall through three windows that break. A strong place, so it has three doors, three windows and nothing to heal you | 3, and 7 drops | Two desks | W4 | Down on the hall | Fluorescent, screens |
-| **Break room** | Upstairs, out of the way. Where you go when you are losing | 2, and 5 drops | A table | Heal | Under 7 | A vending machine |
-| **West and east galleries** | The way round upstairs, and the stairs to the crane | 3 and 5, and 9 drops or more each | A pallet on the west one | | Down on the hall | What comes up from the hall |
-| **Crane** | The fastest way across and the most exposed. **Nothing up there on purpose** | 2, and off either side | The hook block | | All of the hall | Its own warning lamp |
+| Room | Why anybody goes | Why anybody leaves | Ways out | Time |
+| --- | --- | --- | --- | --- |
+| **Sorting hall** | Everything crosses it. The one place big enough for a bat to be itself | No weapon, no healing, seen from upstairs on three sides | 8, 7 up | 17% |
+| **Sorter** | A floor that moves you: 8.8 tiles a second with it, 2 against it. Five parcels to hide behind that will not wait | Whoever is at a lever can turn it round | 4 off the side, 2 up | 12% |
+| **The Well** | **The premium weapon** | You are below everybody, under a load | 3 on foot, 4 up | 5% |
+| **Trenches** | A heal, and the way under the fight that nobody upstairs can see into | A corridor. A blast in one is a bad place to be | 6, 7 up | 5% |
+| **Hand sorting** | A weapon, and the freight lift up into Control | Four doors | 4, 9 up | 8% |
+| **Lockers** | A heal, and a climb into the break room | Two doors | 2, 6 up | 4% |
+| **Customs** | **The full heal**, two rooms and a corner from the Well | It takes a while to come back. Stairs behind you | 4, 5 up | 5% |
+| **Workshop** | The back way: yard, trench, stairs and hall all meet | Nothing to have | 7, 8 up | 6% |
+| **Plant** | A weapon. A belt that takes people out through the wall | The belt | 6, 1 up | 9% |
+| **Yard** | Two weapons and a heal, outside. The long line, broken by trailers | Tight for the camera. The gap in the fence | 4 | 12% |
+| **Break room** | A weapon upstairs | Its heal is downstairs, through the hole | 2, and 6 drops | 5% |
+| **Control** | Sees the hall through three windows that break. **A lever for the sorter and nothing else** | No weapon, no healing, a lift that opens in the floor behind you | 3, and 10 drops | 3% |
+| **Galleries** | The way round upstairs | | 3 and 5, 9 or 10 drops | 2% each |
+| **Crane walk** | A heal in full view, the lever for the load, the fastest way across | Everybody can see you | 2, and 11 drops | 2% |
 
-### Ways round
+### What changed from the approved design, and why
 
-![The ways round](docs/dead-letter/routes.svg)
-
-The hall, the rooms round it, the yard, upstairs, and two shortcuts through the middle: under it by trench and over it by crane. Every one of them meets another at least twice. It is **not a mirror**: each side has its own shape, light and job, so you know where you are when you come back.
-
-**What takes skill**: riding the sorter and jumping off it with its speed; container, then the roof of trailer 2, then a flap through the high window above it and down into the hall; dropping from the crane on to the premium platform.
-
-**Getting away from somebody stronger**: down a trench where a rifle loses you, through a window, off the gallery, or on to the sorter and out the other side.
-
-### Pickups
-
-Six platforms, four heals and one full heal, as asked. The premium one is first in the list, so it starts empty, comes at 12 seconds and takes 27 to come back on Balanced.
-
-| | Where | From any starting place |
+| Was | Is | Because |
 | --- | --- | --- |
-| Premium | The Well | 1.7 to 4.6 s |
-| W1 to W5 | Lockers, trailer 1, plant, Control, yard | nearest of them 0.7 to 2.7 s |
-| Heals | Break room, hand sorting, plant, yard | nearest of them 0.5 to 3.0 s |
-| Full heal | Customs, two rooms and a corner from the Well | 0.9 to 8.5 s |
+| Rings on the plan | None | He said so |
+| Trenches 1 deep, 1.13 of room under the sorter | 1.9 deep, 2.06 of room, 2.4 wide | **An owl is drawn 1.7 to 2.0 tall and hit to 1.3.** At 1 deep a head stuck out that could not be shot, and went through the belt. The camera pays for it |
+| The Well, a pit with a step | A bowl, 0.95 deep, sloping on every side | Nobody gets stuck in it, and computer players can walk out |
+| Low cover, 1.2 to 1.4 | None between 0.6 and 1.9 | The same head |
+| Upstairs at 4.6 | 3.6 above the floor, as before. The numbers moved because nothing may be lower than 0 | |
+| A weapon **and** a lookout in Control | A lever | You asked whether Control and the break room gave too much. Control gave a view, a weapon and the sorter. Now you come to look, or to pull, and go |
+| A weapon in the lockers, a heal in the break room over it | The other way round, with a hole between them | You arm upstairs and heal downstairs. The lockers were 1% of everybody's time, and are 4% |
+| Nothing on the crane | A heal, at the west end | Upstairs was a detour with nothing at the end of it. In full view, so it is a dare |
+| 18 places to arrive | 20, all new | FREE_FOR_ALL.md |
 
-From no single place can you see more than **4 of the 11**. On All In it is 11 of 17 and on Quiet Hours 9 of 16.
+### Getting about
 
-An empty platform should show when it fills again: a ring that closes, and the last three seconds as a pulse. The plinth becomes a delivery locker and the heal a wall-mounted medical cabinet with the same green cross. Same size, same place, same rules.
+| | How |
+| --- | --- |
+| Up on foot | Three stairs (workshop, plant, customs), then two to the crane walk |
+| Up by skill | The lockers: two hops, then a flap through the hole into the break room |
+| Up by timing | The freight lift, 2.4 s, into the back of Control |
+| Over by timing | On to a parcel as it passes, and off the top of it |
+| Down | Over any rail, through Control's windows, off the crane on to the load while it lies there |
+| Under | Three trenches into the Well |
+| Hanging on | A flap within reach of a ledge gets you on to it. There is no separate climbing |
+
+## What moves
+
+Three were asked for first: the conveyor, the moving cover, and one more. All three are in, with no art.
+
+| | What it does | Warning, and the way out | Who gets the point |
+| --- | --- | --- | --- |
+| **The sorter turns round** | Two levers, in Control and in the hall. 7 s the other way, then back. Everything on it goes too, parcels and owls | 0.9 s. Step off anywhere | Whoever pulled it, if being carried is what did for you |
+| **Parcels** | Five of them, 1.65 tall, always moving, at one speed. Cover, a step, and a wall that arrives | They never stop and never hurry | Whoever knocked you into one |
+| **The load** | Hangs over the Well. Two levers, on the crane walk and in the hall. 130 to whoever is under it, and then it is cover in the Well for 7 s | 0.95 s of creaking, and a ring on the floor where it will land | Whoever pulled it |
+| **The freight lift** | Always going, hand sorting to Control | It is a lift | |
+| **The overflow belt** | Takes whatever is on it out through the wall. 3 tiles a second against your 5.4 | Always running, always the same way. Walk off the side | Whoever put you on it |
+| **Glass** | Control's three windows | Cracks first | |
+
+**Not made, still worth it later**: a truck that drives off with whoever is in the trailer.
+
+### Express Delivery, evaluated and not built
+
+Worth proving, for three reasons: it starts with a hit on a conveyor, which is already the heart of the map; the scanner is standing in the right place; and the box is a loose object, so umbrellas, bats and the Graviton Caster work on it without a rule. **What would sink it is downtime.** So, before anything is built, these are the terms:
+
+- **Never more than 3 seconds** from the machine closing to being out, and mashing jump gets you out in 1.2.
+- **It never kills by itself.** The box takes your falls and hits first, and breaks. What it hits is hurt, and that is the packer's doing.
+- Whoever put you on the belt gets the credit, until somebody changes the address. Then it is theirs.
+- Three destinations, shown on a board everybody can see: yard, plant, back to the Well.
+- Once each 12 seconds, and a lamp says when it is ready, so it is a thing you use and not a thing that happens to you.
+
+## What is weak
+
+Said plainly, worst first. The numbers are in [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md).
+
+1. **Nobody has played it.** Computer players that hunt are a better stand-in than the ones that collected coins, and still a stand-in. They never laugh, plan or bear a grudge.
+2. **Upstairs is passed through, not fought over.** Control, the galleries and the crane walk are 11% of everybody's time between them, and the lift and the levers do not change that.
+3. **The camera is tight.** In the trenches it comes in to 2.3 tiles, in the yard to 2.8, against 4.3 when free. One pose in five it is close enough that your own owl fades.
+4. **Two players** still spend a third of their time with nobody in sight.
+5. **It is all right angles.** Every wall runs north or east. That is the greybox, and it should not outlive it.
+6. **Computer players do not use the best of it**: they do not ride parcels, bait anybody under the load, or drop from the crane on purpose.
+7. **The yard's fence** is where most falls happen, through the gap and over it.
+
+## Risks
+
+| Risk | How bad | What I would do |
+| --- | --- | --- |
+| **The look needs what the pipeline does not have**: textures, and light worked out in advance | High | Prove it in one corner (Phase D) before anything else is decorated. DECISIONS.md 126 |
+| Never drawn on a graphics card. Nobody knows the frame rate of anything | High, for every map | A PC has to run it once before Phase F |
+| The trenches: fun to escape down, or a place to be shot in the back | Medium | Watch people. The fix is a hop out halfway, or none under the south side |
+| The load: exploited, or ignored | Medium | It is one number each: 130, 0.95 s, 7 s |
+| Snapshots are bigger with five parcels and two levers | Low | The parcels are worked out from the clock, not sent |
+
+**Budgets**: 460,000 triangles and 400 draw calls, as now. The three live lights that weapons use stay theirs.
+
+# How it was chosen (Phase A)
+
+*Kept as it was written, before free-for-all. "Recommended" is what was approved and has since been built and changed as above.*
 
 ## What was tried
 
@@ -115,58 +167,6 @@ objects and six platforms where those maps have nine: All In with six platforms 
 4. **A mirror that is not one.** Left and right are the same rooms with other names, so there is nothing to find your way by. But the game shuts the west and north sides of every map and leaves the east and south open. So Returns is a cliff and Intake is not, and the kit does not mention it. 19% of bat hits leave the map.
 5. **2.8 is the wrong height for an upstairs.** A jump with a flap reaches 3.02. So 2.8 can be reached from the floor, by 0.22, on a good day. A height should be plainly reachable or plainly not. It also leaves 2.55 underneath, and the camera rides at 2.4.
 6. **One idea of what a wall is.** Every wall is 0.4 thick and 2.55 tall, every room an empty rectangle, and the conveyors are two short strips that end at a wall.
-
-## What moves, breaks and kills
-
-Chosen because each changes where people stand, and because most of the parts already exist. **None before the layout is proven fun (Phase C).**
-
-| | What it does | Warning and way out | Made of | Order |
-| --- | --- | --- | --- | --- |
-| **The sorter, and turning it round** | Hit the lever in Control or by the scanner and it runs the other way for 6 s | 1 s of amber lamps and a klaxon. Step off | `belt`, `gives`, `opens`. Used in The Canal and All In | 1 |
-| **Parcels going round** | Moving cover, steps, and something to be shoved into | They are always moving, at one speed | `path.loop`, as in Gate 13 | 1 |
-| **The overflow line** | Knock somebody on to it and it takes them out through the wall. Yours, for the credit | Hazard paint, a flap of strip curtain, 3 tiles a second against your 5.4. Walk off the side | `belt`. The last person to hit you gets a fall already | 1 |
-| **Control's windows, and the high one** | Shoot, sing or be thrown through them | Cracks at half | `glass` | 1 |
-| **The load on the crane** | A container over the Well. Release it from the crane or the east gallery | 0.85 s of chain, a shadow that grows | `chandelier`, made general. **Some new code** | 2 |
-| **The truck leaves** | A minute in, trailer 2 drives off with whoever is in it. Its door is then a drop, and the east half of the yard is one long lane, for good | 4 s of reversing beeps and a red dock light | A one-way `path`. **New code** | 2 |
-| **Express Delivery** | See below | | **New code, the most of any** | 3, if it earns it |
-
-**Not in this map, and why.** *A glass walkway*: the windows do the job, and a hole upstairs over the hall is what the galleries are already. *Forklifts that drive*: the cart and the chair are the vehicles, and a driverless one is The Building Site's digger again. One parked forklift is a landmark. *Fans*: a good second hazard for the plant if the overflow line is not enough. *Security scanners that
-do something to you*: that is Gate 13. *Emergency shutters*: tried as a way to shrink the map for two players, and computer players met later, not sooner. *Pneumatic tubes*: Express Delivery is the better version of the same joke. *Breakable railings*: worth it as part of the look, later.
-
-### Express Delivery, evaluated and not built
-
-Worth proving, for three reasons: it starts with a hit on a conveyor, which is already the heart of the map; the scanner is standing in the right place; and the box is a loose object, so umbrellas, bats and the Graviton Caster work on it without a rule. **What would sink it is downtime.** So, before anything is built, these are the terms:
-
-- **Never more than 3 seconds** from the machine closing to being out, and mashing jump gets you out in 1.2.
-- **It never kills by itself.** The box takes your falls and hits first, and breaks. What it hits is hurt, and that is the packer's doing.
-- Whoever put you on the belt gets the credit, until somebody changes the address. Then it is theirs.
-- Three destinations, shown on a board everybody can see: yard, plant, back to the Well.
-- Once each 12 seconds, and a lamp says when it is ready, so it is a thing you use and not a thing that happens to you.
-
-## Starting places
-
-18 places. Today **slot n starts at place n, every round, on every map** (`addFighter` in `world.ts`), and that is as unfair as you suspected: with four players, everybody starts inside 2% of The Roost District, 3% of All In and The Penthouse and 15% of The Scrapyard. Only The Corner and The Strip do better than 20%.
-
-**Proposed for the opening**: pick as many places as there are people, at random, each time; keep them about 7 to 10 apart and out of each other's sight. Tried on this layout: pairs that see each other go from 25% to at most 9%, and all 18 places are used. For two players it goes by walking distance and not by ruler.
-
-**For coming back**, today's rule looks only at how far away living owls, lit fuses and hazards are, on a flat map: a player one floor up counts as standing on you. I tried a rule that also counts line of sight, height and recent deaths. **It was never better.** In two pairs of runs it was level, and in the last one people were hit within four seconds of coming back 26% of the time against 13%. So that part is a Phase C question and not a recommendation.
-
-**The ring** always lands on the topmost floor under it. On any map with an upstairs, that pulls the fight upstairs: 62% of rings here, and with them the hall falls from 25% of everybody's time to 15%. Proposed: a map may list where rings may land, and maps without a list stay as they are.
-
-## Risks
-
-| Risk | How bad | What I would do |
-| --- | --- | --- |
-| **Owls are drawn 1.7 to 2.0 tall and collide as 1.1.** Where the trenches go under the sorter there is 1.13. The rules let you through and the picture would show your head through the belt. In a trench your head shows and cannot be hit | High. It is a fairness and a looks problem | First thing to try in the greybox. Either owls duck there, which is only a pose, or the trenches stop at the rim and you hop |
-| **The look needs what the pipeline does not have.** Today there are no textures at all and light is worked out live, plus shading painted on the corners of shapes. Worn concrete from 4 tiles away needs detail between the corners | High | The vertical slice (Phase D) proves it: light worked out in advance and stored with the model, and a few small repeating surfaces made by our own code. About 2 to 4 MB more to download for this map. **Your decision**, because "no textures" was one |
-| Never drawn on a graphics card. Nobody knows the frame rate of anything | High, for every map | Budgets below. A PC needs to run it once before Phase F |
-| Camera in the yard and the small rooms | Medium | Greybox: yard one tile deeper, lockers one tile wider, and measure again |
-| Overhead camera and an upstairs | Medium | Upstairs is only on the north, west and part of the east, which are the far sides from up there. The hall and yard have nothing over them but the crane |
-| A closed building on all sides | Medium | Every map so far is open to the south and east for the overhead camera. The walls here are drawn from the inside only, as ceilings are now |
-| Bots and moving floors | Low | They walk as if a belt were a floor. Good enough to test with, not to tune the sorter with |
-| Server | Low | 115 pieces, against 141 on All In and 181 on Gate 13 |
-
-**Budgets**: 460,000 triangles and 400 draw calls, as now. The three live lights that weapons use stay theirs. Everything else that glows is in the stored light.
 
 ## Studied
 

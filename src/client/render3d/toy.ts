@@ -59,6 +59,8 @@ export const RIM = new Color('#8fa4ff');
 /** What there is of the electricity, for everything on the street that has a plug. 1 is all of it. */
 export const mains: IUniform<number> = { value: 1 };
 const BATTERY: IUniform<number> = { value: 1 };
+/** How high the overhead camera draws a building with floors above floors: over this there is only a ghost of it. Far out of reach everywhere else. */
+export const lid: IUniform<number> = { value: 1e9 };
 
 export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }) as ToyMaterial;
@@ -75,7 +77,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const cut = !!o.cutaway;
   m.customProgramCacheKey = () => `toy${cut ? '-cut' : ''}${o.airy ? '-airy' : ''}${o.far ? '-far' : ''}`;
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
-    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds, uMains: o.mains ? mains : BATTERY }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
+    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds, uMains: o.mains ? mains : BATTERY, uLid: lid }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;\nvarying float vHigh;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurface = _surface;`)
@@ -94,7 +96,7 @@ varying float vWorldY;
 varying float vHigh;
 uniform vec3 uAccent, uFlash, uRimColor;
 uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain, uMains;
-${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep, uHoleFloor;' : ''}
+${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep, uHoleFloor, uLid;' : ''}
 float bayer(vec2 p) {
   ivec2 q = ivec2(p) & 3;
   int i = q.x + q.y * 4;
@@ -107,7 +109,7 @@ float bayer(vec2 p) {
         `#include <clipping_planes_fragment>
 {
   float keep = uFade;
-  ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth && vHigh > uHoleFloor) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));' : ''}
+  ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth && vHigh > uHoleFloor) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));\n  if (vHigh > uLid) keep *= 0.07;' : ''}
   ${o.airy ? 'keep *= smoothstep(0.55, 1.5, vViewPosition.z);' : ''}
   if (keep < 0.995 && bayer(gl_FragCoord.xy) > keep) discard;
 }`,

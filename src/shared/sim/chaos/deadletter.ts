@@ -38,14 +38,14 @@ const belt = (x0: number, y0: number, x1: number, y1: number, vx: number, vy: nu
 const pane = { look: 'glass', gives: { on: 'hit', hp: 16, lasts: 16 } } as const satisfies Partial<Placed>;
 
 /** Round the middle of the sorter, clockwise from the north west. */
-export const LOOP = [[11.5, 11.5], [23.5, 11.5], [23.5, 18], [11.5, 18]] as const;
-const ROUND = 37;
+export const LOOP = [[11.5, 11.5], [23.5, 11.5], [23.5, 18.5], [11.5, 18.5]] as const;
+const ROUND = 38;
 const PARCELS = 5;
 /** Something to hide behind that is not going to stay there. */
 const parcel = (i: number): Placed => slab('lift', 0, 0, S, 1.2, 1.2, 1.65, { look: 'grey', paint: ['#c9a06a', '#b98f5e', '#d0ad7c'][i % 3]!, path: { loop: LOOP, pace: BELT, go: 0, wait: 0, line: 'sorter', from: (i * ROUND) / PARCELS / BELT } });
 
-/** Up through the floor of Control, at the back, where nobody at the windows is looking. */
-const LIFT = { x: 14.7, y: 1.9, w: 2.6 } as const;
+/** Up through the floor of Control, at the back, where nobody at the windows is looking. Its sides, and the hole's in the break room, keep 0.4 clear of the route finder's half-tile points, or somebody going down one stands on the edge of it. */
+const LIFT = { x: 14.75, y: 1.8, w: 2.3 } as const;
 /** Hung beside the crane walk, level with it, over what everybody has come for. */
 const LOAD = { x: 17.5, y: 15.45 } as const;
 
@@ -53,18 +53,18 @@ export const DEADLETTER: readonly Placed[] = [
   /* ---------- the floor, with the Well and the trenches left out of it ---------- */
   base(0, 0, 34, 10.5, F),
   base(0, 10.5, 3, 24, F), base(3, 10.5, 12.5, 13.6, F), base(3, 16, 12.5, 24, F),
-  base(12.5, 10.5, 22.5, 12.5, F), base(12.5, 17, 16.2, 24, F), base(18.8, 17, 22.5, 24, F),
+  base(12.5, 10.5, 22.5, 12.5, F), base(12.5, 17.5, 16.2, 24, F), base(18.8, 17.5, 22.5, 24, F),
   base(22.5, 10.5, 34, 13.6, F), base(27.6, 13.6, 34, 16, F), base(22.5, 16, 30.5, 24, F), base(30.5, 16, 34, 21, F),
-  /* ---------- the Well: a bowl, not a pit, with a way down to each trench ---------- */
-  base(14, 13.9, 21, 15.6, W),
-  ramp(12.5, 12.5, 22.5, 13.9, W, F, '-y', 'grey'), base(12.5, 12.5, 22.5, 13.9, W),
-  ramp(12.5, 15.6, 16.2, 17, W, F, 'y', 'grey'), base(12.5, 15.6, 16.2, 17, W),
-  ramp(18.8, 15.6, 22.5, 17, W, F, 'y', 'grey'), base(18.8, 15.6, 22.5, 17, W),
-  ramp(12.5, 13.9, 14, 15.6, U, W, 'x', 'grey'), ramp(21, 13.9, 22.5, 15.6, U, W, '-x', 'grey'), ramp(16.2, 15.6, 18.8, 17, U, W, '-y', 'grey'),
+  /* ---------- the Well: walk in and out over the south side, or by a trench. Anywhere else, hop ---------- */
+  // The slope ends as high as the belt, not as high as the floor. An owl is 0.4 wide, and meets a belt that much before the top of the slope.
+  base(12.5, 12.5, 22.5, 13.9, W), base(14, 13.9, 21, 15.6, W),
+  ramp(12.5, 15.6, 16.2, 17.5, W, S, 'y', 'grey'), base(12.5, 15.6, 16.2, 17.5, W),
+  ramp(18.8, 15.6, 22.5, 17.5, W, S, 'y', 'grey'), base(18.8, 15.6, 22.5, 17.5, W),
+  ramp(12.5, 13.9, 14, 15.6, U, W, 'x', 'grey'), ramp(21, 13.9, 22.5, 15.6, U, W, '-x', 'grey'), ramp(16.2, 15.6, 18.8, 17.5, U, W, '-y', 'grey'),
   /* ---------- the ways out of the trenches ---------- */
   ramp(3, 13.6, 6, 16, U, F, '-x', 'grey'), ramp(24.6, 13.6, 27.6, 16, U, F, 'x', 'grey'), ramp(16.2, 22.3, 18.8, 24, U, G, 'y', 'grey'),
   /* ---------- the sorter ---------- */
-  belt(10.5, 10.5, 22.5, 12.5, BELT, 0), belt(22.5, 10.5, 24.5, 17, 0, BELT), belt(12.5, 17, 24.5, 19, -BELT, 0), belt(10.5, 12.5, 12.5, 19, 0, -BELT),
+  belt(10.5, 10.5, 22.5, 12.5, BELT, 0), belt(22.5, 10.5, 24.5, 17.5, 0, BELT), belt(12.5, 17.5, 24.5, 19.5, -BELT, 0), belt(10.5, 12.5, 12.5, 19.5, 0, -BELT),
   ...Array.from({ length: PARCELS }, (_, i) => parcel(i)),
   // The scanner, over the north side. What goes in comes out.
   cover(14.8, 10.1, 18.6, 10.5, F, 3.1, '#5f7f8c'), cover(14.8, 12.5, 18.6, 12.8, F, 3.1, '#5f7f8c'), deck(14.8, 10.1, 18.6, 12.8, F + 3.35),
@@ -91,11 +91,11 @@ export const DEADLETTER: readonly Placed[] = [
   cover(9.6, 21, 11.4, 22.2, F), cover(24, 20.6, 25.4, 22.4, F),
   base(0, 24, 34, 29, G),
   base(4, 24, 7, 27.3, F, G), cover(3.7, 24.1, 4, 27.3, F, 2.5), cover(7, 24.1, 7.3, 25.8, F, 2.5), deck(3.7, 24.1, 7.3, 27.3, F + 2.75),
-  base(20.5, 24, 23.5, 27.3, F, G), cover(20.2, 24.1, 20.5, 25.8, F, 2.5), cover(23.5, 24.1, 23.8, 27.3, F, 2.5), deck(20.2, 24.1, 23.8, 27.3, F + 2.75),
+  base(20.5, 24, 23.5, 27.3, F, G), cover(20.2, 24.1, 20.5, 25.8, F, 2.5), cover(23.5, 24.1, 23.8, 27.3, F, 2.5), deck(20.2, 23.9, 23.8, 27.3, F + 2.75),
   cover(10.6, 25.8, 13.4, 27.2, G), cover(24.8, 26, 27.4, 27.4, G),
   cover(0, 28.7, 28.4, 29, G, 2.6, '#59636c'), cover(31, 28.7, 34, 29, G, 2.6, '#59636c'), cover(33.7, 24.2, 34, 28.7, G, 2.6, '#59636c'),
   /* ---------- upstairs: the break room with its hole, Control with its lift, two galleries ---------- */
-  deck(0, 0, 8, 2.9, M), deck(0, 2.9, 2.8, 6.1, M), deck(5.5, 2.9, 8, 6.1, M), deck(0, 6.1, 8, 7.7, M),
+  deck(0, 0, 8, 2.6, M), deck(0, 2.6, 2.6, 6.4, M), deck(5.4, 2.6, 8, 6.4, M), deck(0, 6.4, 8, 7.7, M),
   deck(8, 0, LIFT.x - LIFT.w / 2, 7.7, M), deck(LIFT.x + LIFT.w / 2, 0, 22.5, 7.7, M), deck(LIFT.x - LIFT.w / 2, 0, LIFT.x + LIFT.w / 2, LIFT.y - LIFT.w / 2, M), deck(LIFT.x - LIFT.w / 2, LIFT.y + LIFT.w / 2, LIFT.x + LIFT.w / 2, 7.7, M),
   deck(4, 7.7, 8, 20, M), deck(0, 12.2, 4, 14, M), deck(22.5, 4, 28.6, 7.7, M), deck(25, 7.7, 28.6, 17, M),
   ...along(8, 0, 7.7, [[2.6, 5.4]], up), ...along(22.4, 0, 7.7, [[0.3, 2.7], [4.4, 7.4]], up),

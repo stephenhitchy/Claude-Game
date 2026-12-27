@@ -147,7 +147,7 @@ async function open(shot: Shot): Promise<unknown> {
       slots = round.scores().map((s) => s.slot);
     } else if (name === 'ffa') {
       const seed = shot.seed ?? 1;
-      const match = (round = new FreeForAll({ slots, seed, map: (shot.map ??= 'deadletter'), humor: 'clean', rules: { wing: 15, refill: 10 } }));
+      const match = (round = new FreeForAll({ slots, seed, map: (shot.map ??= 'deadletter'), humor: 'clean' }));
       const about = (x: number, y: number) => match.world.underfoot(x, y);
       const bots = slots.map((i) => new Hunter(i, (a, b) => sees(about, a, b), makeRng(seed * 31 + i), 1.1));
       for (const b of bots) b.pads = match.world.map.pads.map(([x, y, z = 0]) => [x, y, z + 0.2] as const);

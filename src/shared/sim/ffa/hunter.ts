@@ -2,7 +2,7 @@ import { Bot, type Lying } from '../bot.ts';
 import { type WeaponId, weaponFromCode } from '../chaos/weapons.ts';
 import { areaOf, type Toy } from '../chaos/toys.ts';
 import { type Input, NO_INPUT } from '../movement.ts';
-import type { Nav } from '../nav.ts';
+import type { Nav, Step } from '../nav.ts';
 import { FLAG_SAFE, type RoundSnapshot, STATUS } from '../round.ts';
 import { EYES } from '../sight.ts';
 
@@ -55,6 +55,9 @@ export class Hunter extends Bot {
   private readonly been = new Map<string, number>();
   /** What it has set out to fetch, and how long before it thinks again. Whatever is nearest changes with every step. */
   private errand: { what: 'heal' | 'arm'; to: At; left: number } | null = null;
+  /** Things it has stood next to and could not have, because its pockets are full or its road was not one. Not again for a while. */
+  private readonly shunned: Array<{ at: At; until: number }> = [];
+  private stood = 0;
   constructor(slot: number, private readonly look: Look, random: () => number = Math.random, tipsy = 1) {
     super(slot, random, undefined, tipsy);
   }
@@ -85,6 +88,22 @@ export class Hunter extends Bot {
     // Nobody with nothing in their wings waits their turn.
     if (!w && (out.buttons ?? 0) & 1) this.cool = Math.min(this.cool, 12 + Math.floor(this.random() * 7 * this.tipsy));
     return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
+  }
+
+  /** Halfway through a jump there is no floor to be routed from, so it goes by the one it is over. Heading straight for a thing two floors down is how you end up hopping about on top of it. */
+  protected override route(ways: Nav, from: At, to: At): Step | null {
+    for (let z = from[2]; z > from[2] - 4; z -= 0.9) {
+      const step = ways.next([from[0], from[1], z], to);
+      if (step) return step;
+      if (ways.nearest(from[0], from[1], z) >= 0) return null;
+    }
+    return null;
+  }
+  protected override walk(snap: RoundSnapshot, dt: number, to: At, dash: boolean, ways: Nav | null): Input {
+    const out = super.walk(snap, dt, to, dash, ways);
+    // Slow in the air is not stuck.
+    if (!this.leap && snap.q?.find((r) => r[0] === this.slot)?.[2] !== 0) this.want = null;
+    return out;
   }
 
   /* ---------- eyes and ears ---------- */
@@ -165,6 +184,10 @@ export class Hunter extends Bot {
     // Losing, or in a bad way with nobody about. Then bare wings, and something to put in them.
     const walk = (p: At) => (ways ? ways.far(at, p) : far(p));
     if (this.errand && (--this.errand.left <= 0 || far(this.errand.to) < 0.5 || !this.still(this.errand, gear))) this.errand = null;
+    if (this.errand) {
+      this.stood = Math.hypot(this.errand.to[0] - at[0], this.errand.to[1] - at[1]) < 0.95 && Math.abs(this.errand.to[2] - at[2]) < 0.6 ? this.stood + 1 : 0;
+      if (this.stood > 24 && this.errand.what === 'arm') this.shun(this.errand.to, 600);
+    }
     const poorly = ill > 0.75 ? !(gap < 2.5 && winning) : ill > 0.55 ? gap > 5 && !winning : ill > 0.3 && !(foe && gap < 14);
     const bare = !w && !(close && (winning || gap < 2.2));
     if (this.errand && !(this.errand.what === 'heal' ? poorly : bare)) this.errand = null;
@@ -182,7 +205,7 @@ export class Hunter extends Bot {
       let [best, to] = [30, null as At | null];
       for (const [x, y, z = 0] of gear) {
         const p: At = [x, y, z];
-        if (far(p) > best + 8) continue;
+        if (far(p) > best + 8 || this.shunned.some((q) => q.until > this.n && Math.hypot(q.at[0] - x, q.at[1] - y) < 0.8)) continue;
         const d = walk(p);
         if (d < best) [best, to] = [d, p];
       }
@@ -210,6 +233,12 @@ export class Hunter extends Bot {
     if (this.noise && far(this.noise.at) > 3) return this.off('noise', this.noise.at, false);
     this.noise = null;
     return this.off('patrol', this.rounds(at, far), false);
+  }
+  private shun(at: At, ticks: number): void {
+    this.shunned.push({ at, until: this.n + ticks });
+    if (this.shunned.length > 6) this.shunned.shift();
+    this.errand = null;
+    this.stood = 0;
   }
   /** Is what it is fetching still there to be fetched? */
   private still(e: { what: 'heal' | 'arm'; to: At }, gear: readonly Lying[]): boolean {

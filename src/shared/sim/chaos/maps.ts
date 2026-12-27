@@ -52,6 +52,8 @@ export interface StreetMap {
   duck?: boolean;
   /** The shapes are meant and the surfaces are not. Not for Auto, and not finished. */
   greybox?: boolean;
+  /** Floors above floors: the overhead camera takes off the ones above you. */
+  storeys?: boolean;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
 export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino', 'deadletter'] as const;
@@ -104,7 +106,7 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: CASINO_HOLES, spawns: CASINO_SPAWNS, ...places('casino'),
   },
   deadletter: {
-    id: 'deadletter', name: 'Dead Letter', blurb: 'A sorting depot, at night. A greybox: the shapes are real and nothing else is', w: 34, d: 29, layout: DEADLETTER, solids: [], away: true, tall: true, shut: true, greybox: true, gigs: DEADLETTER_GIGS,
+    id: 'deadletter', name: 'Dead Letter', blurb: 'A sorting depot, at night. A greybox: the shapes are real and nothing else is', w: 34, d: 29, layout: DEADLETTER, solids: [], away: true, tall: true, shut: true, greybox: true, storeys: true, gigs: DEADLETTER_GIGS,
     holes: DEADLETTER_HOLES, spawns: DEADLETTER_SPAWNS, ...places('deadletter'),
   },
   corner: {

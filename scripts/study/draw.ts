@@ -1,7 +1,7 @@
 /**
  * Draws the studies: a floor plan for each height, two sections, the routes, and what was measured on top of them. From the same
  * numbers the measuring uses, so a picture cannot disagree with a plan.
- *   npx tsx scripts/study/draw.ts docs/dead-letter [folder with the json from measure.ts]
+ *   npx tsx scripts/study/draw.ts /tmp/study [folder with the json from measure.ts]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { C, F, M, S, study } from './deadletter.ts';
@@ -12,7 +12,7 @@ import { study as stack } from './stack.ts';
 import type { Placed } from '../../src/shared/sim/chaos/things.ts';
 import type { Study } from './types.ts';
 
-const [to = 'docs/dead-letter', data = '/tmp/st'] = process.argv.slice(2);
+const [to = '/tmp/study', data = '/tmp/st'] = process.argv.slice(2);
 const INK = '#eef3f2', DIM = '#9fb0ba', NIGHT = '#121b29', AMBER = '#f0b23a', HEAL = '#6fe0a4', GUN = '#7fd0e2', RED = '#ff7a6e';
 const n = (v: number) => +v.toFixed(2);
 const rect = (x: number, y: number, X: number, Y: number, fill: string, more = '') => `<rect x="${n(x)}" y="${n(y)}" width="${n(X - x)}" height="${n(Y - y)}" fill="${fill}" ${more}/>`;

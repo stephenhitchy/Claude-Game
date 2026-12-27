@@ -7,7 +7,7 @@ which branch is newest. Then [PROGRESS.md](PROGRESS.md) for the current state an
 
 - **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a pull request is fine.
 - **Maps are made one at a time, one phase at a time.** Stop after each phase and wait for him (MAP_DESIGN_STANDARDS.md, DEAD_LETTER_PROGRESS.md). Never delete an old one.
-- **No racing and no other new mode** until he has approved all of Phase 1.95. One checkpoint at a time, then stop and show him.
+- **Free-for-all is the main mode** (his words, 27 December): no money, rings or vans in it, and nothing of the old mode deleted ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). No racing and no other new mode. One checkpoint at a time, then stop and show him.
 - **Custom audio belongs to ChatGPT.** Keep its recordings, cue map, playback and build step as they are, and never replace one with a synthesized sound. New moments go in [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
 - **Do not change how far the bat sends people**, or anything else HANDOFF.md lists as approved.
 - Not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
@@ -56,6 +56,10 @@ will see. The short version of the rest:
 | `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
+| `npm run ffa -- deadletter players=8 rounds=8` | Whole free-for-all matches between computer players that hunt, and everything counted |
+| `npm run arrivals` | Who can see whom from every starting place |
+| `npx tsx scripts/ffa/plans.ts deadletter docs/dead-letter out.json` | Floor plans, sections and heatmaps from the map itself |
+| `npm run film -- ffa --map=deadletter --players=8 --you=0 --camera=behind` | A free-for-all match in the real renderer |
 | `npm run film -- round --map=casino --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
 | `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |

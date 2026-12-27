@@ -5,8 +5,8 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The newest branch is `feat/map-01-dead-letter`**, which adds only a design: on 27 December 2026 the owner restarted the maps, **one at a time, one phase at a time, and stop after each**. Read [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md) first for that. No old map is
-removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
+**`main` holds one README and nothing else. The newest branch is `feat/map-01-dead-letter`.** On 27 December 2026 the owner changed two things. **Free-for-all is the main mode**, with no money, rings or vans in it ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **And the maps start again**, one at a time, one phase at a time, stopping after each: Dead Letter is a
+playable greybox at the end of Phase B ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)), waiting for him. The old mode still plays and no old map is removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
 
 **The newest work on the game itself is on `feat/phase-2.1-weapon-feel`**, built on ChatGPT's `feat/hall-power-audio`, so it has all of the audio up to there. It is part way through a long brief: read [WEAPON_FEEL.md](WEAPON_FEEL.md) next. Check branch names on GitHub because parallel work can change PR numbering.
 
@@ -16,8 +16,8 @@ removed or changed. **Places now look mature and believable, not like toys** ([A
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
 
-Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no other new
-mode until he approves all of Phase 1.95; one checkpoint at a time, then stop and show him.**
+Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no new
+mode but free-for-all; one checkpoint at a time, then stop and show him.**
 
 ## What this is
 
@@ -64,7 +64,7 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 30 | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
 | 29 | `feat/hall-power-audio` | Hall of Fame + footsteps | **ChatGPT's**: power cues, priority and stereo |
 | 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
-| 32, newest | `feat/map-01-dead-letter` | 31 | Dead Letter, Phase A: a design, drawings and the tools that measured it. Nothing in the game |
+| 32, newest | `feat/map-01-dead-letter` | 31 | Free-for-all, and Dead Letter: Phase A (a design) and Phase B (a greybox to play it in) |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
@@ -95,6 +95,7 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 
 | He said | So |
 | --- | --- |
+| "The main combat experience will now be a dedicated free-for-all deathmatch." "Do not implement capture ring locations on Dead Letter." "I want quality to determine when this phase is complete" | FREE_FOR_ALL.md, and his two messages whole in [FREE_FOR_ALL_BRIEF.md](FREE_FOR_ALL_BRIEF.md). **He approved The Well** |
 | "We are restarting the multiplayer map lineup." "The environment should take itself seriously." "I would rather spend several sessions getting one exceptional map right" | [MAP_DESIGN_STANDARDS.md](MAP_DESIGN_STANDARDS.md), and Dead Letter one phase at a time |
 | Weapons with "very similar mechanics / feelings" to the most famous ones in games, and then: "They should be cool more so than funny" | Fourteen of them, **with no jokes in them** (HALL_OF_FAME.md). Everything else stays silly |
 | "I like the camera", then on 26 December: "I want to change the camera view to being 3rd person where the camera follows your character from behind like Fortnite" | **Behind is the default now.** The old one is kept in Settings (CAMERA.md) |

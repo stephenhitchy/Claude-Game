@@ -59,7 +59,7 @@ import { Neighbours } from './neighbours.ts';
 import { gigLook, midnightAt } from '../gigs.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
-import { crowd, cutaway, footholds, parting, type ToyMaterial, toyMaterial } from './toy.ts';
+import { crowd, cutaway, footholds, lid, parting, type ToyMaterial, toyMaterial } from './toy.ts';
 import { Director, ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from './view.ts';
 
 const DISTANCE = 60;
@@ -889,11 +889,26 @@ export class Stage3 implements StageLike {
       return k.set(this.v.x, this.v.y, o.slot === mine ? 1.25 : 0.72, this.v.z - 0.2);
     });
   }
+  /** From overhead, a building with floors above floors has the ones above you taken off. */
+  private lift(me: { x: number; y: number; z: number } | null, behind: boolean): void {
+    if (!this.map.storeys || behind || this.camera !== this.overhead) {
+      lid.value = 1e9;
+      return;
+    }
+    if (!me) return;
+    let to = me.z + 2.7;
+    for (const p of this.map.layout) {
+      const [z, s] = [p.z ?? 0, p.size];
+      if (s && z > me.z + 1 && z < to && Math.abs(p.x - me.x) < s.w / 2 && Math.abs(p.y - me.y) < s.d / 2) to = z - 0.02;
+    }
+    lid.value = lid.value > 1e8 ? to : lid.value + (to - lid.value) * 0.2;
+  }
   /** Open a hole in whatever stands between you and your owl. */
   private hole(src: StageSource, world: WorldView): void {
     this.part(src, world);
     const me = src.scene === 'arena' ? world.owls.find((o) => o.slot === this.slotOf(src)) : null;
     const on = me && me.dead <= 0;
+    this.lift(on ? me : null, src.camera === 'behind');
     cutaway.uHoleRadius.value = on ? this.lens.scale * 1.25 * this.renderer.getPixelRatio() : 0;
     parting.uHoleRadius.value = LEVELS[this.show].part ? cutaway.uHoleRadius.value : 0;
     crowd.uHoleRadius.value = parting.uHoleRadius.value * 0.72;
