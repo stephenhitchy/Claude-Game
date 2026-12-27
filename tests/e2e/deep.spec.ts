@@ -228,10 +228,15 @@ test('from behind you: a click takes the mouse, the mouse turns you, and forward
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
   await expect.poll(async () => (await gaze(page)).on, { message: 'outside it is still from above' }).toBe(false);
+  await pickMap(page, 'The Corner');
+  await expect.poll(() => w.room!.settings.map).toBe('corner');
   await start(page);
-  // Its first frames in a new place are its slowest, and nothing turns until one is drawn.
+  // A round here is 13 seconds, and the first frames in a new place can use up most of it. By then last call has something for whoever is
+  // standing still, and she goes wherever that sends her. So the first round is for loading the place, and the second one counts.
+  await page.getByRole('button', { name: /^Play again/ }).click({ timeout: 60_000 });
+  await w.until(() => w.room!.round > 1 && w.room!.phase === 'playing' && w.snaps.at(-1)!.k < 300, 'a second round', 30_000);
   await expect.poll(async () => (await gaze(page)).on, { timeout: 20_000, intervals: [150] }).toBe(true);
-  // Straight on with it: a round here is 13 seconds, and this machine draws two frames in one of them. Legs first, because they need the round.
+  // Legs first, because they need the round.
   const slot = slotOf(w, 'Priya');
   await w.until(() => w.row(slot), 'somewhere to start from');
   const from = [...w.row(slot)!];
