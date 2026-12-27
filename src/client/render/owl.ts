@@ -56,6 +56,8 @@ export interface OwlPose {
   weapon?: WeaponId | null;
   /** It is an umbrella, and it is open. */
   up?: boolean;
+  /** A label on the front, or only one that somebody else has put on the back. */
+  paper?: 'front' | 'back';
   /** Screen angle the weapon points, and how far through a swing it is, -1 to 1. */
   aim?: number;
   swing?: number;
@@ -236,6 +238,8 @@ export function drawOwl(c: Ctx, p: OwlPose): void {
   c.stroke(egg);
 
   face(c, p, coat);
+  // On the front if it was their idea, and on the back if it was not. Either way it can be seen.
+  if (p.paper && (p.paper === 'front' || cos(p.turn) < 0.5)) sticker(c, p.paper === 'front' ? -0.1 : 0.16);
   ([1, -1] as const).filter((s) => !wingBehind.includes(s)).forEach(wing);
   if (!p.bald) {
     c.save();
@@ -281,6 +285,16 @@ function arm(c: Ctx, p: OwlPose, dark: string): void {
   c.scale(s, s);
   if (p.weapon === 'umbrella' && p.up) brolly(c);
   else if (p.weapon) drawWeapon(c, p.weapon, p.t, p.charges);
+  c.restore();
+}
+/** A label, on whichever side is showing. */
+function sticker(c: Ctx, tilt: number): void {
+  c.save();
+  c.translate(0.05, -0.42);
+  c.rotate(tilt);
+  c.scale(0.62, 0.62);
+  c.translate(-0.34, 0);
+  drawWeapon(c, 'label', 0);
   c.restore();
 }
 /** Open, seen from the side, with the sharp end toward whoever it is about. */

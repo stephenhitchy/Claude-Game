@@ -11,6 +11,7 @@ import { CAR_PAINT, carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
+import { GRUDGES } from '../../shared/sim/chaos/goose.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
@@ -22,6 +23,7 @@ import { Fittings, midnight } from './fittings.ts';
 import { Pads } from './pads.ts';
 import { type Fx, pane, smudge } from './fx.ts';
 import { glint, LURE } from './lure.ts';
+import { Placard } from './placard.ts';
 import { chopped } from './chop.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, PLACES } from './library.ts';
@@ -40,6 +42,10 @@ const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
 /** Weapons with a handle. They lie down on the road, and swing. The rest stand up. */
 export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic', 'umbrella']);
 const CART = 1.36;
+/** The same, for somewhere to sit. */
+const CHAIR = 1.3;
+/** Bigger than you thought. They always are. */
+const GOOSE_SIZE = 1.22;
 const LAMP_LIGHT = '#ffc070';
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
@@ -80,6 +86,8 @@ interface Prop {
   /** A weapon with nobody holding it: how far it has got off the ground, and its bright edge. */
   up?: number;
   edge?: Mesh;
+  /** What it has to say for itself. */
+  sign?: Placard;
 }
 interface Flight {
   x: number;
@@ -690,6 +698,10 @@ export class Street {
     q.mesh.rotation.set(0, q.roll, 0);
     if (!calm) q.mesh.position.y += Math.abs(Math.sin(this.time * 17 + t.id * 2)) * 0.025;
   }
+  /** HONK, from the one that is standing there. */
+  bray(x: number, y: number): void {
+    for (const q of this.props.values()) if (q.sign && Math.hypot(q.mesh.position.x - x, q.mesh.position.z - y) < 1.6) q.dust = 1;
+  }
   private loose(q: Prop, t: ThingView, dt: number, calm: boolean, size: number): void {
     const { mesh } = q;
     if (t.kind === 'claw') {
@@ -745,6 +757,30 @@ export class Street {
       mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
       q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (this.map.w + 1.4 - t.x) / 1.2));
       if (v > 9 && up < 0.1 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
+    } else if (t.kind === 'honker') {
+      // Feet first, head never. Running, everything leans at whoever it is about.
+      const step = this.time * (v > 4 ? 21 : 12) + t.id;
+      const going = Math.min(1, v / 3);
+      q.dust = Math.max(0, q.dust - dt * 3.2);
+      const bray = calm ? 0 : Math.sin(Math.min(1, q.dust) * Math.PI);
+      const s = size * GOOSE_SIZE;
+      mesh.scale.set(s * (1 + bray * 0.16), s * (1 - bray * 0.12 + (up > 0.1 ? 0.05 : 0)), s);
+      mesh.rotation.set(calm ? 0 : Math.sin(step) * 0.15 * going + (up > 0.1 ? Math.sin(this.time * 30) * 0.12 : 0), -t.a, -(v > 4 ? 0.34 : 0.05) * going - bray * 0.45, 'YXZ');
+      if (!calm && up < 0.06) mesh.position.y += Math.abs(Math.sin(step)) * 0.07 * going;
+      if (up > 0.2 && !calm && Math.random() < dt * 16) this.fx.feathers(t.x, t.y, t.z + 0.4, '#fbf7f0', 1, Math.random() * 6, 1);
+      if (v > 5 && up < 0.1 && !calm && Math.random() < dt * 12) this.fx.dust(t.x, t.y);
+      if (!q.sign) mesh.add((q.sign = new Placard()).sprite);
+      const grudge = GRUDGES[t.mode ?? 0];
+      q.sign.say(grudge?.sign ?? '', grudge?.id === 'you');
+      q.sign.sprite.position.set(0, 1.6, 0);
+    } else if (thingSpec(t.kind).castors) {
+      // It goes where it is pushed and faces where it likes.
+      const fast = Math.min(1, v / 9);
+      mesh.scale.setScalar(size * CHAIR);
+      const lean = calm ? 0 : up > 0.06 ? Math.sin(this.time * 3 + t.id) * 0.2 : 0.09 * fast;
+      const way = Math.atan2(t.vy, t.vx) - t.a;
+      mesh.rotation.set(Math.sin(way) * lean + (calm ? 0 : Math.sin(this.time * 47 + t.id) * 0.018 * fast), -t.a, -Math.cos(way) * lean, 'YXZ');
+      if (up < 0.1 && v > 5 && !calm && Math.random() < dt * 14) this.fx.dust(t.x, t.y);
     } else if (thingSpec(t.kind).wheels) {
       // Right way up, whatever it has been through. One wheel shakes, more the faster it goes.
       const fast = Math.min(1, v / 12);

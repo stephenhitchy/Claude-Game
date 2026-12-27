@@ -184,6 +184,9 @@ export const AIRPORT: readonly Placed[] = [
   loose('cone', 4.4, 28),
   loose('cone', 31, 12.4),
   loose('cone', 33.6, 14.8, TOWER),
+  // Behind the scenes, where the furniture has wheels.
+  loose('swivel', 29.3, 5.5, UP),
+  loose('swivel', 35.4, 5.6, UP),
 ];
 export const AIRPORT_GIGS: Gigs = {
   carts: AIRPORT.flatMap((p, i) => (p.look === 'cart' ? [i] : [])),

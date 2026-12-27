@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.98 with Audio 5.** Newest branch `feat/map-soundscapes` builds on PR 22, including Audio 1–4.
+Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest branch: `feat/phase-1.99-chair-label-goose` (PR 24), which has everything before it in it, ChatGPT's audio up to PR 23 included.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
@@ -25,7 +25,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
-1. **The second weapon checkpoint** ([ROADMAP.md](ROADMAP.md), W2 and W3): Office Chair, then Return Label, then the Goose. What each needs is in [ITEM_CATALOG.md](ITEM_CATALOG.md). Show him the first one before starting.
+1. **Whatever he picks next from the eighteen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**
 2. **The Penthouse**, the third flagship ([MAP_QUALITY.md](MAP_QUALITY.md)). The Scrapyard and Quiet Hours have had their first pass, and he is happy with the first.
 3. **Tune from what he noticed**: bare wings for three quarters of a round between bots (WEAPONS.md), and whether a flap that climbs a storey makes stairs pointless (TERRAIN.md, `PANIC`).
 4. **Ropes that still need work**: things on a conveyor are not carried along by the rope end stuck to it; nothing flies yet, so nobody can hang under the helicopter until it has a departure; Biscuit can be tied to somebody but does not react to it.
@@ -39,10 +39,10 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 - **300 health**, green crosses that give it back, and a ten-second kill cam when you are knocked out
 - **Over the edge is a long fall and a knock-out**, for whoever hit you last
 - **Space jumps, again in the air to panic, hold it to glide, Shift dashes, E picks up, Q uses.** Everything can be moved in Settings. Controllers and touch as well
-- **Thirteen weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
+- **Sixteen weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
 - **Two maps change shape** in the middle of a round: a tower of cars falls across the gate in The Scrapyard, and in Quiet Hours the walls of the front hall leave at the second midnight
 - **The Double Plunger** ties any two things together, washes people, and climbs buildings
-- **Things meet things**: carts that are ridden, flown, towed and driven by googly eyes; an umbrella that sends things back; bottles you can hold on to; cars that go up a floor. By rules and not by pairs (DECISIONS.md 109)
+- **Things meet things**: carts that are ridden, flown, towed and driven by googly eyes; an umbrella that sends things back; bottles you can hold on to; cars that go up a floor; office chairs with people in them; things that go back to whoever sent them; a goose. By rules and not by pairs (DECISIONS.md 109)
 - **Everything hits hard**, harder when you are hurt. The bat is a home run and the pan goes straight up
 - Pick up and throw almost anything. Belly flops from above. Swings that clash
 
@@ -55,7 +55,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 - A lobby outside The Roost you can walk around in, a bouncer who throws people, a dressing room
 
 **Setting up**
-- **Set up the night**: one screen with three pages. Map: a picture of every map, how big it is, who it suits, what to try. Items: a switch for each of the thirteen, and how often platforms fill up. Rules: the rest. Guests can look at all of it
+- **Set up the night**: one screen with three pages. Map: a picture of every map, how big it is, who it suits, what to try. Items: a switch for each of the sixteen, and how often platforms fill up. Rules: the rest. Guests can look at all of it
 - The lobby shows a picture of the next map
 
 **People**

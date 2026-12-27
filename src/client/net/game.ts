@@ -50,6 +50,9 @@ export interface OwlView {
   seated?: boolean;
   /** Behind an umbrella. */
   sheltered?: boolean;
+  /** Wearing a return label, and with one stuck on them by somebody else. */
+  labelled?: boolean;
+  tagged?: boolean;
   /** Holding on to a bottle with the cap off. */
   fizzing?: boolean;
   /** Going up, on somebody else's balloons. */
@@ -89,8 +92,8 @@ export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] =>
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped'> => ({
-  carry: r[10] ?? -1, aboard: r[12] ?? -1, sheltered: (r[8] & STATUS.sheltered) !== 0, fizzing: (r[8] & STATUS.fizzing) !== 0, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'labelled' | 'tagged' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped'> => ({
+  carry: r[10] ?? -1, aboard: r[12] ?? -1, sheltered: (r[8] & STATUS.sheltered) !== 0, labelled: (r[8] & STATUS.labelled) !== 0, tagged: (r[8] & STATUS.tagged) !== 0, fizzing: (r[8] & STATUS.fizzing) !== 0, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
   ride: ((r[11] ?? 0) >> 15) & 31,
   gliding: ((r[11] ?? 0) & WINGS) !== 0 || (((r[11] ?? 0) >> 15) & 31) > 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
   hopping: ((r[11] ?? 0) & HOPS) !== 0, vz: r[2] / 100, flapped: ((r[11] ?? 0) & SPENT) !== 0,

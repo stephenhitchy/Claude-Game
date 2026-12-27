@@ -266,6 +266,124 @@ export function drawWeapon(c: Ctx, id: WeaponId, t = 0, charges = 9): void {
       c.fill();
       break;
     }
+    case 'chair': {
+      c.translate(0.34, 0.1);
+      line(c);
+      c.beginPath();
+      for (const x of [-0.26, 0, 0.26]) {
+        c.moveTo(0, 0.16);
+        c.lineTo(x, 0.3);
+      }
+      c.moveTo(0, 0);
+      c.lineTo(0, 0.2);
+      c.stroke();
+      c.fillStyle = INK;
+      for (const x of [-0.27, 0, 0.27]) {
+        c.beginPath();
+        c.arc(x, 0.33, 0.05, 0, TAU);
+        c.fill();
+      }
+      c.fillStyle = '#23b3a8';
+      c.beginPath();
+      c.roundRect(-0.36, -0.52, 0.16, 0.46, 0.08);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.roundRect(-0.3, -0.08, 0.58, 0.14, 0.07);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-0.08, -0.22);
+      c.lineTo(0.2, -0.22);
+      c.moveTo(0.05, -0.22);
+      c.lineTo(0.05, -0.08);
+      c.stroke();
+      break;
+    }
+    case 'label': {
+      c.translate(0.34, 0);
+      c.rotate(-0.12);
+      line(c);
+      c.fillStyle = '#efc58a';
+      c.beginPath();
+      c.moveTo(-0.27, 0.42);
+      c.lineTo(-0.27, -0.22);
+      c.lineTo(-0.13, -0.42);
+      c.lineTo(0.13, -0.42);
+      c.lineTo(0.27, -0.22);
+      c.lineTo(0.27, 0.42);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.beginPath();
+      c.arc(0, -0.27, 0.05, 0, TAU);
+      c.fill();
+      c.strokeStyle = '#e0243f';
+      c.lineWidth = 0.075;
+      c.beginPath();
+      c.moveTo(0.14, 0.26);
+      c.quadraticCurveTo(0.2, 0.02, -0.06, 0.02);
+      c.stroke();
+      c.fillStyle = '#e0243f';
+      c.beginPath();
+      c.moveTo(-0.2, 0.02);
+      c.lineTo(-0.04, -0.12);
+      c.lineTo(-0.04, 0.16);
+      c.fill();
+      break;
+    }
+    case 'goose': {
+      c.translate(0.3, 0.06);
+      line(c);
+      c.strokeStyle = '#ff9a2e';
+      c.beginPath();
+      for (const x of [-0.06, 0.06]) {
+        c.moveTo(x, 0.22);
+        c.lineTo(x, 0.4);
+        c.lineTo(x + 0.1, 0.4);
+      }
+      c.stroke();
+      line(c);
+      c.fillStyle = '#fbf7f0';
+      c.beginPath();
+      c.moveTo(-0.44, -0.06);
+      c.quadraticCurveTo(-0.2, 0.04, 0.02, -0.04);
+      c.quadraticCurveTo(0.2, -0.2, 0.13, -0.42);
+      c.quadraticCurveTo(0.14, -0.58, 0.28, -0.55);
+      c.quadraticCurveTo(0.38, -0.5, 0.32, -0.38);
+      c.quadraticCurveTo(0.4, -0.02, 0.24, 0.16);
+      c.quadraticCurveTo(-0.02, 0.36, -0.28, 0.14);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#e8344f';
+      c.beginPath();
+      c.moveTo(-0.16, 0.02);
+      c.lineTo(0.1, -0.06);
+      c.lineTo(0.12, 0.2);
+      c.lineTo(-0.12, 0.24);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ff9a2e';
+      c.beginPath();
+      c.moveTo(0.34, -0.5);
+      c.lineTo(0.54, -0.42);
+      c.lineTo(0.33, -0.38);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.beginPath();
+      c.arc(0.26, -0.46, 0.03, 0, TAU);
+      c.fill();
+      c.beginPath();
+      c.moveTo(0.18, -0.55);
+      c.lineTo(0.33, -0.49);
+      c.stroke();
+      break;
+    }
     case 'trolley': {
       c.translate(0.34, 0.06);
       c.fillStyle = 'rgba(223,230,255,.28)';

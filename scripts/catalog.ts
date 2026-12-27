@@ -86,9 +86,8 @@ ${table(['Property', 'Where it is', 'State'], PROPERTIES)}
 
 ${table(['His examples', 'What happens', 'State'], COMBINATIONS)}
 
-# Approved, not started
-
-The brief said there were detailed descriptions with it. There were not, so these come from the one line each has had in WEAPONS.md. **If he has the longer ones, use those.**`);
+`);
+  if (NEXT.length) out.push('# Approved, not started');
   for (const p of NEXT) out.push(`## ${p.name} (\`${p.id}\`)
 
 *${p.line}*
@@ -103,7 +102,7 @@ ${table(
   PROPOSED.map((p) => [`**${p.name}**`, p.rarity, p.what, p.here, p.work, String(p.funny), p.withs, p.verdict]),
 )}
 
-**In this order, if it were up to me:** Fire Extinguisher (the Office Chair needs it), Industrial Banana Peel with Bar of Soap (one piece of work: slippery ground), Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado. Then ask what made people laugh.
+**In this order, if it were up to me:** Fire Extinguisher (the Office Chair is waiting for it), Industrial Banana Peel with Bar of Soap (one piece of work: slippery ground), Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado. Then ask what made people laugh.
 
 There are ${ACTS.length} things in \`ACTS\` (\`round.ts\`) that a weapon can say it is doing. A new item adds its own there, and the sounds, the words and the replays follow.
 `);

@@ -17,6 +17,9 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 | Shaken Soda | Rare | Let go. Right click does not let go | A bottle rocket with no opinions about direction. With you on it, if you like | Luck |
 | **Shopping Cart** | Rare | Get in and go. Right click sends it without you | Whoever it meets is in it. Dash kicks off, jump gets out, a wall gets you out | Stepping aside. An umbrella, a bat |
 | Karaoke Mic | Epic | Sing | A cone. Glass breaks, fire moves, people leave, neighbours wake | Being behind it |
+| **Office Chair** | Uncommon | Send it. Right click sits down | Whoever it meets is in it, going round. In it yourself, everything you do pushes you the other way | Jumping out. A slap |
+| **Return Label** | Rare | On yourself. Right click: on somebody, or on a car | The next thing that hits you goes back to whoever sent it. Nobody? A neighbour gets it | It shows. Something small first |
+| **Emotional Support Goose** | Epic | Let it out. Right click: at somebody | Follows you, and goes for whatever its sign is about just now. Sometimes that is you | Not being on the sign. A slap |
 | Disco Grenade | Epic | Throw | A dance floor. 1.6 seconds of dancing, then 4 of immunity | A slap ends the song |
 | Party Balloons | Epic | Tie on. Right click: to you, or what you stand on | It goes up for 3 to 4 seconds. A car that goes up is a floor you can steer. Then it comes down as whatever it is | Attack pops them |
 | Googly Eyes | Legendary | Stick on | The nearest object comes alive for 9 seconds and goes for somebody else, each in its own way | Hit it: it changes sides |
@@ -75,6 +78,23 @@ Over an edge in one is over an edge, and whoever launched it did it.
 What pushes it: the slope, a dash, the mic, the washer, a held soda, a bat, a duck, a rope to a taxi. What steers it when nobody does: Googly Eyes. What makes it fly: balloons, and then it can be steered in the air.
 
 `npm run usage` counts what bots do with all thirteen. Two rounds on each of the thirteen maps, eight bots: 13.6 knock-outs a round, the same as the day before they were added.
+
+## The Office Chair
+
+Also `rides.ts`: `wheels`, a `seat` for one, and `castors`. Castors take a push from any side and do not care which way anything faces, so it steers like ice where the cart steers like a cart. Sent off at 12.5, or sat down in at 5.5; feet take it to 4.9 and a dash adds 7, up to 14. Whoever is sat down in it by
+somebody else spins at 15 radians a second, and that wears off by itself. They can steer and jump out all the while. Anybody it meets while it is occupied is hit by it, and that is the doing of whoever sent it. Two stand about on The Building Site and two at Gate 13.
+
+## The Return Label
+
+`post.ts`. Two labels. On yourself it lasts 9 seconds and works once; the same blow cannot then find you for 1.1 seconds, because a taxi is still standing there. A thing goes back as that thing: light ones straight, heavy ones up and over. A punch, a bang or a song goes by post, 0.2 to 0.6 seconds, with everything it
+had in it. If nobody is to blame it goes to the nearest other owl within 15 tiles. Fire, current, falling and your own doing are not returned. On somebody else (10 seconds), their next hit is on themselves. On a thing up to 45 in weight, it waits 0.8 seconds and is thrown at whoever had it last, or the nearest other owl.
+
+## The Emotional Support Goose
+
+`goose.ts`. Fifteen seconds. Every 2.6 to 4.2 it is against something else, and only ever something there is some of: `GRUDGES` has fourteen, and adding one is a line. About one in eight is you, and now and then it is birds, which is everybody. It runs at 7.1, a little faster than people do, comes up floors after them,
+bites for 13 and honks for 5 with a push of 11 in front of it. A slap makes it sulk for 0.7 seconds and choose again, and one time in three it belongs to the slapper from then on. Sent at somebody, six times in seven it goes for them, and otherwise it has thought about it, and it is you.
+
+`npm run usage`, the same two rounds a map: 12.6 knock-outs a round with all sixteen, against 13.6 with thirteen.
 
 ## How often
 
@@ -161,7 +181,6 @@ The button's nine outcomes are in `oddities.ts`. Keep them out of menus and patc
 
 ### Ideas, best first
 
-The Umbrella and the Cart are in. Next, and approved: Office Chair (shove somebody in it and they are a vehicle), Emotional Support Goose (defends you from
-a list of things that changes), Return Label (the next thing that hits you goes back to its sender). What is planned for each, and eighteen more that are only ideas, is in ITEM_CATALOG.md.
+All five that he approved are in. Eighteen more, which are only ideas, are in ITEM_CATALOG.md with a verdict on each.
 
 Build them one at a time and only when the last one makes people laugh.

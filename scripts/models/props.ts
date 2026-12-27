@@ -598,6 +598,74 @@ const PIECES: Record<string, (k: Kit) => void> = {
     k.clay(blend(0.03, egg([0.2, 0.52, 0.04], [0.13, 0.11, 0.12]), egg([0.13, 0.55, 0.06], [0.08, 0.09, 0.09])), [[0, 0.38, -0.12], [0.36, 0.68, 0.2]], 0.032, { col: (x, y, z) => tint('#3f9b4f', '#9be06a', speck(x * 9, y * 9, z * 9, 1)) });
     k.at([-0.1, 0.5, -0.08], () => k.clay(limb([-0.22, 0, 0], [0.24, 0.2, 0.02], 0.05, 0.045), [[-0.3, -0.08, -0.08], [0.32, 0.28, 0.1]], 0.028, { col: (x, y) => tint('#e0a04a', '#b86f28', 0.5 + 0.5 * sin(x * 60 + y * 25)) }));
   },
+  /** Ergonomic, once. It faces +x, for now. */
+  chair(k) {
+    const iron = { col: '#3d4670', surf: METAL, seg: 8 } as const;
+    const cloth: Col = (x, y, z) => tint('#1fa39a', '#157a78', 0.55 * speck(x, y, z, 9));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * PI * 2 + 0.3;
+      const [x, z] = [cos(a) * 0.37, sin(a) * 0.37];
+      k.tube([[0, 0.17, 0], [x * 0.55, 0.16, z * 0.55], [x, 0.115, z]], 0.034, iron);
+      k.at([x, 0.055, z], () => {
+        for (const s of [-1, 1]) k.at([0, 0, s * 0.026], () => k.turned(0, -0.014, 0, [[0, 0], [0.046, 0], [0.055, 0.01], [0.055, 0.02], [0.046, 0.028], [0, 0.028]], { col: RUBBER, surf: [0.6, 0, 0, 0], seg: 12 }), { rx: PI / 2 });
+      }, { ry: -a * 2.3 });
+    }
+    k.post(0, 0.13, 0, 0.055, 0.045, 0.2, { col: '#23233a', surf: METAL, seg: 12 });
+    k.post(0, 0.3, 0, 0.03, 0.03, 0.14, { col: '#dfe6ff', surf: METAL, seg: 10 });
+    k.box(0, 0.4, 0, 0.3, 0.04, 0.26, { col: '#3d4670', r: 0.015, surf: METAL });
+    // Whoever had it before you has left a shape.
+    k.clay(relief(egg([0.02, 0.5, 0], [0.33, 0.085, 0.31]), (x, _y, z) => -0.022 * smooth(0.2, 0, hypot(x - 0.02, z))), [[-0.36, 0.38, -0.35], [0.4, 0.62, 0.35]], 0.05, { col: cloth, surf: [0.85, 0, 0.02, 0] });
+    k.tube([[-0.16, 0.42, 0], [-0.36, 0.46, 0], [-0.39, 0.62, 0], [-0.37, 0.86, 0]], 0.034, iron);
+    k.clay(relief(egg([-0.34, 0.9, 0], [0.075, 0.27, 0.27]), (_x, y) => 0.012 * sin(y * 34)), [[-0.46, 0.58, -0.32], [-0.22, 1.22, 0.32]], 0.05, { col: cloth, surf: [0.85, 0, 0.02, 0] });
+    // Tape, where the back has given up.
+    k.box(-0.262, 0.96, 0.1, 0.02, 0.1, 0.17, { col: '#dfe6ff', r: 0.008, surf: METAL });
+    for (const s of [-1, 1]) {
+      k.tube([[0.0, 0.44, s * 0.27], [0.0, 0.5, s * 0.36], [-0.02, 0.69, s * 0.36]], 0.024, iron);
+      k.clay(limb([-0.17, 0.71, s * 0.355], [0.17, 0.71, s * 0.355], 0.044, 0.044), [[-0.24, 0.64, s * 0.355 - 0.07], [0.24, 0.78, s * 0.355 + 0.07]], 0.032, { col: '#23233a', surf: [0.55, 0, 0, 0] });
+    }
+    k.tube([[0.08, 0.42, 0.2], [0.16, 0.41, 0.36]], 0.014, { col: '#ff3f5f', surf: GLOSS, seg: 6 });
+  },
+  /** Fill in both sides. Stamped already. */
+  label(k) {
+    const card: Col = (x, y) => tint('#f0c98a', '#d9a55e', 0.45 * speck(x * 3, y * 3, 0, 6));
+    k.at([0, 0.44, 0], () => {
+      k.box(0, -0.34, 0, 0.5, 0.56, 0.035, { col: card, r: 0.012 });
+      k.poly([[-0.25, 0.22, 0.017], [0.25, 0.22, 0.017], [0.12, 0.38, 0.017], [-0.12, 0.38, 0.017]], [0, 0, 1], { col: card });
+      k.poly([[-0.12, 0.38, -0.017], [0.12, 0.38, -0.017], [0.25, 0.22, -0.017], [-0.25, 0.22, -0.017]], [0, 0, -1], { col: card });
+      for (const [a, b] of [[[-0.25, 0.22], [-0.12, 0.38]], [[-0.12, 0.38], [0.12, 0.38]], [[0.12, 0.38], [0.25, 0.22]]] as const) k.tube([[a[0], a[1], 0], [b[0], b[1], 0]], 0.0175, { col: '#d9a55e', seg: 6 });
+      for (const s of [-1, 1]) k.at([0, 0.27, s * 0.014], () => k.turned(0, 0, 0, [[0.028, 0], [0.058, 0], [0.058, 0.012], [0.028, 0.014]], { col: '#ff3f5f', surf: GLOSS, seg: 16 }), { rx: (s * PI) / 2 });
+      k.tube([[0, 0.27, 0], [0.05, 0.42, 0.05], [0.16, 0.47, 0.02], [0.1, 0.56, -0.03]], 0.012, { col: '#fff1dc', seg: 6 });
+      for (const s of [1, -1]) k.at([0, 0, 0], () => {
+        // Going this way. No, this way.
+        const red = { col: '#e0243f', surf: lit(0.35), seg: 6 } as const;
+        k.tube([[0.16, -0.02, 0.026], [0.17, 0.1, 0.026], [0.06, 0.15, 0.026], [-0.12, 0.15, 0.026]], 0.024, red);
+        k.poly([[-0.1, 0.225, 0.034], [-0.21, 0.15, 0.034], [-0.1, 0.075, 0.034]], [0, 0, 1], red);
+        k.neon('NO', -k.width('NO', 0.15) / 2, -0.12, 0.03, 0.15, '#e0243f', 0.014, 0.35);
+        for (let i = 0; i < 2; i++) k.box(0, -0.2 - i * 0.06, 0.022, 0.34 - i * 0.1, 0.022, 0.008, { col: '#8a5a30', r: 0 });
+      }, { ry: s > 0 ? 0 : PI });
+    });
+  },
+  /** On duty. Looking along +x, and not pleased with what is there. */
+  goose(k) {
+    const white: Col = (x, y, z) => tint('#fbf7f0', '#bfc4de', 0.3 * speck(x, y, z, 8) + 0.4 * smooth(0.4, 0.15, y));
+    const neck: V3[] = [[0.2, 0.46, 0], [0.32, 0.64, 0], [0.25, 0.84, 0], [0.31, 0.98, 0]];
+    k.clay(blend(0.07, egg([-0.02, 0.38, 0], [0.33, 0.2, 0.22]), vine(neck, [0.115, 0.085, 0.07, 0.07], 0.05), egg([0.34, 1.01, 0], [0.115, 0.09, 0.085]), limb([-0.24, 0.42, 0], [-0.46, 0.56, 0], 0.11, 0.03)), [[-0.54, 0.12, -0.28], [0.5, 1.14, 0.28]], 0.052, { col: white, surf: [0.7, 0, 0.03, 0] });
+    k.clay(blend(0.02, limb([0.42, 1.0, 0], [0.58, 0.965, 0], 0.052, 0.024), egg([0.44, 1.035, 0], [0.05, 0.035, 0.035])), [[0.36, 0.9, -0.08], [0.64, 1.1, 0.08]], 0.026, { col: '#ff9a2e', surf: GLOSS });
+    for (const s of [-1, 1]) {
+      // Folded, for the moment.
+      k.clay(blend(0.04, egg([-0.08, 0.42, s * 0.205], [0.25, 0.12, 0.05]), limb([-0.2, 0.42, s * 0.2], [-0.42, 0.46, s * 0.12], 0.06, 0.02)), [[-0.48, 0.26, s * 0.18 - 0.12], [0.2, 0.58, s * 0.18 + 0.12]], 0.044, { col: (x, y, z) => (x < -0.2 ? tint('#5b6188', '#8a90b4', speck(x, y, z, 9)) : tint('#e3e6f4', '#a9b0d0', 0.6 * speck(x, y, z, 7))), surf: [0.75, 0, 0.02, 0] });
+      k.clay(ball([0.385, 1.035, s * 0.068], 0.026), [[0.34, 0.99, s * 0.068 - 0.045], [0.43, 1.08, s * 0.068 + 0.045]], 0.017, { col: '#12142e', surf: GLOSS });
+      k.clay(limb([0.33, 1.1, s * 0.075], [0.45, 1.05, s * 0.058], 0.019, 0.015), [[0.29, 1.0, s * 0.07 - 0.05], [0.49, 1.15, s * 0.07 + 0.05]], 0.018, { col: '#23264a', surf: [0.6, 0, 0, 0] });
+      k.tube([[0.02, 0.24, s * 0.09], [0.0, 0.12, s * 0.1], [0.03, 0.03, s * 0.1]], 0.022, { col: '#ff9a2e', seg: 6 });
+      for (const t of [-1, 0, 1]) k.tube([[0.02, 0.022, s * 0.1], [0.15, 0.016, s * 0.1 + t * 0.055]], 0.017, { col: '#ff9a2e', seg: 5 });
+      // The vest. It is official. It says so.
+      k.at([-0.02, 0.4, s * 0.262], () => {
+        k.box(0.02, -0.05, 0, 0.2, 0.1, 0.012, { col: '#fff6e2', r: 0.006 });
+        k.neon('OK', -k.width('OK', 0.07) / 2 + 0.02, -0.035, 0.012, 0.07, '#e0243f', 0.009, 0.3);
+      }, { ry: s > 0 ? 0 : PI });
+    }
+    k.clay(both(egg([0.0, 0.39, 0], [0.3, 0.222, 0.252]), (x) => max(x - 0.17, -0.16 - x)), [[-0.2, 0.12, -0.3], [0.22, 0.64, 0.3]], 0.05, { col: (x) => (abs(x) > 0.13 ? '#ffd23f' : '#e8344f'), surf: [0.75, 0, 0, 0] });
+  },
   /** Portable. It says so. Nobody has ever tested how portable. */
   loo(k) {
     const blue = (_x: number, y: number) => tint('#2f62c8', '#57a0ff', smooth(0.1, 1.7, y));
@@ -943,7 +1011,7 @@ function cashVan(k: Kit, open: boolean): void {
   // Cab, with armour where most vans have optimism.
   k.box(1.04, 0.3, 0, 1.02, 0.66, 1.4, { col: mint, r: 0.13, div: 0.3, surf: S });
   k.box(1.04, 0.27, 0, 1.08, 0.22, 1.46, { col: green, r: 0.06, div: 0.4, surf: S });
-  k.clay(both(egg([0.78, 0.86, 0], [0.62, 0.64, 0.74]), (_x, y) => max(0.84 - y, y - 1.34)), [[0.4, 0.78, -0.78], [1.45, 1.4, 0.78]], 0.05, { col: (_x, y) => tint('#141a3c', '#5a72c4', smooth(0.9, 1.35, y)), surf: [0.08, 0.1, 0, 0] });
+  k.clay(both(egg([0.78, 0.86, 0], [0.62, 0.64, 0.74]), (_x, y) => max(0.84 - y, y - 1.34)), [[0.4, 0.78, -0.78], [1.45, 1.4, 0.78]], 0.066, { col: (_x, y) => tint('#141a3c', '#5a72c4', smooth(0.9, 1.35, y)), surf: [0.08, 0.1, 0, 0] });
   k.box(0.84, 1.28, 0, 0.98, 0.16, 1.22, { col: mint, r: 0.07, div: 0.3, surf: S });
   // Heavy brows over the windscreen. It has had a long week.
   for (const s of [-1, 1]) {
@@ -967,11 +1035,11 @@ function cashVan(k: Kit, open: boolean): void {
 
   // The egg.
   const twig: Sdf = (x, y, z) => hypot(hypot(x + 0.44, z) - 0.4, (y - 1.7) * 1.15) - 0.13;
-  k.clay(relief(twig, (x, y, z) => 0.035 * sin(atan2(x + 0.44, z) * 23 + y * 30) + 0.02 * speck(x, y, z, 26)), [[-1.06, 1.52, -0.62], [0.18, 1.92, 0.62]], 0.045, { col: (x, y, z) => tint('#8a5b34', '#d9a85c', speck(x, y, z, 14)), surf: [0.85, 0, 0, 0] });
+  k.clay(relief(twig, (x, y, z) => 0.035 * sin(atan2(x + 0.44, z) * 23 + y * 30) + 0.02 * speck(x, y, z, 26)), [[-1.06, 1.52, -0.62], [0.18, 1.92, 0.62]], 0.056, { col: (x, y, z) => tint('#8a5b34', '#d9a85c', speck(x, y, z, 14)), surf: [0.85, 0, 0, 0] });
   const gold: Col = (_x, y) => tint('#e0961c', '#ffdf62', smooth(1.7, 2.35, y));
   const jag = (x: number, z: number) => 2.06 + 0.07 * abs((((atan2(x + 0.44, z) / PI) * 5.5 + 20) % 1) * 2 - 1);
   const shell = egg([-0.44, 2.0, 0], [0.35, 0.47, 0.35]);
-  k.clay(open ? both(shell, (x, y, z) => y - jag(x, z)) : shell, [[-0.86, 1.48, -0.42], [-0.02, 2.54, 0.42]], 0.045, { col: gold, surf: GOLD });
+  k.clay(open ? both(shell, (x, y, z) => y - jag(x, z)) : shell, [[-0.86, 1.48, -0.42], [-0.02, 2.54, 0.42]], 0.058, { col: gold, surf: GOLD });
 
   // Round the back.
   const doors = '#7fd6bb';
@@ -1029,7 +1097,7 @@ export function props(): Part[] {
   }));
   add('newsstand_x', make((k) => heap(k, 1.5, 1.5, ['#2b7f74', '#e8a83a', '#fff1dc', '#1c4c56', '#e2483d', '#f3ead7'], 34, 5)));
   // Not things: the big events draw these themselves.
-  add('goose', make((k) => {
+  add('gander', make((k) => {
     // Flying, neck out, nose toward +x. In formation, and in a mood.
     const white: Col = (x, y, z) => tint('#fbf7f0', '#b9bdd8', 0.35 * speck(x, y, z, 8) + 0.4 * smooth(0.05, -0.3, y));
     k.clay(blend(0.12, egg([-0.1, 0, 0], [0.62, 0.32, 0.34]), limb([0.35, 0.06, 0], [1.15, 0.2, 0], 0.17, 0.1), egg([1.26, 0.22, 0], [0.19, 0.14, 0.13]), limb([-0.55, 0.06, 0], [-1, 0.12, 0], 0.17, 0.05)), [[-1.1, -0.4, -0.42], [1.5, 0.42, 0.42]], 0.062, { col: white, surf: [0.7, 0, 0.03, 0] });
@@ -1071,12 +1139,12 @@ export function props(): Part[] {
     };
     k.clay(relief(upper, (x, _y, z) => 0.05 * abs(sin((x + z) * 4.4) * sin((x - z) * 4.4))), [[-0.05, 0.2, -1.5], [2.8, 1.7, 1.5]], 0.15, { col: (x, y, z) => (x > 2.3 && y < 0.8 && z > 0.1 ? '#e8b89a' : tint('#ff7fb4', '#d8488c', 0.5 * speck(x, y, z, 3) + 0.4 * smooth(0.9, 0.3, y))), surf: [0.92, 0, 0, 0] });
     // A pompom. It does not make it any better.
-    k.clay(relief(ball([1.35, 1.62, 0], 0.4), (x, y, z) => 0.07 * abs(sin(x * 17) * sin(y * 16) * sin(z * 18))), [[0.85, 1.12, -0.5], [1.85, 2.12, 0.5]], 0.11, { col: '#fff1f6', surf: [1, 0, 0.06, 0] });
+    k.clay(relief(ball([1.35, 1.62, 0], 0.4), (x, y, z) => 0.07 * abs(sin(x * 17) * sin(y * 16) * sin(z * 18))), [[0.85, 1.12, -0.5], [1.85, 2.12, 0.5]], 0.14, { col: '#fff1f6', surf: [1, 0, 0.06, 0] });
     // Fluff round the way in.
     for (let i = 0; i <= 12; i++) {
       const a = (i / 12) * PI;
       const p: V3 = [0.12, 0.34 + sin(a) * 1.08, cos(a) * 1.2];
-      k.clay(relief(ball(p, 0.2), (x, y, z) => 0.05 * abs(sin(x * 19) * sin(y * 17) * sin(z * 18))), [[p[0] - 0.28, p[1] - 0.28, p[2] - 0.28], [p[0] + 0.28, p[1] + 0.28, p[2] + 0.28]], 0.13, { col: '#fff1f6', surf: [1, 0, 0.05, 0] });
+      k.clay(relief(ball(p, 0.2), (x, y, z) => 0.05 * abs(sin(x * 19) * sin(y * 17) * sin(z * 18))), [[p[0] - 0.28, p[1] - 0.28, p[2] - 0.28], [p[0] + 0.28, p[1] + 0.28, p[2] + 0.28]], 0.17, { col: '#fff1f6', surf: [1, 0, 0.05, 0] });
     }
   }));
   // Snapped halfway, and still standing about.
@@ -1090,6 +1158,7 @@ export function props(): Part[] {
   add('bench_x', make((k) => heap(k, 2.2, 0.9, ['#c98a50', '#9a5f3c', '#333b70'], 18, 8)));
   add('trash_x', make((k) => heap(k, 0.7, 0.7, ['#a5afdb', '#f3ead7', '#c98a50'], 8, 3)));
   add('loo_x', make((k) => heap(k, 1.3, 1.3, ['#2f62c8', '#57a0ff', '#e8edff', '#23315f', '#79b6ff'], 26, 12)));
+  add('swivel_x', make((k) => heap(k, 0.9, 0.9, ['#1fa39a', '#157a78', '#3d4670', '#23233a'], 12, 9)));
   add('basket_x', make((k) => heap(k, 1, 0.7, ['#dfe6ff', '#aab4e4', '#ff3f5f', '#23233a'], 14, 4)));
   add('window_x', make((k) => {
     // Unit pane: 1.6 wide, 0.92 tall, hung from its top edge.

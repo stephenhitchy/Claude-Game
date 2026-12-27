@@ -203,11 +203,11 @@ test('setting up: a picture of every map, a switch for every item, and guests ma
   await expect.poll(() => w.room!.settings.map).toBe('manor');
   await expect(guest.locator('.bill-where')).toContainText('Quiet Hours');
   await host.getByRole('tab', { name: 'Items' }).click();
-  await expect(host.getByRole('switch')).toHaveCount(13);
+  await expect(host.getByRole('switch')).toHaveCount(16);
   await host.getByRole('switch', { name: 'Mystery Button' }).click();
   await host.getByRole('switch', { name: 'Baseball Bat' }).click();
   await expect.poll(() => w.room!.settings.off).toEqual(['bat', 'button']);
-  await expect(guest.locator('.bill-facts')).toContainText('11 of 13');
+  await expect(guest.locator('.bill-facts')).toContainText('14 of 16');
   await host.getByRole('switch', { name: 'Baseball Bat' }).click();
   await expect.poll(() => w.room!.settings.off).toEqual(['button']);
   await host.getByRole('button', { name: 'All off' }).click();

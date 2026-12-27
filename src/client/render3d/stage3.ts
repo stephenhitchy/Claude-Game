@@ -27,7 +27,7 @@ import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
-import { ACT_LOOK } from '../acts.ts';
+import { actLook } from '../acts.ts';
 import { SNAP_WHYS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
 import { makeDemo } from '../net/demo.ts';
@@ -1023,6 +1023,8 @@ export class Stage3 implements StageLike {
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
     const act = (slot: number) => this.actors.get(slot)?.actor;
     const { signals } = this.street.extras;
+    /** Whoever something better is being said about, just now. */
+    const named = new Set(events.flatMap((e) => (e.k === 'act' && e.o !== undefined && e.s === 'scoop' ? [e.o] : [])));
     for (const e of events) {
       signals.hear(e, world.owls);
       // Everything this event leaves on a floor goes on the floor it happened on.
@@ -1049,19 +1051,22 @@ export class Stage3 implements StageLike {
           if (e.p === mine) fx.kick(0.35);
           break;
         case 'act': {
-          const g = ACT_LOOK[e.s];
+          const g = actLook(e);
           const o = at(e.p);
           // Where the owl is drawn, if it is about an owl. The server is a moment ahead.
           const [x, y, z] = o && Math.hypot(o.x - e.x / 100, o.y - e.y / 100) < 2.5 ? [o.x, o.y, o.z] : [e.x / 100, e.y / 100, e.z / 100];
           const own = e.p === mine || e.o === mine || mine === -2;
           const me = at(mine);
           const near = own ? 1 : me ? Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 11) : 0.5;
-          if (g.word && (own || (!g.own && near > 0.25))) overlay.say(g.word, x, y, z + 1.7, g.color, (g.size ?? 0.6) * (own ? 1 : 0.72));
+          if (g.word && (own || (!g.own && near > 0.25))) overlay.say(g.word, x, y, z + (e.o === undefined ? 0.5 : 0.8), g.color, (g.size ?? 0.6) * (own ? 1 : 0.72));
           fx.low = o?.ground !== undefined && (o.aboard ?? -1) < 0 ? o.ground : z;
           if (g.ring) fx.ring(x, y, g.ring, g.color, 0.34, z + 0.6);
           if (g.sparks && !calm) fx.sparks(x, y, z + 0.8, g.sparks, g.color, 5);
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
+          if (e.s === 'honk' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
+          if ((e.s === 'return' || e.s === 'post') && !calm) fx.papers(x, y, z + 1, 8);
+          if (e.s === 'leave' && !calm) fx.feathers(x, y, z + 0.4, '#fbf7f0', 9, 0, 2.4);
           if (e.s === 'crash' && !calm) fx.debris(x, y, z + 0.8, ['#9be06a', '#e0a04a', '#ff5d98', '#fff1dc'], 5, 0.4);
           break;
         }
@@ -1137,7 +1142,7 @@ export class Stage3 implements StageLike {
             overlay.say('HOME RUN', x, y, z + 1.4, '#ffd23f', 0.85);
             fx.ring(x, y, 2.6, '#fff1c9', 0.3, z + 0.8);
             if (!calm) fx.sparks(x, y, z + 0.8, 24, '#fff6cf', 9);
-          } else if ((near && e.d >= 13) || (mine < 0 && e.d >= 30)) overlay.shout(kind, x, y, z, Math.min(1, e.d / 60));
+          } else if (!named.has(e.p) && ((near && e.d >= 13) || (mine < 0 && e.d >= 30))) overlay.shout(kind, x, y, z, Math.min(1, e.d / 60));
           if (e.p === mine && e.d > 0) overlay.hurt(a, e.d);
           break;
         }

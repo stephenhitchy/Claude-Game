@@ -192,7 +192,7 @@ export class Tricks {
   /* ---------- weapons ---------- */
 
   /** Whatever is in front of `f`, best first: somebody, then something. */
-  private inFront(f: Fighter, w: WeaponSpec, alive: boolean): { owl: Fighter | null; thing: Thing | null } {
+  inFront(f: Fighter, w: WeaponSpec, alive: boolean): { owl: Fighter | null; thing: Thing | null } {
     const { world } = this;
     let owl: Fighter | null = null;
     let thing: Thing | null = null;

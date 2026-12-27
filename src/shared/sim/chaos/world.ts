@@ -19,6 +19,8 @@ import { Nav } from '../nav.ts';
 import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
 import { Brolly } from './brolly.ts';
+import { Geese } from './goose.ts';
+import { Post } from './post.ts';
 import { Machines } from './gigs.ts';
 import { Rides } from './rides.ts';
 import { Shows } from './shows.ts';
@@ -150,6 +152,12 @@ export interface Fighter {
   caughtWind: boolean;
   /** The jump button, as the rope last saw it. */
   hookHeld: boolean;
+  /** Seconds left of a label on them, and of one that somebody else has put there; whose; and what has just been sent back, and until when. */
+  label: number;
+  tag: number;
+  tagBy: number;
+  signedFor: string;
+  signedUntil: number;
   /** Seconds left of holding on to a bottle, and whose idea that was. */
   fizz: number;
   fizzing: number;
@@ -197,6 +205,8 @@ export interface Thing {
   legs: number;
   loot: number;
   cool: number;
+  /** Radians a second, for what is on castors. */
+  spin: number;
   /** Whose wings it is in, or -1. */
   held: number;
   float: number;
@@ -335,6 +345,8 @@ export class ChaosWorld {
   readonly washer = new Washer(this);
   readonly rides = new Rides(this);
   readonly brolly = new Brolly(this);
+  readonly post = new Post(this);
+  readonly geese = new Geese(this);
   /** What only this street has. */
   readonly machines: Machines;
   /** The big ones: geese and worse. */
@@ -418,7 +430,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, label: 0, tag: 0, tagBy: NOBODY, signedFor: '', signedUntil: 0, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -469,6 +481,7 @@ export class ChaosWorld {
     this.tethers.step();
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
+    this.post.step();
     this.stepTaxi();
     this.van.step();
     this.mascot.step();
@@ -655,11 +668,24 @@ export class ChaosWorld {
           return this.tricks.cling(f);
         case 'shove':
           return this.rides.shove(f, w);
+        case 'sit':
+          return this.rides.launch(f, w);
+        case 'sic':
+          return this.geese.free(f, w, true);
+        case 'address':
+          if (this.post.address(f, w)) this.useUp(f);
+          return;
         default:
           return this.toss(f, w.secondary === 'waddle');
       }
     }
     if (w.primary === 'ride') this.rides.launch(f, w);
+    else if (w.primary === 'roll') this.rides.shove(f, w);
+    else if (w.primary === 'free') this.geese.free(f, w, false);
+    else if (w.primary === 'sign') {
+      this.post.sign(f);
+      this.useUp(f);
+    }
     else if (w.primary === 'lob') this.toss(f, false);
     else if (w.primary === 'stick') {
       if (this.tricks.stick(f, w)) this.useUp(f);
@@ -747,6 +773,8 @@ export class ChaosWorld {
         t.graceSlot = f.slot;
         t.grace = 0.35;
         if (t.spec.weapon && t.flight > 0) t.flight = 0.8;
+        this.rides.struck(t);
+        if (t.kind === 'honker') this.geese.slapped(t, f);
         t.legs = t.kind === 'raccoon' ? t.legs : 0;
         t.dirty = true;
         this.clank(t, w.shove);
@@ -894,6 +922,7 @@ export class ChaosWorld {
     t.lastHurt.set(h.key, this.tick);
     if (t.lastHurt.size > 40) t.lastHurt.delete(t.lastHurt.keys().next().value!);
     if (t.shelter > 0 && this.brolly.takes(t, h)) return 0;
+    if (this.post.takes(t, h)) return 0;
     // A proper hit has them out of whatever they were in. Anything less, they hold on.
     if (t.aboard >= 0 && (h.knock >= 8 || h.lift >= 8)) this.rides.out(t);
     const held = t.aboard >= 0;
@@ -1217,8 +1246,9 @@ export class ChaosWorld {
     const spec = thingSpec(kind);
     const t: Thing = {
       id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
-      ttl: spec.ttl ?? Infinity, fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
-      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
+      // What was here when we got here stays here.
+      ttl: placed ? Infinity : (spec.ttl ?? Infinity), fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
+      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, spin: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
       alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1,
     };
     this.things.set(id, t);
@@ -1394,6 +1424,7 @@ export class ChaosWorld {
     }
     if (t.alive > 0) this.tricks.prowl(t);
     else if (t.kind === 'raccoon') this.scurry(t);
+    else if (t.kind === 'honker') this.geese.step(t);
     else if (t.kind === 'pigeon') this.shamble(t);
     else if (t.legs > 0) this.waddle(t);
 
@@ -1723,11 +1754,13 @@ export class ChaosWorld {
       if ((tv > 4 || flung || falling) && amount >= 3) {
         const parent = this.causes.get(t.cause) ? t.cause : f.thrown;
         const cause = this.causes.add('hit', t.kind, NOBODY, parent, this.tick, 'owl', f.slot);
+        const was = t.cause;
         this.hurt(f, {
           amount: Math.min(130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
           dx: nx, dy: ny, knock, lift: w ? Math.min(9, w.lift) : falling ? Math.min(5, knock * 0.3) : Math.min(12, knock * 0.55), stun: w ? w.stun * 0.8 : Math.min(0.6, 0.15 + knock * 0.03), key: `t${t.id}`,
         });
-        if (!this.things.has(t.id)) return;
+        // Not here, or on its way back to where it came from.
+        if (!this.things.has(t.id) || t.cause !== was) return;
         if (falling) t.vz *= -0.2;
         else {
           t.vx -= (j / m) * nx * 0.9;
@@ -1749,7 +1782,7 @@ export class ChaosWorld {
         if (v > 6) t.vz = Math.max(t.vz, 2.2);
         const moving = tv > 2 && this.causes.get(t.cause);
         // Walking into something that is after you does not make it your idea.
-        if (t.alive <= 0) t.cause = flung ? this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot) : this.causes.add('kick', t.kind, f.slot, moving ? t.cause : NOBODY, this.tick);
+        if (t.alive <= 0 && t.kind !== 'honker') t.cause = flung ? this.causes.add('hit', 'owl', NOBODY, f.thrown, this.tick, t.kind, f.slot) : this.causes.add('kick', t.kind, f.slot, moving ? t.cause : NOBODY, this.tick);
         t.dirty = true;
         if (v > 3) this.clank(t, v);
         if (v > 8) this.punish(t, v * 1.6, t.cause);
@@ -2385,7 +2418,7 @@ export class ChaosWorld {
       const status =
         (f.ticking > 0 ? STATUS.ticking : 0) | (f.taunt > 0 ? STATUS.taunting : 0) | (f.grit > 0 ? STATUS.grit : 0) |
         (f.swing || f.press > 0 ? STATUS.swinging : 0) | (f.hand?.mut === 'giant' ? STATUS.giant : 0) | (f.hand?.mut === 'triplets' ? STATUS.triplets : 0) |
-        (f.shelter > 0 ? STATUS.sheltered : 0) | (f.fizz > 0 ? STATUS.fizzing : 0) |
+        (f.shelter > 0 ? STATUS.sheltered : 0) | (f.fizz > 0 ? STATUS.fizzing : 0) | (f.label > 0 ? STATUS.labelled : 0) | (f.tag > 0 ? STATUS.tagged : 0) |
         (f.flop !== NOBODY ? STATUS.flopping : 0) | (f.float > 0 ? STATUS.floating : 0) | (f.dance > 0 ? STATUS.dancing : 0) | (f.big > 0 ? STATUS.big : 0);
       const n = f.hand?.charges ?? 0;
       q.push([
@@ -2437,7 +2470,7 @@ export class ChaosWorld {
     const state =
       (t.broken ? THING_STATE.broken : 0) | (t.fixed ? THING_STATE.fixed : 0) | (t.flight > 0 ? THING_STATE.thrown : 0) |
       (t.hp <= (t.spec.hp * (t.kind === 'van' ? 1 : this.chaos.toughness)) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0) |
-      (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0);
+      (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0) | (t.kind === 'honker' ? this.geese.sign(t) << 10 : 0);
     // The taxi's angle is the way it is heading; everything else spins.
     const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
     return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];

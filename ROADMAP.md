@@ -60,9 +60,9 @@ His brief of 26 December 2026: "The most memorable moments should come from unex
 | | What | State |
 | --- | --- | --- |
 | W1 | Every item written down; the old ones finished against the terrain; the **Suspicious Umbrella** and the **Shopping Cart** | Built (PR 22) |
-| W2 | **Office Chair**. Wheels, seats and recoil are there, so it is a model, a pose and a spin | Next. Approved |
-| W3 | **Return Label**, then the **Emotional Support Goose** | Approved |
-| W4 | From his eighteen, if he says so: Fire Extinguisher (the chair needs it), Industrial Banana Peel with Bar of Soap, Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado | Proposed |
+| W2 | **Office Chair** | Built (PR 24) |
+| W3 | **Return Label** and the **Emotional Support Goose** | Built (PR 24) |
+| W4 | From his eighteen, if he says so: Fire Extinguisher (the chair is waiting for it), Industrial Banana Peel with Bar of Soap, Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado | Proposed |
 | W5 | The rest that look worth it: Chicken Cannon, Body Swap Remote, Alien Abduction, Call Your Mother, Bear Trap, Instant Wall, Paparazzi Camera, Spare Tire | Proposed |
 | W6 | Hard ones: Portable Hole, Refund Receipt. And Gambling Addiction, under another name | Proposed, and doubtful |
 

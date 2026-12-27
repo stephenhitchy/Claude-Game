@@ -462,6 +462,7 @@ export class Animator {
       flap,
       weapon: this.state === 'pressing' ? 'button' : o.weapon,
       up: !!o.sheltered,
+      ...(o.labelled ? { paper: 'front' as const } : o.tagged ? { paper: 'back' as const } : {}),
       aim: screenAngle(o.aim),
       swing: this.sweep(),
       giant: o.giant,

@@ -41,7 +41,7 @@ export class Spectacle {
     const feathers = toyMaterial({ rim: 0.5 });
     for (let i = 0; i < FLOCK.n; i++) {
       const root = new Group();
-      root.add(new Mesh(lib.props.get('goose')!, feathers));
+      root.add(new Mesh(lib.props.get('gander')!, feathers));
       const wings = [0, PI].map((ry) => {
         const w = new Mesh(lib.props.get('goosewing')!, feathers);
         w.rotation.order = 'YXZ';

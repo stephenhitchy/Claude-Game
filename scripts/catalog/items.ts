@@ -186,12 +186,57 @@ export const BUILT: Record<WeaponId, Built> = {
     now: 'Recorded cart cues. Board and shove share a clip. Wheel pitch and crash volume follow speed',
     left: 'Check levels in a crowded PC match',
   },
+  chair: {
+    status: 'Implemented',
+    primary: 'Sends it off. Whoever it meets is in it, going round and round, and still going',
+    secondary: 'Sit down. It goes any way you push, a bit at a time. Dash is a proper push, jump gets out',
+    charges: 'One chair, one seat. It stays about for 24 seconds and anybody may sit down (E)',
+    damage: 'More the faster it is going, for whoever it meets and for whoever is in it when it stops',
+    knockback: 'You are not knocked anywhere. You are in it',
+    world: 'Goes downhill, over edges, and off floors that are not finished. Two of them stand about on The Building Site and two at Gate 13',
+    items: 'Everything you do in it pushes you the other way: the mic, the washer, a soda, a slap. A plunger tows it, balloons fly it, googly eyes drive it',
+    counter: 'An umbrella or a bat sends it off again.',
+    animations: 'Pushing, sitting, spinning, leaning, the crash',
+    audio: '`act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` (as the cart, with `w` saying it is a chair), and `spin`',
+    now: "The cart's **recordings**. `spin` is a placeholder. **Waiting for ChatGPT**",
+    left: 'A Fire Extinguisher, if he says yes to it. This is what it is for',
+  },
+  label: {
+    status: 'Implemented',
+    primary: 'On yourself, for 9 seconds. The next thing that hits you is sent back to whoever did it',
+    secondary: 'On somebody else, for 10 seconds: the next thing they do to anybody, they do to themselves. On a thing: it is delivered, through the air, to whoever had it last, and otherwise to the nearest other owl',
+    damage: 'Whatever was sent, up to 120. A car is a car',
+    knockback: "The sender's own",
+    world: 'What nobody sent (a taxi, a crane, a chandelier) is left with the nearest neighbour. Fire, current, falling and your own doing are not post',
+    items: 'A thrown thing goes back as that thing. A punch, a bang or a song goes back by post, a moment later. Two people with labels send it to and fro until there are none',
+    counter: 'It works once.',
+    animations: 'Putting it on, the label on front and back, the stamp, things leaving',
+    audio: '`act` `sign`, `tag`, `return`, `post`, `lapse`',
+    now: 'Placeholders. **Waiting for ChatGPT**',
+    left: 'Real sounds',
+  },
+  goose: {
+    status: 'Implemented',
+    primary: 'Lets it out. It follows you for 15 seconds, and is against something, which changes every few seconds and is written on the sign it wears',
+    secondary: 'Lets it out at whoever you are pointing at. It nearly always listens',
+    charges: 'One goose',
+    damage: '5 for the honk',
+    knockback: 'The honk pushes 11, in front of it only',
+    world: 'Comes upstairs after people. The sign can be about wheels, weapons, empty wings, jumping, running, loitering, looking well, music, rubbish, whoever hit you last, birds (everybody is a bird), or you',
+    items: 'Goes for carts and chairs when it is about wheels. Can be batted, tied, floated and posted. An umbrella keeps the honk off',
+    counter: 'One slap in three and it likes the slapper better.',
+    animations: 'Waddle, run with the neck out, flap, honk, bite, going home',
+    audio: '`act` `mind`, `honk`, `nip`, `leave`; `hit` (`bite`)',
+    now: 'Placeholders. **Waiting for ChatGPT**',
+    left: 'Real sounds. More things to be against, whenever somebody thinks of one (`GRUDGES`)',
+  },
 };
 
 export const AROUND: ReadonlyArray<readonly [string, string, string]> = [
   ['Anything loose, up to a mailbox in weight', 'E, then click', 'Thrown. Hurts as much as it weighs and as fast as it goes'],
   ['Anything up to a car', 'With an energy drink', 'The same, and then some'],
   ['**A shopping cart** (`basket`)', 'E gets in', 'The same cart as the item, left by somebody'],
+  ['**An office chair** (`swivel`)', 'E sits down', 'The same chair as the item. The Building Site and Gate 13 have two each'],
   ['**A portable toilet** (`loo`)', 'Knock it over, tie it, float it, give it eyes', 'Stays where it is until something serious happens. Then water, a puddle, and now and then whoever was living in it'],
   ['Hydrants', 'Break them', 'Water up, and a puddle that carries current'],
   ['Lamps, toasters, vending machines', 'Break them by a puddle', 'Everybody in the puddle finds out'],
@@ -212,8 +257,9 @@ export const PROPERTIES: ReadonlyArray<readonly [string, string, string]> = [
   ['Breaks', '`hp`, `onBreak`, `holds` in `THINGS`; `glass` on walls', 'Everywhere'],
   ['Can be sent back', 'The umbrella, the bat and the pan, for anything in the air', 'Everything that is a thing. The washer and the mic are stopped, not sent back'],
   ['Can be tied', '`tether.ts`, by what it is and how fast it goes', 'Everything'],
-  ['Can be ridden', '`seat` in `THINGS`', 'Carts. The Office Chair is one line of numbers more'],
-  ['Rolls', '`wheels` in `THINGS`. Slopes and recoil do the rest', 'Carts. The same'],
+  ['Can be ridden', '`seat` in `THINGS`', 'Carts, chairs, and anything heavy with balloons on it'],
+  ['Rolls', '`wheels` in `THINGS`, and `castors` if it goes any way. Slopes and recoil do the rest', 'Carts and chairs'],
+  ['Has a sender', 'Everything that happens keeps whose doing it was (`causes.ts`)', 'Everything. The label only reads it'],
   ['Can be lifted', 'By mass: 2.4 for anybody, more with a drink', 'Everything'],
   ['Can wake up', '`eyes`, with a habit by what it is', 'Everything loose'],
   ['Holds something up', '`leg` and `stands` in a map', 'Scaffolding and the Scrapyard tower. Not buildings'],
@@ -221,12 +267,12 @@ export const PROPERTIES: ReadonlyArray<readonly [string, string, string]> = [
 
 export const COMBINATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ['Shopping Cart + Party Balloons', 'A flying cart you can steer, with a passenger', 'Works'],
-  ['Office Chair + Fire Extinguisher', 'Recoil on wheels is a rule now, and the washer, the mic and the soda already use it', 'Waiting for both items'],
+  ['Office Chair + Fire Extinguisher', 'The chair is in, and recoil is a rule: the mic, the washer and the soda already drive it', 'Waiting for the extinguisher'],
   ['Googly Eyes + Portable Toilet', 'It hunts people, spraying', 'Works'],
   ['Giant Magnet + vehicles', '', 'Waiting for the item'],
   ['Tornado + ducks', '', 'Waiting for the item'],
   ['Double Plunger + flying vehicles', 'Tie somebody to a car with balloons on it, or a cart. The helicopter and the airliner do not fly yet', 'Works, for what flies'],
-  ['Return Label + a thrown car', 'The umbrella already sends things back by what they are and gives the credit, and the label would use the same', 'Waiting for the item'],
+  ['Return Label + a thrown car', 'The car goes back over to whoever threw it, as a car', 'Works'],
 ];
 
 export interface Next {
@@ -236,56 +282,8 @@ export interface Next {
   line: string;
   rows: ReadonlyArray<readonly [string, string]>;
 }
-export const NEXT: readonly Next[] = [
-  {
-    id: 'chair', name: 'Office Chair', rarity: 'Uncommon',
-    line: 'Shove somebody in it and they are a vehicle.',
-    rows: [
-      ['Primary', 'Shove it. Whoever it meets sits down, spins, and keeps going'],
-      ['Secondary', 'Sit in it yourself. Unlike the cart it turns any way it likes, and pushing off is one kick at a time'],
-      ['Charges, damage, knockback, cooldown', 'To be measured. One seat, light, faster to stop than the cart'],
-      ['With the world', 'Slopes, edges, ramps, floors that turn'],
-      ['With other items', 'Anything that pushes: washer, mic, soda, and the Fire Extinguisher above all'],
-      ['Counterplay', 'It is light. Anything stops it, and a slap spins it round'],
-      ['Animations', 'Sitting, spinning, pushing off, falling off it backwards'],
-      ['Audio events', '`act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail` again, with `w` saying it is a chair'],
-      ['Audio now', 'None'],
-      ['Work left', 'Small. `wheels` and `seat` are there. A model, a pose, and how it spins'],
-    ],
-  },
-  {
-    id: 'goose', name: 'Emotional Support Goose', rarity: 'Epic',
-    line: 'Defends you from a list of things that changes.',
-    rows: [
-      ['Primary', 'Puts it down. It follows you, and takes against one thing at a time: owls with hats, anything on wheels, whoever hit you last, anybody singing, sometimes you. A sign over it says what'],
-      ['Secondary', 'Points it at somebody. It considers it'],
-      ['Charges, damage, knockback, cooldown', 'One goose, about 14 seconds. Small bites, and a honk that pushes'],
-      ['With the world', 'Flies short distances, so other floors are no help. Likes water'],
-      ['With other items', 'Can be tied, floated, batted and put in a cart. A mic is a duet'],
-      ['Counterplay', 'Do not be what is on its list. Or give it a slap: it reconsiders'],
-      ['Animations', 'Waddle, neck out, wings up, honk, bite, sulk'],
-      ['Audio events', 'New ones: arrives, honks, changes its mind, bites, leaves'],
-      ['Audio now', 'None'],
-      ['Work left', 'Medium. It walks like the raccoons and Biscuit do. A model with a neck, the list, and lines that make the list funny'],
-    ],
-  },
-  {
-    id: 'label', name: 'Return Label', rarity: 'Rare',
-    line: 'The next thing that hits you goes back to its sender.',
-    rows: [
-      ['Primary', 'Stick it on yourself. The next thing that would hit you is delivered to whoever is behind it instead: a pan, a taxi, a punch'],
-      ['Secondary', 'Stick it on somebody or something. Then what they do comes back to them'],
-      ['Charges, damage, knockback, cooldown', 'Two labels, 8 seconds each. The damage is whatever was sent'],
-      ['With the world', 'A crane, a train and a chandelier all have a sender, because blame is kept for everything'],
-      ['With other items', 'Two labels facing each other: it goes back and forth until one runs out'],
-      ['Counterplay', 'The label shows. Hit them with something small first'],
-      ['Animations', 'Licking it, slapping it on, the stamp, the parcel leaving'],
-      ['Audio events', 'New ones: stuck on, returned, expired'],
-      ['Audio now', 'None'],
-      ['Work left', 'Medium. Who sent what is known already (`causes`). What is new is sending back things that are not things, like a punch'],
-    ],
-  },
-];
+/** Approved, and not built yet. Nothing, just now. */
+export const NEXT: readonly Next[] = [];
 
 export interface Idea {
   id: string;
@@ -300,14 +298,14 @@ export interface Idea {
 }
 export const PROPOSED: readonly Idea[] = [
   { id: 'banana', name: 'Industrial Banana Peel', rarity: 'Common', what: 'One very large peel. Things on wheels go too', here: 'Peels are (`peel`), small ones, out of bins', work: 'Small', funny: 4, withs: 'Carts, chairs, edges', verdict: '**Yes.** Must be big enough to be seen from the camera' },
-  { id: 'extinguisher', name: 'Fire Extinguisher', rarity: 'Common', what: 'Foam in a cone: puts fires out, hides you, and pushes you backwards', here: 'The washer does the fire and the push', work: 'Small', funny: 4, withs: 'Office Chair, cart, fire', verdict: '**Yes, with the chair.** It is all recoil. The washer is all aim' },
+  { id: 'extinguisher', name: 'Fire Extinguisher', rarity: 'Common', what: 'Foam in a cone: puts fires out, hides you, and pushes you backwards', here: 'The washer does the fire and the push', work: 'Small', funny: 4, withs: 'Office Chair, cart, fire', verdict: '**Yes, next.** The chair is in and this is what it is missing. It is all recoil. The washer is all aim' },
   { id: 'glove', name: 'Boxing Glove on a Spring', rarity: 'Common', what: 'Set it down facing a way. Whoever steps in front is punched that way', here: 'Nothing. Bounce pads are close', work: 'Small', funny: 4, withs: 'Edges, doorways, carts', verdict: '**Yes.** The first trap' },
   { id: 'trap', name: 'Bear Trap', rarity: 'Uncommon', what: 'Holds a foot. You can hop, with it on', here: 'The flytrap in The Understory does', work: 'Small', funny: 2, withs: 'Edges, taxis', verdict: 'Later. Being held is the least funny thing here. Hopping off with it on is the part worth keeping' },
   { id: 'soap', name: 'Bar of Soap', rarity: 'Uncommon', what: 'Makes ground slippery, or an owl, whom nothing can hold or tie', here: 'Peels, one step at a time', work: 'Small', funny: 3, withs: 'Slopes, plungers, carts', verdict: 'Yes, in one go with the peel' },
   { id: 'attract', name: 'Giant Magnet', rarity: 'Rare', what: 'Pulls metal to you. Turned round, sends it off', here: 'The Scrapyard has one, and only it', work: 'Medium', funny: 5, withs: 'Cars, carts, pans, dumpsters', verdict: '**Yes.** Best combination of all of these. Needs a mark on every metal thing, which the other half of it is' },
   { id: 'instant', name: 'Instant Wall', rarity: 'Rare', what: 'A wall comes up in front of you for some seconds, lifting whoever is on it', here: 'The walls of Quiet Hours move', work: 'Medium', funny: 3, withs: 'Carts, doorways', verdict: 'Later. Your own screen has to know about a new wall at once' },
   { id: 'boomerang', name: 'Boomerang', rarity: 'Rare', what: 'Goes out, comes back, and brings what it met', here: 'A thrown pan ricochets', work: 'Small', funny: 3, withs: 'Ducks, balloons', verdict: 'Yes, if it **brings things back**. Otherwise it is a pan' },
-  { id: 'chicken', name: 'Chicken Cannon', rarity: 'Rare', what: 'Fires live chickens, who then live here', here: 'Raccoons, pigeons', work: 'Medium', funny: 5, withs: 'Eyes, carts, magnets', verdict: 'Yes, once the goose is done. At most a dozen chickens at once' },
+  { id: 'chicken', name: 'Chicken Cannon', rarity: 'Rare', what: 'Fires live chickens, who then live here', here: 'Raccoons, pigeons', work: 'Medium', funny: 5, withs: 'Eyes, carts, magnets', verdict: 'Yes. The goose shows how. At most a dozen chickens at once' },
   { id: 'tornado', name: 'Portable Tornado', rarity: 'Epic', what: 'Wanders off, taking things and people round and round', here: 'High Noon has draughts, and nothing that wanders', work: 'Medium', funny: 5, withs: 'Ducks, cars, umbrella', verdict: '**Yes.** Draughts already carry people and things. Short, so that nobody is only watching' },
   { id: 'camera', name: 'Paparazzi Camera', rarity: 'Epic', what: 'A flash that makes people pose', here: 'Dancing takes control away as well', work: 'Small', funny: 4, withs: 'Taxis, edges', verdict: 'Maybe. Make them **strike a pose and keep sliding**. The photo belongs in the highlights' },
   { id: 'swap', name: 'Body Swap Remote', rarity: 'Epic', what: 'You are where they were, and they are where you were', here: 'The button does it to everybody', work: 'Small', funny: 4, withs: 'Falling, carts, ducks', verdict: 'Yes. Swap places, not bodies: nobody finds themselves if the owls change' },
@@ -315,6 +313,6 @@ export const PROPOSED: readonly Idea[] = [
   { id: 'hole', name: 'Portable Hole', rarity: 'Legendary', what: 'Put one down, and another. In one, out of the other', here: 'Manholes', work: 'Large', funny: 5, withs: 'Taxis, trains, carts', verdict: 'Later. Wonderful, and the hardest here: every floor, rope and prediction would have to agree' },
   { id: 'abduct', name: 'Alien Abduction', rarity: 'Legendary', what: 'A light from above takes whatever is in it, and gives it back somewhere else', here: 'Balloons lift, the magnet carries', work: 'Medium', funny: 5, withs: 'Cars, carts, eyes', verdict: 'Yes, later. **Not an original idea by itself**, so the saucer must be ours' },
   { id: 'refund', name: 'Refund Receipt', rarity: 'Legendary', what: 'Undoes the last few seconds, for you', here: 'The kill cam remembers them', work: 'Large', funny: 4, withs: 'Everything', verdict: 'Later, and only for yourself: where you were and what you had. Winding everybody back is a different game' },
-  { id: 'mother', name: 'Call Your Mother', rarity: 'Legendary', what: 'She comes, and she is not happy with one of you', here: 'The neighbours throw things', work: 'Large', funny: 5, withs: 'Everything', verdict: 'Yes, once the goose has shown that somebody who follows people about works. She needs a model, a voice and lines' },
+  { id: 'mother', name: 'Call Your Mother', rarity: 'Legendary', what: 'She comes, and she is not happy with one of you', here: 'The neighbours throw things', work: 'Large', funny: 5, withs: 'Everything', verdict: 'Yes, if the goose makes people laugh. She needs a model, a voice and lines' },
   { id: 'gamble', name: 'Gambling Addiction', rarity: 'Legendary', what: 'Bet what you hold on a wheel. Better, worse, or a car', here: 'The button, and All In’s machines', work: 'Medium', funny: 4, withs: 'All In', verdict: 'Maybe, **under another name**: it is an illness, and the joke works as well about one bad idea' },
 ];

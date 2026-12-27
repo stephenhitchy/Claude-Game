@@ -9,6 +9,7 @@ import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.ts';
+import { POST } from '../../shared/sim/chaos/post.ts';
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
@@ -93,10 +94,10 @@ export const hudStruck = (e: Extract<RoundEvent, { k: 'hit' }>) => struck(e);
 let fed: (n: number) => void = () => {};
 export const hudFed = (n: number) => fed(n);
 export const hudTake = (id: WeaponId) => found(id);
-const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', balloons: 'tie on', eyes: 'stick on' };
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', balloons: 'tie on', eyes: 'stick on' };
 
 /** And what the other button does. */
-const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it' } as const;
+const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody' } as const;
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -160,7 +161,7 @@ const Fell = () => (
 /** What did it, as a picture if there is one, and otherwise in as few words as it can be said. */
 function How({ what }: { what: string }) {
   // On the road it goes by another name.
-  if (what === 'basket') what = 'trolley';
+  what = { basket: 'trolley', swivel: 'chair', honker: 'goose' }[what] ?? what;
   if (what in WEAPONS && what !== 'wing') return <Gear id={what as WeaponId} size={30} />;
   return <span className="feed-how">{what === 'wing' ? 'slap' : phrase(what).replace(/^(a|an|the|some) /, '')}</span>;
 }
@@ -217,6 +218,8 @@ const Dash = () => (
 const SPELLS = [
   { id: 'safe', name: 'Protected', lasts: MAYHEM_RULES.spawnShield, on: (o: OwlView) => o.safe },
   { id: 'big', name: 'Enormous', lasts: BIG.seconds, on: (o: OwlView) => !!o.big },
+  { id: 'labelled', name: 'Return to sender', lasts: POST.worn, on: (o: OwlView) => !!o.labelled },
+  { id: 'tagged', name: 'Labelled', lasts: POST.stuck, on: (o: OwlView) => !!o.tagged },
   { id: 'floating', name: 'Going up', lasts: FLOAT.owl, on: (o: OwlView) => !!o.floating },
 ] as const;
 
@@ -847,7 +850,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     dash.current?.classList.toggle('wait', cool > 0.02);
     if (!o || !mayhem) return;
     const w = o.weapon ? weapon(o.weapon) : null;
-    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
+    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send', sit: 'Sit', address: 'Stick', sic: 'Send' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
     if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 

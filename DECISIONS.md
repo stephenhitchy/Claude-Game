@@ -368,6 +368,12 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **115. Streamline map audio.** Embed compressed loops for portable and web builds, decode just the active one and discard late map loads. A scene switch fades the old loop. Keep stage and weapon sounds short, decoded at unlock, and route PA speech through Crowd. Revisit the pack size if startup gets slower.
 
+**116. A label reads the address that was already there.** Every event has kept whose doing it was since the first week (`causes.ts`). So the Return Label has no list of what it works on: if it can hurt you, it can go back. What nobody sent goes to a neighbour, because a label that does nothing against a taxi is a label people stop picking up.
+
+**117. The goose wears its opinion.** Something that attacks people at random is a nuisance. Something that says on a sign who it is about to attack is a joke, a warning, and a reason to drop your bat. Everybody sees the sign, and it only ever picks something there is some of.
+
+**118. The chair is sent on the left button and the cart is not.** The cart is a thing you ride that can also be shoved. The chair is a thing you do to other people. The first click does what each is for.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

@@ -18,12 +18,12 @@ export function phrase(what: string): string {
 }
 
 const VERB: Partial<Record<Cause['kind'], (w: string) => string>> = {
-  throw: (w) => `threw ${w}`,
+  throw: (w) => (w === 'a return label' ? 'posted something' : w === 'an emotional support goose' ? 'let a goose out' : w === 'an office chair' ? 'called a meeting' : `threw ${w}`),
   drop: (w) => `set down ${w}`,
   swing: (w) => `swung ${w}`,
   press: (w) => (w === 'a door' ? 'came through a door' : w === 'a loose stone' ? 'stood on the wrong stone' : 'pressed a mystery button'),
   bounce: (w) => `sent it back with ${w}`,
-  dash: (w) => (w === 'a shopping cart' ? 'got in a shopping cart' : w === 'a shaken bottle of soda' ? 'held on to a shaken bottle of soda' : w === 'a belly flop' ? 'jumped on someone' : w === 'a cannonball' ? 'got in the water, all at once' : 'dashed into someone'),
+  dash: (w) => (w === 'a shopping cart' ? 'got in a shopping cart' : w === 'an office chair' ? 'sat down in an office chair' : w === 'a shaken bottle of soda' ? 'held on to a shaken bottle of soda' : w === 'a belly flop' ? 'jumped on someone' : w === 'a cannonball' ? 'got in the water, all at once' : 'dashed into someone'),
   kick: (w) => `kicked ${w}`,
 };
 const who = (c: Cause) => (c.owl >= 0 ? `{${c.owl}}` : 'another owl');

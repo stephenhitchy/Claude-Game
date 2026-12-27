@@ -1,4 +1,5 @@
 import { type Placed, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { GRUDGES } from '../../shared/sim/chaos/goose.ts';
 import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { drawDuck, drawWeapon } from './gear.ts';
 import { type Ctx, INK, isoX, isoY, PAL, Pen, shade, withAlpha, Z } from './iso.ts';
@@ -16,6 +17,10 @@ export interface Look {
   thrown: boolean;
   giant: boolean;
   fuse: number;
+  vx?: number;
+  vy?: number;
+  /** Which of several things it is up to. */
+  mode?: number;
 }
 
 const ink = (c: Ctx, w = 0.05) => {
@@ -596,6 +601,9 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       break;
     case 'umbrella':
     case 'trolley':
+    case 'chair':
+    case 'label':
+    case 'goose':
     case 'plunger':
     case 'soda':
     case 'mic':
@@ -622,6 +630,40 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       const s = l.giant ? 1.5 : 1.12;
       c.scale(s, s);
       drawWeapon(c, kind, t);
+      break;
+    }
+    case 'swivel':
+      c.translate(0, -0.6);
+      c.scale(Math.cos(l.a) < 0 ? -1.6 : 1.6, 1.6);
+      if (l.z > 0.1) c.rotate(Math.sin(t * 5) * 0.2);
+      c.translate(-0.34, 0);
+      drawWeapon(c, 'chair', t);
+      break;
+    case 'honker': {
+      const sign = GRUDGES[l.mode ?? 0]?.sign;
+      const go = Math.hypot(l.vx ?? 0, l.vy ?? 0);
+      c.translate(0, -0.55 - Math.abs(Math.sin(t * 14)) * 0.07 * Math.min(1, go));
+      if (sign) {
+        c.save();
+        c.translate(0, -1.05);
+        c.font = '400 0.3px Anton, Impact, sans-serif';
+        const w = c.measureText(sign).width + 0.24;
+        c.fillStyle = '#fff3d6';
+        c.beginPath();
+        c.roundRect(-w / 2, -0.24, w, 0.44, 0.07);
+        c.fill();
+        c.stroke();
+        c.fillStyle = GRUDGES[l.mode ?? 0]?.id === 'you' ? '#e0243f' : INK;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(sign, 0, 0);
+        c.restore();
+      }
+      const s = l.giant ? 1.9 : 1.35;
+      c.scale(Math.cos(l.a) - Math.sin(l.a) < 0 ? -s : s, s);
+      c.rotate(Math.sin(t * 14) * 0.1 * Math.min(1, go));
+      c.translate(-0.3, 0);
+      drawWeapon(c, 'goose', t);
       break;
     }
     case 'basket':

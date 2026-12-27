@@ -565,6 +565,32 @@ export const sfx = {
         return [1900, 1420, 2350, 1180].forEach((f, i) => tone({ f: vary(f, 0.08), at: i * 0.035, type: 'square', len: 0.12, gain: 0.13 * k }));
       case 'roll':
         return [0, 0.09, 0.2, 0.27].forEach((at) => tone({ f: vary(1700 + n * 0.5, 0.25), at: at * vary(1, 0.2), type: 'triangle', len: 0.03, gain: Math.min(0.07, 0.02 + n / 30000) * k }));
+      case 'spin':
+        return Array.from({ length: 7 }, (_, i) => tone({ f: 900 + 240 * Math.sin(i * 1.9), to: 1200, at: i * 0.07 * (1 + i * 0.12), type: 'triangle', len: 0.05, gain: (0.12 - i * 0.012) * k }));
+      case 'sign':
+        hiss({ from: 5200, to: 2400, len: 0.13, gain: 0.3 * k });
+        return tone({ f: 190, to: 130, at: 0.14, type: 'triangle', len: 0.08, gain: 0.45 * k });
+      case 'tag':
+        tone({ f: 150, to: 80, type: 'triangle', len: 0.11, gain: 0.7 * k });
+        return hiss({ from: 1800, to: 500, len: 0.07, gain: 0.4 * k });
+      case 'return':
+        tone({ f: 130, to: 70, type: 'triangle', len: 0.14, gain: 0.8 * k });
+        return [660, 520, 780].forEach((f, i) => tone({ f, at: 0.09 + i * 0.075, type: 'square', len: 0.07, gain: 0.13 * k }));
+      case 'post':
+        hiss({ from: 400, to: 1800, len: 0.35, gain: 0.45 * k });
+        return tone({ f: 200, to: 620, type: 'triangle', len: 0.3, gain: 0.35 * k });
+      case 'lapse':
+        return hiss({ from: 3200, to: 900, len: 0.14, gain: 0.2 * k });
+      case 'mind':
+        return tone({ f: 330, to: 470, type: 'sawtooth', len: 0.08, gain: 0.12 * k });
+      case 'honk':
+        tone({ f: 420, to: 300, type: 'sawtooth', len: 0.24, gain: 0.42 * k });
+        return tone({ f: 636, to: 440, type: 'square', len: 0.22, gain: 0.16 * k });
+      case 'nip':
+        return tone({ f: 720, to: 380, type: 'square', len: 0.05, gain: 0.25 * k });
+      case 'leave':
+        [0, 0.19, 0.38].forEach((at) => hiss({ from: 700, to: 300, at, len: 0.12, gain: 0.3 * k }));
+        return tone({ f: 380, to: 300, type: 'sawtooth', at: 0.1, len: 0.2, gain: 0.2 * k });
       case 'bail':
         return tone({ f: 380, to: 760, type: 'triangle', len: 0.12, gain: 0.25 * k });
       case 'hook':
