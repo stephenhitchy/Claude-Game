@@ -5,7 +5,7 @@ import { ODDITIES, type OddityId } from '../shared/sim/chaos/oddities.ts';
 import { type ShowId, SHOWS } from '../shared/sim/chaos/shows.ts';
 import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { KillEvent, RoundEvent } from '../shared/sim/round.ts';
-import { playEvent, buzz, sfx, unlock } from './audio.ts';
+import { playCast, playEvent, buzz, sfx, unlock } from './audio.ts';
 import { bindPad, pollPad, rumble } from './gamepad.ts';
 import { face, gaze } from './gaze.ts';
 import { bindControls, clearInput, holding, letMouseGo, pointer, readInput, view } from './input.ts';
@@ -158,13 +158,17 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
     game.onEvents = (events) => {
       // The last few of the round, arriving after it. The picture is somewhere else by now.
       if (showing.reel) return;
-      if (!showing.out?.filming) stage?.onEvents(events, source());
-      events.forEach(react);
+      const view = source();
+      if (!showing.out?.filming) stage?.onEvents(events, view);
+      const voices = showing.out?.filming ? undefined : playCast(events, view.room?.players ?? [], game.slot ?? -1, false);
+      for (const e of events) react(e, e.k === 'kill' && voices?.has(e.p));
     };
     replayed = (events) => {
-      stage?.onEvents(events, source());
+      const view = source();
+      stage?.onEvents(events, view);
       const star = app.get().reel?.h.slot ?? game.slot ?? -1;
-      for (const e of events) playEvent(e, star, true, () => 0);
+      const voices = playCast(events, view.room?.players ?? [], star, true);
+      for (const e of events) playEvent(e, star, true, () => 0, e.k === 'kill' && voices?.has(e.p));
     };
     const wheel = (e: WheelEvent) => {
       const { room, settings, tv } = app.get();
@@ -187,10 +191,10 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
 const UPSTAIRS = ['Some of us have work tomorrow', 'A light has gone on upstairs', 'The neighbours have had enough', 'Somebody upstairs is opening a window', 'Do you know what time it is'] as const;
 
 /** Sounds and headlines for one event. The stage has already drawn it. */
-function react(e: RoundEvent): void {
+function react(e: RoundEvent, voiced = false): void {
   const me = game.slot;
   // Whatever is going on out there, you are somewhere else.
-  if (!showing.out?.filming) playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0);
+  if (!showing.out?.filming) playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0, voiced);
   switch (e.k) {
     case 'bump':
       if (e.p === me || e.by === me) buzz(35);

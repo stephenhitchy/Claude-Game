@@ -10,6 +10,10 @@ export const mix = {
 type Cue = keyof typeof mix;
 declare const __ITEM_AUDIO__: Record<string, string>;
 
+export function embeddedAudio(): Record<string, string> {
+  return typeof __ITEM_AUDIO__ === 'undefined' ? {} : __ITEM_AUDIO__;
+}
+
 // Live and replay frames share these events. Never schedule a hit from the windup.
 export function itemCue(e: RoundEvent): Cue | undefined {
   switch (e.k) {
@@ -39,7 +43,7 @@ export class ItemAudio {
     this.out = out;
   }
 
-  async load(data: Record<string, string> = typeof __ITEM_AUDIO__ === 'undefined' ? {} : __ITEM_AUDIO__): Promise<void> {
+  async load(data: Record<string, string> = embeddedAudio()): Promise<void> {
     await Promise.all((Object.keys(mix) as Cue[]).map(async id => {
       const wav = data[id];
       if (!wav) return;

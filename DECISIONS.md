@@ -340,6 +340,8 @@ somewhere else. `gives: { on: 'fallen' }` is ground that is not there until some
 
 **103. Ship the short item sounds with the game.** The browser build and the portable HTML embed the same twelve WAVs. Decode once at audio unlock. If a buffer is missing, keep the existing synth path. Reconsider separate streaming when the pack grows. Events drive both the flash and the sound, including in replays. A thrown grenade only plays its disco sting when the floor appears.
 
+**104. Give the cast its own space on the Crowd channel.** Embed two short sounds per owl alongside the item bank. Reuse them at different speeds for taunts and falls. Let a knockout win over a hit in the same packet. Allow two remote voices and reserve a third for the focus player. Revisit after an eight-player listening test if distant voices drown out nearby movement or a particular taunt wears thin.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
