@@ -159,6 +159,31 @@ describe('things that shoot', () => {
   });
 });
 
+describe('what is in the way', () => {
+  test('with nobody there, a shot goes at whatever is lying about, and with somebody there it goes over the top of it', () => {
+    const s = duel('magnum', 9);
+    s.put(1, 3, 11);
+    const cone = add(s, 'cone', 7, 7);
+    hold(s, 0.12, attack);
+    assert.ok(Math.hypot(cone.vx, cone.vy) > 2 || !s.w.things.has(cone.id), 'the cone has gone');
+    const q = duel('magnum', 8);
+    const other = add(q, 'cone', 7, 7);
+    hold(q, 0.12, attack);
+    assert.ok(q.owl(1).hp < 300, 'the owl, and not the cone');
+    assert.ok(q.w.things.has(other.id) && Math.hypot(other.vx, other.vy) < 0.1);
+  });
+  test('an umbrella stops a cork, and half of a laser', () => {
+    const lost = (id: WeaponId, s = duel(id, 4)) => {
+      s.give(1, 'umbrella');
+      s.run(2, (i) => ({ 0: { aim: RIGHT, buttons: i > 5 && (id === 'pointer' || i < 8) ? attack : 0 }, 1: { aim: LEFT, buttons: alt } }));
+      return 300 - s.owl(1).hp;
+    };
+    assert.equal(lost('magnum'), 0);
+    const [beam, bare] = [lost('pointer'), weapon('pointer').damage];
+    assert.ok(beam > bare * 0.35 && beam < bare * 0.65, `${beam} of ${bare}`);
+  });
+});
+
 describe('things in the hand', () => {
   test('the gavel: everybody near leaves, what was coming goes back, and in the air it is a way up', () => {
     const s = duel('gavel', 2, 3);

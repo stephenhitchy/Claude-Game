@@ -128,7 +128,12 @@ export class Guns {
       if (score < best) [best, up] = [score, (z - from) / d];
     };
     for (const o of world.living()) if (o !== f) offer(o.body.x, o.body.y, o.body.z + GUNS.chest, 0.75);
-    if (best === Infinity) for (const t of world.things.values()) if (!t.fixed && t.held < 0 && t.pad < 0 && !t.spec.weapon && t.z > t.floor + 0.6) offer(t.x, t.y, t.z + tallOf(t) / 2, 0.7);
+    // Nobody that way. Then whatever is: a duck, for preference, before it gets here.
+    if (best === Infinity) for (const t of world.things.values()) {
+      if (t.fixed || t.broken || t.held >= 0 || t.pad >= 0 || t.id === f.aboard || t.kind === 'bees' || t.kind === 'chopper' || t.kind === 'pencil' || (t.spec.weapon && t.fuse <= 0 && t.flight <= 0)) continue;
+      const up = t.z > t.floor + 0.6;
+      offer(t.x, t.y, t.z + tallOf(t) / 2, up ? 0.7 : t.spec.radius + 0.12, up ? 0 : 1);
+    }
     return max(-2.2, min(2.2, up));
   }
   private ray(f: Fighter, a: number, range: number, fat = 0): Ray {

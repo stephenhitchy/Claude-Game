@@ -8,7 +8,7 @@ import { OwlAudio } from './owlAudio.ts';
 import { impacts, machinery, environmentCue, hitMix } from './environmentAudio.ts';
 import { ItemAudio, itemCue, SampleBank } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
-import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
+import { aimed, RARITIES, weapon, weaponFromCode, type DamageKind, type WeaponId } from '../shared/sim/chaos/weapons.ts';
 import type { ActId, RoundEvent } from '../shared/sim/round.ts';
 import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
@@ -546,8 +546,82 @@ export const sfx = {
    * What the umbrella, the cart, the grapple and the bottle do besides hitting people. All of these are stand-ins, so that nothing is silent
    * while the real ones are being made. AUDIO_EVENTS.md says what each one is for.
    */
-  act: (s: ActId, n: number, k: number) => {
+  act: (s: ActId, n: number, k: number, id: WeaponId | null = null) => {
     switch (s) {
+      // The Hall of Fame (HALL_OF_FAME.md). Stand-ins as well, every one of them.
+      case 'shot':
+        if (id === 'news') return every('papers', 90) ? hiss({ from: 1500, to: 260, len: 0.12, gain: 0.24 * k }) : undefined;
+        if (id === 'stapler') {
+          if (!every('staple', 70)) return;
+          tone({ f: vary(1700), to: 700, type: 'square', len: 0.03, gain: 0.13 * k });
+          return hiss({ from: 3400, to: 900, len: 0.05, gain: 0.34 * k });
+        }
+        if (id === 'birder') {
+          hiss({ from: 7000, to: 180, len: 0.3, gain: 0.95 * k, attack: 0.002 });
+          tone({ f: 170, to: 38, type: 'sine', len: 0.26, gain: 0.8 * k });
+          // It takes a while to come back from the other side of town.
+          return hiss({ from: 900, to: 160, at: 0.12, len: 0.9, gain: 0.16 * k, attack: 0.1 });
+        }
+        tone({ f: vary(560), to: 85, type: 'sine', len: 0.12, gain: 0.85 * k });
+        hiss({ from: 3600, to: 400, len: 0.1, gain: 0.6 * k });
+        return hiss({ from: 7000, to: 4200, at: 0.05, len: 0.4, gain: 0.1 * k });
+      case 'scope':
+        return every('scope', 200) ? tone({ f: 880, to: 1250, len: 0.05, gain: 0.07 * k }) : undefined;
+      case 'charge':
+        // Five steps up, over as long as it takes.
+        return [0, 1, 2, 3, 4].forEach((i) => tone({ f: 220 * 1.5 ** i, to: 240 * 1.5 ** i, type: 'sawtooth', at: (i * n) / 500, len: 0.16, gain: (0.05 + i * 0.016) * k }));
+      case 'beam':
+        tone({ f: 1900, to: 90, type: 'sawtooth', len: 0.55, gain: 0.34 * k });
+        tone({ f: 95, to: 30, type: 'sine', len: 0.6, gain: 1 * k });
+        return hiss({ from: 5200, to: 300, len: 0.6, gain: 0.6 * k });
+      case 'draw':
+        return hiss({ from: 260, to: 900, len: Math.min(1, n / 100), gain: 0.12 * k, attack: 0.3 });
+      case 'loose':
+        tone({ f: 300 + n * 2, to: 150, type: 'triangle', len: 0.14, gain: (0.15 + n / 400) * k, vib: [38, 24] });
+        return hiss({ from: 2600, to: 900, len: 0.12, gain: 0.2 * k });
+      case 'stuck':
+        tone({ f: 190, to: 90, type: 'sine', len: 0.1, gain: 0.5 * k });
+        return [0.3, 0.62, 0.9, 1.12, 1.28, 1.4, 1.5, 1.58].forEach((at) => tone({ f: 1320, at, type: 'square', len: 0.04, gain: 0.09 * k }));
+      case 'punch':
+        if (id === 'vacuum') return hiss({ from: 260, to: 2600, len: 0.34, gain: 0.7 * k });
+        tone({ f: 150, to: 640, type: 'sine', len: 0.34, gain: 0.45 * k, vib: [26, 60] });
+        return hiss({ from: 900, to: 2400, len: 0.09, gain: 0.35 * k });
+      case 'slam':
+        tone({ f: 110, to: 28, type: 'sine', len: 0.5, gain: 1.1 * k });
+        tone({ f: 420, to: 160, type: 'triangle', len: 0.12, gain: 0.7 * k });
+        return hiss({ from: 1600, to: 90, len: 0.5, gain: 0.7 * k, type: 'lowpass' });
+      case 'suck':
+        return every('suck', 260) ? hiss({ from: 1900, to: 420, len: 0.32, gain: 0.26 * k, attack: 0.08 }) : undefined;
+      case 'grip':
+        tone({ f: 120, to: 240, type: 'square', len: 0.12, gain: 0.2 * k });
+        return tone({ f: 92, type: 'sawtooth', at: 0.1, len: 0.5, gain: 0.07 * k, vib: [9, 8] });
+      case 'fling':
+        hiss({ from: 300, to: 3200, len: 0.3, gain: 0.75 * k });
+        return tone({ f: 130, to: 420, type: 'triangle', len: 0.2, gain: 0.6 * k });
+      case 'gulp':
+        [0, 0.13].forEach((at) => tone({ f: 260, to: 520, at, type: 'sine', len: 0.1, gain: 0.3 * k }));
+        return tone({ f: 620, to: 1240, at: 0.3, type: 'sine', len: 0.4, gain: 0.16 * k });
+      case 'pop':
+        tone({ f: 900, to: 240, type: 'sine', len: 0.08, gain: 0.5 * k });
+        return [1700, 1300, 2100].forEach((f, i) => tone({ f, to: f * 0.7, at: 0.05 + i * 0.05, type: 'sine', len: 0.09, gain: 0.1 * k }));
+      case 'vanish':
+        return [880, 1108, 1318, 1760].forEach((f, i) => tone({ f, at: i * 0.07, type: 'sine', len: 0.22, gain: (0.12 - i * 0.022) * k }));
+      case 'seen':
+        return [1318, 988, 740].forEach((f, i) => tone({ f, at: i * 0.06, type: 'sine', len: 0.16, gain: 0.09 * k }));
+      case 'swarm':
+        return [184, 197, 211].forEach((f, i) => tone({ f, type: 'sawtooth', at: i * 0.05, len: 1.4, gain: 0.07 * k, attack: 0.2, vib: [13 + i * 3, 14] }));
+      case 'sting':
+        return tone({ f: 240, to: 330, type: 'sawtooth', len: 0.09, gain: 0.13 * k, vib: [30, 24] });
+      case 'air':
+        // Somebody has told it to come lower.
+        return Array.from({ length: 16 }, (_, i) => hiss({ from: 260, to: 120, at: i * 0.085, len: 0.07, gain: Math.min(0.42, 0.08 + i * 0.03) * k, type: 'lowpass' }));
+      case 'toll':
+        clang(n <= 3 ? 620 : 520, 0.9 * k, 1.1);
+        return n >= 10 ? [0.28, 0.56].forEach((at) => tone({ f: 1040, at, type: 'triangle', len: 0.5, gain: 0.2 * k })) : undefined;
+      case 'last':
+        tone({ f: 70, to: 22, type: 'sine', len: 1.6, gain: 1.2 * k });
+        hiss({ from: 3000, to: 50, len: 1.8, gain: 1 * k, type: 'lowpass', attack: 0.02 });
+        return clang(260, 1 * k, 2.4);
       case 'open':
         hiss({ from: 500, to: 2600, len: 0.12, gain: 0.4 * k });
         return tone({ f: 210, to: 330, type: 'triangle', len: 0.1, gain: 0.3 * k });
@@ -703,12 +777,22 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
   } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
 }
 
+/** Out of a pocket. What it does, it says for itself. */
+const SIPPED: ReadonlySet<string> = new Set(['tea', 'cream', 'news', 'lastcall']);
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
   const pickup = pickupCue(e, me, all);
   if (pickup) {
     const score = e.k === 'grab' && pickup === 'feel-coin' ? scoreOf(e.p) : 0;
     const pitch = 2 ** (Math.min(19, Math.max(0, score)) / 24);
     if (pickups?.play(pickup, 1, pitch)) return;
+  }
+  // Things that are pointed do not swish. They go off, and on your own screen that is on the click and not when the server has heard about it.
+  if (e.k === 'swing') {
+    const id = weaponFromCode(e.w);
+    if (id && (aimed(id) || SIPPED.has(id))) {
+      if (weapon(id).primary === 'shoot' && id !== 'glove') sfx.act('shot', 0, all || e.p === me ? 1 : 0.5, id);
+      return;
+    }
   }
   const arrival = arrivalCue(e);
   if (arrival && arrivals?.play(arrival)) return;
@@ -827,6 +911,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     }
     case 'act': {
+      if (e.s === 'shot' && weaponFromCode(e.w) !== 'news') break;
       const k = involved || e.o === me ? 1 : 0.45;
       // The same bottle, with the same recording. This time somebody is still attached to it.
       if (e.s === 'cling' && items?.play('soda', k)) break;
@@ -836,8 +921,8 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       const gain = e.s === 'roll' || e.s === 'crash' ? k * (.52 + speed * .48) : k;
       // The chair, the goose and the label have their own, and never anybody else's.
       const own = standbyCue(weaponFromCode(e.w), e.s);
-      if (own !== undefined ? !own || !latest?.play(own, gain, pitch) : !key || !tools?.play(key, gain, pitch)) sfx.act(e.s, e.n ?? 0, k);
-      if ((e.s === 'crash' || e.s === 'scoop' || e.s === 'block') && (e.p === me || e.o === me)) rumble(0.5, 140);
+      if (own !== undefined ? !own || !latest?.play(own, gain, pitch) : !key || !tools?.play(key, gain, pitch)) sfx.act(e.s, e.n ?? 0, e.s === 'toll' || e.s === 'last' ? 1 : k, weaponFromCode(e.w));
+      if ((e.s === 'crash' || e.s === 'scoop' || e.s === 'block' || e.s === 'slam' || e.s === 'beam' || e.s === 'last') && (e.p === me || e.o === me)) rumble(0.5, 140);
       break;
     }
     case 'blare':
