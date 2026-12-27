@@ -1,9 +1,17 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest branch: `feat/phase-1.99-chair-label-goose` (PR 25), which has everything before it in it, ChatGPT's audio up to PR 24 included.
+Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest audio branch `feat/prop-hit-audio` includes PR 26 and the audio changes from PR 25.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Prop hits
+
+190 embedded recordings. Direct contacts include the prop code on the accepted hit. Eight new impact sounds share the effects slider. Try a tire, a plank and a can in the same room and check that the victim can hear each one over other collisions.
+
+## Phase 1.99 sound
+
+182 recordings in the build. The goose inhale and Return Label launch fill the last two placeholders for the new items. Listen for speed changes on the chair and pitch differences between posting a can and a car. See AUDIO_EVENTS.md.
 
 ## Audio 6
 

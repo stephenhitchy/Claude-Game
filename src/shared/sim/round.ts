@@ -72,7 +72,7 @@ export type RoundEvent =
   // Mayhem. x, y and z are x100; a is an angle x100; w is a weapon code; t is a thing code.
   | { k: 'swing'; p: number; w: number; a: number }
   | { k: 'toss'; p: number; w: number; id: number }
-  | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1 }
+  | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1; t?: number }
   | { k: 'clank'; t: number; x: number; y: number; z: number; f: number }
   | { k: 'boom'; x: number; y: number; z?: number; r: number; t: number }
   | { k: 'break'; id: number; t: number; x: number; y: number; z: number; a: number }

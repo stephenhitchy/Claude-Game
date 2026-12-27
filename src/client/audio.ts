@@ -1,11 +1,11 @@
 import { detailCue, DetailAudio } from './detailAudio.ts';
-import { standby, standbyCue } from './standbyAudio.ts';
+import { actionPitch, standby, standbyCue } from './standbyAudio.ts';
 import { Crossing, MapSound, hazardCue, hazardMix, toolCue, toolMix } from './mapAudio.ts';
 import { Footwork, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
 import type { StageSource } from './stageTypes.ts';
 import type { WorldView } from './net/game.ts';
 import { OwlAudio } from './owlAudio.ts';
-import { impacts, machinery, environmentCue } from './environmentAudio.ts';
+import { impacts, machinery, environmentCue, hitMix } from './environmentAudio.ts';
 import { ItemAudio, itemCue, SampleBank } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
@@ -716,6 +716,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
   const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
   const env = environmentCue(e, map);
   const level = e.k === 'clank' ? Math.min(1, e.f / 1500) : involved || e.k === 'break' || e.k === 'gig' ? 1 : 0.58;
+  if (e.k === 'break') {
+    if (THING_KINDS[e.t] === 'swivel' && latest?.play('detail-chair-crash', .84, .82)) return;
+    if (THING_KINDS[e.t] === 'honker' && latest?.play('detail-goose-leave', .8, 1.18)) return;
+  }
   const accent = detailCue(e);
   if (accent && (e.k !== 'back' || involved)) {
     const pitch = e.k === 'jet' ? 1.18 - .34 * e.n / 100
@@ -727,9 +731,11 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.k !== 'hit') return;
     }
   }
+  const focused = e.k === 'hit' && e.p === me && (e.m === 'object' || e.t !== undefined);
+  const impact = e.k === 'hit' && env?.startsWith('hit-') ? hitMix(e, all || focused) : undefined;
   const heard = env && (env in machinery
     ? machines?.play(env as keyof typeof machinery)
-    : street?.play(env as keyof typeof impacts, level));
+    : street?.play(env as keyof typeof impacts, impact?.level ?? level, impact?.pitch ?? 1, focused));
   const sampled = cue && items?.play(cue, involved ? 1 : 0.58);
   switch (e.k) {
     case 'grab':
@@ -826,7 +832,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.s === 'cling' && items?.play('soda', k)) break;
       const key = toolCue(e.s);
       const speed = Math.min(1, Math.max(0, (e.n ?? 0) / 1600));
-      const pitch = e.s === 'roll' ? .86 + speed * .32 : 1;
+      const pitch = actionPitch(e.s,e.n);
       const gain = e.s === 'roll' || e.s === 'crash' ? k * (.52 + speed * .48) : k;
       // The chair, the goose and the label have their own, and never anybody else's.
       const own = standbyCue(weaponFromCode(e.w), e.s);

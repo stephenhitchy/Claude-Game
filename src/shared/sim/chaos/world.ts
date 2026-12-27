@@ -253,6 +253,8 @@ export interface Zone {
 }
 
 export interface Blow {
+  /** Direct contact only. Capture the prop before it breaks or changes hands. */
+  prop?: ThingKind;
   amount: number;
   kind: DamageKind;
   cause: number;
@@ -987,7 +989,7 @@ export class ChaosWorld {
     this.causes.incident(h.cause)?.hurt.add(t.slot);
     this.emit({
       k: 'hit', p: t.slot, by, d: amount, m: h.kind, x: c100(b.x), y: c100(b.y), z: c100(b.z), a: c100(Math.atan2(h.dy, h.dx)),
-      f: c100(h.knock * kb), ...(h.crit ? { c: 1 as const } : {}),
+      f: c100(h.knock * kb), ...(h.prop ? { t: kindCode(h.prop) } : {}), ...(h.crit ? { c: 1 as const } : {}),
     });
     this.hooks.hurt(t, amount, by, h);
     if (t.hp <= 0) this.kill(t, { cause: h.cause, kind: h.kind, speed: h.knock * kb });
@@ -1756,7 +1758,7 @@ export class ChaosWorld {
         const cause = this.causes.add('hit', t.kind, NOBODY, parent, this.tick, 'owl', f.slot);
         const was = t.cause;
         this.hurt(f, {
-          amount: Math.min(130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
+          prop: t.kind, amount: Math.min(130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
           dx: nx, dy: ny, knock, lift: w ? Math.min(9, w.lift) : falling ? Math.min(5, knock * 0.3) : Math.min(12, knock * 0.55), stun: w ? w.stun * 0.8 : Math.min(0.6, 0.15 + knock * 0.03), key: `t${t.id}`,
         });
         // Not here, or on its way back to where it came from.
