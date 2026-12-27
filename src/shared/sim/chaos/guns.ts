@@ -211,7 +211,7 @@ export class Guns {
       end = h;
       if (h.owl) {
         who ??= h.owl;
-        if (this.strike(f, h.owl, w, power, a, act)) landed = true;
+        if (this.strike(h.owl, w, power, a, act)) landed = true;
       } else if (h.thing) landed = this.knock(h.thing, w.damage * power, w.shove, a, act, w.id, f) || landed;
       if (h.wall || through-- <= 0) break;
     }
@@ -238,7 +238,7 @@ export class Guns {
     for (const h of hits) {
       if (h.owl) {
         first ??= h.owl;
-        if (this.strike(f, h.owl, w, 1, a, act)) landed = true;
+        if (this.strike(h.owl, w, 1, a, act)) landed = true;
       } else if (h.thing) this.knock(h.thing, w.damage, w.shove, a, act, w.id, f);
       if (h.wall) end = h;
     }
@@ -282,7 +282,7 @@ export class Guns {
   }
 
   /** On an owl. */
-  private strike(f: Fighter, o: Fighter, w: WeaponSpec, power: number, a: number, act: number): boolean {
+  private strike(o: Fighter, w: WeaponSpec, power: number, a: number, act: number): boolean {
     const { world } = this;
     const [dx, dy] = [cos(a), sin(a)];
     const crit = !!w.gun?.crits && height(o.body) > 0.35;

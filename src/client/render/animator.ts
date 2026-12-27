@@ -1,6 +1,6 @@
 import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
-import { weapon } from '../../shared/sim/chaos/weapons.ts';
+import { aimed, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { lifted, type OwlView } from '../net/game.ts';
 import { screenAngle, turnFrom, type Mood, type OwlPose } from './owl.ts';
 
@@ -50,6 +50,8 @@ export interface Surroundings {
 type Idle = 'look' | 'preen' | 'yawn' | 'tap' | 'hat' | 'stretch' | 'nod';
 const IDLES: readonly Idle[] = ['look', 'preen', 'yawn', 'tap', 'hat', 'stretch', 'nod'];
 
+/** Out of a pocket, and seen to be. */
+const SIPS: ReadonlySet<string> = new Set(['tea', 'cream', 'news', 'lastcall']);
 /**
  * Turns what an owl is doing into a pose. One per owl, kept for the whole
  * round, because follow-through needs a memory: hats lag behind heads,
@@ -78,6 +80,8 @@ export class Animator {
   private hurtHard = false;
   private swing: { t: number; id: WeaponId; hit: number; total: number } | null = null;
   private tossT = 0;
+  /** Something out of a pocket, being drunk, rubbed in, rung or shouted down. */
+  sip: { id: WeaponId; t: number; of: number } | null = null;
   private flat = 0;
   private freeze = 0;
   private taunt = 0;
@@ -104,8 +108,17 @@ export class Animator {
 
   /* ---------- things that happen to it ---------- */
 
+  /** How hard the thing in its wings has just pushed back, 1 to 0. */
+  recoil = 0;
   onSwing(id: WeaponId): void {
     const w = weapon(id);
+    // Nothing that is pointed gets swung. It goes off, and they feel it.
+    if (aimed(id)) {
+      this.recoil = Math.min(1, 0.25 + (w.gun?.kick ?? 2) / 6);
+      if (w.cooldown > 0.2) this.squash.kick(2.2);
+      return;
+    }
+    if (SIPS.has(id)) return void (this.sip = { id, t: 0, of: w.windup + 0.2 });
     if (id === 'button') this.swing = { t: 0, id, hit: w.windup, total: w.windup + 0.25 };
     else if (w.primary === 'lob') this.tossT = 0.32;
     else this.swing = { t: 0, id, hit: w.windup, total: w.windup + (id === 'bat' ? 0.42 : 0.26) };
@@ -186,6 +199,8 @@ export class Animator {
     }
 
     for (const k of ['hurt', 'tossT', 'flat', 'taunt', 'fresh'] as const) this[k] = Math.max(0, this[k] - dt);
+    this.recoil = Math.max(0, this.recoil - dt * 5.5);
+    if (this.sip && ((this.sip.t += dt) > this.sip.of || o.stun || o.dead > 0)) this.sip = null;
     this.ruffle = Math.max(0, this.ruffle - dt * 0.45);
     this.soot = Math.max(0, this.soot - dt * 0.06);
     this.pop = Math.max(0, this.pop - dt * 3.4);

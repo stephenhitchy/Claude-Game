@@ -1,5 +1,6 @@
 import { Caster, occlude } from './bake.ts';
 import { barrel } from './beasts.ts';
+import { FAME } from './fame.ts';
 import type { Part } from './glb.ts';
 import { type Col, GLOSS, GOLD, Kit, lit, METAL, wreck } from './kit.ts';
 import { abs, atan2, ball, blend, both, clamp, cos, egg, floor, type Geo, hypot, join, limb, max, min, mirror, mix, PI, relief, type Sdf, sin, smooth, speck, tint, type V3, vine } from './sculpt.ts';
@@ -79,7 +80,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
     k.turned(0.4, 2.17, -0.4, [[0.15, 0], [0.15, 0.02], [0, 0.1]], { col: '#8b95c8', surf: METAL, seg: 10 });
     // Cab.
     k.box(1.5, 0.3, 0, 1.12, 0.62, 1.6, { col: '#d2402f', r: 0.12, div: 0.3, surf: [0.3, 0, 0, 0] });
-    k.clay(both(egg([1.3, 0.85, 0], [0.72, 0.68, 0.82]), (_x, y) => max(0.82 - y, y - 1.4)), [[0.9, 0.75, -0.85], [2.05, 1.46, 0.85]], 0.05, { col: (_x, y) => tint('#20274f', '#5a72c4', smooth(0.9, 1.4, y)), surf: [0.08, 0.1, 0, 0] });
+    k.clay(both(egg([1.3, 0.85, 0], [0.72, 0.68, 0.82]), (_x, y) => max(0.82 - y, y - 1.4)), [[0.9, 0.75, -0.85], [2.05, 1.46, 0.85]], 0.068, { col: (_x, y) => tint('#20274f', '#5a72c4', smooth(0.9, 1.4, y)), surf: [0.08, 0.1, 0, 0] });
     k.box(1.32, 1.35, 0, 1.02, 0.14, 1.2, { col: '#d2402f', r: 0.065, div: 0.3, surf: [0.3, 0, 0, 0] });
     k.box(2.05, 0.28, 0, 0.12, 0.15, 1.64, { col: '#c9d2f2', r: 0.05, surf: METAL });
     for (const s of [-1, 1]) {
@@ -754,7 +755,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
   /* ---------- Hoot Loot ---------- */
   token(k) {
     const R = 0.27, T = 0.052;
-    k.clay(coin(R, T, owlFace(0.24), 0.038), [[-0.3, -0.3, -0.09], [0.3, 0.3, 0.09]], 0.0135, {
+    k.clay(coin(R, T, owlFace(0.24), 0.038), [[-0.3, -0.3, -0.09], [0.3, 0.3, 0.09]], 0.0158, {
       col: (x, y, z) => {
         const r = hypot(x, y);
         const up = abs(z) > T - 0.012;
@@ -807,7 +808,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
   chip(k) {
     const R = 0.36, T = 0.07;
     const spot = (x: number, y: number) => cos(atan2(x, y) * 8) > 0.35;
-    k.clay(coin(R, T, owlFace(0.27), 0.08), [[-0.4, -0.4, -0.11], [0.4, 0.4, 0.11]], 0.0185, {
+    k.clay(coin(R, T, owlFace(0.27), 0.08), [[-0.4, -0.4, -0.11], [0.4, 0.4, 0.11]], 0.0212, {
       col: (x, y, z) => {
         const r = hypot(x, y);
         if (r > R - 0.085) return spot(x, y) ? '#fff6e6' : '#8a3fe0';
@@ -845,7 +846,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
       return max(max(u - wide, -y - 0.3, y - 0.65), abs(z + u * u * 1.6) - 0.028 - barb * smooth(0.02, 0.05, u)) * 0.7;
     };
     const quill = vine([[0.02, -0.52, 0], [-0.05, -0.32, 0], [0.07, 0.1, 0.01], [0.09, 0.4, 0.01], [0.02, 0.62, 0]], [0.02, 0.032, 0.028, 0.02, 0.008], 0.01);
-    k.clay(join(leaf, quill), [[-0.32, -0.56, -0.16], [0.4, 0.7, 0.1]], 0.019, { col: (x, y, z) => (quill(x, y, z) < 0.004 ? '#fff0b8' : tint('#d98a1f', '#ffe07a', smooth(-0.3, 0.45, y))), surf: [0.2, 0.9, 0.14, 0] });
+    k.clay(join(leaf, quill), [[-0.32, -0.56, -0.16], [0.4, 0.7, 0.1]], 0.0225, { col: (x, y, z) => (quill(x, y, z) < 0.004 ? '#fff0b8' : tint('#d98a1f', '#ffe07a', smooth(-0.3, 0.45, y))), surf: [0.2, 0.9, 0.14, 0] });
   },
   feather(k) {
     // A folded leaf with a quill. Flat enough to flutter, simple enough to throw two hundred.
@@ -909,7 +910,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
    */
   swag(k) {
     const sack: Sdf = relief(blend(0.16, egg([0, -0.46, 0], [0.37, 0.36, 0.34]), limb([0, -0.2, 0], [0, 0.0, 0], 0.17, 0.07), egg([0, 0.1, 0], [0.13, 0.05, 0.13])), (x, y, z) => 0.02 * sin(atan2(x, z) * 9 + y * 3) * smooth(-0.6, -0.02, y) + 0.008 * speck(x, y, z, 14));
-    k.clay(sack, [[-0.46, -0.9, -0.44], [0.46, 0.2, 0.44]], 0.036, { col: (x, y, z) => tint(tint('#cf9f62', '#ffeec2', smooth(-0.85, -0.3, y)), '#a3713f', 0.2 * speck(x, y, z, 9)), surf: [0.88, 0, 0, 0] });
+    k.clay(sack, [[-0.46, -0.9, -0.44], [0.46, 0.2, 0.44]], 0.046, { col: (x, y, z) => tint(tint('#cf9f62', '#ffeec2', smooth(-0.85, -0.3, y)), '#a3713f', 0.2 * speck(x, y, z, 9)), surf: [0.88, 0, 0, 0] });
     k.tube(Array.from({ length: 19 }, (_, i) => [0.092 * sin((i / 9) * PI), -0.005 + (i > 9 ? 0.026 : 0), 0.092 * cos((i / 9) * PI)] as V3), 0.026, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 7 });
     for (const s of [-1, 1]) k.tube([[0, 0, -0.09], [s * 0.07, -0.06, -0.13], [s * 0.1, -0.17, -0.19]], 0.018, { col: '#c8443a', surf: [0.8, 0, 0, 0], seg: 6 });
     // An owl on it, so nobody can say they did not know whose money it was.
@@ -927,8 +928,8 @@ const PIECES: Record<string, (k: Kit) => void> = {
 
   /* ---------- hats: the seat is the origin ---------- */
   hat_beanie(k) {
-    k.clay(relief(both(egg([0, 0.02, 0], [0.24, 0.23, 0.24]), (_x, y) => -y), (x, _y, z) => 0.007 * sin(atan2(x, z) * 26)), [[-0.27, -0.02, -0.27], [0.27, 0.28, 0.27]], 0.026, { col: '#2f7fd0', surf: [0.92, 0, 0, 0] });
-    k.clay(relief((x, y, z) => hypot(hypot(x, z) - 0.235, (y - 0.02) * 0.7) - 0.034, (x, _y, z) => 0.008 * sin(atan2(x, z) * 34)), [[-0.3, -0.06, -0.3], [0.3, 0.1, 0.3]], 0.024, { col: '#f3f6ff', surf: [0.92, 0, 0, 0] });
+    k.clay(relief(both(egg([0, 0.02, 0], [0.24, 0.23, 0.24]), (_x, y) => -y), (x, _y, z) => 0.007 * sin(atan2(x, z) * 26)), [[-0.27, -0.02, -0.27], [0.27, 0.28, 0.27]], 0.032, { col: '#2f7fd0', surf: [0.92, 0, 0, 0] });
+    k.clay(relief((x, y, z) => hypot(hypot(x, z) - 0.235, (y - 0.02) * 0.7) - 0.034, (x, _y, z) => 0.008 * sin(atan2(x, z) * 34)), [[-0.3, -0.06, -0.3], [0.3, 0.1, 0.3]], 0.029, { col: '#f3f6ff', surf: [0.92, 0, 0, 0] });
     k.clay(relief(ball([0, 0.28, 0], 0.075), (x, y, z) => 0.016 * speck(x, y, z, 40)), [[-0.1, 0.18, -0.1], [0.1, 0.38, 0.1]], 0.026, { col: '#f3f6ff', surf: [0.95, 0, 0, 0] });
   },
   hat_cone: (k) => void k.at([0, -0.02, 0], () => PIECES.cone!(k), { s: 1.05 }),
@@ -1011,7 +1012,7 @@ function cashVan(k: Kit, open: boolean): void {
   // Cab, with armour where most vans have optimism.
   k.box(1.04, 0.3, 0, 1.02, 0.66, 1.4, { col: mint, r: 0.13, div: 0.3, surf: S });
   k.box(1.04, 0.27, 0, 1.08, 0.22, 1.46, { col: green, r: 0.06, div: 0.4, surf: S });
-  k.clay(both(egg([0.78, 0.86, 0], [0.62, 0.64, 0.74]), (_x, y) => max(0.84 - y, y - 1.34)), [[0.4, 0.78, -0.78], [1.45, 1.4, 0.78]], 0.066, { col: (_x, y) => tint('#141a3c', '#5a72c4', smooth(0.9, 1.35, y)), surf: [0.08, 0.1, 0, 0] });
+  k.clay(both(egg([0.78, 0.86, 0], [0.62, 0.64, 0.74]), (_x, y) => max(0.84 - y, y - 1.34)), [[0.4, 0.78, -0.78], [1.45, 1.4, 0.78]], 0.08, { col: (_x, y) => tint('#141a3c', '#5a72c4', smooth(0.9, 1.35, y)), surf: [0.08, 0.1, 0, 0] });
   k.box(0.84, 1.28, 0, 0.98, 0.16, 1.22, { col: mint, r: 0.07, div: 0.3, surf: S });
   // Heavy brows over the windscreen. It has had a long week.
   for (const s of [-1, 1]) {
@@ -1035,11 +1036,11 @@ function cashVan(k: Kit, open: boolean): void {
 
   // The egg.
   const twig: Sdf = (x, y, z) => hypot(hypot(x + 0.44, z) - 0.4, (y - 1.7) * 1.15) - 0.13;
-  k.clay(relief(twig, (x, y, z) => 0.035 * sin(atan2(x + 0.44, z) * 23 + y * 30) + 0.02 * speck(x, y, z, 26)), [[-1.06, 1.52, -0.62], [0.18, 1.92, 0.62]], 0.056, { col: (x, y, z) => tint('#8a5b34', '#d9a85c', speck(x, y, z, 14)), surf: [0.85, 0, 0, 0] });
+  k.clay(relief(twig, (x, y, z) => 0.035 * sin(atan2(x + 0.44, z) * 23 + y * 30) + 0.02 * speck(x, y, z, 26)), [[-1.06, 1.52, -0.62], [0.18, 1.92, 0.62]], 0.072, { col: (x, y, z) => tint('#8a5b34', '#d9a85c', speck(x, y, z, 14)), surf: [0.85, 0, 0, 0] });
   const gold: Col = (_x, y) => tint('#e0961c', '#ffdf62', smooth(1.7, 2.35, y));
   const jag = (x: number, z: number) => 2.06 + 0.07 * abs((((atan2(x + 0.44, z) / PI) * 5.5 + 20) % 1) * 2 - 1);
   const shell = egg([-0.44, 2.0, 0], [0.35, 0.47, 0.35]);
-  k.clay(open ? both(shell, (x, y, z) => y - jag(x, z)) : shell, [[-0.86, 1.48, -0.42], [-0.02, 2.54, 0.42]], 0.058, { col: gold, surf: GOLD });
+  k.clay(open ? both(shell, (x, y, z) => y - jag(x, z)) : shell, [[-0.86, 1.48, -0.42], [-0.02, 2.54, 0.42]], 0.07, { col: gold, surf: GOLD });
 
   // Round the back.
   const doors = '#7fd6bb';
@@ -1083,7 +1084,7 @@ const make = (f: (k: Kit) => void): Geo => {
 };
 
 export function props(): Part[] {
-  const out: Part[] = Object.entries(PIECES).map(([name, f]) => ({ name, geo: make(f) }));
+  const out: Part[] = Object.entries({ ...PIECES, ...FAME }).map(([name, f]) => ({ name, geo: make(f) }));
   const add = (name: string, geo: Geo) => out.push({ name, geo });
   add('lamp_x', make((k) => lampPost(k, true)));
   add('car_x', wreck(make(PIECES.car!), { seed: 3, sag: 0.32, dent: 0.13, burn: 0.95 }));
@@ -1183,9 +1184,9 @@ export function props(): Part[] {
   }
   // Baked against itself and an imaginary floor, except things too small to matter.
   for (const p of out) {
-    if (/token|chip|slice|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole/.test(p.name)) continue;
+    if (/token|chip|slice|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole|^bee$|pencil|rotor|chopper/.test(p.name)) continue;
     const floorTile = make((k) => k.box(0, -0.2, 0, 5, 0.2, 5, { r: 0 }));
-    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid|umbrella/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
+    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid|umbrella/.test(p.name) || p.name in FAME ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
   }
   return out;
 }

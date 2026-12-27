@@ -168,7 +168,7 @@ export class Bot {
     let to = Math.atan2(vy, vx);
     for (const r of snap.p) {
       const q = snap.q!.find((c) => c[0] === r[0]);
-      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || q[12] === my[12]) continue;
+      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || (q[12] ?? -1) === (my[12] ?? -1)) continue;
       const d = Math.hypot(r[1] / 100 - x, r[2] / 100 - y);
       if (d < near) [near, to] = [d, Math.atan2(r[2] / 100 - y, r[1] / 100 - x)];
     }

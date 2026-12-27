@@ -353,7 +353,7 @@ export class Overlay {
     const size = Math.max(12, Math.min(lens.h * 0.019, k * 0.15));
     c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
     c.textBaseline = 'top';
-    for (const l of labels(world.owls, o.you, this.grudges)) {
+    for (const l of labels(world.owls.filter((q) => !q.unseen || q.slot === o.you), o.you, this.grudges)) {
       const owl = world.owls.find((q) => q.slot === l.slot)!;
       const p = o.room?.players.find((q) => q.slot === l.slot);
       if (!p) continue;

@@ -160,7 +160,7 @@ export const THINGS = {
   bun: { a: 'a sticky bun', mass: 0.4, radius: 0.24, height: 0.35, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bun' },
   birder: { a: 'a birdwatching scope', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'birder', metal: true },
   news: { a: 'a telephone', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'news', metal: true },
-  lastcall: { a: 'the last orders bell', mass: 1.2, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'lastcall', metal: true },
+  lastcall: { a: 'the closing time bell', mass: 1.2, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'lastcall', metal: true },
   bow: { a: 'a coat hanger bow', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'bow' },
   cream: { a: 'some vanishing cream', mass: 0.3, radius: 0.3, height: 0.35, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'cream' },
   magnum: { a: 'a magnum', mass: 0.9, radius: 0.3, height: 0.5, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'magnum' },

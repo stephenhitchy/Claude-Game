@@ -9,6 +9,7 @@ import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.ts';
+import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
 import { POST } from '../../shared/sim/chaos/post.ts';
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
@@ -21,25 +22,12 @@ import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
 import { app, useApp } from '../store.ts';
 import { tip } from '../tips.ts';
+import { ClosingTime, Sights } from './Fame.tsx';
+import { me, useFrame } from './frame.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
 
 const STICK_RADIUS = 52;
-
-/** Runs fn every animation frame while mounted. */
-function useFrame(fn: () => void): void {
-  const ref = useRef(fn);
-  ref.current = fn;
-  useEffect(() => {
-    let raf = 0;
-    const loop = () => {
-      ref.current();
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-}
 
 export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: boolean }) {
   const { banner, feed } = useNews(room);
@@ -57,7 +45,9 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       {/* The Corner fits on one screen, more or less. The Strip does not. */}
       {!tv && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
+      {mayhem && !tv && !out && room.phase === 'playing' ? <Sights room={room} /> : null}
       {mayhem && !tv && !out ? <Alarm /> : null}
+      {mayhem && room.phase === 'playing' ? <ClosingTime room={room} /> : null}
       {mayhem && !tv ? <Kit room={room} out={out !== null} /> : null}
       {out && !tv ? <Out room={room} card={out} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
@@ -94,10 +84,10 @@ export const hudStruck = (e: Extract<RoundEvent, { k: 'hit' }>) => struck(e);
 let fed: (n: number) => void = () => {};
 export const hudFed = (n: number) => fed(n);
 export const hudTake = (id: WeaponId) => found(id);
-const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', balloons: 'tie on', eyes: 'stick on' };
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold it on them', draw: 'pull back, let go', slam: 'slam', punt: 'blow', glove: 'punch', balloons: 'tie on', eyes: 'stick on' };
 
 /** And what the other button does. */
-const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody' } as const;
+const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'look through it', suck: 'hold to pull' } as const;
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -186,7 +176,6 @@ function Feed({ room, feed }: { room: RoomView; feed: FeedItem[] }) {
 
 /* ---------- your owl ---------- */
 
-const me = (): OwlView | undefined => (game.latest.length ? game.view().owls.find((o) => o.slot === game.slot) : undefined);
 
 /** One notch round the rim for every use left. */
 function Pips({ n, of }: { n: number; of: number }) {
@@ -220,6 +209,7 @@ const SPELLS = [
   { id: 'big', name: 'Enormous', lasts: BIG.seconds, on: (o: OwlView) => !!o.big },
   { id: 'labelled', name: 'Return to sender', lasts: POST.worn, on: (o: OwlView) => !!o.labelled },
   { id: 'tagged', name: 'Labelled', lasts: POST.stuck, on: (o: OwlView) => !!o.tagged },
+  { id: 'unseen', name: 'Not here', lasts: LEGENDS.cream.lasts, on: (o: OwlView) => !!o.unseen },
   { id: 'floating', name: 'Going up', lasts: FLOAT.owl, on: (o: OwlView) => !!o.floating },
 ] as const;
 
@@ -227,6 +217,8 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
   const vitals = useRef<HTMLDivElement | null>(null);
   const lastHp = useRef(HEALTH);
   const hp = useRef<HTMLSpanElement | null>(null);
+  const guard = useRef<HTMLDivElement | null>(null);
+  const lastGuard = useRef(0);
   const dash = useRef<HTMLDivElement | null>(null);
   const hands = useRef<HTMLDivElement | null>(null);
   const pocket = useRef<HTMLDivElement | null>(null);
@@ -278,6 +270,17 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
       lastHp.current = o.hp;
     }
     v?.classList.toggle('asleep', o.dead > 0);
+    const round = Math.ceil(o.guard ?? 0);
+    if (guard.current && round !== lastGuard.current) {
+      const g = guard.current;
+      g.style.setProperty('--gn', (round / LEGENDS.tea.most).toFixed(3));
+      g.lastElementChild!.textContent = String(round);
+      g.classList.remove('soak');
+      void g.offsetWidth;
+      if (round < lastGuard.current) g.classList.add('soak');
+      g.classList.toggle('on', round > 0);
+      lastGuard.current = round;
+    }
     if (hp.current && hp.current.textContent !== String(o.hp)) hp.current.textContent = String(o.hp);
     const wait = (el: HTMLElement | null, k: number) => {
       el?.style.setProperty('--cool', k.toFixed(3));
@@ -343,6 +346,10 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
                 </li>
               ))}
             </ul>
+            <div ref={guard} className="guard" role="img" aria-label="Shield">
+              <i />
+              <span>0</span>
+            </div>
             <div className="hp" role="img" aria-label="Health">
               <i className="hp-lost" />
               <i className="hp-left" />
@@ -850,7 +857,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     dash.current?.classList.toggle('wait', cool > 0.02);
     if (!o || !mayhem) return;
     const w = o.weapon ? weapon(o.weapon) : null;
-    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send', sit: 'Sit', address: 'Stick', sic: 'Send' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
+    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send', sit: 'Sit', address: 'Stick', sic: 'Send', scope: 'Aim', suck: 'Pull' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
     if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 

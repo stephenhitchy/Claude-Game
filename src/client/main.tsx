@@ -17,8 +17,9 @@ import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { callTime, listen } from './music/cue.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
+import { hudLanded, hudRung } from './ui/Fame.tsx';
 import { hudBanner, hudCapture, hudFed, hudKill, hudStruck, hudTake } from './ui/Hud.tsx';
-import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
+import { aimed, weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
@@ -207,7 +208,15 @@ function react(e: RoundEvent, voiced = false, map?: string): void {
       break;
     case 'hit':
       if (e.p === me) hudStruck(e);
+      else if (e.by === me && aimed(game.view().owls.find((o) => o.slot === me)?.weapon)) hudLanded(!!e.c || e.d >= 90);
       if (e.p === me) buzz(Math.min(120, e.d * 2));
+      break;
+    case 'act':
+      if (e.s === 'toll') hudRung(e.p, e.n ?? 0);
+      else if (e.s === 'last' || (e.s === 'lapse' && weaponFromCode(e.w) === 'lastcall')) {
+        hudRung(-1, 0);
+        if (e.s === 'lapse') hudBanner('Closing time has been called off', 'odd');
+      }
       break;
     case 'boom': {
       // Through the floor, before you hear it.

@@ -42,25 +42,47 @@ export class Chase {
   private room = 1;
   private started = false;
   /** Over the edge: 0 to 1, from wherever it was to looking straight down after you. */
-  private down = 0;
+  private falls = 0;
   private was: Eye | null = null;
+  /** How far down the sights you are, 0 to 1, and whether that is far enough not to be in the way of them. */
+  private near = 0;
+  private glass = 1;
+  get down(): boolean {
+    return this.near > 0.55 && this.glass > 2;
+  }
+  private high = 0;
+  /** Out of the side of a helicopter: up there, looking at the light. */
+  above(dt: number, spot: { x: number; y: number; z: number }, yaw: number, solid: Solidity): Eye {
+    this.high = Math.min(1, this.high + dt * 1.8);
+    const k = this.high * this.high * (3 - 2 * this.high);
+    const back = 5.2;
+    const [x, y] = [spot.x - Math.cos(yaw) * back, spot.y - Math.sin(yaw) * back];
+    // Up as far as the ceiling, if somebody has rung for a helicopter indoors.
+    let z = spot.z + 2.4;
+    while (z < spot.z + 8.2 && !solid(x, y, z + 0.5)) z += 0.2;
+    z = spot.z + 1.5 + (z - spot.z - 1.5) * k;
+    this.started = false;
+    return { x, y, z, yaw, pitch: Math.atan2(z - spot.z - 0.3, back), fov: FOV * 1.02, dist: Math.hypot(back, z - spot.z) };
+  }
 
   cut(): void {
     this.started = false;
     this.was = null;
-    this.down = 0;
+    this.falls = 0;
+    this.near = 0;
+    this.high = 0;
   }
-  update(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
+  update(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean, sight = 1): Eye {
     if (me.z < -0.05 && this.was) return this.after(dt, me, yaw, solid);
-    if (this.down) this.started = false;
-    this.down = 0;
-    return (this.was = this.behind(dt, me, yaw, pitch, zoom, solid, floorAt, calm));
+    if (this.falls) this.started = false;
+    this.falls = 0;
+    return (this.was = this.behind(dt, me, yaw, pitch, zoom, solid, floorAt, calm, sight));
   }
   /** You are not coming back, so it does not come with you. It leans out over the edge and watches. */
   private after(dt: number, me: Subject, yaw: number, solid: Solidity): Eye {
     const a = this.was!;
-    this.down = Math.min(1, this.down + dt * 2.2);
-    const k = this.down * this.down * (3 - 2 * this.down);
+    this.falls = Math.min(1, this.falls + dt * 2.2);
+    const k = this.falls * this.falls * (3 - 2 * this.falls);
     const [x, y] = [me.x - Math.cos(yaw) * 0.7, me.y - Math.sin(yaw) * 0.7];
     let z = 2.9;
     while (z < 9 && solid(x, y, z)) z += 0.4;
@@ -69,7 +91,7 @@ export class Chase {
     const [flat, up] = [Math.max(0.05, (me.x - e.x) * Math.cos(yaw) + (me.y - e.y) * Math.sin(yaw)), e.z - me.z - 0.5];
     return { ...e, yaw, pitch: mix(a.pitch, Math.min(1.42, Math.atan2(up, flat))), fov: a.fov, dist: Math.hypot(flat, up) };
   }
-  private behind(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
+  private behind(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean, sight: number): Eye {
     const far = Math.hypot(me.x - this.x.x, me.y - this.y.x) > 7;
     if (!this.started || far) {
       [this.x.x, this.y.x, this.z.x] = [me.x, me.y, me.z];
@@ -84,14 +106,23 @@ export class Chase {
     const x = this.x.to(me.x, 0.05, dt);
     const y = this.y.to(me.y, 0.05, dt);
     const z = this.z.to(me.z, sent ? 0.12 : 0.16, dt);
+    this.high = 0;
+    if (sight > 1) this.glass = sight;
+    this.near += ((sight > 1 ? 1 : 0) - this.near) * (1 - Math.exp(-dt * (calm ? 40 : 22)));
+    if (this.near < 0.002) this.near = 0;
+    const aim = this.near;
+    // One of them you look through, and the rest you look along.
+    const through = this.glass > 2;
     const want = back(zoom) * (sent && !calm ? 1 + Math.min(0.5, 0.16 + speed * 0.02) : 1);
     const dist = this.dist.to(want, calm ? 0.05 : 0.4, dt);
-    const fov = this.wide.to(FOV * (calm ? 1 : 1 + Math.min(0.1, Math.max(0, speed - 6) * 0.008)), 0.3, dt);
+    const wide = this.wide.to(FOV * (calm ? 1 : 1 + Math.min(0.1, Math.max(0, speed - 6) * 0.008)), 0.3, dt);
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
     const [cp, sp] = [Math.cos(pitch), Math.sin(pitch)];
-    const head = z + HEAD;
+    const fov = 2 * Math.atan(Math.tan(wide / 2) / (1 + (this.glass - 1) * aim));
+    const mix = (a: number, b: number) => a + (b - a) * aim;
+    const head = z + mix(HEAD, through ? 0.98 : 1.08);
     // Out to the shoulder first, if there is a side of them that is not a wall.
-    let side = SHOULDER;
+    let side = mix(SHOULDER, through ? 0 : 0.42);
     while (side > 0.05 && solid(x - s * (side + 0.2), y + c * (side + 0.2), head)) side -= 0.1;
     const [px, py] = [x - s * side, y + c * side];
     let room = 1;
@@ -105,7 +136,7 @@ export class Chase {
     }
     // In at once, or it is inside the wall for a moment. Out again slowly.
     this.room = room < this.room ? room : Math.min(room, this.room + dt * 1.6);
-    const d = dist * this.room;
+    const d = mix(dist, through ? 0.05 : Math.min(dist, 1.9)) * this.room;
     const [ex, ey, ez] = [px - c * cp * d, py - s * cp * d, head + sp * d];
     const most = OVER * Math.max(0, Math.min(1, (2.6 - d) / 1.7));
     // Up as far as the first thing in the way, which might be a ceiling and might be a ledge.

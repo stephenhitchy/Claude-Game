@@ -310,7 +310,7 @@ export const WEAPONS = {
     range: 1.15, arc: 0, windup: 0.7, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 6, muts: [], modes: ['mayhem'],
   },
   lastcall: {
-    id: 'lastcall', name: 'Last Call', a: 'the last orders bell',
+    id: 'lastcall', name: 'Closing Time', a: 'the closing time bell',
     description: 'Ring it, and stay standing for ten seconds. Then the night is over for everybody but you.',
     hint: 'Q rings it. Everybody has ten seconds to do something about you.',
     counterplay: 'Ten seconds, and everybody can see who it was. Knock them out and it never happened.',
@@ -400,6 +400,8 @@ export type WeaponId = keyof typeof WEAPONS;
 /** Order is the wire format: append, never reorder without a protocol bump. */
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const weapon = (id: WeaponId): WeaponSpec => WEAPONS[id];
+/** Pointed at people, and not swung at them. It stays pointed where they are looking. */
+export const aimed = (id: string | null | undefined): boolean => !!id && ['shoot', 'charge', 'draw', 'punt'].includes(weapon(id as WeaponId).primary);
 export const weaponCode = (id: WeaponId | null | undefined): number => (id ? WEAPON_IDS.indexOf(id) + 1 : 0);
 export const weaponFromCode = (n: number): WeaponId | null => WEAPON_IDS[n - 1] ?? null;
 

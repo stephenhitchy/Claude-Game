@@ -45,6 +45,7 @@ import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary, PLACES } from './library.ts';
 import { Night } from './light.ts';
 import { GRADE, Mood } from './mood.ts';
+import { Fame, type Hands } from './fame.ts';
 import { Doorman, DOORMAN_TALL } from './doorman.ts';
 import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './finale.ts';
 import { Interiors } from './interiors.ts';
@@ -91,10 +92,13 @@ export class Stage3 implements StageLike {
   /** Whichever of them is the picture. */
   private camera: OrthographicCamera | PerspectiveCamera = this.overhead;
   private readonly chase = new Chase();
+  /** How far down the street a scope has taken the picture, from overhead. */
+  private ahead = 0;
   private readonly sky: Sky;
   private readonly roof: Roof;
   private pass: RenderPass | null = null;
   private readonly night: Night;
+  private readonly fame: Fame;
   private readonly fx: Fx;
   private readonly street: Street;
   private readonly mood: Mood;
@@ -196,6 +200,7 @@ export class Stage3 implements StageLike {
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
     scene.add(this.doorman.root, this.doorway.root);
     this.props = toyMaterial({ rim: 0.45, cutaway: crowd });
+    this.fame = new Fame(scene, lib, this.fx, this.props);
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
     this.composer = new EffectComposer(renderer, target);
@@ -420,10 +425,22 @@ export class Stage3 implements StageLike {
       const [nx, ny] = p ? [cap((p.x - this.w / 2) / (this.h / 2)), cap((p.y - this.h / 2) / (this.h / 2))] : [0, 0];
       const cursor = p && phase === 'playing' ? { x: (nx + ny) * Math.SQRT1_2, y: (ny - nx) * Math.SQRT1_2 } : null;
       if (this.fresh) this.follow.cut(me.x, me.y, src.zoom);
+      // On the telephone to a helicopter, what matters is where the helicopter is.
+      const up = me.calling && me.dead <= 0 ? world.things?.find((t) => t.kind === 'chopper' && t.mode === me.slot + 1) : null;
+      const held = me.weapon ? weapon(me.weapon) : null;
+      const sight = !up && me.aiming && held?.secondary === 'scope' ? (held.gun?.zoom ?? 1) : 1;
+      gaze.zoom = src.camera === 'behind' ? sight : 1;
+      if (up && src.camera === 'behind' && world.solidAt) {
+        this.fresh = true;
+        lens.eye = this.chase.above(dt, up, gaze.yaw, world.solidAt);
+        lens.offX = lens.offY = 0;
+        lens.shot = this.shot = { x: up.x, y: up.y, z: up.z, tall: 11 };
+        return;
+      }
       if (src.camera === 'behind' && world.solidAt && world.floorAt && me.dead <= 0) {
         if (this.fresh) this.chase.cut();
         this.fresh = false;
-        const eye = this.chase.update(dt, me, gaze.yaw, gaze.pitch, src.zoom, (x, y, z) => x < 0.12 || y < 0.12 || world.solidAt!(x, y, z), world.floorAt, src.calm);
+        const eye = this.chase.update(dt, me, gaze.yaw, gaze.pitch, src.zoom, (x, y, z) => x < 0.12 || y < 0.12 || world.solidAt!(x, y, z), world.floorAt, src.calm, sight);
         lens.eye = eye;
         lens.offX = lens.offY = 0;
         // Everything that asks where the picture is means what it is of, which is what is in front of you.
@@ -433,7 +450,10 @@ export class Stage3 implements StageLike {
       }
       this.fresh = false;
       // A small screen shows no less of the street than a big one.
-      want = this.follow.update(dt, me, src.zoom, this.w / this.h, cursor, src.calm);
+      // Through a scope it is mostly of what is over there.
+      this.ahead += ((sight > 1 ? Math.min(7.5, sight * 3.2) : 0) - this.ahead) * Math.min(1, dt * 8);
+      const seen = up ? { ...me, x: up.x, y: up.y, z: up.z } : this.ahead > 0.02 ? { ...me, x: me.x + Math.cos(me.aim) * this.ahead, y: me.y + Math.sin(me.aim) * this.ahead } : me;
+      want = this.follow.update(dt, seen, src.zoom * (up ? 1.2 : 1 + this.ahead * 0.02), this.w / this.h, up ? null : cursor, src.calm);
       this.shot = want;
       lens.offX = lens.offY = 0;
       lens.shot = want;
@@ -604,6 +624,8 @@ export class Stage3 implements StageLike {
     this.doorman.root.visible = world.things !== null && this.guarded;
     if (world.things && this.guarded) this.doorman.update(dt, world.owls, (slot) => this.lookOf(src, slot).bird, src.calm, src.scene === 'lobby');
     this.placeCamera(src);
+    this.fame.update(dt, world, this.hands, this.slotOf(src), !!this.lens.eye, src.calm);
+    this.fame.face(this.camera.quaternion);
     this.hole(src, world);
 
     const { info } = this.renderer;
@@ -626,6 +648,17 @@ export class Stage3 implements StageLike {
     });
   }
 
+  /** Whoever is holding something, for whoever draws what comes out of it. */
+  private readonly hands: Hands = {
+    muzzle: (slot) => {
+      const a = this.actors.get(slot);
+      return a && !a.gone && a.actor.armed ? a.actor.muzzle : null;
+    },
+    spring: (slot, out) => {
+      const a = this.actors.get(slot);
+      if (a) a.actor.sprung = out;
+    },
+  };
   /** Anything legendary that nobody has yet. */
   private treasure(world: WorldView): Array<{ x: number; y: number }> {
     const out: Array<{ x: number; y: number }> = [];
@@ -886,6 +919,9 @@ export class Stage3 implements StageLike {
       a.home = !!home?.own && Math.hypot(o.x - home.x, o.y - home.y) < 0.5;
       const eye = me ? this.lens.eye : null;
       a.here = eye ? solidness(eye.dist) : 1;
+      // Looking down something, you are behind your own eyes.
+      if (me && eye && this.chase.down) a.root.visible = false;
+      a.veil += ((o.unseen ? (me ? 0.34 : 0) : 1) - a.veil) * Math.min(1, dt * 9);
       a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : mirror ? Math.PI / 4 + src.dressing! : a.hanging ? home!.face : undefined);
       this.read(a, o, o.slot === mine, dt, src.calm);
       // You can be seen through a shopping cart anyway. It is made of holes.
@@ -895,7 +931,7 @@ export class Stage3 implements StageLike {
       const floor = o.ground ?? 0;
       const up = lifted(o);
       this.fx.low = floor;
-      if (!this.falling.has(o.slot)) this.blob(blobs++, o.x, o.y, up, a.persona.tall * 0.42 * puffed, floor);
+      if (!this.falling.has(o.slot) && (!o.unseen || me)) this.blob(blobs++, o.x, o.y, up, a.persona.tall * 0.42 * puffed, floor);
       if (!src.calm) {
         if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
@@ -908,7 +944,7 @@ export class Stage3 implements StageLike {
       }
       if (a.crying > 0 && Math.random() < dt * 26) this.fx.tears(o.x, o.y, o.z + a.persona.tall * 0.72, a.root.rotation.y);
       if (o.hp !== null && o.hp < HEALTH * 0.3 && Math.random() < dt * 2) this.fx.feathers(o.x, o.y, o.z, colorHex(look.color), 1, Math.random() * 6, 1);
-      if (leading && !results) {
+      if (leading && !results && !o.unseen) {
         this.crown.visible = true;
         this.crown.position.set(o.x, o.z + a.persona.tall * puffed + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
         this.crown.rotation.y = this.time * 1.3;
@@ -979,6 +1015,7 @@ export class Stage3 implements StageLike {
   private idle = false;
   private reset(): void {
     this.fx.clear();
+    this.fame.clear();
     this.street.reset();
     this.overlay.clear();
     this.forget(new Set());
@@ -1064,6 +1101,8 @@ export class Stage3 implements StageLike {
           if (g.sparks && !calm) fx.sparks(x, y, z + 0.8, g.sparks, g.color, 5);
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
+          this.fame.hear(e, o, this.hands, mine === -2 ? e.p : mine, calm);
+          if (e.s === 'last') this.glare = Math.max(this.glare, 0.5);
           if (e.s === 'breath' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
           if ((e.s === 'return' || e.s === 'post') && !calm) fx.papers(x, y, z + 1, 8);
           if (e.s === 'leave' && !calm) fx.feathers(x, y, z + 0.4, '#fbf7f0', 9, 0, 2.4);
@@ -1127,6 +1166,7 @@ export class Stage3 implements StageLike {
           const [x, y, z, a, f] = [e.x / 100, e.y / 100, e.z / 100, e.a / 100, e.f / 100];
           const kind = e.m as DamageKind;
           const near = e.p === mine || e.by === mine;
+          if (e.g) this.fame.soak(e.p);
           fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine);
           act(e.p)?.onHit(e.d, f, e.m, a);
           const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';
