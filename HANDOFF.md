@@ -1,14 +1,14 @@
 # Handoff
 
-Checked against the repository on **26 December 2026**. For a new Claude session that knows nothing about this project. Read this
+Checked against the repository on **27 December 2026**. For a new Claude session that knows nothing about this project. Read this
 whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PROGRESS.md](PROGRESS.md). Open the rest when you need it.
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/phase-1.98-things-meet-things`**, which has everything from PR 16 and 19 (gameplay) and PR 17, 18, 20 and 21 (ChatGPT's audio) in it.
+**The game with Audio 5 is on `feat/map-soundscapes`**, based on PR 22 with all previous audio and gameplay. Main still holds the README.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/phase-1.98-things-meet-things
+    git checkout feat/map-soundscapes
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -52,6 +52,7 @@ Twenty-two, **all open, none merged, nothing deployed**. Number 22 contains ever
 | 20 | `feat/environment-audio` | 19 | **ChatGPT's**, Audio 3: 18 again, and destruction, machinery and landings |
 | 21 | `feat/feedback-audio` | 20 | **ChatGPT's**, Audio 4: movement, setup, pickups and platform arrivals |
 | 22 | `feat/phase-1.98-things-meet-things` | 21 | Everything above, and: the Suspicious Umbrella, the Shopping Cart, the grapple, every older weapon finished against the terrain, [ITEM_CATALOG.md](ITEM_CATALOG.md) |
+| Audio 5 | `feat/map-soundscapes` | 22 | Map ambience, Gate 13 announcements, hazards and new weapon actions |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).

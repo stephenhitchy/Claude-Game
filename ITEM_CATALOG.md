@@ -183,7 +183,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Pull it tight and dash, twice. Or stand near somebody else’s explosion. An umbrella stops all three. |
 | Animations | Two shots, the rope, the pump and the jet, hauling yourself up hand over hand |
 | Audio events | `tether`, `stuck`, `snap`, `jet`; `act` `hook`, `reel`, `arrive` |
-| Audio now | **Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Water, reel and arrival synthesized |
+| Audio now | **Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Water still uses synthesis |
 | Left to do | Swinging from the grapple like a pendulum was "explore" in his brief. It climbs and does not swing. Try it if people ask |
 
 ## Shaken Soda (`soda`)
@@ -344,8 +344,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | It has a front. Go round the back, or hit it until the ribs give up. You cannot attack while it is open. |
 | Animations | Poke, opening, bracing, flinching as it is hit, drifting, turning inside out |
 | Audio events | `swing`, `hit`; `act` `open`, `shut`, `block`, `send`, `catch`, `broke` |
-| Audio now | Placeholders. **Waiting for ChatGPT** |
-| Left to do | Real sounds |
+| Audio now | Recorded spring, fabric, deflection and break cues on all six actions |
+| Left to do | Check levels in a crowded PC match |
 
 ## Shopping Cart (`trolley`)
 
@@ -367,8 +367,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | It cannot turn and it cannot stop. Step aside, or give it a wall. An umbrella, a bat or somebody enormous stops it. |
 | Animations | Pushing, sitting in it with your feet up, kicking off, being scooped, the crash |
 | Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` |
-| Audio now | Placeholders. **Waiting for ChatGPT** |
-| Left to do | Real sounds |
+| Audio now | Recorded cart cues. Board and shove share a clip. Wheel pitch and crash volume follow speed |
+| Left to do | Check levels in a crowded PC match |
 
 # Things lying about that work like weapons
 

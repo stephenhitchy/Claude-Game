@@ -366,6 +366,8 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **114. The catalog is made, not kept.** Numbers in documents go out of date. `npm run catalog` takes them from the registry, and a test fails when nobody ran it.
 
+**115. Streamline map audio.** Embed compressed loops for portable and web builds, decode just the active one and discard late map loads. A scene switch fades the old loop. Keep stage and weapon sounds short, decoded at unlock, and route PA speech through Crowd. Revisit the pack size if startup gets slower.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
