@@ -220,7 +220,7 @@ describe('the emotional support goose', () => {
     assert.equal(s.owl(2).hp, 100, 'not armed');
     assert.equal(s.owl(0).hp, 100, 'its own');
     assert.ok(s.owl(1).recent.get(0)!.damage > 0);
-    assert.ok(acts(s, 'nip').length);
+    assert.ok(acts(s, 'nip').length && acts(s, 'arrive').length === 1);
   });
   test('the sign is in the row everybody gets', () => {
     const { s, t } = out('wheels');

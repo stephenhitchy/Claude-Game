@@ -40,6 +40,7 @@ const ACT_LOOK: Record<ActId, ActLook> = {
   lapse: { color: '#ffcf8a', dust: 3 },
   mind: { color: '#fff3d6' },
   honk: { word: 'HONK', color: '#ffffff', size: 0.9, ring: 2.3 },
+  breath: { color: '#ffffff' },
   nip: { color: '#ffffff', sparks: 5 },
   leave: { word: 'honk.', color: '#ffffff', size: 0.5, dust: 5 },
   cling: { word: 'HOLD ON', color: '#ff8ab8', size: 0.6, sparks: 8, own: true, kick: 0.2 },

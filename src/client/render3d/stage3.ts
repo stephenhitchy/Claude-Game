@@ -1064,7 +1064,7 @@ export class Stage3 implements StageLike {
           if (g.sparks && !calm) fx.sparks(x, y, z + 0.8, g.sparks, g.color, 5);
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
-          if (e.s === 'honk' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
+          if (e.s === 'breath' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
           if ((e.s === 'return' || e.s === 'post') && !calm) fx.papers(x, y, z + 1, 8);
           if (e.s === 'leave' && !calm) fx.feathers(x, y, z + 0.4, '#fbf7f0', 9, 0, 2.4);
           if (e.s === 'crash' && !calm) fx.debris(x, y, z + 0.8, ['#9be06a', '#e0a04a', '#ff5d98', '#fff1dc'], 5, 0.4);

@@ -68,7 +68,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Anything at all. |
 | Animations | Slap, carry, throw, belly flop |
 | Audio events | `swing`, `hit` (`slap`), `flop` |
-| Audio now | Synthesized |
+| Audio now | Recorded feather swing and slap |
 | Left to do | Nothing |
 
 ## Frying Pan (`pan`)
@@ -91,7 +91,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Short reach. Bat it back, or stand behind something. |
 | Animations | Uppercut from the knees, the throw, the spin |
 | Audio events | `swing`, `hit` (`clang`), `toss` |
-| Audio now | **Recording** on the hit (`pan-hit`). The rest synthesized |
+| Audio now | **Recording** on the hit (`pan-hit`). Recorded swing |
 | Left to do | Nothing |
 
 ## Baseball Bat (`bat`)
@@ -114,7 +114,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | The wind-up is huge. Dash through it. |
 | Animations | Wind-up, swing, follow-through |
 | Audio events | `swing`, `hit` (`crack`), `toss` |
-| Audio now | **Recording** on the hit (`bat`). The rest synthesized |
+| Audio now | **Recording** on the hit (`bat`). Recorded swing |
 | Left to do | Nothing. Leave it alone |
 
 ## Explosive Rubber Duck (`duck`)
@@ -137,7 +137,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | It squeaks for two seconds. Kick it, bat it, or leave. |
 | Animations | Throw, waddle, squeak, swell |
 | Audio events | `toss`, `boom` |
-| Audio now | **Recording** as it is thrown or set down (`duck`). The bang is synthesized |
+| Audio now | **Recording** as it is thrown or set down (`duck`). Recorded squeak and blast |
 | Left to do | Nothing |
 
 ## Mystery Button (`button`)
@@ -183,7 +183,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Pull it tight and dash, twice. Or stand near somebody else’s explosion. An umbrella stops all three. |
 | Animations | Two shots, the rope, the pump and the jet, hauling yourself up hand over hand |
 | Audio events | `tether`, `stuck`, `snap`, `jet`; `act` `hook`, `reel`, `arrive` |
-| Audio now | **Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Water still uses synthesis |
+| Audio now | **Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Recorded pump, jet, rope strain and release |
 | Left to do | Swinging from the grapple like a pendulum was "explore" in his brief. It climbs and does not swing. Try it if people ask |
 
 ## Shaken Soda (`soda`)
@@ -252,7 +252,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Leave before the beat drops. A slap also ends the song. |
 | Animations | Throw, ball, floor, everybody dancing their own way |
 | Audio events | `toss`; the floor is a zone, not an event |
-| Audio now | **Recording** as it opens (`disco`) |
+| Audio now | **Recording** as it opens (`disco`), plus throw and party cues |
 | Left to do | Nothing |
 
 ## Party Balloons (`balloons`)
@@ -275,7 +275,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | You can still steer up there. Attack to pop them and land on somebody. |
 | Animations | Tying, dangling, popping |
 | Audio events | `fx` (`balloons`), `fx` (`pop`) |
-| Audio now | **Recording** as they are tied (`balloons`) |
+| Audio now | **Recording** as they are tied (`balloons`), plus pop and flight wind |
 | Left to do | Nothing |
 
 ## Googly Eyes (`eyes`)
@@ -321,7 +321,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Seven seconds. Be somewhere else, then be right there. |
 | Animations | Drinking, growing, stomping, lifting, shrinking |
 | Audio events | `grow`, `toss` |
-| Audio now | **Recording** on the drink (`drink`) |
+| Audio now | **Recording** on the drink (`drink`), plus heavy steps and shrink |
 | Left to do | Nothing |
 
 ## Suspicious Umbrella (`umbrella`)
@@ -389,8 +389,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | With other items | Everything you do in it pushes you the other way: the mic, the washer, a soda, a slap. A plunger tows it, balloons fly it, googly eyes drive it |
 | Counterplay | It is light. Slap it and it spins, or jump out as soon as you are in. An umbrella or a bat sends it off again. |
 | Animations | Pushing, sitting, spinning, leaning, the crash |
-| Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` (as the cart, with `w` saying it is a chair), and `spin` |
-| Audio now | The cart's **recordings**. `spin` is a placeholder. **Waiting for ChatGPT** |
+| Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll`, `spin` |
+| Audio now | **Recordings** for all eight (`detail-chair-*`), its own and not the cart's |
 | Left to do | A Fire Extinguisher, if he says yes to it. This is what it is for |
 
 ## Return Label (`label`)
@@ -413,8 +413,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | It shows. Hit them with something small first. It works once. |
 | Animations | Putting it on, the label on front and back, the stamp, things leaving |
 | Audio events | `act` `sign`, `tag`, `return`, `post`, `lapse` |
-| Audio now | Placeholders. **Waiting for ChatGPT** |
-| Left to do | Real sounds |
+| Audio now | **Recordings** (`detail-label-*`). A thing taking off (`post`) is a placeholder |
+| Left to do | A sound for a car leaving by post |
 
 ## Emotional Support Goose (`goose`)
 
@@ -435,9 +435,9 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | With other items | Goes for carts and chairs when it is about wheels. Can be batted, tied, floated and posted. An umbrella keeps the honk off |
 | Counterplay | Do not be what is on the sign. Slap it and it thinks again. One slap in three and it likes the slapper better. |
 | Animations | Waddle, run with the neck out, flap, honk, bite, going home |
-| Audio events | `act` `mind`, `honk`, `nip`, `leave`; `hit` (`bite`) |
-| Audio now | Placeholders. **Waiting for ChatGPT** |
-| Left to do | Real sounds. More things to be against, whenever somebody thinks of one (`GRUDGES`) |
+| Audio events | `act` `arrive`, `mind`, `breath`, `honk`, `nip`, `leave`; `hit` (`bite`) |
+| Audio now | **Recordings** (`detail-goose-*`). The breath in is a placeholder, and very quiet |
+| Left to do | More things to be against, whenever somebody thinks of one (`GRUDGES`) |
 
 # Things lying about that work like weapons
 
@@ -517,4 +517,4 @@ His eighteen. **Not approved, not started.** *Work* is how much there is to do n
 
 **In this order, if it were up to me:** Fire Extinguisher (the Office Chair is waiting for it), Industrial Banana Peel with Bar of Soap (one piece of work: slippery ground), Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado. Then ask what made people laugh.
 
-There are 27 things in `ACTS` (`round.ts`) that a weapon can say it is doing. A new item adds its own there, and the sounds, the words and the replays follow.
+There are 28 things in `ACTS` (`round.ts`) that a weapon can say it is doing. A new item adds its own there, and the sounds, the words and the replays follow.

@@ -91,6 +91,7 @@ export class Geese {
       t.mut = f.hand?.mut === 'giant' ? 'giant' : 'none';
       const v = at ? w.throwSpeed * world.chaos.projectileSpeed : 2;
       Object.assign(t, { a, vx: cos(a) * v, vy: sin(a) * v, vz: at ? 4.5 : 2, master: f.slot, grace: 0.6, graceSlot: f.slot, cool: at ? 0.2 : 0.5 });
+      if (!i) this.tell('arrive', t);
       // It has been asked to consider somebody. It considers.
       const heard = foe && world.rng() > 1 / 7;
       this.minds.set(t.id, { left: GOOSE.stays, think: GOOSE.first + i * 0.2, grudge: 0, foe: NOBODY, sulk: 0, honk: 0.4 + i * 0.5, breath: 0 });
@@ -114,7 +115,7 @@ export class Geese {
     if (m.left < GOOSE.leaves) {
       // Somewhere else needs it more.
       if (m.left + DT >= GOOSE.leaves) {
-        this.tell('leave', t, m);
+        this.tell('leave', t);
         this.settle(t, m, 0, NOBODY, true);
       }
       t.vz = 6.5;
@@ -164,7 +165,7 @@ export class Geese {
     const [a, b] = GOOSE.think;
     Object.assign(m, { grudge, foe, think: a + this.world.rng() * (b - a) });
     if (quiet) return;
-    this.tell('mind', t, m, grudge, foe);
+    this.tell('mind', t, grudge, foe);
   }
 
   private nearest(t: Thing, grudge: number, own: Fighter | undefined): Fighter | Thing | null {
@@ -234,14 +235,14 @@ export class Geese {
     if (owl && m.honk <= 0 && d < GOOSE.honk.near && d > 1 && abs(at.z - t.z) < 1.2) {
       m.honk = GOOSE.honk.rest;
       m.breath = GOOSE.honk.breath;
-      this.tell('honk', t, m, undefined, owl.slot);
+      this.tell('breath', t, undefined, owl.slot);
       return;
     }
     const reach = (owl ? BODY_RADIUS : (foe as Thing).spec.radius) + t.spec.radius * big + GOOSE.bite;
     if (t.cool > 0 || d > reach || abs(at.z - t.z) > 1.1) return;
     t.cool = GOOSE.rest;
     const cause = world.note('bite', 'goose', NOBODY, t.cause, owl ? 'owl' : (foe as Thing).kind, owl?.slot ?? NOBODY);
-    this.tell('nip', t, m, undefined, owl?.slot);
+    this.tell('nip', t, undefined, owl?.slot);
     if (owl) {
       world.hurt(owl, { amount: w.damage * big, kind: 'bite', cause, dx: at.x - t.x || 0.01, dy: at.y - t.y, knock: w.knockback * big, lift: w.lift, stun: w.stun, key: `g${t.id}` });
       // What is done is done.
@@ -260,6 +261,7 @@ export class Geese {
     const { world } = this;
     const big = t.mut === 'giant' ? 1.35 : 1;
     const { near, knock, lift } = GOOSE.honk;
+    this.tell('honk', t);
     for (const f of world.living()) {
       const [dx, dy] = [f.body.x - t.x, f.body.y - t.y];
       const d = hypot(dx, dy);
@@ -287,7 +289,7 @@ export class Geese {
   sign(t: Thing): number {
     return this.minds.get(t.id)?.grudge ?? 0;
   }
-  private tell(s: ActId, t: Thing, _m: Mind, n?: number, o?: number): void {
+  private tell(s: ActId, t: Thing, n?: number, o?: number): void {
     this.world.emit({ k: 'act', s, w: weaponCode('goose'), p: t.master, x: round(t.x * 100), y: round(t.y * 100), z: round(t.z * 100), ...(n === undefined ? {} : { n }), ...(o === undefined || o < 0 ? {} : { o }) });
   }
 }

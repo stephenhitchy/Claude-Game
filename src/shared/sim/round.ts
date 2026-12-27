@@ -174,10 +174,10 @@ export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'ag
 /**
  * The parts of a weapon that somebody should be able to hear and see. One list for all of them, so that a new weapon needs no new kind of
  * event. Umbrella: open, shut, block, send, catch, broke. Cart: board, shove, scoop, kick, crash, bail, roll. Plunger: hook, reel, arrive. Soda: cling.
- * Chair: the cart's, and spin. Label: sign, tag, return, post, lapse. Goose: mind, honk, nip, leave.
+ * Chair: the cart's, and spin. Label: sign, tag, return, post, lapse. Goose: arrive, mind, breath, honk, nip, leave.
  * What each one means, and when, is in AUDIO_EVENTS.md.
  */
-export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board', 'shove', 'scoop', 'kick', 'crash', 'bail', 'hook', 'reel', 'arrive', 'cling', 'roll', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave'] as const;
+export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board', 'shove', 'scoop', 'kick', 'crash', 'bail', 'hook', 'reel', 'arrive', 'cling', 'roll', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave', 'breath'] as const;
 export type ActId = (typeof ACTS)[number];
 
 /** [phase, x, y, percent of the money still inside] */

@@ -26,7 +26,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Slapping something with googly eyes makes it change sides',
     animations: 'Slap, carry, throw, belly flop',
     audio: '`swing`, `hit` (`slap`), `flop`',
-    now: 'Synthesized',
+    now: 'Recorded feather swing and slap',
     left: 'Nothing',
   },
   pan: {
@@ -38,7 +38,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Bounces a duck, a thrown pan or a bottle away',
     animations: 'Uppercut from the knees, the throw, the spin',
     audio: '`swing`, `hit` (`clang`), `toss`',
-    now: '**Recording** on the hit (`pan-hit`). The rest synthesized',
+    now: '**Recording** on the hit (`pan-hit`). Recorded swing',
     left: 'Nothing',
   },
   bat: {
@@ -50,7 +50,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Hits ducks, bottles, pans and carts. A cart hit with one goes where the bat says, with whoever is in it',
     animations: 'Wind-up, swing, follow-through',
     audio: '`swing`, `hit` (`crack`), `toss`',
-    now: '**Recording** on the hit (`bat`). The rest synthesized',
+    now: '**Recording** on the hit (`bat`). Recorded swing',
     left: 'Nothing. Leave it alone',
   },
   duck: {
@@ -61,7 +61,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Can be kicked, batted, panned, sent back by an umbrella, or carried off by balloons while it ticks',
     animations: 'Throw, waddle, squeak, swell',
     audio: '`toss`, `boom`',
-    now: '**Recording** as it is thrown or set down (`duck`). The bang is synthesized',
+    now: '**Recording** as it is thrown or set down (`duck`). Recorded squeak and blast',
     left: 'Nothing',
   },
   button: {
@@ -85,7 +85,7 @@ export const BUILT: Record<WeaponId, Built> = {
     counter: 'An umbrella stops all three.',
     animations: 'Two shots, the rope, the pump and the jet, hauling yourself up hand over hand',
     audio: '`tether`, `stuck`, `snap`, `jet`; `act` `hook`, `reel`, `arrive`',
-    now: '**Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Water still uses synthesis',
+    now: '**Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Hook, reel and arrival have recordings. Recorded pump, jet, rope strain and release',
     left: 'Swinging from the grapple like a pendulum was "explore" in his brief. It climbs and does not swing. Try it if people ask',
   },
   soda: {
@@ -120,7 +120,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Dancers can be tied, floated and run over',
     animations: 'Throw, ball, floor, everybody dancing their own way',
     audio: '`toss`; the floor is a zone, not an event',
-    now: '**Recording** as it opens (`disco`)',
+    now: '**Recording** as it opens (`disco`), plus throw and party cues',
     left: 'Nothing',
   },
   balloons: {
@@ -131,7 +131,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'A cart with balloons flies, with everybody in it. A rope hung from something floating takes people along',
     animations: 'Tying, dangling, popping',
     audio: '`fx` (`balloons`), `fx` (`pop`)',
-    now: '**Recording** as they are tied (`balloons`)',
+    now: '**Recording** as they are tied (`balloons`), plus pop and flight wind',
     left: 'Nothing',
   },
   eyes: {
@@ -154,7 +154,7 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Too big to be scooped by a cart: it stops the cart',
     animations: 'Drinking, growing, stomping, lifting, shrinking',
     audio: '`grow`, `toss`',
-    now: '**Recording** on the drink (`drink`)',
+    now: '**Recording** on the drink (`drink`), plus heavy steps and shrink',
     left: 'Nothing',
   },
   umbrella: {
@@ -197,8 +197,8 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Everything you do in it pushes you the other way: the mic, the washer, a soda, a slap. A plunger tows it, balloons fly it, googly eyes drive it',
     counter: 'An umbrella or a bat sends it off again.',
     animations: 'Pushing, sitting, spinning, leaning, the crash',
-    audio: '`act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` (as the cart, with `w` saying it is a chair), and `spin`',
-    now: "The cart's **recordings**. `spin` is a placeholder. **Waiting for ChatGPT**",
+    audio: '`act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll`, `spin`',
+    now: '**Recordings** for all eight (`detail-chair-*`), its own and not the cart\'s',
     left: 'A Fire Extinguisher, if he says yes to it. This is what it is for',
   },
   label: {
@@ -212,8 +212,8 @@ export const BUILT: Record<WeaponId, Built> = {
     counter: 'It works once.',
     animations: 'Putting it on, the label on front and back, the stamp, things leaving',
     audio: '`act` `sign`, `tag`, `return`, `post`, `lapse`',
-    now: 'Placeholders. **Waiting for ChatGPT**',
-    left: 'Real sounds',
+    now: '**Recordings** (`detail-label-*`). A thing taking off (`post`) is a placeholder',
+    left: 'A sound for a car leaving by post',
   },
   goose: {
     status: 'Implemented',
@@ -226,9 +226,9 @@ export const BUILT: Record<WeaponId, Built> = {
     items: 'Goes for carts and chairs when it is about wheels. Can be batted, tied, floated and posted. An umbrella keeps the honk off',
     counter: 'One slap in three and it likes the slapper better.',
     animations: 'Waddle, run with the neck out, flap, honk, bite, going home',
-    audio: '`act` `mind`, `honk`, `nip`, `leave`; `hit` (`bite`)',
-    now: 'Placeholders. **Waiting for ChatGPT**',
-    left: 'Real sounds. More things to be against, whenever somebody thinks of one (`GRUDGES`)',
+    audio: '`act` `arrive`, `mind`, `breath`, `honk`, `nip`, `leave`; `hit` (`bite`)',
+    now: '**Recordings** (`detail-goose-*`). The breath in is a placeholder, and very quiet',
+    left: 'More things to be against, whenever somebody thinks of one (`GRUDGES`)',
   },
 };
 

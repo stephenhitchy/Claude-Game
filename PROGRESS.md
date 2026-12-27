@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest branch: `feat/phase-1.99-chair-label-goose` (PR 24), which has everything before it in it, ChatGPT's audio up to PR 23 included.
+Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest branch: `feat/phase-1.99-chair-label-goose` (PR 25), which has everything before it in it, ChatGPT's audio up to PR 24 included.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 6
+
+65 new sounds bring the browser bank to 164. The 16 chair, goose and label files that were in audio/standby are in the game now, unchanged. See AUDIO_EVENTS.md for the event handoff. Check wind while gliding, fire at different heights, close combat during a flyover and loudness in a full room on PC.
 
 ## Audio 5
 
