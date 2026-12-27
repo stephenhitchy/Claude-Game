@@ -34,6 +34,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { ZOOMS } from '../src/client/render3d/view.ts';
 import type { Shot } from './film/page.ts';
+import { itemAudio } from './foley.mjs';
 
 const [scene = 'flowchart', ...rest] = process.argv.slice(2);
 const opt = Object.fromEntries(rest.map((a) => a.replace(/^--/, '').split('='))) as Record<string, string | undefined>;
@@ -63,7 +64,7 @@ const shot: Shot = {
 };
 const out = opt.out ?? `${scene.replaceAll(/\W+/g, '-')}.${stills ? 'jpg' : 'mp4'}`;
 
-const bundle = await build({ entryPoints: [new URL('./film/page.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', define: { 'process.env.MODELS': '"/models"' } });
+const bundle = await build({ entryPoints: [new URL('./film/page.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', define: { __ITEM_AUDIO__: itemAudio, 'process.env.MODELS': '"/models"' } });
 const css = `@font-face{font-family:Anton;src:url(/fonts/anton.woff)}`;
 const server = createServer((req, res) => {
   if (req.url === '/page.js') return res.end(bundle.outputFiles[0]!.text);

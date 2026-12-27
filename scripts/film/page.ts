@@ -89,6 +89,7 @@ window.cancelAnimationFrame = () => {};
 let step: () => string;
 let look: () => (Clarity & { calls: number; triangles: number }) | null = () => null;
 let sound: OfflineAudioContext;
+let playing: { s: AudioBufferSourceNode; end: number }[] = [];
 
 async function open(shot: Shot): Promise<unknown> {
   // The same feathers in the same places, or no two pictures could be compared.
@@ -97,6 +98,18 @@ async function open(shot: Shot): Promise<unknown> {
   sound = new OfflineAudioContext(2, Math.ceil((shot.seconds / shot.speed + 2) * RATE), RATE);
   Object.defineProperty(sound, 'currentTime', { get: () => now / 1000 });
   Object.defineProperty(sound, 'state', { get: () => 'running' });
+  // Recordings end on our clock too, or only the first eight would ever play. Nothing is unplugged before the film is mixed.
+  AudioNode.prototype.disconnect = () => {};
+  const newSource = sound.createBufferSource.bind(sound);
+  sound.createBufferSource = () => {
+    const s = newSource();
+    const start = s.start.bind(s);
+    s.start = (at = now / 1000) => {
+      start(at);
+      playing.push({ s, end: at + (s.buffer?.duration ?? 0) / s.playbackRate.value });
+    };
+    return s;
+  };
   window.AudioContext = function () {
     return sound;
   } as unknown as typeof AudioContext;
@@ -268,6 +281,12 @@ async function open(shot: Shot): Promise<unknown> {
 
   step = () => {
     now += 1000 / shot.fps;
+    playing = playing.filter(({ s, end }) => {
+      if (s.loop || end > now / 1000) return true;
+      s.onended?.(new Event('ended'));
+      s.onended = null;
+      return false;
+    });
     // By the results the round has stopped, and only the ending moves.
     view = shot.room === 'results' ? { ...view, events: [] } : play.step(shot.speed / shot.fps);
     if (view.events.length) {
