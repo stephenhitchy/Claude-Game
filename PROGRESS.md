@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.98 with Audio 5.** Newest branch `feat/map-soundscapes` builds on PR 22, including Audio 1–4.
+Last updated 27 December 2026. **Phase 1.98 with Audio 6.** Newest branch `feat/after-dark-audio` builds on PR 23, including Audio 1–5.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 6
+
+65 new sounds bring the browser bank to 164. The 16 chair, goose and label files in audio/standby stay out of the game until the items exist. See AUDIO_EVENTS.md for the event handoff. Check wind while gliding, fire at different heights, close combat during a flyover and loudness in a full room on PC.
 
 ## Audio 5
 

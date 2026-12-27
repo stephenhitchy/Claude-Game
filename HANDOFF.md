@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**The game with Audio 5 is on `feat/map-soundscapes`**, based on PR 22 with all previous audio and gameplay. Main still holds the README.
+**The game with Audio 6 is on `feat/after-dark-audio`**, based on PR 23 with all previous audio and gameplay. Main still holds the README.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/map-soundscapes
+    git checkout feat/after-dark-audio
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -53,6 +53,7 @@ Twenty-two, **all open, none merged, nothing deployed**. Number 22 contains ever
 | 21 | `feat/feedback-audio` | 20 | **ChatGPT's**, Audio 4: movement, setup, pickups and platform arrivals |
 | 22 | `feat/phase-1.98-things-meet-things` | 21 | Everything above, and: the Suspicious Umbrella, the Shopping Cart, the grapple, every older weapon finished against the terrain, [ITEM_CATALOG.md](ITEM_CATALOG.md) |
 | Audio 5 | `feat/map-soundscapes` | 22 | Map ambience, Gate 13 announcements, hazards and new weapon actions |
+| Audio 6 | `feat/after-dark-audio` | 23 | Movement, distant sounds and street interactions. Check AUDIO_EVENTS.md before connecting the next items |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).

@@ -73,7 +73,21 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 | **Shaken Soda**, the other button (`w` = `soda`) | | | | |
 | Somebody holds on to it | `cling` | On the click. Up to 1.1 s of being dragged | | **Your `soda`** |
 
-Not events, and silent: eyes on a lamp, a hydrant or a toilet use `zap` and `spray`; a car that is sung at uses the alarm it already has; glass walls use the glass that is there. A portable toilet going over is `break` with `t` the place of `loo` in `THINGS`, and then `spray`. `break` is not in `environmentCue` for it yet, nor for `basket`, a cart that is smashed.
+## Audio 6
+
+`detailAudio.ts` maps FX, gig, show, break, clank and gear events for live play and replay. The FX bus carries the recordings. A separate seven-voice bank limits repeated effects. A tipped loo, a broken basket, electric arcs, spray, spent weapons, egg splats, steam, fizzling, skid, spring, plunger pump and jet, rope release, duck squeaks and many material impacts now have recordings. Keep the existing fallback for uncached effects.
+
+Both renderers present the same focused pose. Ground steps use distance, left/right pitch, a map default and overrides for puddles and giant feet. Wind responds to speed, airtime above the supporting floor, gliding, floating, riding and soda propulsion. A tight rope creaks once on crossing the tension threshold. Carry pickup, ride entry and a ticking owl follow visible state. The nearest fire and geyser control two loops, with height attenuation. Only live play gets occasional stereo distance cues. A plane can pass several maps, independently of Gate 13's engine and PA. These are ambience and do not signal a collision.
+
+### Handoff for the next gameplay branch
+
+The recordings in `audio/standby` are outside the build. Leave them there until the corresponding item exists. Report the actual stable weapon and action IDs here when they land. Route by weapon as well as action so a chair never plays a cart sound.
+
+| Item | Prepared suffixes after detail- | Trigger |
+| --- | --- | --- |
+| chair | chair-board, chair-roll, chair-shove, chair-scoop, chair-kick, chair-spin, chair-crash, chair-bail | One per matching act. Roll is about 0.4 s and can vary with speed |
+| goose | goose-arrive, goose-honk, goose-rethink, goose-bite, goose-leave | Arrival, honk impulse, target change, bite contact, exit |
+| label | label-stick, label-return, label-expire | Attachment, actual reflection, unused expiry |
 
 ## In the menus
 
