@@ -1,11 +1,30 @@
+import type { BirdId } from '../shared/looks.ts';
 import { ZONE_KINDS, type RoundEvent, type ZoneRow } from '../shared/sim/round.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 import type { OwlView, WorldView } from './net/game.ts';
 import { embeddedAudio, SampleBank } from './itemAudio.ts';
 
+// Keep the material under each foot. Loud surfaces leave less space for the costume.
+export const shoes = {
+  'step-mochi': [.091,.105], 'step-greg': [.104,.105],
+  'step-twoguys': [.105,.105], 'step-tony': [.106,.105],
+  'step-vex': [.081,.105], 'step-kevin': [.075,.105],
+  'step-win98': [.097,.105], 'step-pablo': [.087,.105],
+} as const satisfies Record<`step-${BirdId}`, readonly [number, number]>;
+
+export function shoeMix(bird: BirdId, pitch: number, surface: string) {
+  const left = pitch < 1;
+  // One of Kevin's feet has its own ideas. Mochi squeaks more softly on alternate steps.
+  const rate = bird === 'kevin' ? (left ? .81 : 1.18) : pitch;
+  const accent = (bird === 'mochi' || bird === 'twoguys') && !left ? .52 : 1;
+  const volume = surface === 'stomp' ? .32 : surface === 'wet' ? .48 : surface === 'tap' ? 1 : .74;
+  return { key: `step-${bird}` as const, rate, level: volume * accent };
+}
+
 // Reserve separate voices for small details so a pile-up never steals a weapon hit.
 export const details = {
+  ...shoes,
   loo: [.44,.45], basket: [.45,.25], zap: [.33,.19], spray: [.25,.35], skid: [.26,.38],
   steam: [.18,.32], fizzle: [.22,.27], crumble: [.37,.24], yolk: [.43,.1], poof: [.14,.22],
   party: [.28,.38], spent: [.24,.15], back: [.36,.4], flap: [.22,.1], whoosh: [.22,.09],
@@ -125,7 +144,12 @@ export class Stride {
     this.slot = o?.slot ?? -1;
     this.x = o?.x ?? 0;
     this.y = o?.y ?? 0;
-    this.distance = d < 1.4 ? this.distance + d : 0;
+    if (d >= 1.4) {
+      this.distance = 0;
+      this.foot = false;
+      return;
+    }
+    this.distance += d;
     if (this.distance < (o?.big || o?.giant ? 1.48 : .94)) return;
     this.distance = 0;
     this.foot = !this.foot;
@@ -180,8 +204,8 @@ export class DetailAudio {
       } catch { /* A failed texture leaves the existing map bed in place. */ }
     })]);
   }
-  play(id: Detail, level = 1, rate = 1) {
-    return this.samples.play(id,level,rate);
+  play(id: Detail, level = 1, rate = 1, focused = false) {
+    return this.samples.play(id,level,rate,focused);
   }
   private start(key: Layer, loop: boolean) {
     const b = this.buffers.get(key);
@@ -240,7 +264,7 @@ export class DetailAudio {
     this.checked = -1;
     clearTimeout(this.timer);
   }
-  frame(map: string | undefined, live: boolean, take: number | undefined, o: Pose | undefined, world: Pick<WorldView,'zones'|'ropes'>) {
+  frame(map: string | undefined, live: boolean, take: number | undefined, o: Pose | undefined, world: Pick<WorldView,'zones'|'ropes'>, bird?: BirdId) {
     const t = this.ctx.currentTime;
     if (map !== this.lastMap || take !== this.lastTake) {
       this.reset();
@@ -279,7 +303,11 @@ export class DetailAudio {
     this.riding = !!active?.ride;
     const state = active && texture(active,world.zones,map);
     const pitch = this.stride.update(state?.walking ? active : undefined);
-    if (state && pitch) this.play(state.step,1,pitch);
+    if (state && pitch) {
+      const shoe = bird && shoeMix(bird, pitch, state.step);
+      const layered = shoe && this.play(shoe.key, shoe.level, shoe.rate, true);
+      this.play(state.step, layered && state.step === 'tap' ? .72 : 1, pitch);
+    }
     const tight = !!active && !!world.ropes?.some(r=>r.state === 2 && r.taut > .64 &&
       (r.a.owl === active.slot || r.b.owl === active.slot));
     if (tight && !this.tight) this.play('rope');

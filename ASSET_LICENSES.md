@@ -13,7 +13,8 @@
 | Feedback in `src/client/foley/feel-*.wav` | 12 original OpenAI Sound effects edited, pitched and layered into 18 cues for After Hours, 24 kHz mono PCM, 26 Dec 2026 | Generated assets, no third-party samples |
 | Map ambience `bed-*.mp3` | 13 original OpenAI Sound ambience tracks, crossfaded, layered and compressed, 27 Dec 2026 | Generated assets |
 | Map effects `map-*.wav` | 23 cues edited from 11 original OpenAI Sound effects and the existing After Hours foley. Two PA lines performed with OpenAI Sound using an original script and a generated voice | Generated assets, no third-party samples |
-| Detail effects `detail-*` including the chair, label and goose | Original OpenAI Sound effects and existing After Hours foley edited and layered for movement, map details and items, 27 Dec 2026 | Generated assets, no external samples |
+| Hall of Fame `power-*.wav` | Original sound design using filtered noise, resonators, transients and existing After Hours foley, mono 24 kHz PCM | No samples from other games |
+| Detail effects `detail-*` including eight owl footsteps, the chair, label and goose | Original OpenAI Sound effects and existing After Hours foley edited and layered for movement, map details and items, 27 Dec 2026 | Generated assets, no external samples |
 | Prop impacts `hit-*.wav` | Edited and layered from the existing original After Hours recordings, 24 kHz mono PCM | No new external samples |
 | Other effects | Synthesised in code (`src/client/audio.ts`) | Original |
 | Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |

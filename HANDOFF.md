@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The newest work is on `feat/phase-2.0-hall-of-fame`**, based on ChatGPT's `feat/prop-hit-audio` (PR 27), so it has all of the audio up to there. Check branch names on GitHub because parallel work can change PR numbering.
+**`main` holds one README and nothing else. The newest audio is on `feat/hall-power-audio`**, built on the Hall of Fame with PR 28 footsteps included. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/phase-2.0-hall-of-fame
+    git checkout feat/hall-power-audio
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -57,7 +57,9 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 26 | `feat/phase-1.99-chair-label-goose` | 24 | The Office Chair, the Return Label, the Emotional Support Goose |
 | 25 | `feat/post-and-honk` | 26 | Goose inhale, weight-dependent launch and chair tuning |
 | 27 | `feat/prop-hit-audio` | 26 | **ChatGPT's**: the changes from PR 25, and material-specific prop hits |
-| Newest | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
+| 28 | `feat/owl-footsteps` | 27 + initial Hall of Fame | Eight owl footstep accents |
+| Gameplay | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
+| Newest audio | `feat/hall-power-audio` | Hall of Fame + footsteps | Power cues, priority and stereo |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
