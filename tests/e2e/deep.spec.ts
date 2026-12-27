@@ -91,30 +91,31 @@ test('the yard plays in 3D: floors, ramps, a lift, people on all of them, and th
   await ready(page);
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
-  const pals: SimClient[] = [];
-  for (const n of ['Dizzy', 'Mabel', 'Turbo']) {
-    const c = await SimClient.open(PORT, n);
-    await c.join(code);
-    c.ready();
-    pals.push(c);
-  }
+  // The game's own regulars, because they think on the server's clock. Pretend players in this process barely move while a
+  // machine without a graphics card is busy drawing, and then there is nothing to replay.
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'One more regular' }).click();
   await expect(page.locator('.guest')).toHaveCount(4);
   await pickMap(page, 'The Scrapyard');
   await expect.poll(() => w.room!.settings.map).toBe('yard');
   await start(page);
-  const stops = pals.map((c) => c.autopilot());
   expect(await colours(page), 'the yard is drawn').toBeGreaterThan(60);
   const s = await stats(page);
   expect(s.calls, 'draw calls').toBeLessThan(400);
   expect(s.triangles, 'triangles').toBeLessThan(3_500_000);
   // One award in full would take minutes at a frame a second. That it starts, and draws, and lets go, is the point.
-  await expect(page.locator('.reel-card')).toBeVisible({ timeout: 60_000 });
+  // Thirteen quiet seconds in a big yard go straight to the receipt, and rightly. Then play another.
+  const card = page.locator('.reel-card');
+  const quiet = page.getByRole('button', { name: 'Play again' });
+  for (let i = 0; i < 3; i++) {
+    await expect(card.or(quiet).first()).toBeVisible({ timeout: 90_000 });
+    if (await card.isVisible()) break;
+    await quiet.click();
+  }
+  await expect(card).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.reel.rolling')).toBeVisible({ timeout: 60_000 });
   expect(await colours(page), 'the replay is drawn').toBeGreaterThan(60);
   await page.getByRole('button', { name: 'Skip all' }).click();
   await expect(page.locator('.receipt')).toBeVisible({ timeout: 45_000 });
-  stops.forEach((f) => f());
-  pals.forEach((c) => c.close());
   w.close();
 });
 
