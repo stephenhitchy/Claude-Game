@@ -7,11 +7,15 @@ import { belly, HOPS, PANIC_FOR } from './hops.ts';
 import { Animator, type Surroundings } from '../render/animator.ts';
 import type { Mood } from '../render/owl.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
+import { FEEL } from './feel.ts';
 import { type Library, skinOf } from './library.ts';
 import { type Motion, type Persona, PERSONAS } from './personas.ts';
 import { HANGS, hold, slice } from './hangs.ts';
 import { SwagBag } from './swag.ts';
 import { Limp } from './limp.ts';
+import { type Arm, reachFor, rested } from './arms.ts';
+import { Handling, type Doing } from './handling.ts';
+import { Built } from './parts.ts';
 import { Rig } from './rig.ts';
 import { seg } from './ease.ts';
 import { type Body, type CueKind, type Moment, stillBody, type Strike, STUNTS, type Stunt } from './stunts.ts';
@@ -21,7 +25,6 @@ import { crowd, type Cutaway, type ToyMaterial, toyMaterial } from './toy.ts';
 export const facing = (a: number): number => Math.PI / 2 - a;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
-const DOWN = new Vector3(0, -1, 0);
 const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
 const TAU = Math.PI * 2;
@@ -99,7 +102,9 @@ export class Actor {
   readonly brain: Animator;
   private readonly hat: Mesh | null = null;
   private readonly hand = new Group();
-  private weapon: { id: WeaponId; mesh: Mesh; up: boolean } | null = null;
+  private weapon: { id: WeaponId; mesh: Object3D; up: boolean } | null = null;
+  readonly handling: Handling;
+  private readonly arms: { L: Arm; R: Arm } | null;
   private ghost: SkinnedMesh | null = null;
   private readonly mixer: AnimationMixer | null = null;
   readonly limp: Limp;
@@ -178,6 +183,8 @@ export class Actor {
     this.skin.frustumCulled = false;
     this.rig = new Rig(this.model, this.persona.dangles);
     this.limp = new Limp(this.rig);
+    this.handling = new Handling(this.rig, this.skin, this.model, this.root, this.persona.thick, seed);
+    this.arms = this.handling.arms;
     for (const n of ['wingL', 'wingR', 'wingL2', 'wingR2', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR']) this.rig.weighted.add(n);
     this.body.add(this.model);
     this.counter.add(this.body);
@@ -329,8 +336,16 @@ export class Actor {
   /** Your swing landed on somebody. Both of you feel it. */
   onConnect(force: number): void {
     this.brain.onConnect(force);
-    this.freeze = Math.max(this.freeze, Math.min(0.11, 0.03 + force * 0.005));
+    this.pause(Math.min(0.09, 0.02 + force * 0.004));
+    this.handling.connect(Math.min(2, force / 12));
   }
+  /** Their half of the moment of contact. They stop. They do not flash: nothing happened to them. */
+  pause(seconds: number): void {
+    this.stopped = Math.max(this.stopped, seconds);
+  }
+  private stopped = 0;
+  /** Set for everybody at once, for somebody who would rather nothing flickered. */
+  static gentle = false;
   /** Something big went off nearby. Clothes notice. */
   gust(x: number, y: number, k: number): void {
     const rel = facing(Math.atan2(this.last.y - y, this.last.x - x)) - this.yaw;
@@ -364,7 +379,8 @@ export class Actor {
   update(frame: number, o: OwlView, around: Surroundings, fixedYaw?: number): void {
     // Contact: this owl, and only this owl, holds its breath. The world does not.
     this.freeze = Math.max(0, this.freeze - frame);
-    const dt = this.freeze > 0 && !around.calm ? frame * 0.05 : frame;
+    this.stopped = Math.max(0, this.stopped - frame);
+    const dt = (this.freeze > 0 || this.stopped > 0) && !around.calm ? frame * 0.05 : frame;
     this.dt = frame;
     const pose = this.brain.update(frame, o, around);
     // Wings full. Whatever else it was holding can wait.
@@ -407,6 +423,7 @@ export class Actor {
     // Somebody with something to point points all of themselves.
     const level = o.combat && !o.taunting && aimed(o.weapon) && !laden;
     const goal = fixedYaw ?? (riding && o.seated ? facing(o.a) : busy || level || (o.combat && pose.run < 0.15) ? facing(o.aim) : speed > 0.4 ? Math.atan2(vx, vy) : facing(o.a));
+    const was0 = this.yaw;
     // Nobody steers while they are upside down.
     if (riding && o.seated) this.yaw = goal;
     else if (!this.stunt && (up < 0.12 || willing)) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
@@ -414,6 +431,8 @@ export class Actor {
     this.root.position.set(o.x, o.z, o.y);
     this.root.rotation.y = this.yaw;
     this.late(frame, o, around.calm);
+
+    const turned = was0;
 
     /* Stride follows distance, so feet never skate. Except on the way out of a standing start. */
     const before = this.step;
@@ -447,8 +466,9 @@ export class Actor {
       this.actFor = 1.9 + Math.random() * 1.3;
     }
     const run = Math.min(1, pose.run + this.scramble * 3);
+    const known = this.held;
     const m: Motion = {
-      t, dt, state, age: 0, mood: pose.mood ?? 'normal', run, step: this.step, push, side, swing: pose.swing ?? 0, ouch: this.ouch, leading: around.leading,
+      t, dt, state: known && state === 'attacking' ? 'holding' : state, age: 0, mood: this.handling.swinging ? 'angry' : (pose.mood ?? 'normal'), run, step: this.step, push, side, swing: known ? 0 : (pose.swing ?? 0), ouch: this.ouch, leading: around.leading,
       act: this.act, actT: this.actT, actK: this.act ? Math.min(1, this.actT * 4, (this.actFor - this.actT) * 4) : 0, calm: around.calm,
     };
     m.age = this.stateAge(state, dt);
@@ -470,7 +490,7 @@ export class Actor {
     const b = (this.b = stillBody());
     this.acting = null;
     const flying = !o.taunting && up > 0.12 && !willing;
-    const strike = busy ? this.brain.strike() : null;
+    const strike = busy && !known ? this.brain.strike() : null;
     if (willing) {
       const { hop } = this;
       const how = o.flopping ? 'flop' : this.panic > 0 ? 'panic' : o.gliding ? 'glide' : 'jump';
@@ -538,13 +558,19 @@ export class Actor {
     if (seen) m.mood = seen.mood;
     this.face(dt, m, seen ? { ...pose, wide: seen.wide, beak: seen.jaw } : pose, o, twist);
     const staged = !!this.stunt || flying || !!strike || willing;
+    const loose = o.stun || flying || !!this.stunt || !!o.floating;
+    const doing = this.doing(o, pose, run, wrap(this.yaw - turned) / Math.max(dt, 0.004), loose, around.calm);
+    this.handling.pose(dt, doing);
+    this.limp.held = this.held && !loose;
     // A character from a slower age moves the same and is only redrawn less often.
     this.tick += dt;
-    if (!p.frames || this.tick >= 1 / p.frames) {
+    const posed = !p.frames || this.tick >= 1 / p.frames;
+    if (posed) {
       this.rig.settle(p.frames ? 1 : dt, staged ? 42 : busy ? 24 : 15);
       this.tick = 0;
+      rested(this.arms);
     } else this.rig.forget();
-    this.arm(o, pose, busy && !this.stunt, strike);
+    this.handling.jolt(dt, posed);
 
     /* The whole body. A stunt sets it outright; afterwards it eases home. */
     const e = this.eased;
@@ -580,6 +606,8 @@ export class Actor {
     this.body.position.set(e.left, mid * sy + e.lift + (pose.hop ?? 0) * 1.1 - drop, e.ahead).sub(this.w);
     this.paper(o, t);
     this.stretch(frame, speed, vx * fc - vy * fs, vz, vx * fs + vy * fc, flying || o.dash, mid, around.calm);
+    // The body is where it is going to be. Now the hands.
+    this.arm(o, pose, busy && !this.stunt, strike, doing, dt);
     if (!p.frames) this.limp.step(dt, Math.min(1, e.limp + this.rig.loose));
 
     this.bag.update(dt, o.score, { run, step: this.step, push, side, wild: flying || !!this.stunt, t, calm: around.calm });
@@ -589,7 +617,7 @@ export class Actor {
     this.ouch = Math.max(0, this.ouch - dt * 1.9);
     this.crying = Math.max(0, this.crying - dt);
     const u = this.toy.toy;
-    u.uFlashAmount.value = this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.9 : 0.25) : this.flash > 0.35 ? 0.75 : this.flash;
+    u.uFlashAmount.value = Actor.gentle ? Math.min(0.4, this.flash) : this.freeze > 0 ? (Math.floor(this.freeze * 45) % 2 ? 0.72 : 0.22) : this.flash > 0.35 ? 0.6 : this.flash;
     u.uSoot.value = (pose.soot ?? 0) * 0.85;
     u.uFade.value = (o.away ? 0.5 : o.safe && !o.stun && Math.sin(t * 24) > 0.1 ? 0.55 : 1) * this.here * this.veil;
     if (this.kit) this.kit.toy.uFade.value = this.here;
@@ -724,7 +752,7 @@ export class Actor {
   private readonly side = new Vector3();
   private readonly basis = new Matrix4();
   /** Two things that are not swung: an umbrella with somebody behind it, and a cart with somebody pushing it. */
-  private brace(w: { mesh: Mesh }, o: OwlView, aim: number, up: boolean): void {
+  private brace(w: { mesh: Object3D }, o: OwlView, aim: number, up: boolean): void {
     const { grip } = this.persona;
     const { mesh } = w;
     this.sweep.visible = false;
@@ -804,7 +832,7 @@ export class Actor {
   private level = 0;
   private string: { up: Mesh; down: Mesh; arrow: Mesh } | null = null;
   /** Something that is pointed. It stays where they are looking, and pushes back. */
-  private point(w: { id: WeaponId; mesh: Mesh }, o: OwlView, aim: number): void {
+  private point(w: { id: WeaponId; mesh: Object3D }, o: OwlView, aim: number): void {
     const { grip } = this.persona;
     const { mesh, id } = w;
     this.sweep.visible = false;
@@ -831,7 +859,7 @@ export class Actor {
     this.reach('L');
   }
   /** The string goes back as far as it has been pulled, and the arrow goes with it. */
-  private pull(mesh: Mesh, o: OwlView): void {
+  private pull(mesh: Object3D, o: OwlView): void {
     if (!this.string || this.string.up.parent !== mesh) {
       const thread = (): Mesh => {
         const m = new Mesh(cord, moonlight);
@@ -845,7 +873,7 @@ export class Actor {
     const k = o.aiming ? Math.min(1, this.aiming / weapon('bow').windup) : 0;
     const eased = 1 - (1 - k) ** 2;
     const shake = k >= 1 ? (Math.random() - 0.5) * 0.012 : 0;
-    const back = -0.05 - 0.46 * eased;
+    const back = -0.05 - 0.46 * eased + this.handling.twang;
     const { up, down, arrow } = this.string;
     for (const [m, y] of [[up, 0.455], [down, -0.455]] as const) {
       m.position.set(0, 0.28 + y / 2, back / 2);
@@ -857,7 +885,33 @@ export class Actor {
   }
   private canopy = 0;
   private squeeze = 1;
-  private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
+  private inHand: Object3D | null = null;
+  /** There is something in their hands that they know how to hold. */
+  private get held(): boolean {
+    return !!this.weapon && !this.weapon.up && !this.brain.sip && this.handling.able && Handling.knows(this.weapon.id);
+  }
+  /** What the hands need to know. */
+  private doing(o: OwlView, pose: { weapon?: WeaponId | null }, run: number, turning: number, loose: boolean, calm: boolean): Doing {
+    const id = pose.weapon ?? null;
+    const slow = id ? weapon(id).primary : null;
+    const charge = o.aiming && (slow === 'charge' || slow === 'draw') ? Math.min(1, this.aiming / weapon(id!).windup) : 0;
+    this.charge = charge;
+    return { id, aim: wrap(facing(o.aim) - this.yaw), aiming: !!o.aiming, charge, run, step: this.step, turning, loose, size: this.persona.grip.size * (o.giant ? 1.5 : 1), calm };
+  }
+  /** How much of what it needs it has had, 0 to 1. */
+  charge = 0;
+  /** It went off, whatever it was: `hit` is how long until it lands, for the ones that have to come down first. */
+  fired(id: WeaponId): void {
+    if (!Handling.knows(id)) return;
+    if (id === 'maul') this.handling.heaveUp(weapon(id).windup);
+    else {
+      this.handling.fire();
+      // All of them goes back, not just the arm.
+      const { rock } = FEEL[id].body;
+      this.recoil.vx -= rock * 26;
+    }
+  }
+  private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null, doing: Doing, dt: number): void {
     const sip = this.brain.sip;
     const id = sip ? sip.id : (pose.weapon ?? null);
     const up = (!!o.sheltered && id === 'umbrella') || (this.sprung && id === 'piston');
@@ -866,15 +920,35 @@ export class Actor {
       if (this.weapon) this.hand.remove(this.weapon.mesh);
       this.weapon = null;
       const geo = id && id !== 'wing' ? this.lib.props.get(id === 'bow' ? 'bow_bare' : up ? (id === 'piston' ? 'piston_box' : 'umbrella_open') : id) : undefined;
+      const held = !!geo && !up && !sip && Handling.knows(id) && this.handling.able;
       if (geo) {
-        const mesh = new Mesh(geo, this.propToy);
+        const mesh = held ? new Built(id!, geo, this.propToy) : new Mesh(geo, this.propToy);
         mesh.castShadow = true;
         this.hand.add(mesh);
         this.weapon = { id: id!, mesh, up };
+        if (held) mesh.scale.setScalar(0.5);
         // It opens all at once.
         if (up && id === 'umbrella') mesh.scale.setScalar(0.35);
       }
     }
+    if (this.held && this.weapon) {
+      const w = this.weapon;
+      if (this.inHand !== w.mesh) {
+        this.inHand = w.mesh;
+        this.handling.take(w.id, w.mesh as Built);
+      }
+      this.hand.visible = true;
+      this.sweep.visible = false;
+      this.handling.place(dt, doing, this.hand);
+      this.muzzle.copy(this.handling.muzzle);
+      if (w.id === 'bow') this.pull(w.mesh, o);
+      return;
+    }
+    if (this.inHand) {
+      this.inHand = null;
+      this.handling.take(null, null);
+    }
+    this.root.updateMatrixWorld(true);
     const { grip } = this.persona;
     const aim = wrap(facing(o.aim) - this.yaw);
     const swing = pose.swing ?? -0.35;
@@ -912,7 +986,6 @@ export class Actor {
     this.hand.visible = !!this.weapon;
     if (this.weapon && sip) return this.sipping(this.weapon, sip.t / sip.of, o);
     if (this.weapon && aimed(id)) return this.point(this.weapon, o, aim);
-    if (this.weapon && id === 'maul') return this.order(this.weapon, o, aim, strike);
     if (this.weapon && (up || id === 'trolley' || id === 'chair')) return this.brace(this.weapon, o, aim, up);
     const r = grip.r * (live ? 1.05 : 0.9);
     const out = Math.cos(steep);
@@ -941,31 +1014,8 @@ export class Actor {
     this.reach('R');
     if (this.weapon?.id === 'bat' && live) this.reach('L');
   }
-  /** Up, over the top, and down on the desk. */
-  private order(w: { mesh: Mesh }, o: OwlView, aim: number, strike: Strike | null): void {
-    const { grip } = this.persona;
-    const { mesh } = w;
-    this.sweep.visible = false;
-    const k = 1.18 * grip.size * (o.giant ? 1.4 : 1) * (strike && strike.through > 0 ? 1 + 0.25 * (1 - strike.rest) : 1);
-    mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * 0.4);
-    const wind = strike && strike.through <= 0 ? strike.wind : 0;
-    // How far over it has come: 0 on the shoulder, 1.9 as far back as it goes, -1.5 on the floor.
-    const over = !strike ? 0.35 : strike.through <= 0 ? 0.35 + 1.0 * (1 - (1 - wind) ** 2) : 1.35 - 2.35 * Math.min(1, strike.through * 1.6);
-    this.level += (over - this.level) * (strike?.through ? 0.85 : 0.35);
-    const turn = strike ? aim : clamp(aim, -0.7, 0.7) - 0.75;
-    const [s, c] = [Math.sin(turn), Math.cos(turn)];
-    const r = grip.r * 0.85;
-    const up = Math.sin(this.level);
-    this.hand.position.set(s * r * Math.max(0.25, Math.cos(this.level * 0.8)), grip.y + 0.05 + up * 0.42 + this.eased.lift, c * r * Math.max(0.25, Math.cos(this.level * 0.8)));
-    this.hand.rotation.set(-this.level, turn, 0, 'YXZ');
-    mesh.rotation.set(strike ? 1.42 : 0.55, 0, 0);
-    mesh.position.set(0, 0, 0);
-    this.model.updateMatrixWorld(true);
-    this.reach('R');
-    if (strike) this.reach('L');
-  }
   /** Out of the pocket, up to the beak, and gone. */
-  private sipping(w: { id: WeaponId; mesh: Mesh }, k: number, o: OwlView): void {
+  private sipping(w: { id: WeaponId; mesh: Object3D }, k: number, o: OwlView): void {
     const { grip } = this.persona;
     const { mesh, id } = w;
     this.sweep.visible = false;
@@ -983,18 +1033,14 @@ export class Actor {
     this.reach('R');
     this.reach('L');
   }
+  /** The wing goes to the handle, and the elbow goes wherever that leaves it: out, and a little behind. */
   private reach(side: 'L' | 'R'): void {
-    const b = this.rig.get(`wing${side}`);
-    if (!b?.parent) return;
-    this.hand.getWorldPosition(this.v);
-    b.getWorldPosition(this.w);
-    this.v.sub(this.w);
-    b.parent.getWorldQuaternion(this.q).invert();
-    this.v.applyQuaternion(this.q).normalize();
-    this.q2.setFromUnitVectors(DOWN, this.v);
-    b.quaternion.slerp(this.q2, this.bird === 'mochi' ? 0.75 : 0.92);
-    const e = this.rig.get(`wing${side}2`);
-    if (e) e.rotation.set(-0.12, 0, 0);
+    if (!this.arms) return;
+    this.hand.getWorldPosition(this.w);
+    const k = side === 'R' ? -1 : 1;
+    const [s, c] = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    this.v.set(k * 0.7 * c - -0.35 * s, -0.6, -k * 0.7 * s + -0.35 * c);
+    reachFor(this.arms[side], this.w, this.v, this.bird === 'mochi' ? 0.8 : 0.94);
   }
 
   /** Let go of one bone, so it can be moved around on its own. */

@@ -41,6 +41,8 @@ let details: DetailAudio | undefined;
 let latest: SampleBank<keyof typeof standby> | undefined;
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
+/** Between everything and the speakers: ears that have just had something go off next to them. */
+let ears: { low: BiquadFilterNode; lull: GainNode; street: GainNode; crowd: GainNode; ring: GainNode | null; was: string } | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
 
 export function unlock(): void {
@@ -52,15 +54,21 @@ export function unlock(): void {
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -14;
     limiter.ratio.value = 8;
-    master.connect(limiter).connect(ctx.destination);
+    const [low, lull, outside, crowd] = [ctx.createBiquadFilter(), ctx.createGain(), ctx.createGain(), ctx.createGain()];
+    low.type = 'lowpass';
+    low.frequency.value = 20000;
+    low.Q.value = 0.4;
+    ears = { low, lull, street: outside, crowd, ring: null, was: '' };
+    master.connect(low).connect(lull).connect(limiter).connect(ctx.destination);
+    crowd.connect(master);
     for (const ch of ['fx', 'crowd', 'music'] as const) {
       bus[ch] = ctx.createGain();
-      bus[ch]!.connect(master);
+      bus[ch]!.connect(ch === 'fx' ? master : crowd);
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
     const ambience = ctx.createGain();
-    ambience.connect(bus.fx!);
+    ambience.connect(ears.street).connect(bus.fx!);
     locationAudio = new MapSound(ctx, ambience, bus.crowd!);
     power = new PowerAudio(ctx, bus.fx!, ambience);
     void power.load();
@@ -100,6 +108,43 @@ function applyVolume(): void {
   bus.fx!.gain.setTargetAtTime(effects, ctx.currentTime, 0.02);
   bus.crowd!.gain.setTargetAtTime(crowd, ctx.currentTime, 0.02);
   bus.music!.gain.setTargetAtTime(music, ctx.currentTime, 0.02);
+}
+/**
+ * What Zero Hour does to everything else you can hear (render3d/doom.ts). `dread` turns the street and the band down as it gets
+ * nearer, `hush` is the half second of nothing before it, and `since` is seconds after it: the blast itself comes through whole, and
+ * then it is as if you were under water for a while. It moves faders and one filter. It plays nothing over anybody's recordings.
+ */
+export function muffle(dread: number, hush: number, since: number): void {
+  if (!ctx || !ears || !ready()) return;
+  const now = ctx.currentTime;
+  const deaf = since > 0.45 && since < 5.5 ? (1 - (since - 0.45) / 5.05) ** 1.5 : 0;
+  // Only when something has changed. Faders that are told the same thing sixty times a second start to crackle.
+  const step = (v: number) => Math.round(v * 24);
+  const key = `${step(dread)}/${step(hush)}/${step(deaf)}`;
+  if (key === ears.was) return;
+  ears.was = key;
+  ears.street.gain.setTargetAtTime((1 - 0.8 * dread) * (1 - 0.6 * deaf), now, 0.09);
+  ears.crowd.gain.setTargetAtTime((1 - 0.72 * dread) * (1 - 0.75 * deaf), now, 0.09);
+  ears.lull.gain.setTargetAtTime(1 - 0.93 * hush, now, hush > 0.5 ? 0.035 : 0.004);
+  ears.low.frequency.setTargetAtTime(20000 * (420 / 20000) ** deaf, now, 0.05);
+  if (deaf <= 0.02) {
+    ears.ring = null;
+    return;
+  }
+  if (ears.ring) return;
+  // Two thin notes, hardly there. ChatGPT is asked for a better one in AUDIO_EVENTS.md.
+  const g = (ears.ring = ctx.createGain());
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.011, now + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+  g.connect(ears.lull);
+  for (const hz of [3150, 4720]) {
+    const o = ctx.createOscillator();
+    o.frequency.value = hz;
+    o.connect(g);
+    o.start(now);
+    o.stop(now + 4.5);
+  }
 }
 /** Somewhere to plug a band in, once a click has unlocked the sound. */
 export const deck = (): { ctx: AudioContext; out: AudioNode } | null => (ctx ? { ctx, out: bus.music! } : null);

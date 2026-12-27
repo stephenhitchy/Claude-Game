@@ -3,7 +3,7 @@ import type { RoomView } from '../../shared/protocol.ts';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
 import { prompt } from '../input.ts';
 import { game } from '../net/connection.ts';
-import { useApp } from '../store.ts';
+import { app, isCalm, useApp } from '../store.ts';
 import { me, useFrame } from './frame.ts';
 
 let rung: (by: number, left: number) => void = () => {};
@@ -62,7 +62,8 @@ export function ZeroHour({ room }: { room: RoomView }) {
       rung = () => {};
     };
   }, []);
-  const out = white ? <div key={white} className="whiteout" /> : null;
+  // The street does the rest of it. This is only the first few frames.
+  const out = white && !isCalm() ? <div key={white} className={`whiteout${app.get().settings.gentle ? ' whiteout-soft' : ''}`} /> : null;
   if (!bell) return out;
   const yours = bell.by === game.slot;
   const who = room.players.find((p) => p.slot === bell.by)?.name ?? 'Somebody';

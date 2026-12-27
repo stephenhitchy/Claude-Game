@@ -39,6 +39,8 @@ export interface Settings {
   music: number;
   /** Camera shake, 0 off to 1 full. */
   shake: number;
+  /** Fewer and fainter flashes. */
+  gentle: boolean;
   quality: 'low' | 'medium' | 'high';
   /** 3D is the game. 2D stays until the new view has earned its keep. */
   renderer: '3d' | '2d';
@@ -149,7 +151,7 @@ export const app = createStore<AppState>({
   loose: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, camera: 'behind', look: 1, lookFlip: false, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, highlights: true, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, gentle: false, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, camera: 'behind', look: 1, lookFlip: false, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, highlights: true, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

@@ -132,6 +132,8 @@ export class Overlay {
   private speech: { lines: string[]; x: number; y: number; z: number; t: number; life: number } | null = null;
   private sting = { t: 9, a: 0, k: 0 };
   private hush = 0;
+  /** Set by hold(). */
+  private still = 0;
   readonly grudges = new Grudges();
   level: Level = LEVELS.clear;
   /** Parts of the screen that the display is standing on. */
@@ -174,8 +176,15 @@ export class Overlay {
   }
 
   /** A comic-book word, if nobody has said anything for a moment. */
+  /** Not a word from anything for this long, and none of what was already up. */
+  hold(seconds: number, wipe = true): void {
+    this.still = Math.max(this.still, seconds);
+    // Including anything that was said on the same frame.
+    if (wipe) this.shouts.length = 0;
+    else this.shouts.splice(0, this.shouts.length, ...this.shouts.filter((s) => s.t > 0.05));
+  }
   shout(kind: DamageKind, x: number, y: number, z: number, big: number): void {
-    if ((this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
+    if (this.still > 0 || (this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
     this.hush = 0.32;
     const s = STYLE[kind];
     if (this.level.words < 1 && big < 1) return;
@@ -185,6 +194,7 @@ export class Overlay {
     this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.3, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
   }
   say(text: string, x: number, y: number, z: number, fill: string, size = 0.4): void {
+    if (this.still > 0) return;
     this.shouts.push({ text, x, y, z: z + 1.6, t: 0, life: 0.4 + size, size, fill, edge: INK, rot: 0 });
     if (this.shouts.length > 5) this.shouts.shift();
   }
@@ -197,6 +207,7 @@ export class Overlay {
     const { c } = this;
     this.time += dt;
     this.hush -= dt;
+    this.still -= dt;
     this.tally.step(dt);
     this.grudges.step(dt);
     c.setTransform(1, 0, 0, 1, 0, 0);

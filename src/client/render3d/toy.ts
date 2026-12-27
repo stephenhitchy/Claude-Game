@@ -19,6 +19,8 @@ export interface ToyOptions {
   airy?: boolean;
   /** A long way off. Still water that far away shows you the lamp in the photographer's studio, so nothing in it is a mirror. */
   far?: boolean;
+  /** Plugged in: goes out when the power does. */
+  mains?: boolean;
   /** Per-instance colour and fade, for pooled props. */
   rim?: number;
 }
@@ -54,6 +56,9 @@ export const parting: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 
 /** And again, for other owls. They thin out rather than vanish: who is on top of you matters too. */
 export const crowd: Cutaway = { uHole: cutaway.uHole, uHoleRadius: { value: 0 }, uHoleDepth: cutaway.uHoleDepth, uHoleKeep: { value: 0.32 } };
 export const RIM = new Color('#8fa4ff');
+/** What there is of the electricity, for everything on the street that has a plug. 1 is all of it. */
+export const mains: IUniform<number> = { value: 1 };
+const BATTERY: IUniform<number> = { value: 1 };
 
 export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }) as ToyMaterial;
@@ -70,7 +75,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
   const cut = !!o.cutaway;
   m.customProgramCacheKey = () => `toy${cut ? '-cut' : ''}${o.airy ? '-airy' : ''}${o.far ? '-far' : ''}`;
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
-    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
+    Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds, uMains: o.mains ? mains : BATTERY }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec4 _surface;\nvarying vec4 vSurface;\nvarying float vWorldY;\nvarying float vHigh;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSurface = _surface;`)
@@ -88,7 +93,7 @@ varying vec4 vSurface;
 varying float vWorldY;
 varying float vHigh;
 uniform vec3 uAccent, uFlash, uRimColor;
-uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain;
+uniform float uFlashAmount, uFade, uGlow, uRim, uSoot, uDrain, uMains;
 ${cut ? 'uniform vec2 uHole; uniform float uHoleRadius, uHoleDepth, uHoleKeep, uHoleFloor;' : ''}
 float bayer(vec2 p) {
   ivec2 q = ivec2(p) & 3;
@@ -122,7 +127,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * vSurface.b * uGlow * 1.75 * (1.0 - uDrain);
+totalEmissiveRadiance += diffuseColor.rgb * vSurface.b * uGlow * uMains * 1.75 * (1.0 - uDrain);
 {
   float facing = 1.0 - saturate(dot(normal, normalize(vViewPosition)));
   float lit = 0.35 + 0.65 * saturate(vWorldY);

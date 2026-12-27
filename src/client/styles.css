@@ -481,8 +481,10 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 /* Nothing goes over the clock. */
 .hud:has(.zero) .banner:not(.news) { top: calc(var(--top) + 172px); }
 /* Once, and slowly. It is not a strobe. */
-.whiteout { position: absolute; inset: 0; pointer-events: none; background: #fff6e6; animation: whiteout 1500ms ease-out forwards; }
-@keyframes whiteout { 0% { opacity: 0; } 14% { opacity: .92; } 100% { opacity: 0; } }
+.whiteout { position: absolute; inset: 0; pointer-events: none; background: #fff2dc; animation: whiteout 620ms ease-out forwards; }
+.whiteout-soft { animation-name: whiteout-soft; }
+@keyframes whiteout { 0% { opacity: .5; } 10% { opacity: .8; } 100% { opacity: 0; } }
+@keyframes whiteout-soft { 0% { opacity: 0; } 30% { opacity: .2; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .whiteout { display: none; } }
 
 .arms { display: flex; align-items: flex-end; gap: 9px; }

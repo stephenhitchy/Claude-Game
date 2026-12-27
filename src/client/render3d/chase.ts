@@ -51,6 +51,9 @@ export class Chase {
     return this.near > 0.55 && this.glass > 2;
   }
   private high = 0;
+  /** This much further out to the side, so that whoever they are and whatever they are holding, you can see past it. */
+  clear = 0;
+  private readonly aside = new Glide(0);
   /** Out of the side of a helicopter: up there, looking at the light. */
   above(dt: number, spot: { x: number; y: number; z: number }, yaw: number, solid: Solidity): Eye {
     this.high = Math.min(1, this.high + dt * 1.8);
@@ -124,7 +127,7 @@ export class Chase {
     const mix = (a: number, b: number) => a + (b - a) * aim;
     const head = z + mix(HEAD, through ? 0.98 : 1.08);
     // Out to the shoulder first, if there is a side of them that is not a wall.
-    let side = mix(SHOULDER, through ? 0 : 0.72);
+    let side = mix(SHOULDER + this.aside.to(this.clear, 0.25, dt), through ? 0 : 0.72 + this.clear * 0.5);
     while (side > 0.05 && solid(x - s * (side + 0.2), y + c * (side + 0.2), head)) side -= 0.1;
     const [px, py] = [x - s * side, y + c * side];
     let room = 1;

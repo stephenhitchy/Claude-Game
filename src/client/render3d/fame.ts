@@ -12,6 +12,10 @@ import type { OwlView, WorldView } from '../net/game.ts';
 import type { Fx } from './fx.ts';
 import type { Library } from './library.ts';
 import type { ToyMaterial } from './toy.ts';
+import { Muzzles } from './muzzle.ts';
+import { type Head, Storm } from './storm.ts';
+import { Sunbeam } from './sunbeam.ts';
+import type { Warp } from './warp.ts';
 
 const { cos, sin, hypot, min, max, atan2, PI } = Math;
 const UP = new Vector3(0, 1, 0);
@@ -19,7 +23,7 @@ const AHEAD = new Vector3(0, 0, 1);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Hornets in a swarm, and swarms anybody will ever draw at once. */
 const [EACH, MOST] = [26, 5];
-const LINES = 36;
+const LINES = 90;
 /** How high up the gunship is. */
 const HIGH = 7.5;
 
@@ -48,6 +52,10 @@ interface Bubble {
 export interface Hands {
   /** The end of what they are holding, in the picture. Null if they are not being drawn. */
   muzzle(slot: number): Vector3 | null;
+  /** How nearly ready what they are holding back is, 0 to 1. */
+  charge(slot: number): number;
+  /** The head of a hammer, if that is what they have. */
+  head(slot: number): Head | null;
   /** It is out on its spring, and drawn from here. */
   spring(slot: number, out: boolean): void;
 }
@@ -98,12 +106,22 @@ export class Fame {
   private readonly tube = new CylinderGeometry(1, 1, 1, 7, 1, true);
   private readonly spring = coil();
   private readonly steel = new MeshBasicMaterial({ color: '#8a90a8' });
+  /** When each of them last let something go from a Graviton Caster. */
+  private readonly sent = new Map<number, number>();
   /** Zero Hour: whose it is, and how long is left. */
   last: { slot: number; left: number } | null = null;
 
-  constructor(scene: Scene, private readonly lib: Library, private readonly fx: Fx, private readonly toy: ToyMaterial) {
+  private readonly muzzles: Muzzles;
+  private readonly sun: Sunbeam;
+  private readonly storm: Storm;
+  private world: WorldView | null = null;
+  constructor(scene: Scene, private readonly lib: Library, private readonly fx: Fx, private readonly toy: ToyMaterial, warp: Warp) {
     const { root } = this;
     scene.add(root);
+    const bolt = this.bolt.bind(this);
+    this.muzzles = new Muzzles(root, fx, warp);
+    this.sun = new Sunbeam(root, fx, warp, bolt);
+    this.storm = new Storm(root, fx, warp, bolt);
     for (let i = 0; i < LINES; i++) {
       const m = glow('#ffffff', 0);
       const mesh = new Mesh(this.tube, m);
@@ -161,14 +179,6 @@ export class Fame {
       from = to;
     }
   }
-  /** What comes out of the end of it: a flash, and what is left of the powder. */
-  private flash(at: Vector3, dx: number, dy: number, size: number, color: string): void {
-    const { fx } = this;
-    const tip = new Vector3(at.x + dx * size * 2.2, at.y, at.z + dy * size * 2.2);
-    this.line(at, tip, size * 0.62, color, 0.06);
-    this.line(at, new Vector3(at.x + dx * size, at.y, at.z + dy * size), size, '#fff6e0', 0.045);
-    fx.emit('flame', at.x, at.z, at.y, { vx: dx * 3, vy: dy * 3, vz: 0, g: 0, life: 0.07, size, grow: -1, color: '#fff3c0', to: color });
-  }
   hear(e: ActEvent, owl: OwlView | undefined, hands: Hands, mine: number, calm: boolean): void {
     const { fx } = this;
     const id = weaponFromCode(e.w) as WeaponId | null;
@@ -193,36 +203,28 @@ export class Fame {
       // Out of the end of it, all at once.
       const [dx, dy] = [to.x - from.x, to.z - from.z];
       const d = hypot(dx, dy) || 1;
+      const dir = new Vector3(dx / d, (to.y - from.y) / d, dy / d).normalize();
+      this.muzzles.fire(e.p, id!, from, dir, e.p === mine, calm);
       if (id === 'magnum') {
-        this.flash(from, dx / d, dy / d, 0.3, '#ffb04a');
-        this.line(from, to, 0.03, '#fff0c8', 0.14);
-        this.line(from, to, 0.075, '#ffb04a', 0.09, 0.45);
-        if (!calm) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#c9c4d8', 0.16);
-        fx.kick(0.38 * near);
+        // Gone before the flash is, and it leaves a thin hot line to say so.
+        this.line(from, to, 0.045, '#fff6e0', 0.07);
+        this.line(from.clone().addScaledVector(dir, 0.5), to, 0.022, '#ffb04a', 0.2, 0.7);
+        this.struck(to, dir, '#ffd08a', calm ? 4 : 11);
+        fx.kick(0.2 * near);
       } else if (id === 'sniper') {
-        this.flash(from, dx / d, dy / d, 0.4, '#8fdcff');
         this.line(from, to, 0.03, '#e8fbff', 0.5);
         this.line(from, to, 0.1, '#4fb8ff', 0.28, 0.4);
-        if (!calm && e.p !== mine) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#c9d6ea', 0.2);
-        fx.kick(0.5 * near);
+        this.struck(to, dir, '#bff0ff', calm ? 5 : 16);
+        fx.kick(0.3 * near);
       } else {
-        this.flash(from, dx / d, dy / d, 0.17, '#ffcf4a');
+        this.muzzles.casing(from, dir, 0.16);
+        this.struck(to, dir, '#ffd08a', calm ? 1 : 3);
         this.line(from.clone().lerp(to, rand(0.02, 0.3)), from.clone().lerp(to, rand(0.6, 1)), 0.022, '#ffe28a', 0.07);
         fx.kick(0.06 * near);
       }
-      fx.sparks(to.x, to.z, to.y, id === 'aurum' ? 3 : calm ? 4 : 10, id === 'sniper' ? '#bff0ff' : '#ffd08a', id === 'aurum' ? 3 : 5);
     } else if (e.s === 'beam') {
-      this.line(from, to, 0.42, '#ff8a2a', 0.4, 0.3);
-      this.line(from, to, 0.17, '#ffb04a', 0.7);
-      this.line(from, to, 0.075, '#fffbe8', 0.55);
-      fx.kick(1 * near);
-      fx.sparks(to.x, to.z, to.y, calm ? 8 : 30, '#ffc46a', 8);
-      fx.ring(to.x, to.z, 1.6, '#ffc46a', 0.3, to.y);
-      const n = calm ? 4 : 18;
-      for (let i = 0; i < n; i++) {
-        this.w.lerpVectors(from, to, i / n);
-        fx.sparks(this.w.x, this.w.z, this.w.y, 1, '#ffb04a', 2.4);
-      }
+      this.sun.fire(e.p, from, to, e.p === mine, calm, this.world);
+      fx.kick(0.7 * near);
     } else if (e.s === 'punch') {
       if (id === 'piston') {
         const far = hypot(to.x - from.x, to.z - from.z);
@@ -251,8 +253,9 @@ export class Fame {
         fx.kick(0.25 * near);
       }
     } else if (e.s === 'fling') {
+      this.sent.set(e.p, this.time);
       const [dx, dy] = [cos(owl?.aim ?? 0), sin(owl?.aim ?? 0)];
-      this.flash(from, dx, dy, 0.34, '#7fe0ff');
+      this.muzzles.fire(e.p, 'graviton', from, new Vector3(dx, 0, dy), e.p === mine, calm);
       fx.kick(0.45 * near);
     } else if (e.s === 'suck') {
       for (let i = 0; i < (calm ? 1 : 3); i++) {
@@ -262,23 +265,9 @@ export class Fame {
       }
     } else if (e.s === 'slam') {
       const r = (e.n ?? 300) / 100;
-      fx.low = to.y;
-      fx.slam(to.x, to.z, 1.25, calm);
-      fx.crack(to.x, to.z, 1.5, 6);
-      fx.ring(to.x, to.z, r, '#a98bff', 0.36);
-      fx.ring(to.x, to.z, r * 0.7, '#efe6ff', 0.26);
-      // The storm, let out for a moment.
-      const at = new Vector3(to.x, to.y + 0.12, to.z);
-      const n = calm ? 4 : 9;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * PI * 2 + rand(-0.25, 0.25);
-        const out = new Vector3(to.x + cos(a) * r * rand(0.75, 1.1), to.y + 0.1, to.z + sin(a) * r * rand(0.75, 1.1));
-        this.bolt(at, out, 0.05, i % 3 ? '#a98bff' : '#efe6ff', 0.32);
-      }
-      this.bolt(at, new Vector3(to.x + rand(-0.5, 0.5), to.y + 4.5, to.z + rand(-0.5, 0.5)), 0.07, '#d9ccff', 0.24);
-      fx.sparks(to.x, to.z, to.y + 0.3, calm ? 6 : 20, '#c9b4ff', 7);
+      this.storm.slam(to.x, to.z, to.y, r, owl?.aim ?? 0, e.p === mine, calm);
       const d = owl ? hypot(owl.x - to.x, owl.y - to.z) : 0;
-      fx.kick(e.p === mine ? 0.85 : max(0.1, 0.4 - d * 0.02));
+      fx.kick(e.p === mine ? 0.5 : max(0.1, 0.4 - d * 0.02));
     } else if (e.s === 'pop') {
       if (owl) for (let i = 0; i < (calm ? 6 : 16); i++) fx.sparks(owl.x, owl.y, owl.z + rand(0.3, 1.1), 1, i % 2 ? '#8fe8ff' : '#ffffff', 5);
       const b = this.bubbles.get(e.p);
@@ -294,18 +283,29 @@ export class Fame {
       this.last = null;
       const [x, y] = [e.x / 100, e.y / 100];
       const z = e.z / 100;
-      for (const [r, c, t] of [[40, '#ffffff', 1.1], [32, '#ffc46a', 1.3], [22, '#ff6a2a', 1.5]] as const) fx.ring(x, y, r, c, t, z + 0.4);
-      // All round whoever did it, and not on top of them.
-      for (let i = 0; i < (calm ? 2 : 6); i++) fx.boom(x + cos(i * 1.05 + 0.4) * 7, y + sin(i * 1.05 + 0.4) * 7, 2.8, calm);
       if (!calm) for (let i = 0; i < 10; i++) this.bolt(new Vector3(x, z + 0.5, y), new Vector3(x + rand(-9, 9), z + rand(3, 11), y + rand(-9, 9)), 0.12, i % 2 ? '#ffe0a8' : '#ff8a3a', 0.7);
       this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 1.3, '#ffd9a0', 1.4, 0.8);
       this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 0.5, '#ffffff', 1.1);
-      fx.kick(calm ? 0.2 : 1);
     } else if (e.s === 'toll') {
       if ((e.n ?? 0) >= LEGENDS.bell.lasts) fx.ring(e.x / 100, e.y / 100, 12, '#ff3b3b', 1, e.z / 100 + 0.6);
       else fx.ring(e.x / 100, e.y / 100, 3.5 + (10 - (e.n ?? 10)) * 0.35, '#ff3b3b', 0.55, e.z / 100 + 0.6);
       this.last = { slot: e.p, left: e.n ?? 0 };
     } else if (e.s === 'lapse' && id === 'zerohour') this.last = null;
+  }
+  /** Was that thrown by a Graviton Caster? Then nothing says BONK. */
+  sentBy(slot: number): boolean {
+    return this.time - (this.sent.get(slot) ?? -9) < 1.6;
+  }
+  /** What it hit does not like it: sparks straight back, and bits. */
+  private struck(at: Vector3, dir: Vector3, color: string, n: number): void {
+    const { fx } = this;
+    for (let i = 0; i < n; i++) {
+      const v = rand(1.5, 7);
+      fx.emit('spark', at.x, at.z, at.y, { vx: -dir.x * v + rand(-3, 3), vy: -dir.z * v + rand(-3, 3), vz: rand(-0.5, 4), g: 13, bounce: 0.4, life: rand(0.15, 0.45), size: rand(0.025, 0.06), color: '#fff6d8', to: color });
+    }
+    if (n < 4) return;
+    for (let i = 0; i < n / 3; i++) fx.emit('chunk', at.x, at.z, at.y, { vx: -dir.x * rand(1, 4) + rand(-2, 2), vy: -dir.z * rand(1, 4) + rand(-2, 2), vz: rand(1, 4), g: 18, bounce: 0.35, life: rand(0.8, 1.6), size: rand(0.12, 0.3), color: '#8f88b8' });
+    for (let i = 0; i < 3; i++) fx.puffAt(at.x, at.z, at.y, -dir.x * rand(0.6, 2) + rand(-0.6, 0.6), -dir.z * rand(0.6, 2) + rand(-0.6, 0.6), rand(0.1, 0.8), rand(0.08, 0.17), rand(0.3, 0.6));
   }
   /** One of them has got there. Sparks and light, off whoever it was. */
   land(e: Extract<RoundEvent, { k: 'hit' }>, calm: boolean): void {
@@ -331,6 +331,7 @@ export class Fame {
 
   update(dt: number, world: WorldView, hands: Hands, mine: number, behind: boolean, calm: boolean): void {
     this.time += dt;
+    this.world = world;
     for (const l of this.lines) {
       if (!l.mesh.visible) continue;
       l.t += dt;
@@ -346,7 +347,13 @@ export class Fame {
       this.sights(dt, o, world, hands, mine, behind);
       this.guard(dt, o);
       this.punch(dt, o, hands);
+      const head = o.weapon === 'maul' && !o.unseen ? hands.head(o.slot) : null;
+      if (head) this.storm.hold(o.slot, head, dt, calm);
     }
+    const muzzle = (slot: number) => hands.muzzle(slot);
+    this.muzzles.step(dt, muzzle, calm);
+    this.sun.step(dt, muzzle, calm);
+    this.storm.step(dt, calm);
     for (const [slot, a] of this.aims) if (!seen.has(slot)) this.unaim(slot, a);
     for (const [slot, g] of this.glints) if (!seen.has(slot)) g.visible = false;
     for (const [slot, b] of this.bubbles) if (!seen.has(slot)) this.unwrap(slot, b);
@@ -385,11 +392,16 @@ export class Fame {
       const end = new Vector3(from.x + c * d, from.y, from.z + s * d);
       const laser = o.weapon === 'lance';
       const k = laser ? min(1, a.t / weapon('lance').windup) : 0.25;
+      if (laser) {
+        this.fx.low = o.ground ?? 0;
+        this.sun.charge(o.slot, from, this.v.set(c, 0, s).clone(), k, dt, o.slot === mine, false);
+        this.fx.low = 0;
+      }
       a.m.color.set(laser ? '#ffb04a' : '#8fe8ff');
-      this.lay(a.core, from, end, laser ? 0.012 + 0.03 * k * k : 0.01);
-      a.m.opacity = laser ? 0.35 + 0.55 * k + (k > 0.8 ? 0.15 * sin(this.time * 60) : 0) : 0.4;
-      a.dot.position.copy(laser ? from : end);
-      a.dot.scale.setScalar(laser ? 0.04 + 0.16 * k : 0.05);
+      this.lay(a.core, from, end, laser ? 0.008 + 0.014 * k * k : 0.01);
+      a.m.opacity = laser ? 0.3 + 0.5 * k + (k > 0.8 ? 0.15 * sin(this.time * 60) : 0) : 0.4;
+      a.dot.position.copy(end);
+      a.dot.scale.setScalar(laser ? 0.03 + 0.05 * k : 0.05);
       (a.dot.material as MeshBasicMaterial).color.set(laser ? '#ffe9b8' : '#8fe8ff');
     }
     // Somebody is looking at somebody, and the sun, or a streetlight, is on the glass.
@@ -629,6 +641,9 @@ export class Fame {
 
   clear(): void {
     for (const l of this.lines) l.mesh.visible = false;
+    this.muzzles.clear();
+    this.sun.clear();
+    this.storm.clear();
     for (const [s, a] of this.aims) this.unaim(s, a);
     for (const [s, b] of this.bubbles) this.unwrap(s, b);
     for (const f of this.fists.values()) this.root.remove(f.root);

@@ -144,6 +144,28 @@ Both renderers present the same focused pose. Ground steps use distance, left/ri
 
 The original sixteen recordings plus two new ones are routed by weapon and act in `src/client/standbyAudio.ts`. Breath lasts 280 ms. The honk still waits for its own event. A label launches light objects at 1.39× and heavy ones at 0.72×. Impacts follow actual contacts. Spin pitch follows angular speed. A broken swivel and a departing honker reuse the crash and exit clips. The mix was auditioned against the game music offline. Check crowded live gameplay next.
 
+## Asked for by weapon feel (27 December 2026)
+
+The pictures now have moments in them that nothing makes a sound at. Times are in seconds from the event named, and are in `handling.ts` and `doom.ts`, so they will not drift without somebody changing them. **Nothing here plays a stand-in**, except the two thin notes after Zero Hour. In order of how much each would help:
+
+| Wanted | When | Notes |
+| --- | --- | --- |
+| Zero Hour: a siren winding up under the count | From the first `toll` to 0.55 before zero | The street and the band are turned down under it, and cut dead for the last 0.55 |
+| Zero Hour: the power going, and a transformer letting go | At `last`, 0 to 0.4 | After the blast's own first 0.3, or it blurs it |
+| Zero Hour: glass and masonry going away from you | `last` + 0.2 to 1.5 | The front crosses the map in 1.5. Three or four separate pieces would do |
+| Zero Hour: ears ringing | `last` + 0.45 for about 4 | Stand-in: 3150 and 4720 Hz, very quiet, in `muffle()` |
+| Zero Hour: lamps buzzing back on, one at a time | `last` + 2.6 to 6.2 | Short, several, different |
+| Sunlance: three layers for the charge | 0 to 0.45, 0.45 to 1.05, 1.05 to 1.4 | Then **nothing** for the last tenth of a second. The silence is the best part |
+| Sunlance: venting | `beam` + 0.1 for 1.5 | Hiss, ticking metal |
+| Sunlance: the furrow crackling | `beam` + 0.3 for 2.5 | Quiet, along the ground |
+| Maul: getting it off the ground | `swing` + 0 to 0.1 | Cloth and a grunt of leather, not a voice |
+| Maul: coming down | `swing` + 0.28 to 0.4 | It speeds up all the way |
+| Maul: slabs landing | `slam` + 0.4 to 1.2 | Three weights |
+| Magnum: hammer back, cylinder round | `shot` + 0.2 to 0.36 | One click, then a heavier one |
+| Longwatch: bolt open, back, forward, shut | `shot` + 0.26, 0.34, 0.52, 0.66 | Four separate pieces |
+| Aurum: brass on pavement | Each `shot` + 0.45 | Six variations, very quiet. Skip two in three |
+| Drawing and putting away, light, middling and heavy | When what somebody holds changes | There is no event. `Handling.take` is where |
+
 ## In the menus
 
 These are not round events. `sfx` in `audio.ts` has a name for each, so that a sound can be given to one without touching the screens. Page flick, map stamp and separate on/off clicks use the menu bank on FX.

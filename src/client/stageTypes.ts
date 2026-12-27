@@ -10,6 +10,8 @@ export interface StageSource {
   calm: boolean;
   /** Camera shake strength chosen in settings, 0-1. */
   shake: number;
+  /** Fewer and fainter flashes, and nothing that flickers. */
+  gentle?: boolean;
   quality: Quality;
   /** 3D only: tiles from the top of the screen to the bottom. */
   zoom: number;

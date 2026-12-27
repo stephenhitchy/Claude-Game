@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { movementAudio, sfx } from '../audio.ts';
+import { movementAudio, muffle, sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
 import { chooseMap, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
@@ -17,7 +17,7 @@ import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { BIG } from '../../shared/sim/chaos/tricks.ts';
-import { aimed, weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { aimed, weapon, weaponFromCode, type WeaponId, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
 import { Chase, solidness } from './chase.ts';
@@ -44,7 +44,12 @@ import { Fx, sitAt, smudge } from './fx.ts';
 import { leanShadows } from './lean.ts';
 import { type Library, loadLibrary, PLACES } from './library.ts';
 import { Night } from './light.ts';
+import { FEEL, PLAIN } from './feel.ts';
+import { Handling } from './handling.ts';
 import { GRADE, Mood } from './mood.ts';
+import { Recoil } from './recoil.ts';
+import { Doom } from './doom.ts';
+import { Warp } from './warp.ts';
 import { Fame, type Hands } from './fame.ts';
 import { Doorman, DOORMAN_TALL } from './doorman.ts';
 import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './finale.ts';
@@ -60,6 +65,8 @@ import { Director, ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from '.
 const DISTANCE = 60;
 const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
 const MAX_DEMISES = 6;
+/** What an item says when it has gone off, as opposed to when somebody has only pulled the trigger. */
+const GOES_OFF: ReadonlySet<string> = new Set(['shot', 'beam', 'loose', 'fling', 'punch']);
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
 const RELIEF = [{ scale: 1, bloom: true, shadows: true }, { scale: 0.8, bloom: true, shadows: true }, { scale: 0.66, bloom: false, shadows: true }, { scale: 0.55, bloom: false, shadows: false }] as const;
 /** The pavement outside The Roost, where everybody waits. */
@@ -139,6 +146,10 @@ export class Stage3 implements StageLike {
   private shadowQuality: StageSource['shadows'] = 'high';
   private show: EffectsLevel = 'clear';
   private relief = 0;
+  /** How much of everything there is right now, for whoever is keeping an eye on it. */
+  get load(): { bits: number; smoke: number; scars: number } {
+    return this.fx.load;
+  }
   private slow = 0;
   private demo = makeDemo();
   private readonly hops = new Map<string, number>();
@@ -149,6 +160,20 @@ export class Stage3 implements StageLike {
   /** The camera takes hits too: shoved along the blow, then sprung back. Screen tiles, zoom and tilt. */
   private readonly punch = { x: 0, y: 0, z: 0, r: 0, vx: 0, vy: 0, vz: 0, vr: 0 };
   private glare = 0;
+  /** What weapons and explosions do to a camera that is behind somebody, and what they do to the air. */
+  private readonly recoil = new Recoil();
+  private kicked = { up: 0, side: 0, roll: 0, wide: 0, back: 0 };
+  readonly warp = new Warp();
+  private readonly doom: Doom;
+  /** Seconds left of the moment of contact, and since there last was one. Only the picture stops. Nothing that counts does. */
+  private pause = 0;
+  private sincePause = 9;
+  private stop(ms: number, calm: boolean, ...who: number[]): void {
+    if (calm || ms <= 0 || (this.sincePause < 0.09 && this.pause <= 0)) return;
+    this.pause = Math.max(this.pause, ms / 1000);
+    this.sincePause = 0;
+    for (const slot of who) this.actors.get(slot)?.actor.pause(ms / 1000);
+  }
   /** Set by the film script: hold the camera somewhere, and never trade quality for speed. */
   hold: Shot | null = null;
   /** The same, for a camera with a horizon in it: somewhere to stand, and which way to look. For pictures of places. */
@@ -190,6 +215,8 @@ export class Stage3 implements StageLike {
     this.fx = new Fx(scene, lib);
     this.street = new Street(scene, lib, this.fx);
     this.mood = new Mood(scene, this.fx);
+    this.doom = new Doom(scene, this.fx, this.warp, this.recoil);
+    this.street.power = (x, y) => this.doom.power(x, y);
     this.danger = new Danger(scene);
     this.landings = new Landings(scene);
     cityBelow(scene);
@@ -200,7 +227,7 @@ export class Stage3 implements StageLike {
     this.doorman = new Doorman(lib.bouncer, (text, s) => this.overlay.speak(text, DOOR_AT.x, DOOR_AT.y, DOORMAN_TALL + 0.1, s));
     scene.add(this.doorman.root, this.doorway.root);
     this.props = toyMaterial({ rim: 0.45, cutaway: crowd });
-    this.fame = new Fame(scene, lib, this.fx, this.props);
+    this.fame = new Fame(scene, lib, this.fx, this.props, this.warp);
 
     const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, stencilBuffer: true });
     this.composer = new EffectComposer(renderer, target);
@@ -483,12 +510,19 @@ export class Stage3 implements StageLike {
     if (lens.eye) {
       const e = lens.eye;
       const eye = this.shoulder;
-      eye.fov = ((e.fov * 180) / Math.PI) * near;
+      const q = this.kicked;
+      // Down a scope the same kick is a bigger share of the picture, so it gets a smaller kick.
+      const k = 0.4 + 0.6 * Math.min(1, e.fov);
+      eye.fov = Math.max(6, ((e.fov + q.wide * k) * 180) / Math.PI) * near;
       eye.aspect = this.w / this.h;
       eye.updateProjectionMatrix();
-      eye.position.set(e.x, e.z, e.y);
+      const [cp, sp] = [Math.cos(e.pitch), Math.sin(e.pitch)];
+      let back = e.dist < 0.4 ? 0 : q.back;
+      const solid = src.world().solidAt;
+      while (back > 0.02 && solid?.(e.x - Math.cos(e.yaw) * cp * (back + 0.15), e.y - Math.sin(e.yaw) * cp * (back + 0.15), e.z + sp * back)) back *= 0.5;
+      eye.position.set(e.x - Math.cos(e.yaw) * cp * back, e.z + sp * back, e.y - Math.sin(e.yaw) * cp * back);
       // The same shaking, as turning your head and not as moving the street.
-      eye.rotation.set(-e.pitch + sy * 0.03, -e.yaw - Math.PI / 2 + sx * 0.03, punch.r * on, 'YXZ');
+      eye.rotation.set(-e.pitch + sy * 0.014 + q.up * k, -e.yaw - Math.PI / 2 + sx * 0.014 - q.side * k, punch.r * on * 0.5 + q.roll * k, 'YXZ');
       eye.updateMatrixWorld();
       this.night.dusk(this.street.dark.size, 1 / 60);
       this.night.follow(shot.x, shot.y, 17);
@@ -509,9 +543,21 @@ export class Stage3 implements StageLike {
     this.night.follow(shot.x, shot.y, Math.min(20, Math.ceil(reach)));
   }
 
+  /** Something held back pulls the camera back with it, and something wide needs seeing round. */
+  private bracing(src: StageSource, world: WorldView): void {
+    const me = world.owls.find((o) => o.slot === this.slotOf(src));
+    const a = me && this.actors.get(me.slot)?.actor;
+    if (!me || !a || me.dead > 0) return this.recoil.hold(0, PLAIN.brace);
+    const id = me.weapon;
+    const swing = id === 'maul' && a.handling.swinging ? 1 - a.handling.falling : 0;
+    this.recoil.hold(Math.max(a.charge, swing), id ? FEEL[id].brace : PLAIN.brace);
+    this.chase.clear = Math.max(0, a.persona.thick - 0.2) * 0.7 + (Handling.knows(id) ? 0.36 : 0) + (id === 'lance' ? 0.14 : 0);
+  }
   /** Overhead or behind: which camera it is, what is far away, and which way everything flat should face. */
+  private exposure = 1;
   private look(): void {
     const { eye } = this.lens;
+    const src = this.source();
     this.camera = eye ? this.shoulder : this.overhead;
     if (this.pass) this.pass.camera = this.camera;
     const fog = this.scene.fog as Fog;
@@ -519,6 +565,8 @@ export class Stage3 implements StageLike {
     fog.color.set(eye ? '#2b2768' : '#1d1f4a');
     this.roof.update(!!eye, this.map);
     this.sky.update(!!eye, eye?.x ?? 0, eye?.y ?? 0, eye?.z ?? 0, this.map.id);
+    this.night.reset();
+    this.renderer.toneMappingExposure = this.exposure * this.doom.paint(fog, this.sky.dye, this.night, !!src.gentle || src.calm);
     if (eye) sitAt(-eye.yaw - Math.PI / 2, eye.pitch);
     else sitAt(Math.PI / 4, ELEVATION);
   }
@@ -595,8 +643,19 @@ export class Stage3 implements StageLike {
     this.aimCamera(src, world, src.film ? real : dt);
     this.street.focus.x = this.lens.shot.x;
     this.street.focus.y = this.lens.shot.y;
-    this.springs(dt);
-    this.fx.step(dt, src.calm);
+    this.pause = Math.max(0, this.pause - real);
+    this.sincePause += real;
+    // The blow, the sparks off it and the camera all hold still together. The street goes on around them.
+    const slow = this.pause > 0 ? dt * 0.06 : dt;
+    this.springs(slow);
+    Actor.gentle = !!src.gentle || src.calm;
+    this.fx.flares.gentle = src.gentle ? 0.35 : src.calm ? 0.6 : 1;
+    this.fx.step(slow, src.calm);
+    this.doom.step(slow, this.map, this.lens.shot, world.floorAt, src.calm, !!src.gentle);
+    this.street.tremble(src.calm ? 0 : this.doom.tremble);
+    muffle(this.doom.dread, this.doom.hush, this.doom.since);
+    this.bracing(src, world);
+    this.kicked = this.recoil.step(slow, src.shake, src.calm);
     for (const b of this.fx.blasts.splice(0)) {
       this.street.shock(b.x, b.y, b.r);
       for (const { actor, gone } of this.actors.values()) {
@@ -616,8 +675,8 @@ export class Stage3 implements StageLike {
     const self = world.owls.find((o) => o.slot === this.slotOf(src)) ?? null;
     this.landings.update(world, this.slotOf(src), dt, src.calm);
     this.danger.update(fuses(world.things, self, this.reach(src)), self, dt, src.calm);
-    this.mood.update(dt, this.street.dark, src.calm);
-    this.renderer.toneMappingExposure = 1 - 0.62 * (world.map ? midnightAt(world.map, world.tick ?? 0) : 0);
+    this.mood.update(dt, this.street.dark, src.calm, this.street.power);
+    this.exposure = 1 - 0.62 * (world.map ? midnightAt(world.map, world.tick ?? 0) : 0);
     this.neighbours.update(dt, world.owls.find((o) => o.slot === this.slotOf(src)) ?? world.owls[0] ?? null, src.calm, this.quality !== 'low');
     this.interiors.update(dt, src.calm);
     this.demises = this.demises.filter((d) => d.step(dt) || void d.dispose());
@@ -626,14 +685,21 @@ export class Stage3 implements StageLike {
     this.doorman.root.visible = world.things !== null && this.guarded;
     if (world.things && this.guarded) this.doorman.update(dt, world.owls, (slot) => this.lookOf(src, slot).bird, src.calm, src.scene === 'lobby');
     this.placeCamera(src);
-    this.fame.update(dt, world, this.hands, this.slotOf(src), !!this.lens.eye, src.calm);
+    this.fame.update(slow, world, this.hands, this.slotOf(src), !!this.lens.eye, src.calm);
     this.fame.face(this.camera.quaternion);
     this.hole(src, world);
 
     const { info } = this.renderer;
     info.reset();
     // Bright flashes are kept brief and faint, and reduced motion has none.
-    this.grade.uniforms.uFlash!.value = src.calm ? 0 : Math.min(0.16, Math.max(0, this.glare)) * LEVELS[this.show].glare;
+    this.warp.step(slow, this.lens, this.w, this.h, !src.calm);
+    const g = this.grade.uniforms;
+    g.uWave!.value = this.warp.waves;
+    g.uHaze!.value = this.warp.haze;
+    g.uHeat!.value = this.warp.heat;
+    g.uWide!.value = this.w / Math.max(1, this.h);
+    g.uTime!.value = this.time % 60;
+    this.grade.uniforms.uFlash!.value = src.calm ? 0 : Math.min(src.gentle ? 0.05 : 0.16, Math.max(0, this.glare)) * LEVELS[this.show].glare;
     this.grade.uniforms.uFocus!.value = src.calm ? 0 : Math.min(1.2, this.fx.shake * 1.3 * src.shake) * LEVELS[this.show].fringe;
     this.glare -= dt * 1.6;
     if (this.glowing(src)) this.composer.render(dt);
@@ -655,6 +721,12 @@ export class Stage3 implements StageLike {
     muzzle: (slot) => {
       const a = this.actors.get(slot);
       return a && !a.gone && a.actor.armed ? a.actor.muzzle : null;
+    },
+    charge: (slot) => this.actors.get(slot)?.actor.charge ?? 0,
+    head: (slot) => {
+      const a = this.actors.get(slot);
+      const h = a && !a.gone ? a.actor.handling : null;
+      return h ? { ...h.head, wind: h.lifted, fall: h.falling } : null;
     },
     spring: (slot, out) => {
       const a = this.actors.get(slot);
@@ -1018,6 +1090,10 @@ export class Stage3 implements StageLike {
   private reset(): void {
     this.fx.clear();
     this.fame.clear();
+    this.recoil.clear();
+    this.warp.clear();
+    this.doom.clear();
+    this.pause = 0;
     this.street.reset();
     this.overlay.clear();
     this.forget(new Set());
@@ -1104,7 +1180,34 @@ export class Stage3 implements StageLike {
           if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
           if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
           this.fame.hear(e, o, this.hands, mine === -2 ? e.p : mine, calm);
-          if (e.s === 'last') this.glare = Math.max(this.glare, 0.5);
+          const by = weaponFromCode(e.w);
+          if (by && GOES_OFF.has(e.s)) {
+            if (by !== 'gunship') act(e.p)?.fired(by);
+            if (e.p === mine) this.recoil.fire(FEEL[by].view);
+          }
+          if (by === 'maul' && e.s === 'slam' && e.p === mine) {
+            // The ground counts as hitting something.
+            this.recoil.fire(FEEL.maul.view);
+            this.stop(45, calm, mine);
+          }
+          if (by === 'zerohour') {
+            if (e.s === 'toll') this.doom.toll(e.n ?? 0, x, y, z, e.p === mine, calm);
+            else if (e.s === 'lapse') this.doom.lapse();
+            else if (e.s === 'last') this.doom.blow(e.x / 100, e.y / 100, e.z / 100, this.map, calm);
+          }
+          // Let it land. The street can be funny about it in a moment.
+          if (e.s === 'slam' || e.s === 'beam') overlay.hold(0.55, false);
+          if (e.s === 'beam') {
+            if (e.p === mine) {
+              this.glare = Math.max(this.glare, 0.1);
+              this.stop(35, calm, mine);
+            }
+          }
+          if (e.s === 'last') {
+            this.glare = Math.max(this.glare, 0.5);
+            // The street has jokes about being blown through a wall. Not now.
+            overlay.hold(2.6);
+          }
           if (e.s === 'breath' || e.s === 'nip') this.street.bray(e.x / 100, e.y / 100);
           if ((e.s === 'return' || e.s === 'post') && !calm) fx.papers(x, y, z + 1, 8);
           if (e.s === 'leave' && !calm) fx.feathers(x, y, z + 0.4, '#fbf7f0', 9, 0, 2.4);
@@ -1159,6 +1262,7 @@ export class Stage3 implements StageLike {
         case 'swing': {
           const w = weaponFromCode(e.w);
           if (w) act(e.p)?.brain.onSwing(w);
+          if (w === 'maul') act(e.p)?.fired(w);
           break;
         }
         case 'toss':
@@ -1176,12 +1280,17 @@ export class Stage3 implements StageLike {
           const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';
           if (swung && e.by >= 0 && e.by !== e.p) act(e.by)?.onConnect(f);
           fx.kick(Math.min(1, (e.d / 48) * (near ? 1 : 0.2)));
+          if (e.by === mine && e.p !== mine && !this.idle) {
+            const f2 = e.w !== undefined ? weaponFromCode(e.w) : (at(mine)?.weapon ?? null);
+            const { pause } = f2 ? FEEL[f2] : PLAIN;
+            this.stop(e.c ? pause.crit : pause.hit * Math.min(1, 0.4 + e.d / 60), calm, mine);
+          }
           if (near) this.shove(a, Math.min(1, 0.12 + e.d / 60) * (e.p === mine ? 1 : 0.75));
           if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);
           // Numbers are for the two people involved, and only when they count.
           if (near && !this.idle && e.by !== e.p) overlay.grudges.hit(e.p === mine ? e.by : e.p);
           if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
-          if (e.w !== undefined) {
+          if (e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by))) {
             // A number says enough.
           } else if (kind === 'crack' && f > 24 && (near || mine < 0)) {
             // Out of the park.
@@ -1208,6 +1317,11 @@ export class Stage3 implements StageLike {
           const me = at(mine);
           const d = me ? Math.hypot(me.x - x, me.y - y) : 6;
           fx.kick(Math.max(0.16, 1.15 - d * 0.11));
+          this.warp.push(x, y, fx.low + 0.6, r * 2.6, 0.75, 0.42);
+          if (me) {
+            const from = Math.atan2(y - me.y, x - me.x) - gaze.yaw;
+            this.recoil.blast(Math.max(0, 1.2 - d * 0.12), -Math.sin(from));
+          }
           if (this.glare < 0.02) this.glare = Math.max(0, 0.24 - d * 0.035);
           this.shove(me ? Math.atan2(me.y - y, me.x - x) : Math.PI / 4, Math.max(0.1, 1.15 - d * 0.13));
           if (this.lens.sees(x, y, fx.low + 0.5, 40)) overlay.shout('blast', x, y, fx.low + 1.2, 1.9);
@@ -1310,6 +1424,7 @@ export class Stage3 implements StageLike {
           break;
         case 'kill':
           this.die(e, look(e.p), e.p === mine, calm);
+          if (e.by === mine && e.p !== mine) this.stop((e.what in FEEL ? FEEL[e.what as WeaponId] : PLAIN).pause.out, calm, mine);
           break;
         default:
       }

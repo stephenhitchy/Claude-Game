@@ -24,7 +24,7 @@ import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, camera: gaze.on ? 'behind' : 'above', show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
+  const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, gentle: settings.gentle, quality: settings.quality, zoom: settings.zoom, camera: gaze.on ? 'behind' : 'above', show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
   return showing.reel?.source(live) ?? showing.out?.source(live) ?? live;
 }
 
