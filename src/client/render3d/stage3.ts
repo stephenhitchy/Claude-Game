@@ -1314,7 +1314,7 @@ export class Stage3 implements StageLike {
           const near = e.p === mine || e.by === mine;
           if (e.g) this.fame.soak(e.p, a, e.g, calm);
           if (e.by === mine && e.p !== mine && (at(mine)?.calling || aimed(at(mine)?.weapon))) overlay.sights.landed(!!e.c || e.d >= 90);
-          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine, e.w !== undefined);
+          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine, e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by)));
           if (e.w !== undefined) this.fame.land(e, calm);
           act(e.p)?.onHit(e.d, f, e.m, a, e.w !== undefined);
           // It was the shield that got hit. It has its own way of showing it.
@@ -1630,10 +1630,12 @@ export class Stage3 implements StageLike {
     else this.neighbours.hear(x, y, false);
     // Hitting the camera is only funny to the person who did it. Everyone else sees a window.
     const anim = e.anim !== 'lens' ? e.anim : calm ? 'horizon' : me ? 'lens' : 'pane';
+    // It was a bin, but it was not the bin's idea.
+    const what = !serious(e.what) && e.by >= 0 && e.by !== e.p && this.fame.sentBy(e.by) ? 'graviton' : e.what;
     this.fx.feathers(x, y, z, colorHex(look.color), calm ? 4 : me ? 14 : 9, a, e.f / 100);
     const yaw = this.actors.get(e.p)?.actor.root.rotation.y ?? facing(a);
     this.demises.push(new Demise({
-      lib: this.lib, look, prop: this.props, fx: this.fx, parent: this.scene, film: filmFor(anim, look.bird, e.seed, e.what), x, y, z, dx: Math.cos(a), dy: Math.sin(a), yaw, seed: e.seed, calm,
+      lib: this.lib, look, prop: this.props, fx: this.fx, parent: this.scene, film: filmFor(anim, look.bird, e.seed, what), x, y, z, dx: Math.cos(a), dy: Math.sin(a), yaw, seed: e.seed, calm,
       ground: { floor: (gx, gy, gz) => world.floorAt?.(gx, gy, gz) ?? 0, solid: (gx, gy, gz) => world.solidAt?.(gx, gz, gy) ?? false },
       glass: () => {
         const p = this.lens.unproject(this.w / 2, this.h * 0.62, 9);
