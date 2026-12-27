@@ -7,7 +7,7 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 ## Next
 
-1. **Finish the audit** ([MAP_QUALITY.md](MAP_QUALITY.md)): it has first impressions of twelve maps and proper notes on none. Then **The Scrapyard**, the first flagship.
+1. **Hear from him about The Scrapyard.** It has had its first pass and the audit of all thirteen is written ([MAP_QUALITY.md](MAP_QUALITY.md)). If that is the standard, Quiet Hours is next, then The Penthouse.
 2. **Tune from what he noticed**: bare wings for three quarters of a round between bots (WEAPONS.md), and whether a flap that climbs a storey makes stairs pointless (TERRAIN.md, `PANIC`).
 3. **Ropes that still need work**: things on a conveyor are not carried along by the rope end stuck to it; nothing flies yet, so nobody can hang under the helicopter until it has a departure; Biscuit can be tied to somebody but does not react to it.
 4. The Guest List, and the rest of 1.95, once he says so. No racing, no new maps, no merging.
@@ -21,6 +21,7 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 - **Over the edge is a long fall and a knock-out**, for whoever hit you last
 - **Space jumps, again in the air to panic, hold it to glide, Shift dashes, E picks up, Q uses.** Everything can be moved in Settings. Controllers and touch as well
 - **Eleven weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
+- **The Scrapyard changes shape** a minute in: a tower of cars falls across the gate
 - **The Double Plunger** ties any two things together, and washes people
 - **Everything hits hard**, harder when you are hurt. The bat is a home run and the pan goes straight up
 - Pick up and throw almost anything. Belly flops from above. Swings that clash
@@ -47,7 +48,7 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 ## Checked, and how
 
-- Unit and network tests: 655, all run with Three.js installed
+- Unit and network tests: 681, all run with Three.js installed
 - Browser tests on GitHub: Chrome, Firefox and Edge at desktop sizes, and phone layouts. 3D in Chrome only, drawn in software
 - Real 3D on GitHub, in software, on commit `f4d5886`, which has everything the game has now: all 65 tour scenes at desktop and phone size, and a whole round on all
   thirteen maps. No errors
@@ -70,7 +71,8 @@ not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 - Falls are performed, not simulated: there is no true ragdoll (DECISIONS.md 25)
 - Floors hide you a little more often than streets do (PERFORMANCE.md)
 - Up to 3% of the places on a map cannot be walked to, such as awnings, chip stacks and two treetops in The Understory. `npm run plan -- <map>` lists them. Nobody can be trapped on one: a test checks
-- From behind: rooms have no ceilings, because from overhead a ceiling was in the way. The lobby, kill cam and highlights are still from overhead
+- The lobby, kill cam and highlights are still from overhead. Small rooms have walls you can jump over and one high ceiling over all of them, not a lid each
+- Two thirds of knock-outs between computer players are now falls. That may be too many. `FAR`, `TIPS` in `movement.ts`
 - `npm run bots` does not know the way upstairs. The computer players a host adds do
 - A server restart or a sleeping free server closes every room
 - One tune. No typing a name or a code with a controller
@@ -111,5 +113,5 @@ Risks worth keeping in mind, with numbers: HANDOFF.md, "Known bugs and worries".
 | 12 | Five big events |
 | 13 | Finished art for four maps |
 | 14 | Fool's Gold, The Understory, Quiet Hours |
-| 16 | 1.96: jumping 43% higher, Panic Flap, a Balanced weapon supply, the Double Plunger and Pressure Washer, the camera behind you |
+| 16 | 1.96: jumping 43% higher, Panic Flap, a Balanced weapon supply, the Double Plunger and Pressure Washer, the camera behind you, falls that finish you, a kill feed, fixed platforms and green crosses, ceilings, The Scrapyard's first pass |
 | 15 | Gate 13, High Noon, All In, a new Building Site. The old yard became The Scrapyard. Rooms, levels, about sixty tricks, tips, the last twenty seconds, computer players that use it all |

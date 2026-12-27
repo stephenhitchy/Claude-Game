@@ -58,8 +58,8 @@ Phase 1.95 has eight checkpoints, A to H (IDENTITY.md). **A and B are done. Most
 maps and events first, and those are built as far as he has asked. **C, E, F, G and the rest of H have not been started.** What works, in detail, and what
 is left: PROGRESS.md and ROADMAP.md.
 
-**Phase 1.96 is two briefs he sent on 26 December**, saved whole: [MOVEMENT_BRIEF.md](MOVEMENT_BRIEF.md) first (its checkpoints A to E are built, F is under way), then [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md) (the audit has been
-started in [MAP_QUALITY.md](MAP_QUALITY.md), nothing refined yet). In the middle of it he asked for the camera to be behind the player, which is built. Six ideas for maps are in [FUTURE_MAPS.md](FUTURE_MAPS.md): **ideas, not orders**.
+**Phase 1.96 is two briefs he sent on 26 December**, saved whole: [MOVEMENT_BRIEF.md](MOVEMENT_BRIEF.md) first (built), then [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md) (the audit is done, in
+[MAP_QUALITY.md](MAP_QUALITY.md), and so is a first pass over The Scrapyard; he has not said yet whether that is the standard). In the middle of it he asked for the camera to be behind the player, which is built. Six ideas for maps are in [FUTURE_MAPS.md](FUTURE_MAPS.md): **ideas, not orders**.
 
 **Before that:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of
 the 26th he was sent the game, a tour and a sheet of pictures, and asked which map is his favorite and which is the weakest. He answered on the 26th: very happy with the variety, no more maps for now, make these ones better.

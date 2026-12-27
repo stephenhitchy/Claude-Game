@@ -1,48 +1,70 @@
 # Map quality
 
-What each map is worth, what is wrong with it, and in what order to fix it. For [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md). **Started 26 December 2026, not finished.**
+What each map is worth, what is wrong with it, and in what order to fix it. For [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md). Written 26 December 2026.
 
-**What this is based on.** One to three still pictures each of twelve maps, drawn by the real renderer in software, from behind a computer player. Not The Strip. Nobody has walked round any of them looking for trouble yet, so these
-are first impressions, and "fine" means "nothing jumped out". Film every map with `npm run film -- round --map=<id> --you=0 --camera=behind`.
+**What this is based on.** Two to six pictures of each of the thirteen maps from behind a player, in different directions, by the real renderer in software, during rounds between computer players. Plus what computer players do on
+them (`npm run crowd -- <map> 8`). **Nobody has walked round any of them with a friend.** "Best moment" is what the rules can do, not what people have been seen enjoying.
 
-## What the camera behind you changed
+## Done so far
 
-He asked for it halfway through, and it moves the goalposts. The brief worries about maps that look like **a rectangular board in empty space**. From behind, most of that has gone: there is a horizon, and you are in the street instead of over it.
-What it brought instead:
-
-1. **Rooms without ceilings.** Quiet Hours, High Noon's saloon, All In and Gate 13 are doll's houses: from inside you see sky over the wallpaper. This is now the biggest single thing wrong with the indoor maps. Ceilings need to exist, and to vanish
-   for the camera overhead.
-2. **Plain backs.** The faces are back, but nobody ever dressed them. The back of a vending machine is a red box.
-3. **Distances.** The maps were spaced for somebody who could see all of a street at once. From behind, a long view wants something at the end of it.
-4. **Finding things.** From overhead everything worth having was in shot. Now a lever behind you is a rumour. The interaction language in the brief (yellow handles, stripes, movement) matters more than it did.
-
-## First impressions
-
-| Map | Straight away you know it is | Weakest thing seen |
+| | What | Checked by |
 | --- | --- | --- |
-| The Corner | A street at night: The Roost, pizza, karaoke. **The best looking from behind** | Small. You reach the railing in a few steps |
-| The Scrapyard | Containers, cranes, the neon dog sign | Heaps read as neat boxes, not as crushed cars. The ground is one flat color |
-| The Roost District | The Bijou, the arcade, the square | Busy: signs, coins and feathers at once |
-| The Penthouse | The pool | Very little says it is high up, apart from the skyline |
-| The Canal | LOCK 8, boats, bunting. Holds together from every side | A clutter of small platforms at the near end |
-| Fool's Gold | FOOL'S GOLD, lamps, wet stone. Moodiest of them | One big flat wall of the same block |
-| The Understory | Trees, mushrooms, the flytrap | Ground cover is sparse close up |
-| Quiet Hours | Candles, the chandelier, the hall | No ceilings. Rooms look alike from inside |
-| The Building Site | Digger, dumper, show home | Brown on brown. Nothing tall to steer by |
-| Gate 13 | The apron and the sea beyond it | A patch of light on the water has square corners. The apron is empty |
-| High Noon | SALOON, bottles on the shelf | Doors and walls fill the picture in the small rooms |
-| All In | The carpet, stacks of chips, roulette | No ceiling, so it is a casino in a cave |
-| The Strip | Not looked at | |
+| **Ceilings** | Quiet Hours, All In, Gate 13, High Noon's three buildings and Fool's Gold have a roof and walls up to it (`render3d/roof.ts`). One high hall each and not a lid on every room, because you can jump over the walls. One draw call. Not there for the overhead camera | Pictures of all five, a test |
+| **The Scrapyard, first pass** | Below | Pictures, film, tests, rounds between computer players |
 
-## Standards, for when the refining starts
+## The thirteen
+
+| Map | What it has going for it | Best moment | Weakest thing | Next |
+| --- | --- | --- | --- | --- |
+| **The Corner** | The best looking. Neon on every side you usually face | The claw, and the night train under the grate | Turn round and it ends: a railing, a drop, and offices a long way off. Four platforms is all it has room for | Something across the drop: the other side of the street |
+| **The Strip** | Long, clear, easy to find your way: everything is left or right of the road | Taxis, and the slot machine | Same empty side as The Corner. The park end is dark and flat | The other side of the street, once, for both |
+| **The Scrapyard** | Now looks like what it is. The magnet, Biscuit, the compactor, and a tower that comes down | The tower across the gate | The lower right (bus, shredder) is still quiet: 82% of the time is spent on the ground, mostly in the middle | A second machine that changes something down there |
+| **The Roost District** | Most to do of any map; the cinema and the square are landmarks | The speakers in the square | Signs, coins, feathers and crosses all shout at once. Stairs in every direction look alike | Take things away. Make the three neighborhoods three colors |
+| **The Penthouse** | HOOTEL, the pool, the helipad | Being knocked off it: the longest fall in the game | Between those three it is purple tiles. Doesn't feel high until you fall | Cloud below, wind, a helicopter that leaves |
+| **The Canal** | LOCK 8 and a proper street front. Holds together from every side | The lock filling | The near quay is a clutter of small decks, and items are close together there | Two of the small decks into one |
+| **Fool's Gold** | Mood. Carts that do not stop | A cave-in with somebody else in it | Brown on brown. Walls of the same block | One seam of something that shines, all the way through |
+| **The Understory** | Nothing else looks like it. Mushrooms you can cross on | The flytrap | The ruin is gray boxes inside a green map. The ground is bare close up | Moss and roots over the ruin |
+| **Quiet Hours** | With a roof on it is a house: windows, portraits, candles | The chandelier | Rooms are different wallpaper round the same room. Rather dark | Second flagship: one thing per room that no other has |
+| **The Building Site** | The digger, the show home | The cement mixer | Looks like The Scrapyard's poor cousin, with the same offices behind it. Nothing to steer by | A tower crane you can see from everywhere |
+| **Gate 13** | The airplane is a landmark and a place to fight in | The slide into the engine | Two maps that hardly meet: a busy terminal and an empty apron | Reasons to be on the apron |
+| **High Noon** | SALOON, now with a roof; the canyon | The train, and the bull | Small rooms: the camera is mostly wall | Wider doors, fewer inside walls |
+| **All In** | With curtains, rings of light and a ceiling it is the biggest change of all. Giant chips | Being the ball | The craps end is plain next to the rest | Leave it. It is good now |
+
+**True of most of them**
+
+- **Eight of the thirteen have the same offices on the horizon.** The Scrapyard shows what a horizon of its own does. Next cheapest thing that would help everywhere.
+- **The two open sides are where a map stops.** Falling is now a big part of the game, so that is where people look.
+- Backs are still plain: vending machines, signs, dumpsters.
+- Bright green crosses are the loudest thing in every picture. That is what they are for, but on the small maps there may be one too many.
+
+## The Scrapyard, first pass
+
+| He asked for | |
+| --- | --- |
+| Irregular mountains of crushed vehicles, large silhouettes | Fourteen heaps round it, higher than the fence, with a claw crane, two chimneys and floodlights. The offices only show between them |
+| Collapsible vehicle stacks | Every stack is cars now: buckled bonnets, bent chrome, wheels, a door hanging off, none of them quite straight. **The tall one by the gate comes down** |
+| A transformation that changes the routes | A minute into the round, or as soon as it has been hit enough (four swings of a bat). 2.4 seconds of creaking and LOOK OUT, one second of falling, 120 damage to whoever is on the yellow arrows. After that **the gate is a wall you can climb and the fence has a hole in it**, for the rest of the round. Computer players replan |
+| Bent fencing, oil stains, wet metal | Leaning sheets, 26 puddles, rust, tire marks |
+| Suspended vehicles | Two, on the magnet's rail |
+| **Not done** | An excavation pit, a second conveyor off the ground, steam and more sparks, a crane somebody can drive, anything new for Biscuit |
+
+**Cost**: 331,000 triangles became 422,000 (the limit is 460,000), and 1.7 MB as sent became 2.5. No new draw calls to speak of: heaps and hanging cars are part of pieces that were there. **Not measured on a graphics card.** Working out where
+computer players can walk happens once more when the tower lands, from an answer prepared before the round, so nobody waits for it.
+
+**Honestly:** it looks a great deal better, and the tower is a real moment. It makes the middle of the map more interesting and does nothing for the corners. The old one is in the history: `git show 8cb43db:public/models/yard.glb`.
+
+## Standards
 
 - Look at it from behind, from four directions, at eye height, before calling it finished. Then from overhead.
 - Three layers, and you should be able to tell them apart with your eyes half shut: far away (dull), where you walk (clean edges), what you can use (moves, stripes, light).
-- One thing on every map that can be seen from everywhere and tells you where you are.
+- One thing on every map that can be seen from everywhere and tells you where you are. **And a horizon that belongs to it.**
 - Nothing on a wall that is only a box from behind.
+- **Anything that will hurt you says so on the ground first**, in yellow and black.
+- If the shape of a map changes, it warns, it stays changed, and everybody can still get everywhere: a test asks.
 
 ## Order
 
-1. Finish this page: walk every map, and say for each one what the brief asks (its best trick, weakest corner, repetition, wasted room, what nobody would guess is a button).
-2. Ceilings for the four indoor maps, because every other picture of them is spoiled by it.
-3. The Scrapyard, then Quiet Hours, then The Penthouse. Keep the old models beside the new ones for comparing.
+1. He looks at The Scrapyard and says whether that is the standard.
+2. Quiet Hours, then The Penthouse.
+3. Horizons for The Building Site, Gate 13 and The Penthouse, and the other side of the street for The Corner and The Strip.
+4. The rest, from the last column above.

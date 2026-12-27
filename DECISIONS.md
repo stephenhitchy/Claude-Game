@@ -332,6 +332,12 @@ deliveries interesting (which one, how good) are still drawn from the round's se
 
 **100. A cross and not a pizza.** Eight kinds of food were eight things to recognize while somebody is hitting you. One shape and one color, used for nothing else in the game.
 
+**101. One high ceiling, not a lid on every room.** People jump over the walls inside these buildings, so a lid on each room would be something they pass through. The hall faces inwards and has no back, so a camera that has been pushed
+outside still sees you and the overhead camera sees no roof at all.
+
+**102. When a map changes shape it stays changed.** The tower in The Scrapyard could have stood itself up again, like the bookcases do. Then nobody would have to notice. It warns, it falls, and for the rest of the round the way through is
+somewhere else. `gives: { on: 'fallen' }` is ground that is not there until something has come down on it.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
