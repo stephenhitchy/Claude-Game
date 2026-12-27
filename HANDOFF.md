@@ -63,7 +63,7 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 30 | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
 | 29 | `feat/hall-power-audio` | Hall of Fame + footsteps | **ChatGPT's**: power cues, priority and stereo |
 | 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
-| Newest | `feat/phase-2.2-more-feel` | 31 | The other famous weapons to the same standard, and a different knock-out for each |
+| 33 | `feat/phase-2.2-more-feel` | 31 | The other famous weapons to the same standard, and a different knock-out for each |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).

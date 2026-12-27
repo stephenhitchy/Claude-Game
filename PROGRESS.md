@@ -18,7 +18,7 @@ What was built, what is next and how to try it: [WEAPON_FEEL.md](WEAPON_FEEL.md)
 
 About the same as before, give or take which weapons were up. Eight owls can now fill the smoke, after which the oldest goes.
 
-Checked: 830 unit tests, 42 with a real server, 27 in a real browser. **Nobody has played this on a real PC, with other people, or over a real connection.** A room still holds eight.
+Checked: 832 unit tests, 42 with a real server, 27 in a real browser. **Nobody has played this on a real PC, with other people, or over a real connection.** A room still holds eight.
 
 ## Hall of Fame audio
 Branch `feat/hall-power-audio` includes PR 28 walking sounds and 33 power cues. Try a sustained Aurum burst next to a charging Sunlance. Check close and distant shots in both camera modes, interrupted charges, replay transitions and mix on speakers and headphones.
