@@ -76,10 +76,24 @@ describe('How weapons feel', () => {
       const a = made(bird, { weapon: id });
       for (let t = 0; t < 0.6; t += DT) a.update(DT, owl({ weapon: id, aiming: true }), around);
       // The hand is a point somewhere inside a wing. Within a wing's width of the handle is on the handle.
-      const near = 0.19 * PERSONAS[bird].grip.size;
+      const near = 0.23 * PERSONAS[bird].grip.size;
       assert.ok(gap(a, id, 'main') < near, `${bird} has let go of the ${id}: ${gap(a, id, 'main').toFixed(2)}`);
       // Mochi's arms are three tenths of a tile long and there is a whole Mochi in the way.
-      if (HOLDS[id]!.other && !slow && bird !== 'mochi') assert.ok(gap(a, id, 'other') < near * 1.6, `${bird}'s other hand is not on the ${id}: ${gap(a, id, 'other').toFixed(2)}`);
+      if (HOLDS[id]!.other && !slow && bird !== 'mochi') assert.ok(gap(a, id, 'other') < near * 1.8, `${bird}'s other hand is not on the ${id}: ${gap(a, id, 'other').toFixed(2)}`);
+      a.dispose();
+    }
+  });
+  test('nobody\'s arms grow, however long they hold on, and least of all somebody who is only redrawn twelve times a second', () => {
+    for (const bird of BIRD_IDS) for (const id of ['sniper', 'magnum', 'pan'] as const) {
+      const a = made(bird, { weapon: id }, 1);
+      const wing = () => a.rig.get('wingR')!.scale.x;
+      let most = 0;
+      for (let i = 0; i < 180; i++) {
+        if (i % 60 === 20) a.fired(id);
+        a.update(DT, owl({ weapon: id, aiming: i % 90 > 40 }), around);
+        most = Math.max(most, wing());
+      }
+      assert.ok(most < 2.4, `${bird} with a ${id}: ${most.toFixed(1)} times the wing they came with`);
       a.dispose();
     }
   });

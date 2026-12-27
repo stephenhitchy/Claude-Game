@@ -56,8 +56,8 @@ export interface Hold {
   muzzle: readonly [number, number, number];
 }
 const at = (x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0): Place => ({ x, y, z, pitch, yaw, roll });
-/** Clear of the coat, whoever is in it, and far enough out to be seen from behind them. */
-const beside = (f: Frame) => 0.25 + f.deep * 0.62;
+/** Clear of the coat, whoever is in it, and far enough out to be seen from behind them, if both arms go that far. */
+const beside = (f: Frame) => Math.min(0.25 + f.deep * 0.62, 0.1 + f.arm * 0.72);
 
 /** One arm, held out. */
 const pistol: Omit<Hold, 'main' | 'muzzle' | 'size'> = {

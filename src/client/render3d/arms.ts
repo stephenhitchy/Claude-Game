@@ -11,6 +11,8 @@ export interface Arm {
   /** Shoulder to elbow, and elbow to the middle of the hand, as the model stands. */
   a: Vector3;
   b: Vector3;
+  /** How big the wing is before anybody stretches it. Whoever poses the skeleton says so, with `rested`, whenever they have. */
+  base: number;
 }
 /** As much longer as an arm gets before it gives up. */
 const GIVE = 1.5;
@@ -49,14 +51,18 @@ export function armsOf(rig: Rig, skin: SkinnedMesh, model: Object3D): { L: Arm; 
     if (!fore) {
       // One bone, and all of it is hand.
       const b = handOf(skin, upper, shoulder, new Vector3(side * 0.2, -1, 0.15).normalize());
-      return { upper, fore, a: b.clone().multiplyScalar(0.5), b: b.clone().multiplyScalar(0.5) };
+      return { upper, fore, a: b.clone().multiplyScalar(0.5), b: b.clone().multiplyScalar(0.5), base: 1 };
     }
     const elbow = spot(fore);
     const a = elbow.clone().sub(shoulder);
-    return { upper, fore, a, b: handOf(skin, fore, elbow, new Vector3(side * 0.12, -1, 0.12).normalize()) };
+    return { upper, fore, a, b: handOf(skin, fore, elbow, new Vector3(side * 0.12, -1, 0.12).normalize()), base: 1 };
   };
   const [L, R] = [make('L'), make('R')];
   return L && R ? { L, R } : null;
+}
+/** The skeleton has just been posed. Measure from here. */
+export function rested(arms: { L: Arm; R: Arm } | null): void {
+  if (arms) for (const k of ['L', 'R'] as const) arms[k].base = arms[k].upper.scale.x;
 }
 export const lengthOf = (a: Arm): number => a.a.length() + a.b.length();
 
@@ -99,7 +105,8 @@ export function reachFor(arm: Arm, at: Vector3, pole: Vector3, k: number): void 
   U.copy(E).applyQuaternion(Q).normalize();
   Q2.setFromUnitVectors(F.copy(fore ? arm.a : arm.b).normalize(), U);
   upper.quaternion.slerp(Q2, k);
-  upper.scale.multiplyScalar(1 + (long - 1) * k);
+  // Set, never multiplied: not everybody is posed afresh every frame, and an arm that grows a little each time is soon a wing.
+  upper.scale.setScalar(arm.base * (1 + (long - 1) * k));
   upper.updateMatrixWorld(true);
   if (!fore) return;
   // Elbow.

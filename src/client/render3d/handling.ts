@@ -41,7 +41,7 @@ const TIP = 0.7;
 const { sin, cos, min, max, PI, abs, exp } = Math;
 
 export class Handling {
-  private readonly arms: { L: Arm; R: Arm } | null;
+  readonly arms: { L: Arm; R: Arm } | null;
   readonly frame: Frame;
   private readonly now: Place = { ...NONE };
   private readonly stance: Stance = still();
@@ -246,9 +246,10 @@ export class Handling {
   }
 
   /** Straight into the bones, after they have settled. A kick that has been smoothed is a nudge. */
-  jolt(dt: number): void {
+  jolt(dt: number, posed: boolean): void {
     const [c, r] = [this.chest.step(dt), this.shoulder.step(dt)];
-    if (!this.hold) return;
+    // On top of a pose. Not on top of the last one of these.
+    if (!this.hold || !posed) return;
     const bone = this.rig.get('chest') ?? this.rig.get('spine');
     if (bone) {
       bone.rotation.x -= c;

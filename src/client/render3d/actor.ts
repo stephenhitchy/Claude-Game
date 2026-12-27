@@ -13,7 +13,7 @@ import { type Motion, type Persona, PERSONAS } from './personas.ts';
 import { HANGS, hold, slice } from './hangs.ts';
 import { SwagBag } from './swag.ts';
 import { Limp } from './limp.ts';
-import { reachFor, armsOf, type Arm } from './arms.ts';
+import { type Arm, reachFor, rested } from './arms.ts';
 import { Handling, type Doing } from './handling.ts';
 import { Built } from './parts.ts';
 import { Rig } from './rig.ts';
@@ -184,7 +184,7 @@ export class Actor {
     this.rig = new Rig(this.model, this.persona.dangles);
     this.limp = new Limp(this.rig);
     this.handling = new Handling(this.rig, this.skin, this.model, this.root, this.persona.thick, seed);
-    this.arms = armsOf(this.rig, this.skin, this.model);
+    this.arms = this.handling.arms;
     for (const n of ['wingL', 'wingR', 'wingL2', 'wingR2', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR']) this.rig.weighted.add(n);
     this.body.add(this.model);
     this.counter.add(this.body);
@@ -564,11 +564,13 @@ export class Actor {
     this.limp.held = this.held && !loose;
     // A character from a slower age moves the same and is only redrawn less often.
     this.tick += dt;
-    if (!p.frames || this.tick >= 1 / p.frames) {
+    const posed = !p.frames || this.tick >= 1 / p.frames;
+    if (posed) {
       this.rig.settle(p.frames ? 1 : dt, staged ? 42 : busy ? 24 : 15);
       this.tick = 0;
+      rested(this.arms);
     } else this.rig.forget();
-    this.handling.jolt(dt);
+    this.handling.jolt(dt, posed);
 
     /* The whole body. A stunt sets it outright; afterwards it eases home. */
     const e = this.eased;
