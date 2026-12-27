@@ -175,6 +175,8 @@ export interface MoveEnv {
   open?: boolean;
   /** Pressing jump again in the air does something. The host can turn it off. */
   flap?: boolean;
+  /** Whoever this is has an umbrella, and holding the other button puts it up. */
+  brolly?: boolean;
   /** How big the street is. The corner, unless told otherwise. */
   size?: { w: number; d: number };
   /** What the round's clock says, for floors that do things on time. */
@@ -217,6 +219,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   if (jump && !b.held) b.buffer = BUFFER;
   else if (b.buffer > 0) b.buffer--;
   const fresh = jump && !b.held;
+  const brolly = !!env.brolly && b.stun <= 0 && ((input.buttons ?? 0) & BUTTON.alt) !== 0;
   b.held = jump;
   b.wings = false;
   if (env.rides && swinging(b, env, dt, fresh)) return;
@@ -255,7 +258,8 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       }
     }
     // Something large is breathing out.
-    for (const s of env.solids) if (s.kind === 'rect' && s.gust && sideways(s.gust)) shoved(b, s, s.gust, dt, env.tick ?? 0);
+    for (const s of env.solids) if (s.kind === 'rect' && s.gust && sideways(s.gust)) shoved(b, s, s.gust, dt * (brolly ? SAIL : 1), env.tick ?? 0);
+    if (brolly) wade *= SHELTER.walk;
     if (!aloft(b)) {
       b.coyote = COYOTE;
       b.glide = GLIDE;
@@ -287,7 +291,9 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     // Not in the last half a tile. Down there the button means the next jump.
     b.wings = jump && b.stun <= 0 && b.vz <= 0 && b.glide > 0 && b.z - b.floor > NEARLY;
     const speed = Math.hypot(b.vx, b.vy);
-    if ((b.hop || b.wings) && b.stun <= 0) {
+    // It takes most of the hurry out of being thrown, and then you are only somebody with an umbrella.
+    if (brolly && !b.hop && speed < FLUNG) b.hop = true;
+    if ((b.hop || b.wings || brolly) && b.stun <= 0) {
       // Up here on purpose, so the stick still means something.
       const dx = ix * RUN_SPEED - b.vx;
       const dy = iy * RUN_SPEED - b.vy;
@@ -306,18 +312,19 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
     const g = env.gravity * (env.open ? fallOf(b.hop, b.vz) : 1);
     b.vz -= g * dt;
-    for (const s of env.solids) if (s.kind === 'rect' && s.gust && !sideways(s.gust)) waft(b, s, s.gust, dt, env.tick ?? 0);
+    for (const s of env.solids) if (s.kind === 'rect' && s.gust && !sideways(s.gust)) waft(b, s, brolly ? { ...s.gust, up: s.gust.up * SAIL } : s.gust, dt, env.tick ?? 0);
     if (b.wings) {
       b.glide--;
       if (b.vz < -GLIDE_FALL) b.vz = Math.min(-GLIDE_FALL, b.vz + (g + FLAP) * dt);
     }
+    if (brolly && b.vz < -SHELTER.fall) b.vz = Math.min(-SHELTER.fall, b.vz + (g + FLAP) * dt);
   } else if (b.stun > 0) {
     b.stun = Math.max(0, b.stun - dt);
     const k = Math.exp(-STUN_DRAG * dt);
     b.vx *= k;
     b.vy *= k;
   } else {
-    if (input.dash && b.cool <= 0 && b.dash <= 0) {
+    if (input.dash && b.cool <= 0 && b.dash <= 0 && !brolly) {
       if (mag > 0.15) b.a = Math.atan2(iy, ix);
       b.dash = DASH_TIME;
       b.cool = DASH_COOLDOWN;
@@ -359,6 +366,23 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
     }
   }
 }
+
+/** Holding on to a bottle: for how long, how fast it goes, how hard it lifts, how much it wanders, and how hard it pushes something with wheels. */
+export const CLING = { seconds: 0.95, fast: 13.5, up: 6.6, wild: 0.3, push: 24 } as const;
+/** Which way it is pointing just now. It has opinions, but you are the heavy end. */
+export const fizzWay = (aim: number, tick: number, slot: number): number => aim + Math.sin(tick * 0.7 + slot * 2) * CLING.wild;
+/** One tick of it, for somebody with nothing under them. Before their legs get a say. */
+export function fizzed(b: Body, a: number, left: number, gravity: number, dt: number): void {
+  b.vx += (Math.cos(a) * CLING.fast - b.vx) * 0.22;
+  b.vy += (Math.sin(a) * CLING.fast - b.vy) * 0.22;
+  // Held up, and then not quite held up.
+  b.vz = Math.max(b.vz, CLING.up * (left / CLING.seconds) - 0.6) + gravity * 0.55 * dt;
+  if (b.stun <= 0) b.hop = true;
+}
+
+/** Under an umbrella: how fast you still fall, how much of a hurry you can be in, and how much more the wind has to hold on to. */
+export const SHELTER = { fall: 1.9, walk: 0.62 } as const;
+const SAIL = 1.7;
 
 /** This near the floor, and coming down, the button means the next jump. */
 const NEARLY = 0.5;

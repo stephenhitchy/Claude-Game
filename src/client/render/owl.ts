@@ -54,6 +54,8 @@ export interface OwlPose {
   /** Wings: 0 folded, 1 straight out. */
   flap?: number;
   weapon?: WeaponId | null;
+  /** It is an umbrella, and it is open. */
+  up?: boolean;
   /** Screen angle the weapon points, and how far through a swing it is, -1 to 1. */
   aim?: number;
   swing?: number;
@@ -277,8 +279,29 @@ function arm(c: Ctx, p: OwlPose, dark: string): void {
   if (side < 0) c.scale(1, -1);
   const s = p.giant ? 1.35 : 0.95;
   c.scale(s, s);
-  if (p.weapon) drawWeapon(c, p.weapon, p.t, p.charges);
+  if (p.weapon === 'umbrella' && p.up) brolly(c);
+  else if (p.weapon) drawWeapon(c, p.weapon, p.t, p.charges);
   c.restore();
+}
+/** Open, seen from the side, with the sharp end toward whoever it is about. */
+function brolly(c: Ctx): void {
+  c.lineWidth = 0.06;
+  c.strokeStyle = '#a8703a';
+  c.beginPath();
+  c.moveTo(-0.1, 0);
+  c.lineTo(0.5, 0);
+  c.stroke();
+  c.strokeStyle = INK;
+  for (const [from, to, col] of [[-1, -0.35, '#33277a'], [-0.35, 0.3, '#5a46b8'], [0.3, 1, '#ff5d98']] as const) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.moveTo(0.58, 0);
+    c.lineTo(0.2 + 0.3 * cos(from * 1.35), sin(from * 1.35) * 0.86);
+    c.quadraticCurveTo(0.42 + 0.3 * cos(((from + to) / 2) * 1.2), sin(((from + to) / 2) * 1.25) * 0.8, 0.2 + 0.3 * cos(to * 1.35), sin(to * 1.35) * 0.86);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
 }
 
 export function star(c: Ctx, x: number, y: number, r: number): void {

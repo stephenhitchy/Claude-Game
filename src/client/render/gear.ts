@@ -234,6 +234,91 @@ export function drawWeapon(c: Ctx, id: WeaponId, t = 0, charges = 9): void {
       c.stroke();
       break;
     }
+    case 'umbrella': {
+      // Shut, with a duck on the end of it.
+      c.strokeStyle = '#a8703a';
+      c.lineWidth = 0.09;
+      c.beginPath();
+      c.moveTo(0.3, 0);
+      c.lineTo(-0.06, 0);
+      c.quadraticCurveTo(-0.24, 0, -0.2, 0.16);
+      c.stroke();
+      line(c);
+      c.fillStyle = '#5a46b8';
+      c.beginPath();
+      c.moveTo(0.14, -0.15);
+      c.quadraticCurveTo(0.6, -0.17, 1.02, 0);
+      c.quadraticCurveTo(0.6, 0.17, 0.14, 0.15);
+      c.quadraticCurveTo(0.24, 0, 0.14, -0.15);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ff5d98';
+      c.beginPath();
+      c.moveTo(0.17, 0.02);
+      c.quadraticCurveTo(0.6, 0.05, 1.0, 0.0);
+      c.quadraticCurveTo(0.6, 0.14, 0.16, 0.12);
+      c.fill();
+      c.fillStyle = '#e8edff';
+      c.fillRect(1.0, -0.02, 0.16, 0.04);
+      c.fillStyle = '#ff2f4a';
+      c.beginPath();
+      c.arc(1.02, 0, 0.045, 0, TAU);
+      c.fill();
+      break;
+    }
+    case 'trolley': {
+      c.translate(0.34, 0.06);
+      c.fillStyle = 'rgba(223,230,255,.28)';
+      c.beginPath();
+      c.moveTo(-0.36, -0.3);
+      c.lineTo(0.5, -0.24);
+      c.lineTo(0.38, 0.14);
+      c.lineTo(-0.28, 0.16);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#6fbf5a';
+      c.beginPath();
+      c.arc(0.14, 0, 0.12, 0, TAU);
+      c.fill();
+      c.strokeStyle = '#eef2ff';
+      c.lineWidth = 0.035;
+      for (let i = 1; i < 5; i++) {
+        c.beginPath();
+        c.moveTo(-0.36 + i * 0.172, -0.3 + i * 0.012);
+        c.lineTo(-0.28 + i * 0.132, 0.16);
+        c.stroke();
+      }
+      c.beginPath();
+      c.moveTo(-0.32, -0.08);
+      c.lineTo(0.44, -0.05);
+      c.stroke();
+      line(c);
+      c.beginPath();
+      c.moveTo(-0.36, -0.3);
+      c.lineTo(0.5, -0.24);
+      c.lineTo(0.38, 0.14);
+      c.lineTo(-0.28, 0.16);
+      c.closePath();
+      c.moveTo(-0.28, 0.16);
+      c.lineTo(-0.22, 0.32);
+      c.lineTo(0.36, 0.32);
+      c.stroke();
+      c.strokeStyle = '#ff3f5f';
+      c.lineWidth = 0.1;
+      c.beginPath();
+      c.moveTo(-0.52, -0.4);
+      c.lineTo(-0.36, -0.32);
+      c.stroke();
+      line(c, 0.04);
+      c.fillStyle = '#23233a';
+      for (const x of [-0.18, 0.32]) {
+        c.beginPath();
+        c.arc(x, 0.4, 0.075, 0, TAU);
+        c.fill();
+        c.stroke();
+      }
+      break;
+    }
     case 'balloons':
       c.translate(0.3, 0.34);
       drawBalloons(c, t, 0.62);

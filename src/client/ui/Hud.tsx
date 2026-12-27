@@ -93,7 +93,10 @@ export const hudStruck = (e: Extract<RoundEvent, { k: 'hit' }>) => struck(e);
 let fed: (n: number) => void = () => {};
 export const hudFed = (n: number) => fed(n);
 export const hudTake = (id: WeaponId) => found(id);
-const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', hook: 'fire', blare: 'sing', balloons: 'tie on', eyes: 'stick on' };
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', balloons: 'tie on', eyes: 'stick on' };
+
+/** And what the other button does. */
+const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it' } as const;
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -156,6 +159,8 @@ const Fell = () => (
 );
 /** What did it, as a picture if there is one, and otherwise in as few words as it can be said. */
 function How({ what }: { what: string }) {
+  // On the road it goes by another name.
+  if (what === 'basket') what = 'trolley';
   if (what in WEAPONS && what !== 'wing') return <Gear id={what as WeaponId} size={30} />;
   return <span className="feed-how">{what === 'wing' ? 'slap' : phrase(what).replace(/^(a|an|the|some) /, '')}</span>;
 }
@@ -228,6 +233,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
   const [gain, setGain] = useState<{ id: number; n: number } | null>(null);
   const [got, setGot] = useState<{ n: number; id: WeaponId; first: boolean } | null>(null);
   const [load, setLoad] = useState<string | null>(null);
+  const [inIt, setInIt] = useState(false);
   const [active, setActive] = useState('');
   const used = useRef({ n: 0, at: -1e9, lasts: 1 });
   useEffect(() => {
@@ -293,6 +299,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
     if (on.join() !== active) setActive(on.join());
     const over = o.carry !== undefined && o.carry >= 0 ? (game.things.kindOf(o.carry) ?? null) : null;
     if (over !== load) setLoad(over);
+    if (!!o.seated !== inIt) setInIt(!!o.seated);
     if (o.weapon !== kit.weapon || o.charges !== kit.charges || o.item !== kit.item || o.itemCharges !== kit.itemCharges) setKit({ weapon: o.weapon, charges: o.charges, item: o.item, itemCharges: o.itemCharges });
   });
   const hand: WeaponId = kit.weapon ?? 'wing';
@@ -353,10 +360,16 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
                   <kbd>{prompt('interact', pad)}</kbd> {load ? 'put down' : 'grab something'}
                 </>
               ) : null}
-              {w.secondary && !load ? (
+              {inIt ? (
                 <>
                   {' '}
-                  <kbd>{prompt('alt', pad)}</kbd> {w.secondary === 'waddle' ? 'set down' : 'throw'}
+                  <kbd>{prompt('jump', pad)}</kbd> get out <kbd>{prompt('dash', pad)}</kbd> push off
+                </>
+              ) : null}
+              {w.secondary && !load && !inIt ? (
+                <>
+                  {' '}
+                  <kbd>{prompt('alt', pad)}</kbd> {OTHERWISE[w.secondary]}
                 </>
               ) : null}
             </span>
@@ -834,7 +847,7 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     dash.current?.classList.toggle('wait', cool > 0.02);
     if (!o || !mayhem) return;
     const w = o.weapon ? weapon(o.weapon) : null;
-    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', w.secondary === 'waddle' ? 'Set' : w.secondary === 'pump' ? 'Pump' : 'Throw'] as const) : (['interact', 'Grab'] as const);
+    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
     if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 

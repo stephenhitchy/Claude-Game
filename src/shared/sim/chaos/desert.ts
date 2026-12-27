@@ -192,6 +192,8 @@ export const DESERT: readonly Placed[] = [
   loose('toaster', 26, 25.4),
   loose('table', 32, 25.6),
   loose('mailbox', 34.8, 23.4),
+  // The only one for forty miles.
+  at('loo', 34.8, 20.9),
 ];
 export const DESERT_GIGS: Gigs = {
   carts: DESERT.flatMap((p, i) => (p.look === 'cart' ? [i] : [])),

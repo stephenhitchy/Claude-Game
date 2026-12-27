@@ -71,12 +71,16 @@ export class Washer {
     }
     const held = f.pump;
     if (held < JET.least) {
+      // Hardly touched it. That is the other thing it does.
       this.drop(f);
+      f.cool = max(f.cool, 0.35);
+      world.tethers.hook(f);
       return true;
     }
     f.pump = 0;
     f.cool = JET.rest;
     this.fire(f, pressure(held));
+    world.rides.recoil(f, f.aim, 12 + 16 * pressure(held));
     world.useUp(f);
     return true;
   }
@@ -119,7 +123,7 @@ export class Washer {
       }
       if (done) break;
       for (const t of world.things.values()) {
-        if (t.held >= 0 || t.placed?.path || t.spec.slab || t.kind === 'peel' || !world.near(t, x, y, JET.wide) || z < t.z - 0.1 || z > t.z + max(0.35, tallOf(t)) + (t.fixed ? 0 : 0.2)) continue;
+        if (t.held >= 0 || t.id === f.aboard || t.placed?.path || t.spec.slab || t.kind === 'peel' || !world.near(t, x, y, JET.wide) || z < t.z - 0.1 || z > t.z + max(0.35, tallOf(t)) + (t.fixed ? 0 : 0.2)) continue;
         if (t.burn > 0) {
           t.burn = 0;
           t.dirty = true;

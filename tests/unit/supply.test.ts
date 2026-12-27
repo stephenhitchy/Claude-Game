@@ -4,7 +4,7 @@ import { TICK_HZ } from '../../src/shared/constants.ts';
 import { ClientMessage } from '../../src/shared/protocol.ts';
 import { MAYHEM_RULES } from '../../src/shared/sim/chaos/settings.ts';
 import { SUPPLY, SUPPLY_IDS, type SupplyId } from '../../src/shared/sim/chaos/supply.ts';
-import { RARITIES, rarityOdds, weapon, weaponFromCode, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { RARITIES, rarityOdds, weapon, weaponFromCode, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { MAP_IDS, type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { Street } from '../helpers/street.ts';
@@ -164,7 +164,24 @@ describe('which weapons they are', () => {
     const again = (k: number) => all.filter((id, i) => i >= k && all.slice(i - k, i).includes(id)).length / all.length;
     assert.ok(again(1) < 0.04, `${again(1)} twice running`);
     assert.ok(again(3) < 0.14, `${again(3)} within three`);
-    assert.equal(new Set(picks(40, 3)).size, 11);
+    assert.equal(new Set(picks(60, 3)).size, WEAPON_IDS.length - 1);
+  });
+
+  test('more kinds of thing is not more things', () => {
+    // How many there are is how many platforms there are. What is on them is the only part that changes.
+    for (const map of MAP_IDS) {
+      const most = (off: WeaponId[]) => {
+        const q = new Mayhem({ map, seconds: 60, slots: [0], seed: 5, rules: { ...MAYHEM_RULES, off } });
+        let n = 0;
+        for (let i = 0; i < 25 * TICK_HZ; i++) {
+          q.tick(new Map());
+          n = Math.max(n, [...q.world.things.values()].filter((t) => t.spec.weapon).length);
+        }
+        return n;
+      };
+      assert.equal(most([]), most(['umbrella', 'trolley']), map);
+      assert.equal(most([]), MAPS[map].pads.length, map);
+    }
   });
 
   test('not where the last one of them came down', () => {

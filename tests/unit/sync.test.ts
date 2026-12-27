@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Staged } from '../../scripts/film/staged.ts';
+import { MEET_SCENES } from '../../scripts/film/meet.ts';
 import { ROPE_SCENES } from '../../scripts/film/ropes.ts';
 import { TRICK_SCENES } from '../../scripts/film/tricks.ts';
 import { go, on, wait, YARD_SCENES } from '../../scripts/film/yard.ts';
@@ -16,6 +17,7 @@ const SCENES: Record<string, () => Staged> = {
   ...YARD_SCENES,
   ...TRICK_SCENES,
   ...ROPE_SCENES,
+  ...MEET_SCENES,
   /** From the start of a round, because the train runs on the round's clock. */
   train: on('corner', 3, (s) => {
     s.put(0, 4.2, 11.4); s.put(1, 9, 9); s.put(2, 2.6, 11.8);
@@ -115,6 +117,23 @@ describe('floors and what they do, over a bad connection', () => {
       assert.ok(Math.abs(top(theirs) - top(truth)) < 0.35 && Math.abs(top(mine) - top(truth)) < 0.5, `as high: ${top(truth).toFixed(2)}, ${top(mine).toFixed(2)}, ${top(theirs).toFixed(2)}`);
     });
   }
+  for (const [name, seconds] of [['hook', 3.4], ['drift', 4.6], ['shopping', 5], ['airmail', 6], ['raft', 6], ['fizz', 4]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
+    test(`${name}, ${delay}ms away: whatever has hold of you, everybody agrees where you are`, () => {
+      const { mine, theirs, truth } = online(name, seconds, { delay, jitter });
+      const end = truth.at(-1)!;
+      const late = 0.08 + gap(end, truth.at(-20)!);
+      assert.ok(gap(mine.at(-1)!, end) < late, `mine is ${gap(mine.at(-1)!, end).toFixed(2)} out`);
+      assert.ok(gap(theirs.at(-1)!, end) < late, `theirs is ${gap(theirs.at(-1)!, end).toFixed(2)} out`);
+      assert.ok(jumps(mine.slice(70), 0.7) <= 3, `${jumps(mine.slice(70), 0.7)} jumps on mine`);
+      assert.ok(Math.abs(top(mine) - top(truth)) < 0.8, `as high: ${top(truth).toFixed(2)}, ${top(mine).toFixed(2)}`);
+    });
+  }
+  test('an umbrella is up when you put it up, and a fall under it is as slow on your own screen', () => {
+    const { mine, truth } = online('drift', 3, { delay: 150, jitter: 0 });
+    // Halfway down, and never more than a stride from the truth of a moment later.
+    const worst = Math.max(...mine.slice(40, 150).map((m, i) => Math.min(...truth.slice(i + 40, i + 62).map((q) => Math.abs(q.z - m.z)))));
+    assert.ok(worst < 0.35, worst.toFixed(2));
+  });
   test('a jump starts on the frame you ask for it, and not when the server says so', () => {
     const { mine, truth } = online('glide', 3, { delay: 150, jitter: 0 });
     const off = (l: Seen[]) => l.findIndex((s) => s.z > 5.05);

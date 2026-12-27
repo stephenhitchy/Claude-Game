@@ -16,6 +16,8 @@ export interface Pull {
   rest: number;
   /** 0 to 1: how much of the difference this end makes up. Tied to a wall it is all of it, tied to a can hardly any. */
   share: number;
+  /** There is a floor up there, and this is the way to it: feet first over the edge, not face first into the wall under it. */
+  climb?: boolean;
 }
 /** Speed a second for each tile it is stretched, how quickly a bounce dies away, and the most one tick may do. */
 const SPRING = 60;
@@ -28,6 +30,9 @@ export const STRETCH = 1.6;
 export const SNAPS = 3.4;
 /** The most it may move anybody in a tick by itself, so nobody is pulled through anything. */
 const HAUL = 0.28;
+/** Climbing: the fastest it takes anybody up, and how far over the edge feet have to be. */
+const CLIMB = 12.5;
+const OVER = 0.3;
 /** Where on an owl it is stuck. */
 export const CHEST = 0.55;
 
@@ -68,6 +73,21 @@ export function tug(b: Tugged, p: Pull, up: number, dt: number, feet: boolean): 
 
 /** The same for an owl, who has feet, wings and opinions. */
 export function dragOwl(b: Body, p: Pull, dt: number, standing: boolean): void {
+  if (p.climb) {
+    const far = Math.hypot(p.x - b.x, p.y - b.y);
+    const up = p.z + OVER - b.z;
+    tug(b, p, CHEST, dt, false);
+    const v = Math.hypot(b.vx, b.vy);
+    // Along no faster than up allows, and up in time to be over it on arrival.
+    const most = up > 0.15 && far < 1.5 ? 4.5 : 12.5;
+    if (v > most) {
+      b.vx *= most / v;
+      b.vy *= most / v;
+    }
+    if (up > 0) b.vz = Math.max(b.vz, Math.min(CLIMB, up / Math.max(0.12, (far - 0.6) / Math.max(5, Math.min(v, most))) + 1.5));
+    b.hop = true;
+    return;
+  }
   const lift = tug(b, p, CHEST, dt, standing);
   // Off the ground, and not by choice: swinging, not steering.
   if (lift > 26 && b.vz > 0) b.hop = false;

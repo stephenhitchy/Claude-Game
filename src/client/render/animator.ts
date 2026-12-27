@@ -169,7 +169,8 @@ export class Animator {
       this.started = true;
       Object.assign(last, { x: o.x, y: o.y, z: o.z });
     }
-    const speed = Math.min(20, Math.hypot(o.x - last.x, o.y - last.y) / Math.max(dt, 0.004));
+    // Sitting down is not running, however fast it is going.
+    const speed = (o.aboard ?? -1) >= 0 ? 0 : Math.min(20, Math.hypot(o.x - last.x, o.y - last.y) / Math.max(dt, 0.004));
     const vx = (o.x - last.x) / Math.max(dt, 0.004);
     const vy = (o.y - last.y) / Math.max(dt, 0.004);
     const up = lifted(o);
@@ -460,6 +461,7 @@ export class Animator {
       hatTilt: Math.max(-0.8, Math.min(0.8, this.hatTilt.to(0, dt))),
       flap,
       weapon: this.state === 'pressing' ? 'button' : o.weapon,
+      up: !!o.sheltered,
       aim: screenAngle(o.aim),
       swing: this.sweep(),
       giant: o.giant,

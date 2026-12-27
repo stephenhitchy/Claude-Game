@@ -181,6 +181,8 @@ export const YARD: readonly Placed[] = [
   loose('crate', 24.7, 0.9, 2 * CAR),
   // What is left of the tall one, once it is lying down: a wall where the gate was, a way up on to everything beside it, and a gap where it stood.
   slab('gate', TOWER.x, TOWER.y + TOWER.d / 2 + 2.3, 0, TOWER.w, 4.6, 1.2, { look: 'scrap', paint: '#c9566b', gives: { on: 'fallen', name: 'stack', lasts: Infinity } }),
+  // Somebody sold them this.
+  at('loo', 12.9, 14.7),
 ];
 
 export const YARD_GIGS: Gigs = {

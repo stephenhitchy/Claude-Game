@@ -39,8 +39,9 @@ export type SnackRow = [id: number, kind: number, x: number, y: number, z: numbe
 export type TaxiRow = [number, number, number, number];
 
 /** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1, what its feet are up to]; z, vz and aim are x100. The last is packAir in movement.ts. */
-export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number];
-export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512 } as const;
+/** A thirteenth, for whoever is in or on something that goes somewhere: its id. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?];
+export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512, sheltered: 1024, fizzing: 2048 } as const;
 /** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
 export type ThingRow = [number, number, number, number, number, number, number, number];
 export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
@@ -98,6 +99,8 @@ export type RoundEvent =
   | { k: 'jet'; p: number; x: number; y: number; z: number; tx: number; ty: number; tz: number; n: number }
   /** One held note, from p. */
   | { k: 'blare'; p: number; a: number }
+  /** Something a weapon does besides hitting people: which weapon, which part of it, how much of it, and who else it was about. ACTS, below. */
+  | { k: 'act'; s: ActId; w: number; p: number; x: number; y: number; z: number; n?: number; o?: number }
   /** The neighbours: s is 0 when a light goes on and 1 when something leaves the window. */
   | { k: 'window'; s: 0 | 1; x: number; y: number }
   /** Somebody feels better, by d. */
@@ -163,10 +166,17 @@ export interface Certificate {
 
 /** One end of a rope: what it is on (an ANCHOR_KINDS code and an id), where, how fast that is going, and how much of any argument it loses, in percent. */
 export type RopeEnd = [kind: number, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, share: number];
-/** [id, whose, 0 one flying 1 the other flying 2 tied, ms left, tiles x100, how tight 0-100, ...both ends] */
+/** [id, whose, 0 one flying 1 the other flying 2 tied 3 being climbed, ms left, tiles x100, how tight 0-100, ...both ends] */
 export type RopeRow = [id: number, by: number, state: number, left: number, rest: number, taut: number, a: RopeEnd, b: RopeEnd];
 export const ANCHOR_KINDS = ['spot', 'owl', 'thing', 'floor', 'turn', 'arm', 'rig'] as const;
-export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'again', 'missed'] as const;
+export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'again', 'missed', 'let go'] as const;
+
+/**
+ * The parts of a weapon that somebody should be able to hear and see. One list for all of them, so that a new weapon needs no new kind of
+ * event. Umbrella: open, shut, block, send, catch, broke. Cart: board, shove, scoop, kick, crash, bail. Plunger: hook, reel, arrive. Soda: cling.
+ * What each one means, and when, is in AUDIO_EVENTS.md.
+ */
+export type ActId = 'open' | 'shut' | 'block' | 'send' | 'catch' | 'broke' | 'board' | 'shove' | 'scoop' | 'kick' | 'crash' | 'bail' | 'hook' | 'reel' | 'arrive' | 'cling';
 
 /** [phase, x, y, percent of the money still inside] */
 export type VanRow = [number, number, number, number];

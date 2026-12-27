@@ -27,6 +27,7 @@ import { Sky } from './sky.ts';
 import { playing } from '../music/index.ts';
 import { DUCK_PHASE } from '../../shared/sim/chaos/mascot.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
+import { ACT_LOOK } from '../acts.ts';
 import { SNAP_WHYS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
 import { pointer } from '../input.ts';
 import { makeDemo } from '../net/demo.ts';
@@ -1044,6 +1045,23 @@ export class Stage3 implements StageLike {
         case 'blare':
           if (e.p === mine) fx.kick(0.35);
           break;
+        case 'act': {
+          const g = ACT_LOOK[e.s];
+          const o = at(e.p);
+          // Where the owl is drawn, if it is about an owl. The server is a moment ahead.
+          const [x, y, z] = o && Math.hypot(o.x - e.x / 100, o.y - e.y / 100) < 2.5 ? [o.x, o.y, o.z] : [e.x / 100, e.y / 100, e.z / 100];
+          const own = e.p === mine || e.o === mine || mine === -2;
+          const me = at(mine);
+          const near = own ? 1 : me ? Math.max(0, 1 - Math.hypot(me.x - x, me.y - y) / 11) : 0.5;
+          if (g.word && (own || (!g.own && near > 0.25))) overlay.say(g.word, x, y, z + 1.7, g.color, (g.size ?? 0.6) * (own ? 1 : 0.72));
+          fx.low = o?.ground !== undefined && (o.aboard ?? -1) < 0 ? o.ground : z;
+          if (g.ring) fx.ring(x, y, g.ring, g.color, 0.34, z + 0.6);
+          if (g.sparks && !calm) fx.sparks(x, y, z + 0.8, g.sparks, g.color, 5);
+          if (g.dust) fx.dust(x, y, calm ? 2 : g.dust);
+          if (g.kick) fx.kick(g.kick * (own ? 1 : near * 0.4));
+          if (e.s === 'crash' && !calm) fx.debris(x, y, z + 0.8, ['#9be06a', '#e0a04a', '#ff5d98', '#fff1dc'], 5, 0.4);
+          break;
+        }
         case 'grab': {
           const o = at(e.p);
           if (o) this.street.collect(e.id, { slot: e.p, x: o.x, y: o.y, z: o.z });

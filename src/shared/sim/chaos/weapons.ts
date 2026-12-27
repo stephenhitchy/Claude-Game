@@ -43,10 +43,13 @@ export interface WeaponSpec {
   category: 'standard' | 'questionable';
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
-  /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise. */
-  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare';
-  /** `pump` is held down, and does something when it is let go. The other two happen on the click. */
-  secondary: 'throw' | 'waddle' | 'pump' | null;
+  /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise, `ride` gets you in it. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride';
+  /**
+   * `pump` is held down, and does something when it is let go: a tap is one thing and a hold is another. `shelter` is held as well, for as long as you
+   * like. The rest happen on the click: `self` does it to yourself, `cling` holds on instead of letting go, `shove` sends it off without you.
+   */
+  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | null;
   /** What the primary uses up, if not one. */
   costs?: number;
   damage: number;
@@ -71,6 +74,8 @@ export interface WeaponSpec {
   throwSpeed: number;
   /** Relative chance of appearing, among others as rare. 0 never does. */
   weight: number;
+  /** Which mutations make sense for it, if not whatever its primary would suggest. */
+  muts?: readonly Mutation[];
   modes: readonly string[];
 }
 
@@ -124,7 +129,7 @@ export const WEAPONS = {
   plunger: {
     id: 'plunger', name: 'The Double Plunger', a: 'a double plunger',
     description: 'Two plungers. One rope. A legally complicated situation.',
-    hint: 'Click ties them to something nearby. Hold right click, let go: water.',
+    hint: 'Click ties two things together. Right click: tap to climb, hold for water.',
     counterplay: 'Pull it tight and dash, twice. Or stand near somebody else\u2019s explosion.',
     rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'tether', secondary: 'pump', costs: 2,
     damage: 8, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0.12, shove: 9,
@@ -132,10 +137,10 @@ export const WEAPONS = {
   },
   soda: {
     id: 'soda', name: 'Shaken Soda', a: 'a shaken bottle of soda',
-    description: 'Two litres, well shaken. Take the cap off and it goes wherever it likes.',
-    hint: 'Point it away from yourself, briefly.',
+    description: 'Two litres, well shaken. Take the cap off and it goes wherever it likes. Hold on, and so do you.',
+    hint: 'Click lets go of it. Right click does not.',
     counterplay: 'It has no idea where you are. Neither does whoever let go of it.',
-    rarity: 'rare', category: 'questionable', slot: 'weapon', primary: 'lob', secondary: null,
+    rarity: 'rare', category: 'questionable', slot: 'weapon', primary: 'lob', secondary: 'cling',
     damage: 0, thrown: 17, kind: 'object', knockback: 15, lift: 8, stun: 0.45, shove: 16,
     range: 1.9, arc: 0, windup: 0.2, cooldown: 0.8, charges: 2, throwSpeed: 12, weight: 9, modes: ['mayhem'],
   },
@@ -159,10 +164,10 @@ export const WEAPONS = {
   },
   balloons: {
     id: 'balloons', name: 'Party Balloons', a: 'a bunch of party balloons',
-    description: 'Tie them to an owl, a car or a street light. It goes up. Then it does not.',
-    hint: 'Tie them to an owl, a car or a street light.',
+    description: 'Tie them to an owl, a car, a street light or yourself. It goes up. Then it does not.',
+    hint: 'Click ties them to somebody or something. Right click: to you, or what you stand on.',
     counterplay: 'You can still steer up there. Attack to pop them and land on somebody.',
-    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'stick', secondary: null,
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'stick', secondary: 'self',
     damage: 2, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
     range: 1.7, arc: 1.8, windup: 0.12, cooldown: 0.6, charges: 3, throwSpeed: 0, weight: 10, modes: ['mayhem'],
   },
@@ -183,6 +188,24 @@ export const WEAPONS = {
     rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
     damage: 0, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0, shove: 0,
     range: 0, arc: 0, windup: 0.4, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 9, modes: ['mayhem'],
+  },
+  umbrella: {
+    id: 'umbrella', name: 'Suspicious Umbrella', a: 'a suspicious umbrella',
+    description: 'Closed, it is a stick with a point on it. Open, nothing gets in from the front, and the wind has opinions about you.',
+    hint: 'Click pokes. Hold right click: nothing gets in from the front.',
+    counterplay: 'It has a front. Go round the back, or hit it until the ribs give up.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'shelter',
+    damage: 16, thrown: 0, kind: 'object', knockback: 9, lift: 3.5, stun: 0.3, shove: 12,
+    range: 1.95, arc: 0.95, windup: 0.09, cooldown: 0.5, charges: 9, throwSpeed: 0, weight: 7, muts: ['giant'], modes: ['mayhem'],
+  },
+  trolley: {
+    id: 'trolley', name: 'Shopping Cart', a: 'a shopping cart',
+    description: 'One bad wheel and no brakes. Get in, or send it to somebody who was not expecting it. Whoever it meets is now in it.',
+    hint: 'Click gets in and goes. Right click sends it off without you. Jump gets out.',
+    counterplay: 'It cannot turn and it cannot stop. Step aside, or give it a wall.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'ride', secondary: 'shove',
+    damage: 12, thrown: 0, kind: 'vehicle', knockback: 14, lift: 7, stun: 0.35, shove: 0,
+    range: 0.9, arc: 0, windup: 0.16, cooldown: 0.6, charges: 1, throwSpeed: 14, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
   },
 } as const satisfies Record<string, WeaponSpec>;
 

@@ -95,7 +95,7 @@ export class Ropes {
     const long = this.a.distanceTo(this.b);
     const slack = max(0, r.rest - long);
     // It hangs by what is left over, and hums sideways when there is nothing left at all.
-    const sag = min(1.1, slack * 0.42) * (r.state === 2 ? 1 : 0.3);
+    const sag = min(1.1, slack * 0.42) * (r.state >= 2 ? 1 : 0.3);
     const hum = calm || r.taut < 0.55 ? 0 : (r.taut - 0.45) * 0.09;
     this.tint.copy(SLACK).lerp(TIGHT, r.taut ** 2);
     const at = (k: number, out: Vector3) => {

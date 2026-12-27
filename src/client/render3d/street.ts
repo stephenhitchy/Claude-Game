@@ -35,10 +35,11 @@ import { settled } from './slabs.ts';
 import { Vip } from './vip.ts';
 
 /** Tall enough to hide behind, so these open up around you. */
-const TALL = new Set<ThingKind>(['tree', 'fountain', 'truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge']);
+const TALL = new Set<ThingKind>(['tree', 'fountain', 'truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge', 'loo']);
 const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
 /** Weapons with a handle. They lie down on the road, and swing. The rest stand up. */
-export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic']);
+export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic', 'umbrella']);
+const CART = 1.36;
 const LAMP_LIGHT = '#ffc070';
 /** The buildings, as their shadows see them: x, z, width, depth, height. Must match scripts/models/city.ts. */
 const BLOCKS = [[0.35, -3.9, 4.9, 3.9, 3.35], [9.55, -3.9, 4, 3.9, 4.35], [13.95, -3.9, 4.05, 3.9, 3.2], [-3.9, 0.35, 3.9, 4.5, 3.75], [-3.9, 4.85, 3.9, 4.5, 3], [-3.9, 9.35, 3.9, 3.65, 2.8], [-4.4, -4.4, 4.4, 4.4, 8.4]] as const;
@@ -744,6 +745,16 @@ export class Street {
       mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
       q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (this.map.w + 1.4 - t.x) / 1.2));
       if (v > 9 && up < 0.1 && !calm && Math.random() < dt * 14) this.fx.dust(t.x - (t.vx / v) * 1.3, t.y - (t.vy / v) * 1.3);
+    } else if (thingSpec(t.kind).wheels) {
+      // Right way up, whatever it has been through. One wheel shakes, more the faster it goes.
+      const fast = Math.min(1, v / 12);
+      const shake = calm ? 0 : Math.sin(this.time * 43 + t.id) * 0.035 * fast;
+      // Big enough to get into. The one in your wings is the same cart, further off.
+      mesh.scale.setScalar(size * CART);
+      const dive = up > 0.06 && !calm ? Math.sin(this.time * 2.6 + t.id) * 0.16 : 0;
+      mesh.rotation.set(dive * 0.6 + shake * 0.5, -t.a, shake + dive, 'YXZ');
+      if (up < 0.1 && v > 6 && !calm && Math.random() < dt * 22) this.fx.sparks(t.x + Math.cos(t.a) * 0.4, t.y + Math.sin(t.a) * 0.4, (t.ground ?? 0) + 0.06, 1, '#ffd98a', 2.6);
+      if (up < 0.1 && v > 4 && !calm && Math.random() < dt * 12) this.fx.dust(t.x - Math.cos(t.a) * 0.5, t.y - Math.sin(t.a) * 0.5);
     } else if (t.kind === 'tire' || t.kind === 'can') {
       // Rolls on its rim, leaning into the direction it is going.
       q.roll += (v * dt) / (t.kind === 'tire' ? 0.34 : 0.13);

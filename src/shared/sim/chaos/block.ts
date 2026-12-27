@@ -251,6 +251,15 @@ export class Block {
       Object.assign(o, { vx: cos(a) * speed, vy: sin(a) * speed, vz: up });
       if (kind === 'raccoon') o.legs = 1;
     };
+    if (t.spec.holds === 'mess') {
+      // Nobody wanted to know.
+      t.emptied = world.tick + 45;
+      world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
+      world.addZone('puddle', t.x, t.y, 1.2, 9, cause, t.floor);
+      if (r < 0.3) out('raccoon', 4, 5);
+      else if (r < 0.55) out('boot', 7, 5);
+      return;
+    }
     if (t.spec.holds === 'snacks') {
       t.emptied = world.tick + 18;
       if (r < 0.5) out('can', 9, 3);

@@ -3,7 +3,7 @@ import { Mesh, type BufferGeometry } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { BIRD_IDS, type BirdId } from '../../src/shared/looks.ts';
-import type { Library } from '../../src/client/render3d/library.ts';
+import { again, type Library } from '../../src/client/render3d/library.ts';
 
 /** The shipped files, read by the same loader the game uses, with no browser. */
 export async function model(name: string): Promise<GLTF['scene']> {
@@ -18,6 +18,7 @@ export async function library(): Promise<Library> {
   props!.traverse((o) => {
     if (o instanceof Mesh) shelf.set(o.name, o.geometry as BufferGeometry);
   });
+  again(shelf);
   return { strip: () => model('strip'), place: (id) => model(id), city: city!, props: shelf, bouncer: bouncer!, owl: (bird: BirdId) => clone(owls[BIRD_IDS.indexOf(bird)]!) as GLTF['scene'] };
 }
 

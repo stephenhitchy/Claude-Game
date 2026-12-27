@@ -2,7 +2,7 @@ import { Caster, occlude } from './bake.ts';
 import { barrel } from './beasts.ts';
 import type { Part } from './glb.ts';
 import { type Col, GLOSS, GOLD, Kit, lit, METAL, wreck } from './kit.ts';
-import { abs, atan2, ball, blend, both, clamp, cos, egg, floor, type Geo, hypot, join, limb, max, min, mirror, PI, relief, type Sdf, sin, smooth, speck, tint, type V3, vine } from './sculpt.ts';
+import { abs, atan2, ball, blend, both, clamp, cos, egg, floor, type Geo, hypot, join, limb, max, min, mirror, mix, PI, relief, type Sdf, sin, smooth, speck, tint, type V3, vine } from './sculpt.ts';
 
 /**
  * Everything on the street that can be picked up, thrown, broken or landed
@@ -515,6 +515,109 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (const [x, y, r] of [[0.03, 0.5, 0.032], [-0.03, 0.56, 0.026], [0.02, 0.62, 0.018]] as const) k.clay(ball([x, y, 0], r), [[x - r - 0.02, y - r - 0.02, -r - 0.02], [x + r + 0.02, y + r + 0.02, r + 0.02]], 0.014, { col: '#b6ff5a', surf: lit(0.8) });
   },
 
+  /** Shut. Somebody has cut two holes in a newspaper before now, and it was this somebody. */
+  umbrella(k) {
+    duckHandle(k);
+    k.post(0, -0.02, 0, 0.022, 0.02, 0.5, { col: '#8a5a34', surf: [0.4, 0, 0, 0], seg: 10 });
+    // Furled, and not very well.
+    k.clay(relief(limb([0, 0.34, 0], [0, 1.02, 0], 0.085, 0.022), (x, y, z) => 0.022 * sin(atan2(x, z) * 8 + y * 9)), [[-0.17, 0.2, -0.17], [0.17, 1.1, 0.17]], 0.028, { col: (x, y, z) => canopy(atan2(x, z) + y * 1.1), surf: [0.55, 0, 0, 0] });
+    k.turned(0, 0.56, 0, [[0.082, 0], [0.09, 0.02], [0.082, 0.045]], { col: '#ffc857', surf: GOLD, seg: 14 });
+    k.post(0, 1.02, 0, 0.022, 0.006, 0.2, { col: '#e8edff', surf: METAL, seg: 10 });
+    k.clay(ball([0, 1.05, 0], 0.03), [[-0.05, 1, -0.05], [0.05, 1.1, 0.05]], 0.018, { col: '#ff2f4a', surf: lit(0.9) });
+  },
+  /** Up. It is looking at you. */
+  umbrella_open(k) {
+    duckHandle(k);
+    k.post(0, -0.02, 0, 0.022, 0.02, 0.96, { col: '#8a5a34', surf: [0.4, 0, 0, 0], seg: 10 });
+    const R = 0.92;
+    // A dome that dips between the ribs, the way they do.
+    const rim = (a: number) => 1 - 0.045 * (0.5 + 0.5 * cos(a * 8));
+    const top = (r: number, a: number): number => 0.98 - 0.5 * (r / R) ** 2.2 - 0.05 * (r / R) ** 2 * (0.5 - 0.5 * cos(a * 8));
+    const [N, M] = [40, 7];
+    for (const inside of [0, 1]) for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const at = (u: number, v: number): V3 => {
+        const a = (u / N) * 2 * PI + PI / 8;
+        const r = (v / M) * R * rim(a);
+        return [sin(a) * r, top(r, a) - inside * 0.02, cos(a) * r];
+      };
+      const [p, q, s, t] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+      const a = ((i + 0.5) / N) * 2 * PI + PI / 8;
+      const r = ((j + 0.5) / M) * R;
+      const n: V3 = [sin(a) * r * 1.1, 1 - 0.4 * (r / R), cos(a) * r * 1.1];
+      const l = hypot(...n) * (inside ? -1 : 1);
+      k.poly(inside ? [p, q, s, t] : [t, s, q, p], [n[0] / l, n[1] / l, n[2] / l], { col: inside ? tint(canopy(a), '#0d1026', 0.35) : j === M - 1 ? '#ff5d98' : canopy(a), surf: [0.5, 0, 0, 0] });
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 2 * PI;
+      const end = R * rim(a);
+      k.tube([[0, 0.9, 0], [sin(a) * end * 0.5, top(end * 0.5, a) - 0.045, cos(a) * end * 0.5], [sin(a) * end, top(end, a) - 0.03, cos(a) * end]], 0.011, { col: '#c3ccf2', surf: METAL, seg: 5 });
+      k.tube([[0, 0.58, 0], [sin(a) * end * 0.5, top(end * 0.5, a) - 0.05, cos(a) * end * 0.5]], 0.008, { col: '#8e98cc', surf: METAL, seg: 5 });
+      k.clay(ball([sin(a) * end, top(end, a) - 0.03, cos(a) * end], 0.026), [[sin(a) * end - 0.05, 0.3, cos(a) * end - 0.05], [sin(a) * end + 0.05, 0.62, cos(a) * end + 0.05]], 0.02, { col: '#ffc857', surf: GOLD });
+    }
+    // Eyes. Half shut, both of them, and pointing the same way as the sharp end.
+    for (const s of [-1, 1]) {
+      const [x, z] = [s * 0.27, -0.1];
+      const y = top(hypot(x, z), atan2(x, z));
+      k.clay(egg([x, y, z], [0.15, 0.045, 0.1]), [[x - 0.18, y - 0.08, z - 0.14], [x + 0.18, y + 0.08, z + 0.14]], 0.028, { col: '#fff6e2', surf: GLOSS });
+      k.clay(egg([x - s * 0.02, y + 0.03, z + 0.025], [0.052, 0.03, 0.06]), [[x - 0.12, y - 0.02, z - 0.06], [x + 0.12, y + 0.09, z + 0.12]], 0.022, { col: '#16122e', surf: GLOSS });
+      k.clay(limb([x - s * 0.15, y + 0.03, z - 0.035], [x + s * 0.16, y + 0.015, z - 0.09], 0.036, 0.028), [[x - 0.22, y - 0.05, z - 0.16], [x + 0.22, y + 0.1, z + 0.04]], 0.028, { col: '#1b1538', surf: [0.6, 0, 0, 0] });
+    }
+    k.post(0, 0.96, 0, 0.03, 0.006, 0.2, { col: '#e8edff', surf: METAL, seg: 10 });
+    k.clay(ball([0, 1, 0], 0.036), [[-0.06, 0.95, -0.06], [0.06, 1.05, 0.06]], 0.018, { col: '#ff2f4a', surf: lit(0.9) });
+  },
+  /** A shopping cart, facing +x. One of the wheels has its own ideas. */
+  trolley(k) {
+    const wire = { col: '#dfe6ff', surf: METAL, seg: 5 } as const;
+    const frame = { col: '#aab4e4', surf: METAL, seg: 6 } as const;
+    // Wider at the back and the top. Corner: along, up, out.
+    const c = (u: number, v: number, s: number): V3 => [mix(-0.42 - 0.05 * v, 0.44 + 0.1 * v, u), 0.4 + 0.46 * v + 0.05 * u * (1 - v), s * mix(0.3 + 0.05 * v, 0.23 + 0.05 * v, u)];
+    for (const s of [-1, 1]) {
+      for (const v of [0, 0.34, 0.67, 1]) k.tube([c(0, v, s), c(0.5, v, s), c(1, v, s)], v === 1 ? 0.024 : 0.012, wire);
+      for (let i = 0; i <= 8; i++) k.tube([c(i / 8, 0, s), c(i / 8, 1, s)], 0.011, wire);
+    }
+    for (const u of [0, 1]) for (let i = 0; i <= 5; i++) {
+      const s = -1 + (i / 5) * 2;
+      k.tube([c(u, 0, s), c(u, 1, s)], 0.011, wire);
+    }
+    for (const u of [0, 1]) for (const v of [0, 0.5, 1]) k.tube([c(u, v, -1), c(u, v, 1)], v === 1 ? 0.024 : 0.012, wire);
+    for (let i = 0; i <= 7; i++) k.tube([c(i / 7, 0, -1), c(i / 7, 0, 1)], 0.011, wire);
+    for (let i = 0; i <= 4; i++) k.tube([c(0, 0, -1 + i / 2), c(1, 0, -1 + i / 2)], 0.011, wire);
+    // What it stands on, and what you hold on to.
+    for (const s of [-1, 1]) {
+      k.tube([[-0.56, 0.98, s * 0.33], [-0.47, 0.84, s * 0.34], [-0.4, 0.42, s * 0.29], [-0.36, 0.16, s * 0.27], [0.42, 0.14, s * 0.22]], 0.024, frame);
+      k.tube([[0.42, 0.14, s * 0.22], [0.36, 0.42, s * 0.23]], 0.022, frame);
+    }
+    for (const x of [-0.3, -0.05, 0.2, 0.42]) k.tube([[x, 0.15, -0.25], [x, 0.15, 0.25]], 0.014, wire);
+    k.tube([[-0.56, 0.98, -0.36], [-0.56, 0.98, 0.36]], 0.04, { col: '#ff3f5f', surf: GLOSS, seg: 10 });
+    k.box(-0.56, 0.955, 0, 0.05, 0.1, 0.3, { col: '#ffd23f', r: 0.015 });
+    for (const [x, z, a] of [[-0.36, 0.27, 0], [-0.36, -0.27, 0], [0.42, 0.22, 0], [0.42, -0.22, 0.95]] as const) k.at([x, 0, z], () => {
+      k.box(0, 0.1, 0, 0.06, 0.09, 0.07, { col: '#5a6794', surf: METAL, r: 0.01 });
+      k.at([0, 0.075, 0], () => k.turned(0, -0.025, 0, [[0, 0], [0.068, 0], [0.078, 0.012], [0.078, 0.038], [0.068, 0.05], [0, 0.05]], { col: (px, _y, pz) => (hypot(px - x, pz - z) < 0 ? '#fff' : RUBBER), surf: [0.6, 0, 0, 0], seg: 14 }), { rx: PI / 2 });
+    }, { ry: a });
+    // Somebody was going to come back for this.
+    k.clay(blend(0.03, egg([0.2, 0.52, 0.04], [0.13, 0.11, 0.12]), egg([0.13, 0.55, 0.06], [0.08, 0.09, 0.09])), [[0, 0.38, -0.12], [0.36, 0.68, 0.2]], 0.032, { col: (x, y, z) => tint('#3f9b4f', '#9be06a', speck(x * 9, y * 9, z * 9, 1)) });
+    k.at([-0.1, 0.5, -0.08], () => k.clay(limb([-0.22, 0, 0], [0.24, 0.2, 0.02], 0.05, 0.045), [[-0.3, -0.08, -0.08], [0.32, 0.28, 0.1]], 0.028, { col: (x, y) => tint('#e0a04a', '#b86f28', 0.5 + 0.5 * sin(x * 60 + y * 25)) }));
+  },
+  /** Portable. It says so. Nobody has ever tested how portable. */
+  loo(k) {
+    const blue = (_x: number, y: number) => tint('#2f62c8', '#57a0ff', smooth(0.1, 1.7, y));
+    k.box(0, 0.05, 0, 1, 1.72, 0.98, { col: blue, r: 0.05, div: 0.25, surf: [0.5, 0, 0, 0] });
+    k.box(0, 0, 0, 1.05, 0.08, 1.05, { col: '#23315f', r: 0.02 });
+    k.box(0, 1.74, 0, 1.06, 0.09, 1.04, { col: '#e8edff', r: 0.03 });
+    k.clay(egg([0, 1.8, 0], [0.5, 0.18, 0.48]), [[-0.55, 1.78, -0.55], [0.55, 2.02, 0.55]], 0.08, { col: '#f6f8ff' });
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.box(s * 0.5, 0.3 + i * 0.34, 0, 0.03, 0.2, 0.7, { col: '#2550a8', r: 0.01 });
+    // The door. Shut, technically.
+    k.box(0, 0.12, 0.49, 0.74, 1.52, 0.035, { col: '#79b6ff', r: 0.02 });
+    k.box(0.29, 0.86, 0.52, 0.06, 0.16, 0.05, { col: '#e8edff', r: 0.015, surf: METAL });
+    k.box(0.22, 1.08, 0.515, 0.2, 0.09, 0.02, { col: '#ff2f4a', r: 0.01, surf: lit(0.55) });
+    k.box(0, 1.34, 0.515, 0.46, 0.14, 0.02, { col: '#152149', r: 0.01 });
+    const w = k.width('OW', 0.09);
+    k.neon('OW', -w / 2, 1.365, 0.535, 0.09, '#fff6cf', 0.012, 0.6);
+    for (let i = 0; i < 3; i++) k.box(0, 0.24 + i * 0.07, 0.515, 0.4, 0.03, 0.015, { col: '#23315f', r: 0 });
+    k.post(-0.36, 1.8, -0.34, 0.055, 0.055, 0.42, { col: '#c3ccf2', surf: METAL, seg: 12 });
+    k.turned(-0.36, 2.2, -0.34, [[0.09, 0], [0.09, 0.02], [0, 0.07]], { col: '#8e98cc', surf: METAL, seg: 12 });
+  },
+
   /* ---------- deliveries, and what was by the window ---------- */
   crate(k) {
     const wood: Col = (x, y, z) => tint('#d79a5c', '#9a6536', 0.7 * speck(floor(y * 6.5), x * 1.4, z * 1.4, 4));
@@ -636,7 +739,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
   chip(k) {
     const R = 0.36, T = 0.07;
     const spot = (x: number, y: number) => cos(atan2(x, y) * 8) > 0.35;
-    k.clay(coin(R, T, owlFace(0.27), 0.08), [[-0.4, -0.4, -0.11], [0.4, 0.4, 0.11]], 0.016, {
+    k.clay(coin(R, T, owlFace(0.27), 0.08), [[-0.4, -0.4, -0.11], [0.4, 0.4, 0.11]], 0.0185, {
       col: (x, y, z) => {
         const r = hypot(x, y);
         if (r > R - 0.085) return spot(x, y) ? '#fff6e6' : '#8a3fe0';
@@ -674,7 +777,7 @@ const PIECES: Record<string, (k: Kit) => void> = {
       return max(max(u - wide, -y - 0.3, y - 0.65), abs(z + u * u * 1.6) - 0.028 - barb * smooth(0.02, 0.05, u)) * 0.7;
     };
     const quill = vine([[0.02, -0.52, 0], [-0.05, -0.32, 0], [0.07, 0.1, 0.01], [0.09, 0.4, 0.01], [0.02, 0.62, 0]], [0.02, 0.032, 0.028, 0.02, 0.008], 0.01);
-    k.clay(join(leaf, quill), [[-0.32, -0.56, -0.16], [0.4, 0.7, 0.1]], 0.0165, { col: (x, y, z) => (quill(x, y, z) < 0.004 ? '#fff0b8' : tint('#d98a1f', '#ffe07a', smooth(-0.3, 0.45, y))), surf: [0.2, 0.9, 0.14, 0] });
+    k.clay(join(leaf, quill), [[-0.32, -0.56, -0.16], [0.4, 0.7, 0.1]], 0.019, { col: (x, y, z) => (quill(x, y, z) < 0.004 ? '#fff0b8' : tint('#d98a1f', '#ffe07a', smooth(-0.3, 0.45, y))), surf: [0.2, 0.9, 0.14, 0] });
   },
   feather(k) {
     // A folded leaf with a quill. Flat enough to flutter, simple enough to throw two hundred.
@@ -787,6 +890,19 @@ const PIECES: Record<string, (k: Kit) => void> = {
     for (const s of [-1, 1]) k.at([s * 0.25, -0.16, 0], () => k.turned(0, 0, 0, [[0, 0], [0.1, 0], [0.11, 0.03], [0.1, 0.09], [0.05, 0.11], [0, 0.11]], { col: (_x, y) => (y < 0.03 ? '#2a2f5c' : '#ff5d8f'), seg: 16, surf: [0.35, 0, 0, 0] }), { rz: (-s * PI) / 2 });
   },
 };
+
+/** The colours of an umbrella that would like not to be noticed, except for one of them. */
+const canopy = (a: number): string => {
+  const n = ((floor(((a + PI / 8) / (2 * PI)) * 8) % 8) + 8) % 8;
+  return n === 3 ? '#ff5d98' : n % 2 ? '#5a46b8' : '#33277a';
+};
+/** What you hold it by. It has seen what you are about to do. */
+function duckHandle(k: Kit): void {
+  const body = blend(0.035, vine([[0, 0, 0], [0, -0.12, 0], [0.015, -0.2, 0.05], [0.0, -0.215, 0.13]], [0.034, 0.036, 0.04, 0.045], 0.03), ball([0, -0.185, 0.17], 0.066));
+  k.clay(body, [[-0.12, -0.3, -0.08], [0.12, 0.05, 0.28]], 0.026, { col: (_x, y) => tint('#a8703a', '#e0a662', smooth(-0.26, -0.05, y)), surf: [0.3, 0, 0, 0] });
+  k.clay(egg([0, -0.2, 0.25], [0.042, 0.018, 0.05]), [[-0.07, -0.24, 0.18], [0.07, -0.16, 0.32]], 0.014, { col: '#ff9a2e', surf: GLOSS });
+  for (const s of [-1, 1]) k.clay(ball([s * 0.05, -0.16, 0.2], 0.017), [[s * 0.05 - 0.03, -0.19, 0.17], [s * 0.05 + 0.03, -0.13, 0.23]], 0.01, { col: '#16122e', surf: GLOSS });
+}
 
 function lampPost(k: Kit, broken: boolean): void {
   const S = { col: '#3d467f', surf: [0.42, 0.45, 0, 0] as [number, number, number, number], seg: 12 };
@@ -905,10 +1021,8 @@ export function props(): Part[] {
   add('car_x', wreck(make(PIECES.car!), { seed: 3, sag: 0.32, dent: 0.13, burn: 0.95 }));
   add('taxi_x', wreck(make(PIECES.taxi!), { seed: 7, sag: 0.34, dent: 0.14, burn: 0.92 }));
   add('vending_x', wreck(make(PIECES.vending!), { seed: 5, sag: 0.1, dent: 0.11, burn: 0.42 }));
-  add('truck_x', make(PIECES.truck!));
   add('van', make((k) => cashVan(k, false)));
   add('van_x', make((k) => cashVan(k, true)));
-  add('dumpster_x', make(PIECES.dumpster!));
   add('planter_x', make((k) => {
     heap(k, 2, 0.9, ['#a86a48', '#7a4738', '#3b2434', '#3b2434'], 22, 2);
     for (const [x, z] of [[-0.6, 0.1], [0.1, 0.35], [0.7, -0.2]] as const) k.clay(relief(egg([x, 0.12, z], [0.24, 0.15, 0.2]), (a, b, c) => 0.04 * abs(sin(a * 16) * sin(b * 15) * sin(c * 16))), [[x - 0.3, 0, z - 0.3], [x + 0.3, 0.34, z + 0.3]], 0.06, { col: '#2f7a5c' });
@@ -975,6 +1089,8 @@ export function props(): Part[] {
   add('barrel', merge(barrel()));
   add('bench_x', make((k) => heap(k, 2.2, 0.9, ['#c98a50', '#9a5f3c', '#333b70'], 18, 8)));
   add('trash_x', make((k) => heap(k, 0.7, 0.7, ['#a5afdb', '#f3ead7', '#c98a50'], 8, 3)));
+  add('loo_x', make((k) => heap(k, 1.3, 1.3, ['#2f62c8', '#57a0ff', '#e8edff', '#23315f', '#79b6ff'], 26, 12)));
+  add('basket_x', make((k) => heap(k, 1, 0.7, ['#dfe6ff', '#aab4e4', '#ff3f5f', '#23233a'], 14, 4)));
   add('window_x', make((k) => {
     // Unit pane: 1.6 wide, 0.92 tall, hung from its top edge.
     k.box(0, -0.92, 0.02, 1.62, 0.94, 0.05, { col: '#0c1030', r: 0 });
@@ -1000,7 +1116,7 @@ export function props(): Part[] {
   for (const p of out) {
     if (/token|chip|slice|gem|plume|feather|shard|puff|chunk|window|halo|crown|flower|ufo|balloons|^eye|hole/.test(p.name)) continue;
     const floorTile = make((k) => k.box(0, -0.2, 0, 5, 0.2, 5, { r: 0 }));
-    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
+    occlude([p.geo], new Caster(/hat|pan|bat|can|tire|sign|plunger|mic|disco|soda|drink|lid|umbrella/.test(p.name) ? [p.geo] : [p.geo, floorTile]), 0.7, 0.95);
   }
   return out;
 }

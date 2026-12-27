@@ -94,7 +94,7 @@ export class Actor {
   readonly brain: Animator;
   private readonly hat: Mesh | null = null;
   private readonly hand = new Group();
-  private weapon: { id: WeaponId; mesh: Mesh } | null = null;
+  private weapon: { id: WeaponId; mesh: Mesh; up: boolean } | null = null;
   private ghost: SkinnedMesh | null = null;
   private readonly mixer: AnimationMixer | null = null;
   readonly limp: Limp;
@@ -384,7 +384,9 @@ export class Actor {
     const ay = clamp((vy - last.vy) * inv, -90, 90);
     const was = Math.hypot(last.vx, last.vy);
     Object.assign(last, { x: o.x, y: o.y, z: o.z, vx: vx * 0.5 + last.vx * 0.5, vy: vy * 0.5 + last.vy * 0.5 });
-    const speed = Math.hypot(vx, vy);
+    /** In something, or on it. The legs have the evening off. */
+    const riding = (o.aboard ?? -1) >= 0;
+    const speed = riding ? 0 : Math.hypot(vx, vy);
     /** Off whatever is underneath, which may be a roof. */
     const up = lifted(o);
     /** Up there on purpose, and able to do something about it. */
@@ -445,6 +447,14 @@ export class Actor {
     if (this.hangK > 0.01) HANGS[this.bird](this.rig, this.settled, this.hangK, around.calm);
     if (this.snack) this.snack.visible = this.hangK > 0.5;
     if (laden) this.rig.pair('wing', -2.55, 0, 0.28).turn('head', -0.1);
+    if (riding && !this.stunt) {
+      // Holding on at the back, or holding on to nothing at the front.
+      const fast = Math.min(1, Math.hypot(vx, vy) / 9);
+      const flail = around.calm ? 0 : Math.sin(t * 17) * 0.22 * fast;
+      if (!busy) this.rig.pair('wing', -1.1 - 1.15 * fast, 0, 0.42 + flail);
+      this.rig.turn('spine', -0.14 * fast).turn('head', 0.1 * fast);
+    }
+    if (o.fizzing) this.rig.pair('wing', -1.5, 0, -0.2).turn('spine', 0.35);
     this.rig.turn('spine', 0, twist * 0.35).turn('head', 0, twist * 0.45);
 
     /* The big stuff. */
@@ -551,7 +561,9 @@ export class Actor {
     this.q.setFromAxisAngle(this.v.set(Math.cos(dir), 0, -Math.sin(dir)), this.tumble);
     this.q2.setFromEuler(this.e.set(e.pitch + this.lean.x + this.recoil.x * 0.8, 0, e.roll + this.lean.z + this.recoil.z * 0.8));
     this.body.quaternion.copy(this.q).multiply(this.q2).multiply(this.q2.setFromAxisAngle(UP, e.spin));
-    this.body.scale.set(sx, sy, sx);
+    // Sitting down, with your knees somewhere about your ears.
+    this.squeeze += ((riding && o.seated ? 0.84 : 1) - this.squeeze) * Math.min(1, dt * 12);
+    this.body.scale.set(sx * this.squeeze, sy * this.squeeze, sx * this.squeeze);
     const mid = p.tall * 0.45;
     this.w.set(0, mid * sy, 0).applyQuaternion(this.body.quaternion);
     const flat = Math.sqrt(Math.max(0, 1 - (this.w.y / (mid * sy || 1)) ** 2));
@@ -701,17 +713,48 @@ export class Actor {
   private readonly q2 = new Quaternion();
   private readonly side = new Vector3();
   private readonly basis = new Matrix4();
+  /** Two things that are not swung: an umbrella with somebody behind it, and a cart with somebody pushing it. */
+  private brace(w: { mesh: Mesh }, o: OwlView, aim: number, up: boolean): void {
+    const { grip } = this.persona;
+    const { mesh } = w;
+    this.sweep.visible = false;
+    const k = up ? 1.05 * grip.size * (o.giant ? 1.35 : 1) : 0.92 * (o.giant ? 1.3 : 1);
+    mesh.scale.setScalar(mesh.scale.x + (k - mesh.scale.x) * 0.38);
+    if (up) {
+      // Between them and whatever it is. Coming down, it goes where umbrellas go.
+      const over = lifted(o) > 0.5 && (o.vz ?? 0) < 0 ? 1 : 0;
+      this.canopy += (over - this.canopy) * 0.2;
+      const turn = clamp(aim, -1.5, 1.5);
+      this.hand.position.set(Math.sin(turn) * grip.r * 0.62, grip.y + 0.02 + 0.3 * this.canopy + this.eased.lift, Math.cos(turn) * grip.r * 0.62);
+      this.hand.rotation.set(0, turn, 0, 'YXZ');
+      mesh.rotation.set(1.22 - 1.12 * this.canopy, 0, 0);
+      mesh.position.set(0, 0, 0);
+    } else {
+      this.hand.position.set(0, 0, 0);
+      this.hand.rotation.set(0, 0, 0);
+      mesh.rotation.set(0, -Math.PI / 2, 0);
+      mesh.position.set(0, 0.02, 0.62 + grip.r * 0.45);
+    }
+    this.model.updateMatrixWorld(true);
+    if (up) this.reach('R');
+    else this.rig.pair('wing', -1.35, 0, 0.12);
+  }
+  private canopy = 0;
+  private squeeze = 1;
   private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
     const id = pose.weapon ?? null;
-    if ((this.weapon?.id ?? null) !== id) {
+    const up = !!o.sheltered && id === 'umbrella';
+    if ((this.weapon?.id ?? null) !== id || (this.weapon && this.weapon.up !== up)) {
       if (this.weapon) this.hand.remove(this.weapon.mesh);
       this.weapon = null;
-      const geo = id && id !== 'wing' ? this.lib.props.get(id) : undefined;
+      const geo = id && id !== 'wing' ? this.lib.props.get(up ? 'umbrella_open' : id) : undefined;
       if (geo) {
         const mesh = new Mesh(geo, this.propToy);
         mesh.castShadow = true;
         this.hand.add(mesh);
-        this.weapon = { id: id!, mesh };
+        this.weapon = { id: id!, mesh, up };
+        // It opens all at once.
+        if (up) mesh.scale.setScalar(0.35);
       }
     }
     const { grip } = this.persona;
@@ -749,6 +792,7 @@ export class Actor {
       this.trail.m.opacity = 0.85 * (1 - strike.rest) ** 1.5;
     }
     this.hand.visible = !!this.weapon;
+    if (this.weapon && (up || id === 'trolley')) return this.brace(this.weapon, o, aim, up);
     const r = grip.r * (live ? 1.05 : 0.9);
     const out = Math.cos(steep);
     this.hand.position.set(Math.sin(yaw) * r * out, grip.y + (live ? 0.06 : 0) + this.eased.lift + Math.sin(steep) * r * 1.15, Math.cos(yaw) * r * out);

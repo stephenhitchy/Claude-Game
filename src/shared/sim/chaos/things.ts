@@ -35,7 +35,7 @@ export interface ThingSpec {
   /** Catches fire, and passes it on. */
   burns?: boolean;
   /** Something falls out when it is hit hard enough. See block.ts. */
-  holds?: 'snacks' | 'rubbish';
+  holds?: 'snacks' | 'rubbish' | 'mess';
   /** Complains, loudly, about being touched. */
   alarm?: boolean;
   /** Does something when it is hit. */
@@ -44,6 +44,10 @@ export interface ThingSpec {
   stands?: boolean;
   weapon?: WeaponId;
   explosive?: boolean;
+  /** Goes the way it points, hardly slows down, and leaves by itself on a slope. Anything done from on top of it pushes it the other way. */
+  wheels?: boolean;
+  /** Somebody can get in: how high up they sit, and how many of them there is room for. */
+  seat?: { up: number; room: number };
 }
 
 export const THINGS = {
@@ -134,6 +138,12 @@ export const THINGS = {
   // The scrapyard's (scrap.ts). Neither is ever in anybody's way. They come to you.
   dog: { a: 'the dog', mass: 60, radius: 0.55, height: 1, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
   magnet: { a: 'a very large magnet', mass: 200, radius: 1, height: 0.7, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1 },
+
+  umbrella: { a: 'a suspicious umbrella', mass: 0.7, radius: 0.3, height: 0.3, bounce: 0.5, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'umbrella', metal: true },
+  /** Waiting to be somebody's. Once it is on the road it is a `basket`, and anybody's. */
+  trolley: { a: 'a shopping cart', mass: 2, radius: 0.45, height: 0.9, bounce: 0.3, drag: 9, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'trolley', metal: true },
+  basket: { a: 'a shopping cart', mass: 7, radius: 0.62, height: 1.1, bounce: 0.4, drag: 0.85, hp: 80, value: 180, hurt: 1.1, ttl: 24, onBreak: 'rubble', metal: true, wheels: true, seat: { up: 0.46, room: 2 } },
+  loo: { a: 'a portable toilet', mass: 12, radius: 0.55, height: 2, bounce: 0.2, drag: 18, hp: 55, value: 650, hurt: 1.4, rect: { w: 1.05, d: 1.05 }, onBreak: 'geyser', holds: 'mess' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -275,7 +285,7 @@ export function along(p: Path, tick: number): { x: number; y: number; z: number;
 }
 
 /** Heavy, and only attached to the street because nobody has been rude enough yet. */
-export const ROOTED: ReadonlySet<ThingKind> = new Set<ThingKind>(['dumpster', 'planter', 'newsstand', 'bench', 'car', 'vending', 'lamp', 'hydrant', 'tree']);
+export const ROOTED: ReadonlySet<ThingKind> = new Set<ThingKind>(['dumpster', 'planter', 'newsstand', 'bench', 'car', 'vending', 'lamp', 'hydrant', 'tree', 'loo']);
 
 /** How far a bang reaches when one of these goes off, before the house rules stretch it. 0 if it does not. */
 export function blastOf(kind: ThingKind, giant: boolean): number {

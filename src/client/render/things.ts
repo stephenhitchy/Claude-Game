@@ -594,6 +594,8 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       c.fillStyle = INK;
       for (let i = 0; i < 12; i++) if (i % 7 !== 2 && i % 7 !== 6) c.fillRect(-0.68 + i * 0.12, 0, 0.055, 0.1);
       break;
+    case 'umbrella':
+    case 'trolley':
     case 'plunger':
     case 'soda':
     case 'mic':
@@ -622,6 +624,28 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       drawWeapon(c, kind, t);
       break;
     }
+    case 'basket':
+      c.translate(0, -0.52);
+      c.scale(Math.cos(l.a) < 0 ? -1.25 : 1.25, 1.25);
+      if (l.z > 0.1) c.rotate(Math.sin(t * 5) * 0.12);
+      c.translate(-0.34, 0);
+      drawWeapon(c, 'trolley', t);
+      break;
+    case 'loo':
+      c.translate(0, -0.95);
+      if (l.z > 0.1) c.rotate(Math.sin(t * 4) * 0.12);
+      c.fillStyle = '#3f7fe0';
+      c.beginPath();
+      c.roundRect(-0.48, -0.86, 0.96, 1.8, 0.06);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#e8edff';
+      c.fillRect(-0.52, -0.98, 1.04, 0.16);
+      c.fillStyle = '#79b6ff';
+      c.fillRect(-0.3, -0.62, 0.62, 1.46);
+      c.fillStyle = '#ff2f4a';
+      c.fillRect(0.1, -0.2, 0.16, 0.08);
+      break;
     case 'sign':
       c.translate(0, -0.3);
       c.rotate(l.z > 0.1 ? Math.sin(t * 8) * 0.3 : 0.12);

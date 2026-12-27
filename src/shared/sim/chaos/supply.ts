@@ -148,7 +148,9 @@ export class Supply {
     const { world } = this;
     const w = weapon(id);
     // Bigger, or three of it. Not everything makes sense in threes.
-    const mut: Mutation = w.primary === 'swing' || w.primary === 'lob' ? (world.rng() < world.chaos.weirdness * 0.6 ? (world.rng() < 0.5 || w.category === 'questionable' ? 'giant' : 'triplets') : 'none') : 'none';
+    const may: readonly Mutation[] = w.muts ?? (w.primary === 'swing' || w.primary === 'lob' ? (w.category === 'questionable' ? ['giant'] : ['giant', 'triplets']) : []);
+    let mut: Mutation = 'none';
+    if (may.length && world.rng() < world.chaos.weirdness * 0.6) mut = may[Math.floor(world.rng() * may.length)]!;
     const t = world.spawn(id as ThingKind, p.x, p.y, p.z, NOBODY);
     if (!t) return null;
     Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
