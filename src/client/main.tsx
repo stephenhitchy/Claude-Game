@@ -17,6 +17,7 @@ import type { Scene, StageLike, StageSource } from './stageTypes.ts';
 import { callTime, listen } from './music/cue.ts';
 import { app, isCalm, setSettings, toast, useApp } from './store.ts';
 import { App } from './ui/App.tsx';
+import { hudRung } from './ui/Fame.tsx';
 import { hudBanner, hudCapture, hudFed, hudKill, hudStruck, hudTake } from './ui/Hud.tsx';
 import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 
@@ -208,6 +209,14 @@ function react(e: RoundEvent, voiced = false, map?: string): void {
     case 'hit':
       if (e.p === me) hudStruck(e);
       if (e.p === me) buzz(Math.min(120, e.d * 2));
+      break;
+    case 'act':
+      if (e.s === 'toll') hudRung(e.p, e.n ?? 0);
+      else if (e.s === 'last') hudRung(isCalm() ? -1 : -2, 0);
+      else if (e.s === 'lapse' && weaponFromCode(e.w) === 'zerohour') {
+        hudRung(-1, 0);
+        hudBanner('Zero Hour stopped', 'gem');
+      }
       break;
     case 'boom': {
       // Through the floor, before you hear it.

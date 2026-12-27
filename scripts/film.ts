@@ -14,6 +14,7 @@
  *   --time                  no film: how long a frame takes, to compare two builds
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
+ *   --star=vex              who the first player is
  *   --camera=behind         from behind them (with --you), and --yaw= --pitch= in degrees to hold it there
  *   --zoom=7.8              tiles from the top of the screen to the bottom
  *   --show=clear            fewest, clear or full: how much smoke
@@ -49,6 +50,7 @@ const shot: Shot = {
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? ZOOMS.medium), ...(opt.show ? { show: opt.show as Shot['show'] } : {}), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(opt.star ? { star: opt.star } : {}),
   ...(eye ? { eye: { x: eye[0]!, y: eye[1]!, z: eye[2]!, yaw: eye[3]!, pitch: eye[4]!, fov: eye[5] ?? 58 } } : {}),
   ...(opt.camera ? { camera: opt.camera as Shot['camera'] } : {}),
   ...(opt.yaw ? { yaw: Number(opt.yaw) } : {}),

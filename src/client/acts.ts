@@ -44,6 +44,28 @@ const ACT_LOOK: Record<ActId, ActLook> = {
   nip: { color: '#ffffff', sparks: 5 },
   leave: { word: 'honk.', color: '#ffffff', size: 0.5, dust: 5 },
   cling: { word: 'HOLD ON', color: '#ff8ab8', size: 0.6, sparks: 8, own: true, kick: 0.2 },
+  // The Hall of Fame. Few words, and none of them funny. Most of what these look like is drawn by fame.ts, in 3D, and by the flat stage for itself.
+  shot: { color: '#ffe08a' },
+  scope: { color: '#8fe8ff' },
+  charge: { color: '#ffb84a' },
+  beam: { color: '#ffb84a' },
+  draw: { color: '#bfe4ff' },
+  loose: { color: '#bfe4ff' },
+  stuck: { word: 'STUCK', color: '#ff9a4a', size: 0.8, sparks: 8, ring: 0.8, kick: 0.2 },
+  punch: { color: '#ffb14a' },
+  slam: { color: '#a98bff' },
+  suck: { color: '#7fe0ff' },
+  grip: { color: '#7fe0ff', ring: 0.8, sparks: 5 },
+  fling: { color: '#7fe0ff', ring: 1.1, dust: 4, kick: 0.3 },
+  gulp: { word: 'SHIELD UP', color: '#8fe8ff', size: 0.5, ring: 0.9, own: true },
+  pop: { word: 'SHIELD BROKEN', color: '#8fe8ff', size: 0.62, ring: 1.3 },
+  vanish: { color: '#c9b8ff', ring: 0.8 },
+  seen: { word: 'VISIBLE', color: '#c9b8ff', size: 0.5, own: true },
+  swarm: { word: 'SWARM', color: '#ffb52e', size: 0.8, sparks: 8 },
+  sting: { color: '#ffb52e', sparks: 3 },
+  air: { word: 'GUNSHIP INBOUND', color: '#ff7a5c', size: 0.7 },
+  toll: { color: '#ff5a4a' },
+  last: { color: '#ffd9a0' },
 };
 /** The same thing is not called the same thing in every department. */
 const CALLED: Partial<Record<string, Partial<Record<ActId, string>>>> = { chair: { scoop: 'HAVE A SEAT', crash: 'MEETING OVER' } };

@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The latest audio is on `feat/prop-hit-audio`**, based on PR 26 and including the sound changes from PR 25. Check branch names on GitHub because parallel work can change PR numbering.
+**`main` holds one README and nothing else. The newest work is on `feat/phase-2.0-hall-of-fame`**, based on ChatGPT's `feat/prop-hit-audio` (PR 27), so it has all of the audio up to there. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/prop-hit-audio
+    git checkout feat/phase-2.0-hall-of-fame
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -20,7 +20,7 @@ mode until he approves all of Phase 1.95; one checkpoint at a time, then stop an
 
 **After Hours**: a multiplayer party game for desktop browsers, up to eight friends. Eight dysfunctional owls try to get into The Roost, a
 nightclub, on one increasingly disastrous night. 3D (Three.js), seen from behind your owl or from overhead, an authoritative Node server, physics that write the jokes, React
-menus. Thirteen maps, eight owls, sixteen weapons, five big events. No accounts, database, paid services or secrets. The repository is public.
+menus. Thirteen maps, eight owls, thirty weapons, five big events. No accounts, database, paid services or secrets. The repository is public.
 
 ## Branches and pull requests
 
@@ -54,9 +54,10 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 22 | `feat/phase-1.98-things-meet-things` | 21 | Everything above, and: the Suspicious Umbrella, the Shopping Cart, the grapple, every older weapon finished against the terrain, [ITEM_CATALOG.md](ITEM_CATALOG.md) |
 | 23 | `feat/map-soundscapes` | 22 | **ChatGPT's**, Audio 5: map ambience, Gate 13 announcements, hazards and new weapon actions |
 | 24 | `feat/after-dark-audio` | 23 | **ChatGPT's**, Audio 6: movement, distant sounds, street interactions, and the recordings for the three below |
-| Gameplay | `feat/phase-1.99-chair-label-goose` | 24 | The Office Chair, the Return Label, the Emotional Support Goose |
-| Audio | `feat/post-and-honk` | Gameplay | Goose inhale, weight-dependent launch and chair tuning |
-| Impact audio | `feat/prop-hit-audio` | PR 26 | Includes the changes from PR 25 and material-specific prop hits |
+| 26 | `feat/phase-1.99-chair-label-goose` | 24 | The Office Chair, the Return Label, the Emotional Support Goose |
+| 25 | `feat/post-and-honk` | 26 | Goose inhale, weight-dependent launch and chair tuning |
+| 27 | `feat/prop-hit-audio` | 26 | **ChatGPT's**: the changes from PR 25, and material-specific prop hits |
+| Newest | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
@@ -76,7 +77,7 @@ is left: PROGRESS.md and ROADMAP.md.
 [MAP_QUALITY.md](MAP_QUALITY.md), and so is a first pass over The Scrapyard; he has not said yet whether that is the standard). In the middle of it he asked for the camera to be behind the player, which is built. Six ideas for maps are in [FUTURE_MAPS.md](FUTURE_MAPS.md): **ideas, not orders**.
 
 **Phase 1.98 is his brief of the evening of 26 December**: more weapons, and "unexpected combinations and physical chain reactions". Its first checkpoint is PR 22 and its second is the chair, label and goose branch, so the five he approved are all built. Next in it:
-whatever he picks from eighteen ideas (**not approved**). The list, with what each one is, is ITEM_CATALOG.md; the order is in ROADMAP.md. He wrote of "detailed descriptions provided with this prompt" for the five. They did not arrive, he was asked for them, and he said "looks good can you keep working" instead. So the five are designed from one line each. If the descriptions turn up, compare.
+whatever he picks from seventeen ideas (**not approved**). The list, with what each one is, is ITEM_CATALOG.md; the order is in ROADMAP.md. He wrote of "detailed descriptions provided with this prompt" for the five. They did not arrive, he was asked for them, and he said "looks good can you keep working" instead. So the five are designed from one line each. If the descriptions turn up, compare.
 
 **Before that:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of
 the 26th he was sent the game, a tour and a sheet of pictures, and asked which map is his favorite and which is the weakest. He answered on the 26th: very happy with the variety, no more maps for now, make these ones better.
@@ -87,6 +88,7 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 
 | He said | So |
 | --- | --- |
+| Weapons with "very similar mechanics / feelings" to the most famous ones in games, and then: "They should be cool more so than funny" | Fourteen of them, **with no jokes in them** (HALL_OF_FAME.md). Everything else stays silly |
 | "I like the camera", then on 26 December: "I want to change the camera view to being 3rd person where the camera follows your character from behind like Fortnite" | **Behind is the default now.** The old one is kept in Settings (CAMERA.md) |
 | "Too many weapons spawn". "I want players to appreciate and experiment with whatever they find" | Balanced supply, five settings (WEAPONS.md) |
 | "it's just a kill feed like in call of duty, there shouldn't be a giant text box that pops up for when someone dies" | One line, top right. No box (DECISIONS.md 98) |
@@ -133,7 +135,7 @@ during play; and not without asking: React Three Fiber, Drei, react-three-rapier
 
 1. **The bat.** `terrain.test.ts` holds it to the inch now: 15.1 tiles. Anything that changes falling, drag or `SPENT` changes the bat.
 2. **Lists that travel**: `WEAPONS`, `THINGS`, `ZONE_KINDS`, `SNACKS`. They are sent by position. Add at the end, never sort or remove.
-3. **`PROTOCOL_VERSION`** (16) goes up whenever the shape of a message does.
+3. **`PROTOCOL_VERSION`** (20) goes up whenever the shape of a message does.
 4. **A layout and its art are two files.** Change `sim/chaos/<map>.ts` and you must run `npm run models -- <map>` and commit the `.glb`. A test fails if you forget.
 5. **Shared coordinates.** The Strip and The Roost District contain The Corner at the same coordinates, and the lobby, bouncer and waiting places rely on it. The
    Scrapyard contains the old test yard the same way, and about fifteen tests and eleven film scenes are staged on it.
@@ -148,6 +150,7 @@ during play; and not without asking: React Three Fiber, Drei, react-three-rapier
 14. **The portable file loads Three.js from jsdelivr. The real game must not** load anything from other sites.
 15. **`.github/films.json`** starts several long GitHub jobs whenever it changes on a pushed branch. Change it only to film something.
 16. **The care package has a heart, not a red cross**, and Windows 98's screens are drawn for this game. Real emblems are not ours.
+17. **The Hall of Fame is not funny.** He asked for that. No puns in those fourteen, and no making them look more like the originals either.
 
 ## Installing, testing, filming
 
@@ -210,7 +213,7 @@ All 88, with reasons, are in DECISIONS.md. The ones people ask about:
 **Bugs:** none known in the game. PROGRESS.md lists its limits. One test, "two players walk up to each other and fight", timed out once on a slow GitHub machine and then hung for 40
 minutes. It now waits longer and cannot hang.
 
-1. **The stack.** Sixteen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
+1. **The stack.** Two dozen unmerged pull requests. A fix in an early one means carrying it through all the later ones, so put fixes on the newest branch.
 2. **Real speed in 3D is unknown.** Drawn in software: up to 233 draw calls and 1.24 million triangles on any map, against 400 allowed calls. If a PC struggles, look first at antialiasing plus glow, then triangles.
 3. **The server works harder than it did.** One full room now takes 10 to 13% of a core here (it was 9%), and 131 MB. The free host allows about 10% of one. Measure there first (TESTING.md).
 4. **The models are big**: 121 MB in the repository, 19 MB as sent, about 1.2 MB of that for each map when it is first played. Every rebuild adds megabytes to the history for good, so commit a `.glb` once, when it is finished.

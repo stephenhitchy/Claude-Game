@@ -43,21 +43,31 @@ export function painted(mesh: Mesh): BufferGeometry {
   return g;
 }
 
-/** One plunger, twice, crossed: the weapon as it is carried. What it fires is the one it was made from. */
-export function doubled(one: BufferGeometry): BufferGeometry {
+/** The same numbers, written out plainly, so that two models can be put in one. */
+function plainly(one: BufferGeometry): BufferGeometry {
   const plain = one.clone();
   for (const [name, a] of Object.entries(plain.attributes)) {
     const out = new Float32Array(a.count * a.itemSize);
     for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
     plain.setAttribute(name, new Float32BufferAttribute(out, a.itemSize));
   }
+  return plain;
+}
+export const together = (...parts: BufferGeometry[]): BufferGeometry => mergeGeometries(parts.map(plainly)) ?? parts[0]!;
+
+/** One plunger, twice, crossed: the weapon as it is carried. What it fires is the one it was made from. */
+export function doubled(one: BufferGeometry): BufferGeometry {
+  const plain = plainly(one);
   const lean = (a: number) => plain.clone().scale(1.08, 1.08, 1.08).rotateZ(a).translate(-a * 0.12, 0, a * 0.09);
   return mergeGeometries([lean(0.5), lean(-0.5)]) ?? one;
 }
 
 /** Things that are one model and two names, so nobody downloads it twice. The cart is a `trolley` until somebody has let go of it. */
 export function again(shelf: Map<string, BufferGeometry>): void {
-  for (const [name, of] of [['basket', 'trolley'], ['swivel', 'chair'], ['honker', 'goose']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
+  // A glove is a box with a fist on the end of it, until somebody presses the button.
+  const [box, fist] = [shelf.get('piston_box'), shelf.get('piston_fist')];
+  if (box && fist && !shelf.has('piston')) shelf.set('piston', together(box, fist.clone().scale(0.82, 0.82, 0.82).translate(0, 0.34, 0.42)));
+  for (const [name, of] of [['basket', 'trolley'], ['swivel', 'chair'], ['honker', 'goose'], ['bees', 'bee']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
 }
 
 let pending: Promise<Library> | null = null;

@@ -89,7 +89,7 @@ export function pollPad(now = performance.now()): void {
   if (round && gaze.on) {
     // The right stick turns your head. Slow near the middle, for aiming.
     const { look, lookFlip } = app.get().settings;
-    const k = Math.min(0.05, Math.max(0, (now - turned) / 1000)) * look;
+    const k = (Math.min(0.05, Math.max(0, (now - turned) / 1000)) * look) / gaze.zoom;
     const push = Math.hypot(ax, ay);
     turn(ax * push * 3.6 * k, ay * push * 2.3 * k * (lookFlip ? -1 : 1));
   }

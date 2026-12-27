@@ -12,6 +12,7 @@ import { blocks, footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { type Jet, Signals } from '../signals.ts';
 import { adorn, drawAura, drawPad, drawSnack, drawHole, drawLid, drawNote, drawParty, drawRope } from './oddments.ts';
+import { FlatFame } from './fame.ts';
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
@@ -90,6 +91,7 @@ export class Stage implements StageLike {
   private measuredAt = -1;
   private raf = 0;
   private readonly fx = new Effects('medium');
+  private readonly fame = new FlatFame();
   private animators = new Map<number, Animator>();
   private shows: Show[] = [];
   private lens: Show | null = null;
@@ -183,7 +185,11 @@ export class Stage implements StageLike {
     const champ = winner && world.owls.find((o) => o.slot === winner.slot);
     if (champ) return aim(isoX(champ.x, champ.y), isoY(champ.x, champ.y) - 0.8, Math.min(74, f.w / 7, f.h / 4.2));
     const zoom = Math.max(fit, Math.min(this.w, this.h) < 560 ? 25 : 30);
-    const me = world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot);
+    const you = world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot);
+    // On the telephone to a helicopter, what matters is where the helicopter is. Through a scope, it is what is over there.
+    const up = you?.calling ? world.things?.find((t) => t.kind === 'chopper' && t.mode === you.slot + 1) : null;
+    const far = you?.aiming && you.weapon ? Math.min(7.5, (weapon(you.weapon).gun?.zoom ?? 0) * 3.2) : 0;
+    const me = you && (up ? { ...you, x: up.x, y: up.y, z: up.z } : far ? { ...you, x: you.x + Math.cos(you.aim) * far, y: you.y + Math.sin(you.aim) * far } : you);
     if (zoom <= fit * 1.02 || !me) return { ...mid, zoom };
     const halfW = this.w / zoom / 2;
     const halfH = this.h / zoom / 2;
@@ -396,6 +402,7 @@ export class Stage implements StageLike {
     }
     if (world.show) drawOverhead(c, this.map, world.show, top, this.time, src.calm);
     this.fx.drawAir(c);
+    this.fame.draw(c, dt, world, world.owls.find((o) => o.slot === src.room?.players.find((p) => p.id === src.you)?.slot)?.slot ?? -1);
     if (src.scene !== 'title') this.labels(src, world);
     this.drawLens(dt);
   }
@@ -611,7 +618,7 @@ export class Stage implements StageLike {
           c.save();
           c.translate(isoX(o.x, o.y), isoY(o.x, o.y, floor));
           const k = 1 / (1 + up * 0.2);
-          c.fillStyle = `rgba(17,25,54,${0.42 * k})`;
+          c.fillStyle = `rgba(17,25,54,${o.unseen && !me ? 0 : 0.42 * k})`;
           c.beginPath();
           c.ellipse(0, 0, 0.5 * k, 0.25 * k, 0, 0, TAU);
           c.fill();
@@ -625,7 +632,7 @@ export class Stage implements StageLike {
             c.restore();
           }
           c.scale(OWL_SCALE * (o.big ? 1.45 : 1), OWL_SCALE * (o.big ? 1.45 : 1));
-          drawOwl(c, { ...pose, color: colorHex(look.color), hat: look.hat });
+          drawOwl(c, { ...pose, color: colorHex(look.color), hat: look.hat, ...(o.unseen ? { veil: me ? 0.34 : 0 } : {}) });
           if (around.leading && src.scene !== 'title' && !pose.spin) crown(c, this.time);
           c.restore();
         };
@@ -667,6 +674,7 @@ export class Stage implements StageLike {
   private reset(): void {
     this.signals.clear();
     this.fx.clear();
+    this.fame.clear();
     this.animators.clear();
     this.shows = [];
     this.lens = null;
@@ -751,6 +759,10 @@ export class Stage implements StageLike {
       }
       if (t.kind === 'post') {
         if (!t.broken) items.push({ key: t.x + t.y, draw: () => new Pen(c).box('#ff9a3d', t.x - 0.08, t.y - 0.08, 0, 0.16, 0.16, spec.height) });
+        continue;
+      }
+      if (t.kind === 'arrow' || t.kind === 'bees' || t.kind === 'chopper') {
+        items.push({ key: t.kind === 'chopper' ? 9e5 : this.depth(t.x, t.y, t.z, 0.5), draw: () => void this.fame.thing(c, t) });
         continue;
       }
       const floor = t.ground ?? (t.fixed ? t.z : 0);
@@ -1006,7 +1018,7 @@ export class Stage implements StageLike {
     const m = c.getTransform();
     c.setTransform(1, 0, 0, 1, 0, 0);
     for (const o of world.owls) {
-      if (o.dead > 0) continue;
+      if (o.dead > 0 || (o.unseen && o.slot !== src.room?.players.find((q) => q.id === src.you)?.slot)) continue;
       const p = src.room?.players.find((q) => q.slot === o.slot);
       if (p && o.hp !== null && o.hp < HEALTH && src.room?.phase === 'playing') {
         // Health floats overhead only once there is something to report.
@@ -1133,7 +1145,7 @@ export class Stage implements StageLike {
           break;
         case 'hit': {
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
-          fx.hit(e.m as Parameters<Effects['hit']>[0], x, y, z, e.d, e.a / 100, e.f / 100, colorHex(look(e.p).color), !!e.c, calm);
+          fx.hit(e.m as Parameters<Effects['hit']>[0], x, y, z, e.d, e.a / 100, e.f / 100, colorHex(look(e.p).color), !!e.c, calm, e.w !== undefined);
           this.animator(e.p).onHit(e.d, e.f / 100, e.m);
           // The camera feels what happens to you, and a little of the rest.
           const near = e.p === mine || e.by === mine;
@@ -1185,6 +1197,7 @@ export class Stage implements StageLike {
         }
         case 'act': {
           const g = actLook(e);
+          this.fame.hear(e, world.owls.find((o) => o.slot === e.p), fx);
           if (g.word) fx.number(e.x / 100, e.y / 100, e.z / 100 + 1.3, g.word, g.color, (g.size ?? 0.6) * 1.1);
           for (let i = 0; i < (g.dust ?? 0); i++) fx.dust(e.x / 100, e.y / 100);
           break;

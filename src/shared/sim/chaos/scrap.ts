@@ -58,7 +58,7 @@ export const DOG = { asleep: 0, awake: 1, chase: 2, home: 3, friend: 4 } as cons
 const BITE = { near: 0.85, dmg: 28, speed: 7.6, ears: 9, growl: 0.75, bored: 3.2, cool: 0.85, again: 2.4, loyal: 18 } as const;
 const HUM = { warn: 0.95, high: 3.5, along: 5.2, drop: 0.5, rest: 7 } as const;
 /** Weapons are not things that carry current. They are things that a magnet would like. */
-const MAGNETIC: ReadonlySet<WeaponId> = new Set<WeaponId>(['pan', 'button', 'mic', 'disco', 'drink', 'umbrella', 'trolley', 'chair']);
+const MAGNETIC: ReadonlySet<WeaponId> = new Set<WeaponId>(['pan', 'button', 'mic', 'disco', 'drink', 'umbrella', 'trolley', 'chair', 'lance', 'sniper', 'gunship', 'zerohour', 'bow', 'graviton', 'aurum']);
 const tierUp = (id: WeaponId) => RARITIES[min(RARITIES.length - 1, RARITIES.indexOf(weapon(id).rarity) + 1)]!;
 
 export class Scrap {

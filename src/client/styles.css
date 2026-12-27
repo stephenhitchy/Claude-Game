@@ -445,6 +445,46 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 @keyframes throb { 50% { border-color: var(--rose); } }
 .hp span { position: relative; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 
+/* Something round you, that goes before you do. */
+.guard { --gn: 0; position: relative; display: none; width: 236px; height: 22px; margin-bottom: -4px; border: 4px solid var(--ink); border-radius: 0 9px 0 0; overflow: hidden; background: #0f2246; }
+.guard.on { display: block; }
+.guard i { position: absolute; inset: 0 auto 0 0; width: calc(100% * var(--gn)); background: linear-gradient(#d8f6ff, #4fb8ff 45%, #1f76e0); transition: width 110ms ease-out; }
+.guard span { position: absolute; right: 8px; top: 1px; font: 400 15px/1 var(--display); color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.guard.soak { animation: soak 320ms ease-out; }
+@keyframes soak { 0% { filter: brightness(2); transform: translateX(-5px); } 100% { filter: none; transform: none; } }
+
+/* Down the sights of a gunship. No colour up there, and nothing to hide behind. */
+.gunner { position: absolute; inset: 0; pointer-events: none; backdrop-filter: grayscale(1) contrast(1.35) brightness(1.12); background: repeating-linear-gradient(rgba(10, 14, 24, .13) 0 1px, transparent 1px 3px), radial-gradient(circle, transparent 52%, rgba(6, 9, 18, .72)); }
+.gun-corner { position: absolute; width: 58px; height: 58px; border: solid #eef3ff; border-width: 4px 0 0 4px; }
+.gun-corner.a { left: 17%; top: 17%; }
+.gun-corner.b { right: 17%; top: 17%; transform: rotate(90deg); }
+.gun-corner.c { right: 17%; bottom: 17%; transform: rotate(180deg); }
+.gun-corner.d { left: 17%; bottom: 17%; transform: rotate(-90deg); }
+.gun-cross { position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px; border: 2px solid rgba(238, 243, 255, .8); background: linear-gradient(#eef3ff, #eef3ff) 50% 0 / 2px 40% no-repeat, linear-gradient(#eef3ff, #eef3ff) 50% 100% / 2px 40% no-repeat, linear-gradient(#eef3ff, #eef3ff) 0 50% / 40% 2px no-repeat, linear-gradient(#eef3ff, #eef3ff) 100% 50% / 40% 2px no-repeat; }
+.gunner-info { position: absolute; right: var(--right); bottom: var(--bottom); padding: 10px 16px 15px; text-align: right; background: rgba(8, 11, 22, .82); color: #eef3ff; }
+.gunner-info strong { display: block; font: 400 26px/1.1 var(--display); }
+.gunner-info span { font-size: 14px; font-weight: 600; }
+.gunner-info i { --left: 1; position: absolute; left: 0; bottom: 0; height: 5px; width: calc(100% * var(--left)); background: #eef3ff; }
+
+.hud:has(.gunner) .arms, .hud:has(.gunner) .look-hint { opacity: 0; }
+/* Ten seconds. */
+.zero { position: absolute; left: 50%; top: calc(var(--top) + 78px); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 5px 22px 5px 16px; background: #0b0d18; color: #fff; border: 4px solid #ff2f3c; border-radius: 6px; white-space: nowrap; }
+.zero > strong { min-width: 118px; text-align: center; font: 400 60px/1 var(--display); color: #ff3b46; font-variant-numeric: tabular-nums; animation: tolled 420ms ease-out; }
+@keyframes tolled { 0% { transform: scale(1.35); } 100% { transform: none; } }
+.zero p { display: grid; gap: 2px; margin: 0; }
+.zero em { font: normal 400 28px/1 var(--display); }
+.zero span { font-weight: 700; font-size: 15px; color: #ffb9bd; }
+.zero-soon { background: #3a0a12; }
+.zero-yours { border-color: var(--lamp); }
+.zero-yours > strong { color: var(--lamp); }
+.zero-yours span { color: #ffe6b0; }
+/* Nothing goes over the clock. */
+.hud:has(.zero) .banner:not(.news) { top: calc(var(--top) + 172px); }
+/* Once, and slowly. It is not a strobe. */
+.whiteout { position: absolute; inset: 0; pointer-events: none; background: #fff6e6; animation: whiteout 1500ms ease-out forwards; }
+@keyframes whiteout { 0% { opacity: 0; } 14% { opacity: .92; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .whiteout { display: none; } }
+
 .arms { display: flex; align-items: flex-end; gap: 9px; }
 .arms-name { text-align: right; padding: 0 2px 8px; font-size: 14px; font-weight: 700; line-height: 1.75; text-shadow: 0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 3px var(--ink); }
 .arms-name strong { display: block; font: 400 25px/1.1 var(--display); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: none; }
@@ -591,6 +631,17 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
   .health { margin: 0; }
   .hp { width: 164px; height: 30px; border-radius: 8px; font-size: 19px; }
   .hp .hp-marks { left: 0; }
+  .guard { width: 130px; height: 17px; border-radius: 8px 8px 0 0; border-width: 3px; }
+  .guard span { font-size: 12px; top: 0; }
+  .zero { top: calc(var(--top) + 60px); padding: 2px 12px 2px 8px; gap: 8px; }
+  .zero > strong { font-size: 38px; min-width: 76px; }
+  .zero em { font-size: 19px; }
+  .zero span { font-size: 12px; }
+  .gunner-info { padding: 5px 10px 9px; }
+  .gunner-info strong { font-size: 18px; }
+  .gunner-info span { font-size: 12px; }
+  .gun-corner { width: 34px; height: 34px; }
+  .gun-cross { width: 84px; height: 84px; margin: -42px; }
   .hp i { width: calc(100% * var(--hpn, 1)); }
   .spells { position: absolute; left: 0; bottom: 100%; margin: 0 0 3px; }
   .spells li { width: 120px; }

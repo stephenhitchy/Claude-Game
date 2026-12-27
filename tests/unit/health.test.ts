@@ -10,7 +10,8 @@ import { Bot } from '../../src/shared/sim/bot.ts';
 import { SNACKS } from '../../src/shared/sim/chaos/food.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { HEALTH, RESPAWN } from '../../src/shared/sim/chaos/settings.ts';
-import { WEAPONS } from '../../src/shared/sim/chaos/weapons.ts';
+import { LEGENDS } from '../../src/shared/sim/chaos/legends.ts';
+import { weapon, WEAPONS } from '../../src/shared/sim/chaos/weapons.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { KillEvent } from '../../src/shared/sim/round.ts';
@@ -20,7 +21,10 @@ const real = (o: ConstructorParameters<typeof Street>[0] = {}) => new Street({ r
 
 describe('a lot of health', () => {
   test('no single swing, shot or shove takes more than a third of it', () => {
-    for (const w of Object.values(WEAPONS)) assert.ok((w.damage ?? 0) <= HEALTH / 3, `${w.name} does ${w.damage}`);
+    // Except for the two that say so first: a second and a half of red line, and ten seconds of bell. Both are legendary.
+    const warned = new Set(['lance', 'zerohour']);
+    for (const w of Object.values(WEAPONS)) assert.ok((w.damage ?? 0) <= HEALTH / 3 || (warned.has(w.id) && w.rarity === 'legendary'), `${w.name} does ${w.damage}`);
+    assert.ok(weapon('lance').windup >= 1.5 && weapon('lance').damage < HEALTH && LEGENDS.bell.lasts >= 10);
   });
   test('a knock-out lasts ten seconds, and then you have all of it back', () => {
     const s = real();

@@ -44,14 +44,15 @@ export interface WeaponSpec {
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
   /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise, `ride` gets you in it, `roll` sends it
-   * off to get somebody, `sign` puts it on yourself, `free` lets it go and hopes for the best. */
-  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride' | 'roll' | 'sign' | 'free';
+   * off to get somebody, `sign` puts it on yourself, `free` lets it go and hopes for the best. `shoot` is a straight line, `charge` is a
+   * very straight one after `windup` seconds of holding the button, `draw` lets go when you do, `slam` is everybody round you, and `punt` is a draught. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride' | 'roll' | 'sign' | 'free' | 'shoot' | 'charge' | 'draw' | 'slam' | 'punt';
   /**
    * `pump` is held down, and does something when it is let go: a tap is one thing and a hold is another. `shelter` is held as well, for as long as you
    * like. The rest happen on the click: `self` does it to yourself, `cling` holds on instead of letting go, `shove` sends it off without you, `sit` is the
-   * other way about, `address` puts it on somebody else, `sic` lets it go at somebody.
+   * other way about, `address` puts it on somebody else, `sic` lets it go at somebody. `scope` is held: slower, and straighter. `suck` is held until something comes.
    */
-  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | 'sit' | 'address' | 'sic' | null;
+  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | 'sit' | 'address' | 'sic' | 'scope' | 'suck' | null;
   /** What the primary uses up, if not one. */
   costs?: number;
   damage: number;
@@ -73,6 +74,30 @@ export interface WeaponSpec {
   windup: number;
   cooldown: number;
   charges: number;
+  /** For the ones that shoot (guns.ts). Angles are radians either side. */
+  gun?: {
+    spread: number;
+    /** Through the scope, once it has been up for `settle` seconds, and what that is worth in damage. */
+    steady?: number;
+    settle?: number;
+    scoped?: number;
+    /** What a shot adds to `bloom`, 0 to 1, and how far all of it opens the spread. */
+    heats?: number;
+    bloom?: number;
+    /** How many it goes through first. */
+    pierce?: number;
+    /** Half as wide as this. A fist is wider than a bullet. */
+    fat?: number;
+    /** What it does to whoever is holding it. */
+    kick: number;
+    loud?: number;
+    /** More for somebody with their feet off the ground. */
+    crits?: boolean;
+    /** How much closer the scope brings everything. */
+    zoom?: number;
+  };
+  /** The buttons that slow you down while they are held. */
+  steady?: number;
   throwSpeed: number;
   /** Relative chance of appearing, among others as rare. 0 never does. */
   weight: number;
@@ -236,12 +261,150 @@ export const WEAPONS = {
     damage: 13, thrown: 0, kind: 'bite', knockback: 9, lift: 4.5, stun: 0.12, shove: 0,
     range: 1, arc: 0, windup: 0.14, cooldown: 0.6, charges: 1, throwSpeed: 10, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
   },
+  // The Hall of Fame (HALL_OF_FAME.md): how fourteen of the most famous things anybody ever picked up in a game feel. The names and the designs are ours.
+  maul: {
+    id: 'maul', name: 'Thunder Maul', a: 'a thunder maul',
+    description: 'A war hammer with a storm shut inside its head. It clears the ground around you, and turns back anything in the air.',
+    hint: 'Click to slam. Everything near you is thrown. Slam while you are in the air to launch yourself.',
+    counterplay: 'It takes nearly half a second to land. Jump over the wave, or stay out of reach.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'slam', secondary: null,
+    damage: 64, thrown: 0, kind: 'crack', knockback: 21, lift: 12, stun: 0.6, shove: 30,
+    range: 3.1, arc: 0, windup: 0.4, cooldown: 0.85, charges: 6, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+  },
+  lance: {
+    id: 'lance', name: 'Sunlance', a: 'a sunlance',
+    description: 'A shoulder cannon that takes a second and a half to charge, and then burns through everything in front of it.',
+    hint: 'Hold click until it fires. It goes through people, cars and whatever is behind them.',
+    counterplay: 'A line of light marks the target while it charges. Break the line, or hit them first.',
+    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'charge', secondary: null,
+    damage: 190, thrown: 0, kind: 'blast', knockback: 23, lift: 8, stun: 0.7, shove: 60,
+    range: 34, arc: 0, windup: 1.5, cooldown: 0.9, charges: 3, throwSpeed: 0, weight: 8, muts: [], modes: ['mayhem'],
+    gun: { spread: 0, fat: 0.22, kick: 9, loud: 6 }, steady: 1,
+  },
+  comet: {
+    id: 'comet', name: 'Comet Charge', a: 'a comet charge',
+    description: 'Burns onto whatever it touches and goes with it. The blast follows in less than two seconds.',
+    hint: 'Throw it. It sticks to people, vehicles and walls.',
+    counterplay: 'If it is on you, get to water, or take it back to whoever threw it.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 78, thrown: 0, kind: 'blast', knockback: 16, lift: 12, stun: 0.5, shove: 22,
+    range: 2.5, arc: 0, windup: 0.1, cooldown: 0.65, charges: 3, throwSpeed: 17, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
+  sniper: {
+    id: 'sniper', name: 'Longwatch Rifle', a: 'a Longwatch rifle',
+    description: 'A bolt-action rifle with the reach of the whole map. Two clean hits through the scope end a fight.',
+    hint: 'Hold right click to use the scope. Click to fire. Each shot needs a new round in the chamber.',
+    counterplay: 'The scope glints when it is up. Close the distance and it is at its worst.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
+    damage: 100, thrown: 0, kind: 'crack', knockback: 17, lift: 6, stun: 0.45, shove: 26,
+    range: 44, arc: 0, windup: 0.03, cooldown: 1.25, charges: 5, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+    gun: { spread: 0.075, steady: 0, settle: 0.17, scoped: 1.65, pierce: 1, kick: 5, loud: 4, crits: true, zoom: 2.6 }, steady: 2,
+  },
+  gunship: {
+    id: 'gunship', name: 'Nightjar Gunship', a: 'a gunship',
+    description: 'Calls a gunship over the battlefield. You are on its cannon for nine seconds.',
+    hint: 'Q calls it. Move to aim, hold click to fire. You cannot move your body while you do.',
+    counterplay: 'Get under a roof. Or find whoever called it, and hit them.',
+    rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 25, thrown: 0, kind: 'object', knockback: 2.6, lift: 2.4, stun: 0.05, shove: 12,
+    range: 1.35, arc: 0, windup: 0.7, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 6, muts: [], modes: ['mayhem'],
+  },
+  zerohour: {
+    id: 'zerohour', name: 'Zero Hour', a: 'Zero Hour',
+    description: 'Ten seconds after it is set off, nobody else is left standing.',
+    hint: 'Q starts the countdown. Stay alive until it ends.',
+    counterplay: 'Everybody can see who started it. Knock them out before zero and it stops.',
+    rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 420, thrown: 0, kind: 'blast', knockback: 27, lift: 17, stun: 1, shove: 26,
+    range: 60, arc: 0, windup: 0.9, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 4, muts: [], modes: ['mayhem'],
+  },
+  bow: {
+    id: 'bow', name: 'Moonstring Bow', a: 'a moonstring bow',
+    description: 'A recurve bow with a string of cold light. The longer the draw, the harder and straighter it flies.',
+    hint: 'Hold click to draw. Let go to loose. A full draw hits hardest.',
+    counterplay: 'You can see the draw. Sidestep the arrow, or send it back.',
+    rarity: 'common', category: 'standard', slot: 'weapon', primary: 'draw', secondary: null,
+    damage: 66, thrown: 0, kind: 'object', knockback: 13, lift: 4.5, stun: 0.25, shove: 16,
+    range: 22, arc: 0, windup: 0.85, cooldown: 0.22, charges: 10, throwSpeed: 29, weight: 9, muts: ['triplets'], modes: ['mayhem'],
+    gun: { spread: 0, kick: 0 }, steady: 1,
+  },
+  veil: {
+    id: 'veil', name: 'Veil Potion', a: 'a veil potion',
+    description: 'Drink it and your body disappears. What you wear and what you carry do not.',
+    hint: 'Q to drink. Nobody can see you for nine seconds. Attacking gives you away for a moment.',
+    counterplay: 'Watch for a weapon with nobody behind it, and for dust and splashes.',
+    rarity: 'rare', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 0, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 0, arc: 0, windup: 0.45, cooldown: 1, charges: 1, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+  },
+  magnum: {
+    id: 'magnum', name: 'Midnight Magnum', a: 'a Midnight magnum',
+    description: 'Six rounds, and every one of them counts. It kicks like nothing else its size.',
+    hint: 'Click to fire. Six heavy shots.',
+    counterplay: 'There is half a second between shots, and there are only six.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
+    damage: 56, thrown: 0, kind: 'crack', knockback: 12.5, lift: 5, stun: 0.25, shove: 24,
+    range: 16, arc: 0, windup: 0.04, cooldown: 0.56, charges: 6, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+    gun: { spread: 0.018, heats: 0.5, bloom: 0.09, kick: 4.5, loud: 4, crits: true },
+  },
+  graviton: {
+    id: 'graviton', name: 'Graviton Caster', a: 'a graviton caster',
+    description: 'Bends gravity. Take hold of anything loose, keep it in front of you, and launch it.',
+    hint: 'Hold right click to pull something in. Click to launch it.',
+    counterplay: 'What they are holding covers their front, and only their front. Flank them.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'punt', secondary: 'suck',
+    damage: 12, thrown: 0, kind: 'blast', knockback: 15, lift: 6, stun: 0.3, shove: 36,
+    range: 2.7, arc: 1.1, windup: 0.05, cooldown: 0.5, charges: 10, throwSpeed: 27, weight: 10, muts: [], modes: ['mayhem'],
+  },
+  aurum: {
+    id: 'aurum', name: 'Aurum Rifle', a: 'a gold rifle',
+    description: 'Solid gold, fully automatic, and as accurate as whoever is holding it.',
+    hint: 'Hold click to fire. Hold right click to steady it.',
+    counterplay: 'It climbs the longer they hold it down. Break the line of sight, and count to thirty-two.',
+    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
+    damage: 15, thrown: 0, kind: 'object', knockback: 1.5, lift: 0, stun: 0, shove: 5,
+    range: 17, arc: 0, windup: 0.01, cooldown: 0.105, charges: 32, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+    gun: { spread: 0.02, steady: 0.008, settle: 0.12, scoped: 1.1, heats: 0.13, bloom: 0.12, kick: 0.35, loud: 1.5, zoom: 1.5 }, steady: 2,
+  },
+  aegis: {
+    id: 'aegis', name: 'Aegis Flask', a: 'an aegis flask',
+    description: 'Puts a shield round you that breaks before you do. Two draughts, and they add up.',
+    hint: 'Q to drink, and hold still for a moment. A shield on top of your health.',
+    counterplay: 'It takes over a second to drink. One good hit stops it.',
+    rarity: 'uncommon', category: 'standard', slot: 'item', primary: 'press', secondary: null,
+    damage: 0, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 0, arc: 0, windup: 1.2, cooldown: 0.4, charges: 2, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+  },
+  piston: {
+    id: 'piston', name: 'Piston Fist', a: 'a piston fist',
+    description: 'A steel fist on a coiled spring. It hits something five metres away as if you were standing next to it.',
+    hint: 'Click to punch. Punch a wall or the ground to launch yourself.',
+    counterplay: 'It goes out in a straight line, and it has to come all the way back.',
+    rarity: 'common', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
+    damage: 24, thrown: 0, kind: 'object', knockback: 16, lift: 6.5, stun: 0.4, shove: 30,
+    range: 5.6, arc: 0, windup: 0.13, cooldown: 0.85, charges: 8, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
+    gun: { spread: 0, fat: 0.24, kick: 0.5, loud: 1.5 },
+  },
+  hive: {
+    id: 'hive', name: 'Hornet Nest', a: 'a hornet nest',
+    description: 'Break it, and the swarm hunts whoever is closest.',
+    hint: 'Throw it, and get clear.',
+    counterplay: 'Water and smoke drive them off. Or run past somebody else.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
+    damage: 12, thrown: 0, kind: 'bite', knockback: 0, lift: 0, stun: 0, shove: 8,
+    range: 11, arc: 0, windup: 0.14, cooldown: 0.8, charges: 1, throwSpeed: 13, weight: 8, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
 } as const satisfies Record<string, WeaponSpec>;
 
 export type WeaponId = keyof typeof WEAPONS;
 /** Order is the wire format: append, never reorder without a protocol bump. */
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const weapon = (id: WeaponId): WeaponSpec => WEAPONS[id];
+/** The fourteen that are not a joke (HALL_OF_FAME.md). Nothing says BONK when one of them lands. */
+const SERIOUS: ReadonlySet<string> = new Set(['maul', 'lance', 'comet', 'sniper', 'gunship', 'zerohour', 'bow', 'veil', 'magnum', 'graviton', 'aurum', 'aegis', 'piston', 'hive']);
+export const serious = (what: string | null | undefined): boolean => !!what && SERIOUS.has(what);
+/** Pointed at people, and not swung at them. It stays pointed where they are looking. */
+export const aimed = (id: string | null | undefined): boolean => !!id && ['shoot', 'charge', 'draw', 'punt'].includes(weapon(id as WeaponId).primary);
 export const weaponCode = (id: WeaponId | null | undefined): number => (id ? WEAPON_IDS.indexOf(id) + 1 : 0);
 export const weaponFromCode = (n: number): WeaponId | null => WEAPON_IDS[n - 1] ?? null;
 

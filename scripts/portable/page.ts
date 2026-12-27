@@ -27,6 +27,8 @@ import type { RoundEvent, RoundSnapshot } from '../../src/shared/sim/round.ts';
 import { type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { MEET_SCENES } from '../film/meet.ts';
+import { gaze } from '../../src/client/gaze.ts';
+import { FAME_SCENES } from '../film/fame.ts';
 import { OFFICE_SCENES } from '../film/office.ts';
 import { ROPE_SCENES } from '../film/ropes.ts';
 import { TRICK_SCENES } from '../film/tricks.ts';
@@ -34,6 +36,20 @@ import { YARD_SCENES } from '../film/yard.ts';
 
 /** name, what it shows, seconds, whose camera */
 const SCENES: ReadonlyArray<readonly [string, string, number, number]> = [
+  ['maul', 'Thunder Maul: one swing, and nobody is standing', 4, 0],
+  ['lance', 'Sunlance: hold it, and then a straight line', 4.4, 0],
+  ['comet', 'Comet Charge: it sticks to you', 4.4, 0],
+  ['sniper', 'Longwatch Rifle: one clean shot', 4.2, 0],
+  ['gunship', 'Nightjar Gunship: from the sky', 9.5, 0],
+  ['zerohour', 'Zero Hour: ten seconds', 13.5, 0],
+  ['bow', 'Moonstring Bow: hold it longer, hit harder', 5.8, 0],
+  ['veil', 'Veil Potion: what you hold still shows', 5, 0],
+  ['magnum', 'Midnight Magnum: six, and each one matters', 4.4, 0],
+  ['graviton', 'Graviton Caster: take hold of something, and launch it', 4, 0],
+  ['aurum', 'Aurum Rifle: the one everybody wants', 5, 0],
+  ['aegis', 'Aegis Flask: a second bar, that goes first', 5, 0],
+  ['piston', 'Piston Fist: from five metres away', 3.4, 0],
+  ['hive', 'Hornet Nest: they go for whoever is nearest', 8, 0],
   ['dog', 'The Scrapyard: his name is Biscuit', 6, 0],
   ['fetch', 'The Scrapyard: throw him something and he is your dog', 6, 0],
   ['compactor', 'The Scrapyard: a frying pan goes in, and something worse comes out', 6, 0],
@@ -174,7 +190,7 @@ function watch(i: number): void {
   showing.reel?.stop();
   on = i;
   const [name, text, seconds, who] = SCENES[i]!;
-  const { street, inputs } = (MEET_SCENES[name] ?? OFFICE_SCENES[name] ?? ROPE_SCENES[name] ?? TRICK_SCENES[name] ?? YARD_SCENES[name])!();
+  const { street, inputs } = (FAME_SCENES[name] ?? MEET_SCENES[name] ?? OFFICE_SCENES[name] ?? ROPE_SCENES[name] ?? TRICK_SCENES[name] ?? YARD_SCENES[name])!();
   setRoom(street.m.scores().map((s) => s.slot), street.w.map.id);
   round = new LocalRound(street.m, (_v, _l, _g, tick) => new Map(Object.entries(inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }])));
   you = who;
@@ -216,8 +232,10 @@ function play(): void {
 
 /** What to do once a round is over. */
 let ended: () => void = () => {};
+/** The Hall of Fame is for looking along, so those are seen from over the shoulder. */
+const behind = (): boolean => on >= 0 && SCENES[on]![0] in FAME_SCENES;
 const live = (): StageSource => ({
-  scene: 'arena', calm: false, shake: 0.6, quality: 'high', zoom: innerHeight > innerWidth ? ZOOMS.wide : ZOOMS.medium, show: 'clear', shadows: 'high', bloom: true, room, you: `p${you}`, world: () => world!,
+  scene: 'arena', calm: false, shake: 0.6, quality: 'high', zoom: innerHeight > innerWidth ? ZOOMS.wide : ZOOMS.medium, camera: behind() ? 'behind' : 'above', show: 'clear', shadows: 'high', bloom: true, room, you: `p${you}`, world: () => world!,
 });
 const source = (): StageSource => (showing.reel ? showing.reel.source(live()) : live());
 let stage: Stage3 | null = null;
@@ -246,6 +264,12 @@ async function main(): Promise<void> {
     if (on === -1 && round.over) return ended();
     const out = round.step(Math.min(dt, 100) / 1000);
     world = out.world;
+    const me = behind() ? world.owls.find((o) => o.slot === you) : undefined;
+    if (me) {
+      const by = Math.atan2(Math.sin(me.aim - gaze.yaw), Math.cos(me.aim - gaze.yaw));
+      gaze.yaw += by * (left > SCENES[on]![2] - 0.1 ? 1 : 1 - Math.exp(-dt / 300));
+      gaze.pitch = 0.2;
+    }
     if (out.events.length) stage?.onEvents(out.events as RoundEvent[], source());
     left -= Math.min(dt, 100) / 1000;
     if (left <= 0) {

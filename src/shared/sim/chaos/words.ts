@@ -17,11 +17,16 @@ export function phrase(what: string): string {
   return OTHER[what] ?? WEAPONS[what as WeaponId]?.a ?? THINGS[what as ThingKind]?.a ?? what;
 }
 
+/** For the ones that nobody swings. */
+const SHOTS: Record<string, string> = {
+  'a sunlance': 'fired a sunlance', 'a Longwatch rifle': 'fired a Longwatch rifle', 'a Midnight magnum': 'fired a Midnight magnum', 'a graviton caster': 'fired a graviton caster',
+  'a gold rifle': 'fired a gold rifle', 'a piston fist': 'fired a piston fist', 'a thunder maul': 'slammed a thunder maul',
+};
 const VERB: Partial<Record<Cause['kind'], (w: string) => string>> = {
-  throw: (w) => (w === 'a return label' ? 'posted something' : w === 'an emotional support goose' ? 'let a goose out' : w === 'an office chair' ? 'called a meeting' : `threw ${w}`),
+  throw: (w) => (w === 'a moonstring bow' ? 'loosed an arrow' : SHOTS[w] ? SHOTS[w]! : w === 'a return label' ? 'posted something' : w === 'an emotional support goose' ? 'let a goose out' : w === 'an office chair' ? 'called a meeting' : `threw ${w}`),
   drop: (w) => `set down ${w}`,
-  swing: (w) => `swung ${w}`,
-  press: (w) => (w === 'a door' ? 'came through a door' : w === 'a loose stone' ? 'stood on the wrong stone' : 'pressed a mystery button'),
+  swing: (w) => (SHOTS[w] ?? `swung ${w}`),
+  press: (w) => (w === 'Zero Hour' ? 'started Zero Hour' : w === 'a gunship' ? 'called in a gunship' : w === 'a door' ? 'came through a door' : w === 'a loose stone' ? 'stood on the wrong stone' : 'pressed a mystery button'),
   bounce: (w) => `sent it back with ${w}`,
   dash: (w) => (w === 'a shopping cart' ? 'got in a shopping cart' : w === 'an office chair' ? 'sat down in an office chair' : w === 'a shaken bottle of soda' ? 'held on to a shaken bottle of soda' : w === 'a belly flop' ? 'jumped on someone' : w === 'a cannonball' ? 'got in the water, all at once' : 'dashed into someone'),
   kick: (w) => `kicked ${w}`,

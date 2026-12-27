@@ -8,6 +8,7 @@ import { STYLE } from '../render/comic.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import { type Box, Grudges, type Heap, labels, type Level, LEVELS, peril, type Peril, Shelf } from './clarity.ts';
 import type { Lens } from './view.ts';
+import { Sights } from './sights.ts';
 
 /**
  * Words and warnings, drawn flat over the scene. The rule for all of it: if
@@ -131,6 +132,8 @@ export class Overlay {
   private speech: { lines: string[]; x: number; y: number; z: number; t: number; life: number } | null = null;
   private sting = { t: 9, a: 0, k: 0 };
   private hush = 0;
+  /** Set by hold(). */
+  private still = 0;
   readonly grudges = new Grudges();
   level: Level = LEVELS.clear;
   /** Parts of the screen that the display is standing on. */
@@ -173,8 +176,13 @@ export class Overlay {
   }
 
   /** A comic-book word, if nobody has said anything for a moment. */
+  /** Not a word from anything for this long, and none of what was already up. */
+  hold(seconds: number): void {
+    this.still = seconds;
+    this.shouts.length = 0;
+  }
   shout(kind: DamageKind, x: number, y: number, z: number, big: number): void {
-    if ((this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
+    if (this.still > 0 || (this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;
     this.hush = 0.32;
     const s = STYLE[kind];
     if (this.level.words < 1 && big < 1) return;
@@ -184,6 +192,7 @@ export class Overlay {
     this.shouts.push({ text: pick(s.words), x, y, z: z + 2.1, t: 0, life: 0.55 + big * 0.12, size: 0.42 + big * 0.3, fill: s.fill, edge: s.edge, rot: (Math.random() - 0.5) * 0.4 });
   }
   say(text: string, x: number, y: number, z: number, fill: string, size = 0.4): void {
+    if (this.still > 0) return;
     this.shouts.push({ text, x, y, z: z + 1.6, t: 0, life: 0.4 + size, size, fill, edge: INK, rot: 0 });
     if (this.shouts.length > 5) this.shouts.shift();
   }
@@ -196,6 +205,7 @@ export class Overlay {
     const { c } = this;
     this.time += dt;
     this.hush -= dt;
+    this.still -= dt;
     this.tally.step(dt);
     this.grudges.step(dt);
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -288,7 +298,10 @@ export class Overlay {
     this.wasDead = me.dead > 0;
     // Nobody loses sight of somebody they are standing behind. The pin is for overhead, and for danger.
     if (mine && (!lens.eye || this.fear > 0.05 || peril(world, mine, o.blast))) this.pin(dt, lens, mine, head, world, o);
-    if (mine && lens.eye && mine.dead <= 0 && o.playing) this.cross(lens, o.calm);
+    if (mine && lens.eye && mine.dead <= 0 && o.playing && !mine.calling) {
+      if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
+      else this.cross(lens, o.calm);
+    }
     this.sting.t += dt;
     if (this.sting.t < 0.55) {
       // An arc on the side it came from.
@@ -353,7 +366,7 @@ export class Overlay {
     const size = Math.max(12, Math.min(lens.h * 0.019, k * 0.15));
     c.font = `700 ${size}px "Fira Sans", system-ui, sans-serif`;
     c.textBaseline = 'top';
-    for (const l of labels(world.owls, o.you, this.grudges)) {
+    for (const l of labels(world.owls.filter((q) => !q.unseen || q.slot === o.you), o.you, this.grudges)) {
       const owl = world.owls.find((q) => q.slot === l.slot)!;
       const p = o.room?.players.find((q) => q.slot === l.slot);
       if (!p) continue;
@@ -466,6 +479,7 @@ export class Overlay {
     this.text(RARITY[spec.rarity].name, at.x, at.y + size * 0.98, size * 0.72, RARITY[spec.rarity].color, INK);
     c.globalAlpha = 1;
   }
+  readonly sights = new Sights();
   private lying: NonNullable<WorldView['things']>[number] | null = null;
 
   private fear = 0;

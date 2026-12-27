@@ -148,11 +148,11 @@ export class Effects {
     if (Math.random() < 0.5) this.decal('feather', x + rand(-0.8, 0.8), y + rand(-0.8, 0.8), 0.16, color);
   }
 
-  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, crit: boolean, calm: boolean): void {
+  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, crit: boolean, calm: boolean, plain = false): void {
     const big = Math.min(1.6, 0.55 + amount / 60 + (crit ? 0.25 : 0));
     if (!calm) this.feathers(x, y, z, color, Math.round(5 + amount * 0.35), a, force);
     // Small knocks do not deserve a word.
-    if (amount >= 8) {
+    if (amount >= 8 && !plain) {
       this.bursts.push({ x: isoX(x, y), y: isoY(x, y, z + 0.8), t: 0, life: 0.42 + big * 0.14, kind, word: amount >= 13 ? pick(STYLE[kind].words) : '', size: amount >= 13 ? big : 0.36, rot: rand(-0.3, 0.3) });
       if (this.bursts.length > 9) this.bursts.shift();
     }

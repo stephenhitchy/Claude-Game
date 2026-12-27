@@ -13,7 +13,7 @@ test('ITEM_CATALOG.md says what the registry says', () => {
 test('nothing is in it twice, and nothing that is only an idea is already in the game', () => {
   const ids = [...WEAPON_IDS, ...NEXT.map((p) => p.id), ...PROPOSED.map((p) => p.id)];
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual([NEXT.length, PROPOSED.length], [0, 18]);
+  assert.deepEqual([NEXT.length, PROPOSED.length], [0, 17]);
 });
 
 test('whoever makes the sounds can find every one of them', () => {

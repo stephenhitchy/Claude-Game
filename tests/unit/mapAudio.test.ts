@@ -36,7 +36,9 @@ test('only the engine passage gets the turbine, and interactive cues fire on the
   assert.equal(toolCue('roll'), 'map-roll');
   assert.equal(toolCue('hook'), 'map-hook');
   // The soda has its own recording. So do the chair, the label and the goose (standbyAudio.test.ts).
-  assert.deepEqual(ACTS.filter(id => !toolCue(id)), ['cling', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave', 'breath']);
+  assert.deepEqual(ACTS.filter(id => !toolCue(id)), ['cling', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave', 'breath',
+    // The Hall of Fame. Stand-ins (audio.ts) until somebody records them.
+    'shot', 'scope', 'charge', 'beam', 'draw', 'loose', 'stuck', 'punch', 'slam', 'suck', 'grip', 'fling', 'gulp', 'pop', 'vanish', 'seen', 'swarm', 'sting', 'air', 'toll', 'last']);
 });
 
 test('train turns are audible once per direction change, never across a seek', () => {

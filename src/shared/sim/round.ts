@@ -40,8 +40,9 @@ export type TaxiRow = [number, number, number, number];
 
 /** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1, what its feet are up to]; z, vz and aim are x100. The last is packAir in movement.ts. */
 /** A thirteenth, for whoever is in or on something that goes somewhere: its id. */
-export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?];
-export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512, sheltered: 1024, fizzing: 2048, labelled: 4096, tagged: 8192 } as const;
+/** And a fourteenth, for whoever has something round them that goes before they do. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?, number?];
+export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512, sheltered: 1024, fizzing: 2048, labelled: 4096, tagged: 8192, aiming: 16384, unseen: 32768, calling: 65536, tolling: 131072 } as const;
 /** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
 export type ThingRow = [number, number, number, number, number, number, number, number];
 export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
@@ -72,7 +73,7 @@ export type RoundEvent =
   // Mayhem. x, y and z are x100; a is an angle x100; w is a weapon code; t is a thing code.
   | { k: 'swing'; p: number; w: number; a: number }
   | { k: 'toss'; p: number; w: number; id: number }
-  | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1; t?: number }
+  | { k: 'hit'; p: number; by: number; d: number; m: string; x: number; y: number; z: number; a: number; f: number; c?: 1; t?: number; g?: number; w?: number }
   | { k: 'clank'; t: number; x: number; y: number; z: number; f: number }
   | { k: 'boom'; x: number; y: number; z?: number; r: number; t: number }
   | { k: 'break'; id: number; t: number; x: number; y: number; z: number; a: number }
@@ -177,7 +178,8 @@ export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'ag
  * Chair: the cart's, and spin. Label: sign, tag, return, post, lapse. Goose: arrive, mind, breath, honk, nip, leave.
  * What each one means, and when, is in AUDIO_EVENTS.md.
  */
-export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board', 'shove', 'scoop', 'kick', 'crash', 'bail', 'hook', 'reel', 'arrive', 'cling', 'roll', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave', 'breath'] as const;
+export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board', 'shove', 'scoop', 'kick', 'crash', 'bail', 'hook', 'reel', 'arrive', 'cling', 'roll', 'spin', 'sign', 'tag', 'return', 'post', 'lapse', 'mind', 'honk', 'nip', 'leave', 'breath',
+  'shot', 'scope', 'charge', 'beam', 'draw', 'loose', 'stuck', 'punch', 'slam', 'suck', 'grip', 'fling', 'gulp', 'pop', 'vanish', 'seen', 'swarm', 'sting', 'air', 'toll', 'last'] as const;
 export type ActId = (typeof ACTS)[number];
 
 /** [phase, x, y, percent of the money still inside] */

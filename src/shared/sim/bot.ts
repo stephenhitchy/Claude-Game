@@ -2,7 +2,8 @@ import { ARENA } from './arena.ts';
 import type { Toy } from './chaos/toys.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { SHOW_IDS } from './chaos/shows.ts';
-import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
+import { THING_KINDS } from './chaos/things.ts';
+import { aimed, weapon, weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input, SPENT } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
 import { STATUS, type RoundSnapshot, type SnackRow } from './round.ts';
@@ -44,6 +45,10 @@ export class Bot {
     this.ways = ways;
     const input = this.forage(snap, loot, dt, gear, ways, toys);
     if (!snap.q) return input;
+    // Both wings on the telephone, and a jump would hang up.
+    if ((snap.q.find((r) => r[0] === this.slot)?.[8] ?? 0) & STATUS.calling) return this.report(input, snap);
+    this.light = null;
+    this.under.clear();
     const out = this.dodge(this.meddle(this.rob(this.fight(input, snap), snap), snap), snap);
     return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
   }
@@ -168,7 +173,7 @@ export class Bot {
     let to = Math.atan2(vy, vx);
     for (const r of snap.p) {
       const q = snap.q!.find((c) => c[0] === r[0]);
-      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || q[12] === my[12]) continue;
+      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || (q[12] ?? -1) === (my[12] ?? -1)) continue;
       const d = Math.hypot(r[1] / 100 - x, r[2] / 100 - y);
       if (d < near) [near, to] = [d, Math.atan2(r[2] / 100 - y, r[1] / 100 - x)];
     }
@@ -194,7 +199,9 @@ export class Bot {
     if ((my[12] ?? -1) >= 0) return this.joyride(snap, me, my);
     this.aboard = 0;
     this.cool--;
+    const w = weaponFromCode(my[4]);
     let near = Infinity;
+    let seen = Infinity;
     let aim = Math.atan2(input.y, input.x);
     for (const r of snap.p) {
       const q = snap.q!.find((c) => c[0] === r[0]);
@@ -202,13 +209,17 @@ export class Bot {
       const dx = (r[1] - me[1]) / 100;
       const dy = (r[2] - me[2]) / 100;
       const d = Math.hypot(dx, dy);
-      if (d < near) {
+      // They cannot see it either.
+      if (q[8] & STATUS.unseen && d > 1.3) continue;
+      // Somebody has rung the bell. Nobody else matters.
+      const matters = q[8] & STATUS.tolling ? d * 0.25 : d;
+      if (matters < seen) {
+        seen = matters;
         near = d;
         // Lead the target, badly.
-        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (this.random() - 0.5) * 0.35 * this.tipsy;
+        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (aimed(w) ? this.sway() * (w === 'sniper' ? 1.7 : 1) : (this.random() - 0.5) * 0.35 * this.tipsy);
       }
     }
-    const w = weaponFromCode(my[4]);
     let buttons = 0;
     if (w !== 'plunger') this.pumping = 0;
     if (w !== 'umbrella') this.hiding = 0;
@@ -216,8 +227,19 @@ export class Bot {
     if (this.hiding > 0) return { ...input, dash: false, aim, buttons: --this.hiding > 0 ? BUTTON.alt : 0 };
     // On the handle. Lets go when it feels full enough, which is a matter of temperament.
     if (this.pumping > 0) return { ...input, dash: false, aim, buttons: --this.pumping > 0 ? BUTTON.alt : 0 };
+    // Holding something down until it is ready, and then doing whatever comes next.
+    if (this.steady) {
+      const { steady } = this;
+      if (w !== steady.id || (my[10] ?? -1) >= 0) this.steady = null;
+      else {
+        steady.n--;
+        if (steady.n <= -2) this.steady = null;
+        return { ...input, x: input.x * steady.go, y: input.y * steady.go, dash: false, aim, buttons: steady.n > 0 ? steady.hold : steady.then };
+      }
+    }
     if (this.cool <= 0) {
       const full = (my[10] ?? -1) >= 0;
+      if (!full && w && this.point(w, near)) return { ...input, dash: false, aim, buttons: this.steady!.hold };
       if (w === 'plunger' && !full && near > 1.4 && near < 15) {
         // Ties two of them up, and then washes one.
         const tied = snap.ro?.some((r) => r[1] === this.slot) ?? false;
@@ -258,13 +280,66 @@ export class Bot {
       // Nothing to hand. Something will be.
       else if (!full && !w && this.random() < 0.1) buttons |= BUTTON.interact;
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
-      if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
+      if (my[6] > 0 && this.random() < 0.05 && this.wise(weaponFromCode(Math.floor(my[6] / 10)), my[13] ?? 0, near)) buttons |= BUTTON.item;
       if (this.random() < 0.002) buttons |= BUTTON.taunt;
       if (buttons) this.cool = Math.round((6 + Math.floor(this.random() * 14)) * this.tipsy);
     }
     // A dash in the air is a dive. They have to mean it.
     return { ...input, dash: input.dash && my[2] === 0 && this.random() < 0.3, aim, buttons };
   }
+
+  /** Where the end of it is wandering to. Slowly, like anybody's. */
+  private wander = 0;
+  private sway(): number {
+    this.wander += (this.random() - 0.5) * 0.05 - this.wander * 0.12;
+    return this.wander * this.tipsy;
+  }
+  /** Something with a moment in the middle: what is held, for how many ticks, and what comes after. */
+  private steady: { id: WeaponId; n: number; hold: number; then: number; go: number } | null = null;
+  private point(w: WeaponId, near: number): boolean {
+    const { attack, alt } = BUTTON;
+    const start = (n: number, hold: number, then = 0, go = 1, rest = 10): boolean => {
+      this.steady = { id: w, n: Math.round(n), hold, then, go };
+      this.cool = Math.round(n) + Math.round(rest * this.tipsy);
+      return true;
+    };
+    const { random } = this;
+    if (w === 'bow' && near > 2 && near < 15) return start(14 + random() * 16, attack, 0, 0.8, 8);
+    if (w === 'lance' && near > 2 && near < 22) return start(weapon('lance').windup * 30 + 6, attack, 0, 0.35, 40);
+    if (w === 'sniper' && near > 3.5 && near < 26) return start(13 + random() * 12, alt, alt | attack, 0.2, 36);
+    if (w === 'aurum' && near < 13) return start(14 + random() * 26, near > 4 ? attack | alt : attack, 0, 0.7, 14);
+    // Whatever is lying about between them, and then not.
+    if (w === 'graviton' && near > 2.6 && near < 10 && random() < 0.3) return start(16 + random() * 22, alt, attack, 0.6, 12);
+    return false;
+  }
+  /** Is now the time? Some of these are only going to happen once. */
+  private wise(id: WeaponId | null, guard: number, near: number): boolean {
+    if (id === 'aegis') return guard < 80 && near > 2.5;
+    if (id === 'gunship') return near > 5 && near < 30;
+    if (id === 'zerohour') return near > 4;
+    if (id === 'veil') return near > 3 && near < 14;
+    return true;
+  }
+  /** On the telephone. The light goes to whoever is nearest to it. */
+  private report(input: Input, snap: RoundSnapshot): Input {
+    for (const t of snap.o ?? []) if (THING_KINDS[t[1]] === 'chopper' && t[6] >> 10 === this.slot + 1) this.light = [t[2] / 100, t[3] / 100, t[4] / 100];
+    const { light } = this;
+    if (!light) return { ...input, x: 0, y: 0, dash: false, buttons: 0 };
+    let [best, dx, dy] = [Infinity, 0, 0];
+    for (const r of snap.p) {
+      const q = snap.q!.find((c) => c[0] === r[0]);
+      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || q[8] & STATUS.unseen || this.under.has(r[0])) continue;
+      const [x, y] = [r[1] / 100 + (r[3] / 100) * 0.25 - light[0], r[2] / 100 + (r[4] / 100) * 0.25 - light[1]];
+      const d = Math.hypot(x, y);
+      if (d < 0.8 && light[2] - q[1] / 100 > 1.2) this.under.add(r[0]);
+      else if (d < best) [best, dx, dy] = [d, x, y];
+    }
+    const k = Math.min(1, best * 0.45) / (best || 1) / this.tipsy;
+    return { ...input, x: dx * k, y: dy * k, dash: false, buttons: best < 1.7 ? BUTTON.attack : 0 };
+  }
+  private light: [number, number, number] | null = null;
+  /** People who have got under something. It can be all day about that. */
+  private readonly under = new Set<number>();
 
   /** Is anybody the right distance away for this? */
   private tempted(w: WeaponId | null, near: number): boolean {
@@ -278,6 +353,18 @@ export class Bot {
         return near > 1.4 && near < 10;
       case 'mic':
         return near < 4.4;
+      case 'magnum':
+        return near < 13;
+      case 'piston':
+        return near < 5.2;
+      case 'maul':
+        return near < 2.9;
+      case 'comet':
+        return near > 2 && near < 9;
+      case 'hive':
+        return near > 3.5 && near < 10;
+      case 'graviton':
+        return near < 2.5;
       case 'eyes':
         return near < 9 && this.random() < 0.12;
       case 'bat':
@@ -287,6 +374,10 @@ export class Bot {
       case 'chair':
       case 'label':
       case 'goose':
+      case 'bow':
+      case 'lance':
+      case 'sniper':
+      case 'aurum':
         return false;
       default:
         return near < 1.7;
@@ -359,6 +450,15 @@ export class Bot {
         const d = (Math.hypot(r[1] / 100 - mx, r[2] / 100 - my2) + climb(q[1] / 100)) * HUNT[this.slot % HUNT.length]! * (0.35 + (0.65 * q[3]) / this.most);
         if (d < best) [best, tx, ty, tz] = [d, r[1] / 100, r[2] / 100, q[1] / 100];
       }
+    }
+    // Ten seconds. Everybody who has heard it is on their way.
+    if (snap.q) for (const q of snap.q) {
+      if (q[0] === this.slot || !(q[8] & STATUS.tolling) || (this.slot * 3 + q[0]) % 8 === 0) continue;
+      const r = snap.p.find((c) => c[0] === q[0]);
+      if (!r) continue;
+      [best, tx, ty, tz] = [0, r[1] / 100, r[2] / 100, q[1] / 100];
+      busy = true;
+      this.holding = false;
     }
     const toy = busy || this.holding || ill > 0.6 ? null : this.fancy(mx, my2, mz, dt, toys);
     if (toy) [best, tx, ty, tz] = [0, toy.x, toy.y, toy.z];

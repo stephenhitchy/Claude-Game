@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'biscuit', 'outsourced', 'leashed', 'dangled', 'towed', 'walked', 'jet', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'umbrella', 'trolley', 'loo', 'chair', 'label', 'goose', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'umbrella', 'trolley', 'loo', 'chair', 'label', 'goose', 'maul', 'lance', 'comet', 'sniper', 'gunship', 'zerohour', 'bow', 'magnum', 'graviton', 'aurum', 'piston', 'hive', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -95,6 +95,19 @@ export const LINES: Record<Tag, readonly Line[]> = {
   chair: ['{v} was in a meeting that could have been an email.', '{v} has been let go. By the chair.', 'Human resources would like a word about {v}.', '{v} went round, and round, and out.', '{k} has restructured {v}.', ['unfiltered', '{v} got their ass handed back with the chair still attached.'], ['dark', '{v} will not be returning to the office.']],
   label: ['Returned to sender. The sender was {v}.', '{v} got their own post.', '{v} was not in, so it was left on top of them.', 'Signed for by {v}. Face first.', ['unfiltered', '{v}: undeliverable as hell.'], ['dark', '{v} was returned. Contents damaged.']],
   goose: ['{v} was on the list.', 'The sign said it was about {v}.', '{v} did not feel supported.', 'Honk. That was for {v}.', '{k} says it is a service animal, {v}.', ['unfiltered', '{v} got their ass kicked by an emotional support animal.'], ['dark', '{v} has been emotionally supported to death.']],
+  // The Hall of Fame. No jokes: the owner wants these to be what the rest of the street is not.
+  maul: ['{v} was in the shockwave.', '{k} brought the storm down on {v}.', 'Thunder Maul. {v} is down.', '{k} cleared the ground, {v} included.'],
+  lance: ['{k} burned through {v}.', '{v} was in the line of fire.', 'A direct hit on {v}.', '{v} did not break the line in time.'],
+  comet: ['{k} stuck {v}.', 'It was on {v} the whole way.', '{v} could not shake it off.', 'Stuck, and gone. Well thrown, {k}.'],
+  sniper: ['{k} dropped {v} from range.', 'One round. {v} is down.', '{v} was in the scope.', '{k} does not miss {v}.', '{v} never saw the shot.'],
+  gunship: ['{v} was caught in the open.', '{k} has the sky. {v} does not.', 'The gunship found {v}.', 'Nightjar has {v}.'],
+  zerohour: ['Zero.', '{v} ran out of time.', '{k} outlasted everybody.', 'The countdown reached {v}.'],
+  bow: ['{k} put an arrow in {v}.', 'A full draw, and {v} is down.', '{v} was in range.', 'Clean shot, {k}.'],
+  magnum: ['{k} put {v} down.', 'One shot too many for {v}.', '{v} lost the draw to {k}.', '{k} only needed the one.'],
+  graviton: ['{k} launched it straight through {v}.', '{v} was hit by half the street.', '{k} turned the street on {v}.', 'Gravity sided with {k}.'],
+  aurum: ['{k} held the line on {v}.', '{v} was cut down in gold.', '{k} emptied it into {v}.', '{v} stepped into the open.'],
+  piston: ['{k} knocked {v} out cold.', '{v} walked into the fist.', 'One punch, {k}.', '{v} was hit from further away than expected.'],
+  hive: ['The swarm caught {v}.', '{v} could not outrun it.', '{k} set the swarm on {v}.', 'The hornets chose {v}.'],
   trolley: ['{v} has been returned to the trolley bay.', 'Clean-up wherever {v} was.', '{v} was somebody else\'s shopping.', 'One bad wheel, {v}. It only takes one.', ['unfiltered', '{v} got bagged. Literally, damn it.'], ['dark', '{v} went out in the discount section.']],
   loo: ['{v} was killed by a toilet. It is on the form.', 'Occupied, {v}.', '{v} went when they had to.', ['unfiltered', '{v} died like shit. Technically.']],
   mic: ['{v} is not a fan.', '{k} did all four verses at {v}.', '{v} left before the chorus.', ['unfiltered', '{k} sings like hell and {v} has been there.']],

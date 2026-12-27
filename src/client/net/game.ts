@@ -50,6 +50,16 @@ export interface OwlView {
   seated?: boolean;
   /** Behind an umbrella. */
   sheltered?: boolean;
+  /** Looking down something, pulling something back, or holding a button until it goes off. */
+  aiming?: boolean;
+  /** Not there. Their hat is. */
+  unseen?: boolean;
+  /** On the telephone to a helicopter. */
+  calling?: boolean;
+  /** They rang the bell, and it is their ten seconds. */
+  tolling?: boolean;
+  /** What is round them, and goes before they do. */
+  guard?: number;
   /** Wearing a return label, and with one stuck on them by somebody else. */
   labelled?: boolean;
   tagged?: boolean;
@@ -92,7 +102,8 @@ export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] =>
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'labelled' | 'tagged' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'labelled' | 'tagged' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped' | 'aiming' | 'unseen' | 'calling' | 'tolling' | 'guard'> => ({
+  aiming: (r[8] & STATUS.aiming) !== 0, unseen: (r[8] & STATUS.unseen) !== 0, calling: (r[8] & STATUS.calling) !== 0, tolling: (r[8] & STATUS.tolling) !== 0, guard: r[13] ?? 0,
   carry: r[10] ?? -1, aboard: r[12] ?? -1, sheltered: (r[8] & STATUS.sheltered) !== 0, labelled: (r[8] & STATUS.labelled) !== 0, tagged: (r[8] & STATUS.tagged) !== 0, fizzing: (r[8] & STATUS.fizzing) !== 0, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
   ride: ((r[11] ?? 0) >> 15) & 31,
   gliding: ((r[11] ?? 0) & WINGS) !== 0 || (((r[11] ?? 0) >> 15) & 31) > 0, wind: (((r[11] ?? 0) >> 6) & 63) * TICK_DT, flopping: (r[8] & STATUS.flopping) !== 0,
@@ -403,13 +414,17 @@ export class GameClient {
   private at(tick: number): MoveEnv {
     if (!this.mayhem) return this.env;
     const pulls = this.pulls(tick);
-    this.env.brolly = this.combat.find((r) => r[0] === this.slot)?.[4] === BROLLY_CODE;
+    const code = this.combat.find((r) => r[0] === this.slot)?.[4] ?? 0;
+    this.env.brolly = code === BROLLY_CODE;
+    this.env.steady = weapon(weaponFromCode(code) ?? 'wing').steady;
     if (!this.map.tall) return { ...this.env, tick, ...(pulls ? { pulls } : {}) };
     return { ...this.env, tick, ...(pulls ? { pulls } : {}), solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
   }
 
   /** One tick of your own feet, or of whatever you are holding on to. */
   private walk(b: Body, i: Input, tick: number): void {
+    // Your feet are not taking calls while you are.
+    if (this.calling) i = { ...i, x: 0, y: 0, dash: false, buttons: (i.buttons ?? 0) & ~(BUTTON.jump | BUTTON.alt) };
     const left = this.fizz(tick);
     if (left > 0) fizzed(b, fizzWay(i.aim ?? this.aim, tick, this.slot ?? 0), left, this.env.gravity, TICK_DT);
     stepBody(b, i, TICK_DT, this.at(tick));
@@ -420,6 +435,9 @@ export class GameClient {
     let from = -1;
     for (let i = this.buf.length - 1; i >= 0 && has(this.buf[i]!); i--) from = this.buf[i]!.k;
     return from < 0 ? 0 : CLING.seconds - (tick - from) * TICK_DT;
+  }
+  private get calling(): boolean {
+    return ((this.combat.find((r) => r[0] === this.slot)?.[8] ?? 0) & STATUS.calling) !== 0;
   }
   private get aboard(): number {
     return this.combat.find((r) => r[0] === this.slot)?.[12] ?? -1;
@@ -467,6 +485,8 @@ export class GameClient {
     // Wings full, or in the air with nothing in them: that click is a throw or a flop, and the server's to call.
     if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
+    // These go off when the button has been held for long enough, or when it is let go, and the server is the one counting.
+    if (w.primary === 'charge' || w.primary === 'draw' || q[8] & STATUS.calling || (w.primary === 'punt' && (i.buttons ?? 0) & BUTTON.alt)) return;
     this.swingCool = this.swingFull = w.windup + w.cooldown;
     this.swungAt = performance.now();
     this.onEvents([{ k: 'swing', p: this.slot!, w: weaponCode(w.id as WeaponId), a: Math.round(this.aim * 100) }]);
@@ -594,6 +614,7 @@ export class GameClient {
         v.itemCharges = mine[6] % 10;
         Object.assign(v, stateOf(mine), { gliding: now.wings || now.ride > 0, ride: now.ride, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz, flapped: now.spent });
         if (this.playing) v.aim = this.aim;
+        if (this.playing && v.weapon) v.aiming = now.stun <= 0 && (this.pressed & (weapon(v.weapon).steady ?? 0)) !== 0;
         if (this.playing && v.weapon === 'umbrella') v.sheltered = (this.pressed & BUTTON.alt) !== 0 && now.stun <= 0 && this.swingCool <= 0;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;

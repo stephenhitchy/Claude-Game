@@ -290,7 +290,7 @@ test('eight people pressing everything with the three of them, on every map', ()
       for (const f of s.w.fighters.values()) assert.ok(Number.isFinite(f.body.x + f.body.y + f.body.z + f.hp) && f.body.x > -0.01 && f.body.y > -0.01, `owl on ${map}`);
     }
   }
-  assert.equal(WEAPON_IDS.length, 17);
+  assert.equal(WEAPON_IDS.length, 31);
 });
 
 test('the films show what they say they show', () => {

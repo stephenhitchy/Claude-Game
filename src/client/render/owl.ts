@@ -10,6 +10,8 @@ export type Mood = 'normal' | 'angry' | 'scared' | 'smug' | 'ouch' | 'dizzy' | '
  * hat; the Animator (animator.ts) drives the rest from what is happening.
  */
 export interface OwlPose {
+  /** How much of them there is. Left out, all of it. Hats, and whatever they are holding, do not count. */
+  veil?: number;
   color: string;
   hat: HatId;
   /** Turn about the vertical axis: 0 faces the viewer, + turns to screen right. */
@@ -102,6 +104,8 @@ export function drawOwl(c: Ctx, p: OwlPose): void {
   const squash = p.squash ?? 0;
 
   c.save();
+  const full = c.globalAlpha;
+  if (p.veil !== undefined) c.globalAlpha = full * p.veil;
   c.lineJoin = c.lineCap = 'round';
   if (p.spin) {
     c.translate(0, -0.6);
@@ -153,7 +157,7 @@ export function drawOwl(c: Ctx, p: OwlPose): void {
   const wingBehind = ([1, -1] as const).filter((s) => cos(p.turn + s * 1.42) < 0);
   wingBehind.forEach(wing);
   const armBehind = p.weapon && sin(p.aim ?? 0) < -0.15;
-  if (armBehind) arm(c, p, dark);
+  if (armBehind) arm(c, p, dark, full);
 
   // Loose feathers sticking out from behind the silhouette.
   const ruffle = Math.min(1.2, (p.ruffle ?? 0) + wear * 0.35);
@@ -243,12 +247,14 @@ export function drawOwl(c: Ctx, p: OwlPose): void {
   ([1, -1] as const).filter((s) => !wingBehind.includes(s)).forEach(wing);
   if (!p.bald) {
     c.save();
+    // Nobody has told the hat.
+    c.globalAlpha = full;
     c.translate(tuft * 0.6, -1.1 - (p.hatLift ?? 0));
     c.rotate(p.hatTilt ?? 0);
     drawHat(c, p.hat, p.turn);
     c.restore();
   }
-  if (p.weapon && !armBehind) arm(c, p, dark);
+  if (p.weapon && !armBehind) arm(c, p, dark, full);
 
   if (p.stun) {
     c.fillStyle = '#ffe27a';
@@ -267,7 +273,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 /** One wing round the grip, the weapon beyond it, swept through the swing. */
-function arm(c: Ctx, p: OwlPose, dark: string): void {
+function arm(c: Ctx, p: OwlPose, dark: string, full: number): void {
   const side = cos(p.aim ?? 0) < 0 ? -1 : 1;
   const a = (p.aim ?? 0) + (p.swing ?? 0) * side;
   c.save();
@@ -279,6 +285,7 @@ function arm(c: Ctx, p: OwlPose, dark: string): void {
   dot(c, -0.08, 0, 0.17, 0.1);
   c.fill();
   c.stroke();
+  c.globalAlpha = full;
   // Keep pans and ducks the right way up on the left.
   if (side < 0) c.scale(1, -1);
   const s = p.giant ? 1.35 : 0.95;

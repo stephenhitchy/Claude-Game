@@ -462,10 +462,10 @@ export class Mayhem implements Round {
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', umbrella: 'umbrella', basket: 'trolley', trolley: 'trolley', loo: 'loo', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
-      swivel: 'chair', chair: 'chair', label: 'label', goose: 'goose', honker: 'goose', jet: 'jet', pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
+      swivel: 'chair', chair: 'chair', label: 'label', goose: 'goose', honker: 'goose', maul: 'maul', lance: 'lance', comet: 'comet', sniper: 'sniper', gunship: 'gunship', zerohour: 'zerohour', bow: 'bow', magnum: 'magnum', graviton: 'graviton', aurum: 'aurum', piston: 'piston', hive: 'hive', jet: 'jet', pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.
-    const awake = world.causes.get(d.cause)?.kind === 'bite' && d.what !== 'raccoon' && d.what !== 'goose';
+    const awake = world.causes.get(d.cause)?.kind === 'bite' && d.what !== 'raccoon' && d.what !== 'goose' && d.what !== 'hive';
     const thing: Tag = awake ? 'alive' : (by[d.what] ?? 'thing');
     // The object and the story take turns, so the feed is not all one joke.
     tags.push(...(this.flair() < 0.55 ? [thing, ...story] : [...story, thing]));

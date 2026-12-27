@@ -1,5 +1,5 @@
 import type { Rng } from '../rng.ts';
-import type { DamageKind } from './weapons.ts';
+import { serious, type DamageKind } from './weapons.ts';
 
 /** How often a way to go comes up. Weapons have tiers of their own. */
 type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary' | 'mythical';
@@ -59,6 +59,8 @@ export const DEATHS: readonly DeathAnim[] = [
 ];
 
 export function pickDeath(scene: DeathScene, rng: Rng, rareness = 1): DeathAnim {
+  // Down, or a long way off. The rest of these are for the rest of the street.
+  if (serious(scene.what)) return DEATHS.find((d) => d.id === (scene.speed > 13 || scene.kind === 'blast' ? 'horizon' : 'timber'))!;
   const fits = (d: DeathAnim) => (!d.fits || d.fits.includes(scene.kind)) && (!d.when || d.when(scene));
   const odds = (r: Rarity) => DEATH_RARITY[r] * (r === 'common' ? 1 : rareness);
   let roll = rng() * ORDER.reduce((n, r) => n + odds(r), 0);

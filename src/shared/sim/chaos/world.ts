@@ -20,6 +20,9 @@ import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, mov
 import { Block } from './block.ts';
 import { Brolly } from './brolly.ts';
 import { Geese } from './goose.ts';
+import { Grip } from './grip.ts';
+import { Guns } from './guns.ts';
+import { Legends } from './legends.ts';
 import { Post } from './post.ts';
 import { Machines } from './gigs.ts';
 import { Rides } from './rides.ts';
@@ -28,7 +31,7 @@ import { Supply } from './supply.ts';
 import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
-import { weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { serious, weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -158,6 +161,16 @@ export interface Fighter {
   tagBy: number;
   signedFor: string;
   signedUntil: number;
+  /** Seconds a scope has been up, seconds of drawing or charging, how hot it is, and what the vacuum has. */
+  ads: number;
+  draw: number;
+  bloom: number;
+  grip: number;
+  /** What is round them and goes first; seconds of not being there, and of being there all the same; and the helicopter they are talking to. */
+  guard: number;
+  unseen: number;
+  glimpse: number;
+  air: number;
   /** Seconds left of holding on to a bottle, and whose idea that was. */
   fizz: number;
   fizzing: number;
@@ -209,6 +222,8 @@ export interface Thing {
   spin: number;
   /** Whose wings it is in, or -1. */
   held: number;
+  /** Whose vacuum cleaner it is on the end of, or -1. */
+  hover: number;
   float: number;
   /** Seconds it can still see, and whose idea that was. */
   alive: number;
@@ -349,6 +364,9 @@ export class ChaosWorld {
   readonly brolly = new Brolly(this);
   readonly post = new Post(this);
   readonly geese = new Geese(this);
+  readonly guns = new Guns(this);
+  readonly grip = new Grip(this);
+  readonly legends = new Legends(this);
   /** What only this street has. */
   readonly machines: Machines;
   /** The big ones: geese and worse. */
@@ -432,7 +450,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, label: 0, tag: 0, tagBy: NOBODY, signedFor: '', signedUntil: 0, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, label: 0, tag: 0, tagBy: NOBODY, signedFor: '', signedUntil: 0, ads: 0, draw: 0, bloom: 0, grip: -1, guard: 0, unseen: 0, glimpse: 0, air: -1, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -484,6 +502,7 @@ export class ChaosWorld {
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
     this.post.step();
+    this.legends.step();
     this.stepTaxi();
     this.van.step();
     this.mascot.step();
@@ -518,6 +537,11 @@ export class ChaosWorld {
     f.lag = Math.max(0, Math.min(250, input.lag ?? 0));
 
     const b = f.body;
+    // On the telephone. What they are doing, somebody else is doing.
+    if (f.air >= 0 && this.legends.report(f, input)) {
+      f.buttons = input.buttons ?? 0;
+      input = { ...input, x: 0, y: 0, dash: false, buttons: f.buttons & ~(BUTTON.jump | BUTTON.alt) };
+    }
     if (f.aboard >= 0) {
       this.tricks.propel(f);
       if (this.rides.step(f, input)) return this.passenger(f, input);
@@ -534,6 +558,7 @@ export class ChaosWorld {
     this.surround(b);
     this.env.pulls = this.tethers.pullsOn(f.slot);
     this.env.brolly = f.hand?.id === 'umbrella';
+    this.env.steady = f.hand ? weapon(f.hand.id).steady : undefined;
     stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
     this.env.onImpact = undefined;
     if (this.burst) {
@@ -595,6 +620,7 @@ export class ChaosWorld {
   }
 
   private actions(f: Fighter, buttons: number): void {
+    if (f.air >= 0) return;
     const pressed = buttons & ~f.buttons;
     f.buttons = buttons;
     if (f.body.stun > 0) {
@@ -602,6 +628,8 @@ export class ChaosWorld {
       f.press = 0;
       this.washer.drop(f);
       this.brolly.drop(f);
+      this.guns.drop(f);
+      this.grip.drop(f);
       if (f.carry >= 0) this.tricks.release(f);
       return;
     }
@@ -613,7 +641,7 @@ export class ChaosWorld {
     // With something in hand you swing it, wherever you are. With nothing, you have yourself.
     if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
     if (f.flop !== NOBODY) return this.washer.drop(f);
-    if (this.brolly.work(f, buttons) || this.washer.work(f, buttons, pressed)) return;
+    if (this.brolly.work(f, buttons) || this.washer.work(f, buttons, pressed) || this.guns.work(f, buttons, pressed) || this.grip.work(f, buttons, pressed)) return;
     if (f.swing) {
       f.swing.left -= DT;
       if (f.swing.left <= 0) {
@@ -623,10 +651,10 @@ export class ChaosWorld {
       }
     } else if (f.cool <= 0 && f.press <= 0) {
       const w = this.wielded(f);
-      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null && w.secondary !== 'pump' && w.secondary !== 'shelter';
+      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null && w.secondary !== 'pump' && w.secondary !== 'shelter' && w.secondary !== 'scope' && w.secondary !== 'suck';
       // One left is not enough rope. It is enough water.
       const short = f.hand !== null && f.hand.charges < (w.costs ?? 1);
-      if (alt || (buttons & BUTTON.attack && !short)) {
+      if (alt || (buttons & BUTTON.attack && !short && w.primary !== 'charge' && w.primary !== 'draw')) {
         f.swing = { left: alt ? 0.08 : w.windup, alt };
         f.cool = w.windup + w.cooldown;
         f.safe = 0;
@@ -682,6 +710,9 @@ export class ChaosWorld {
       }
     }
     if (w.primary === 'ride') this.rides.launch(f, w);
+    else if (w.primary === 'shoot') this.guns.shoot(f, w);
+    else if (w.primary === 'slam') this.legends.slam(f, w);
+    else if (w.primary === 'punt') this.grip.punt(f, w);
     else if (w.primary === 'roll') this.rides.shove(f, w);
     else if (w.primary === 'free') this.geese.free(f, w, false);
     else if (w.primary === 'sign') {
@@ -827,7 +858,11 @@ export class ChaosWorld {
       t.mut = f.hand.mut === 'giant' ? 'giant' : 'none';
       t.graceSlot = f.slot;
       t.grace = 0.3;
-      if (w.id === 'soda') {
+      if (w.id === 'comet' || w.id === 'hive') {
+        t.fuse = w.id === 'comet' ? 6 : 0;
+        t.flight = 6;
+        t.vz = this.guns.slope(f, a, 16) * v + (w.id === 'comet' ? 2.6 : 3.4);
+      } else if (w.id === 'soda') {
         t.rocket = 3;
         t.flight = 0.3;
         t.grace = 0.5;
@@ -856,7 +891,7 @@ export class ChaosWorld {
   private pressButton(f: Fighter): void {
     f.press = 0;
     if (!f.item) return;
-    if (this.tricks.use(f, f.item.id)) {
+    if (this.tricks.use(f, f.item.id) || this.legends.use(f, f.item.id)) {
       if (--f.item.charges <= 0) f.item = null;
       return;
     }
@@ -940,9 +975,17 @@ export class ChaosWorld {
     const vast = t.big > 0;
     if (vast) amount *= 0.65;
     amount = Math.max(1, Math.round(amount));
+    // The bubble goes first, and takes some of the shove with it.
+    const soaked = Math.min(t.guard, amount);
+    if (soaked > 0) {
+      t.guard -= soaked;
+      h = { ...h, knock: h.knock * 0.72, lift: h.lift * 0.8, stun: h.stun * 0.6 };
+      if (t.guard <= 0) this.guns.tell('pop', t, t.body, undefined, undefined, 'aegis');
+    }
+    if (t.unseen > 0) t.glimpse = Math.max(t.glimpse, 0.55);
 
     // Nearly finished owls leave the ground as if they had been waiting for an excuse.
-    const spent = 1 - Math.max(0, t.hp - amount) / this.rules.health;
+    const spent = 1 - Math.max(0, t.hp - (amount - soaked)) / this.rules.health;
     const kb = this.chaos.knockback * (vast ? 0.35 : 1) * (1 + SPENT.knock * spent);
     const up = Math.sqrt(this.chaos.knockback * (vast ? 0.35 : 1)) * (1 + SPENT.lift * spent);
     t.dance = 0;
@@ -972,8 +1015,8 @@ export class ChaosWorld {
       t.press = 0;
     }
 
-    const real = Math.min(amount, t.hp);
-    t.hp -= amount;
+    const real = Math.min(amount - soaked, t.hp) + soaked;
+    t.hp -= amount - soaked;
     t.lifeDamage += amount;
     t.stats.taken += real;
     if (by === t.slot) t.stats.selfHarm += real;
@@ -987,9 +1030,10 @@ export class ChaosWorld {
       t.recent.set(by, { damage: (r?.damage ?? 0) + real, tick: this.tick });
     }
     this.causes.incident(h.cause)?.hurt.add(t.slot);
+    const how = this.causes.get(h.cause)?.what;
     this.emit({
       k: 'hit', p: t.slot, by, d: amount, m: h.kind, x: c100(b.x), y: c100(b.y), z: c100(b.z), a: c100(Math.atan2(h.dy, h.dx)),
-      f: c100(h.knock * kb), ...(h.prop ? { t: kindCode(h.prop) } : {}), ...(h.crit ? { c: 1 as const } : {}),
+      f: c100(h.knock * kb), ...(h.prop ? { t: kindCode(h.prop) } : {}), ...(h.crit ? { c: 1 as const } : {}), ...(soaked > 0 ? { g: Math.round(soaked) } : {}), ...(serious(how) ? { w: weaponCode(how as WeaponId) } : {}),
     });
     this.hooks.hurt(t, amount, by, h);
     if (t.hp <= 0) this.kill(t, { cause: h.cause, kind: h.kind, speed: h.knock * kb });
@@ -1047,6 +1091,10 @@ export class ChaosWorld {
     this.tricks.release(t);
     this.rides.out(t);
     t.float = t.dance = t.big = t.shelter = t.fizz = 0;
+    t.guard = t.unseen = t.glimpse = 0;
+    this.guns.drop(t);
+    this.grip.drop(t);
+    if (t.air >= 0) this.legends.hang(t);
     t.flop = NOBODY;
     t.pump = 0;
     t.swing = null;
@@ -1250,7 +1298,7 @@ export class ChaosWorld {
       id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
       // What was here when we got here stays here.
       ttl: placed ? Infinity : (spec.ttl ?? Infinity), fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
-      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, spin: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
+      mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, spin: 0, held: -1, hover: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
       alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1,
     };
     this.things.set(id, t);
@@ -1403,6 +1451,8 @@ export class ChaosWorld {
     if (!this.things.has(t.id)) return;
     if (t.alarm > 0) this.block.wail(t);
     if (t.held >= 0) this.tricks.ride(t);
+    if (t.kind === 'chopper') return;
+    if (t.kind === 'bees') return this.legends.buzz(t);
     if (t.fuse > 0) {
       const beat = Math.floor(t.fuse * 3);
       t.fuse -= DT;
@@ -1410,6 +1460,13 @@ export class ChaosWorld {
       if (t.fuse <= 0) return this.detonate(t);
     }
     if (t.fixed || t.kind === 'van' || t.held >= 0 || t.pad >= 0) return;
+    if (t.hover >= 0) return this.grip.hover(t);
+    if (t.kind === 'arrow' || ((t.kind === 'comet' || t.kind === 'hive') && t.graceSlot >= 0 && (t.fuse > 0 || t.flight > 0))) {
+      this.guns.fly(t);
+      if (t.kind !== 'arrow' || !this.things.has(t.id) || t.flight > 0) return;
+      if ((t.ttl -= DT) <= 0) this.remove(t);
+      return;
+    }
     this.look(t);
     t.grace = Math.max(0, t.grace - DT);
     t.cool = Math.max(0, t.cool - DT);
@@ -2004,6 +2061,7 @@ export class ChaosWorld {
       this.remove(t);
       return;
     }
+    if (t.kind === 'comet') return this.guns.bang(t);
     if (t.kind === 'disco') {
       this.tricks.party(t.x, t.y, weapon('disco').range * (t.mut === 'giant' ? 1.35 : 1), t.cause, t.floor);
       this.remove(t);
@@ -2421,11 +2479,12 @@ export class ChaosWorld {
         (f.ticking > 0 ? STATUS.ticking : 0) | (f.taunt > 0 ? STATUS.taunting : 0) | (f.grit > 0 ? STATUS.grit : 0) |
         (f.swing || f.press > 0 ? STATUS.swinging : 0) | (f.hand?.mut === 'giant' ? STATUS.giant : 0) | (f.hand?.mut === 'triplets' ? STATUS.triplets : 0) |
         (f.shelter > 0 ? STATUS.sheltered : 0) | (f.fizz > 0 ? STATUS.fizzing : 0) | (f.label > 0 ? STATUS.labelled : 0) | (f.tag > 0 ? STATUS.tagged : 0) |
+        (f.ads > 0 || f.draw > 0 ? STATUS.aiming : 0) | (f.unseen > 0 && f.glimpse <= 0 ? STATUS.unseen : 0) | (f.air >= 0 ? STATUS.calling : 0) | (this.legends.last?.by === f.slot ? STATUS.tolling : 0) |
         (f.flop !== NOBODY ? STATUS.flopping : 0) | (f.float > 0 ? STATUS.floating : 0) | (f.dance > 0 ? STATUS.dancing : 0) | (f.big > 0 ? STATUS.big : 0);
       const n = f.hand?.charges ?? 0;
       q.push([
         f.slot, c100(b.z), c100(b.vz), Math.max(0, Math.round(f.hp)), weaponCode(f.hand?.id), Number.isFinite(n) ? n : 0, f.item ? weaponCode(f.item.id) * 10 + f.item.charges : 0,
-        c100(f.aim), status, Math.round(f.dead * 1000), f.carry, packAir(b), ...(f.aboard >= 0 ? ([f.aboard] as const) : ([] as const)),
+        c100(f.aim), status, Math.round(f.dead * 1000), f.carry, packAir(b), ...(f.guard > 0 ? ([f.aboard, Math.ceil(f.guard)] as const) : f.aboard >= 0 ? ([f.aboard] as const) : ([] as const)),
       ]);
     }
     const snap: RoundSnapshot = { p, q };
@@ -2472,7 +2531,7 @@ export class ChaosWorld {
     const state =
       (t.broken ? THING_STATE.broken : 0) | (t.fixed ? THING_STATE.fixed : 0) | (t.flight > 0 ? THING_STATE.thrown : 0) |
       (t.hp <= (t.spec.hp * (t.kind === 'van' ? 1 : this.chaos.toughness)) / 2 ? THING_STATE.dented : 0) | (t.mut === 'giant' ? THING_STATE.giant : 0) |
-      (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0) | (t.kind === 'honker' ? this.geese.sign(t) << 10 : 0);
+      (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0) | (t.kind === 'honker' ? this.geese.sign(t) << 10 : t.hover >= 0 ? (t.hover + 1) << 10 : t.kind === 'chopper' ? (t.master + 1) << 10 : 0);
     // The taxi's angle is the way it is heading; everything else spins.
     const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
     return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];

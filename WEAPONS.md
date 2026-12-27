@@ -25,6 +25,25 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 | Googly Eyes | Legendary | Stick on | The nearest object comes alive for 9 seconds and goes for somebody else, each in its own way | Hit it: it changes sides |
 | Energy Drink | Legendary | Q | Enormous for 7 seconds. Lifts cars, walks through lamps. Ends all at once | Waiting |
 
+**The Hall of Fame.** Fourteen that feel like famous ones in other games, and are the only serious things here (HALL_OF_FAME.md).
+
+| Weapon | Tier | Click | What it does | Beaten by |
+| --- | --- | --- | --- | --- |
+| Moonstring Bow | Common | Hold to draw, let go | The longer the draw, the harder it hits | Watching the draw. An umbrella |
+| Piston Fist | Common | Punch | Five and a half tiles. At a wall, you are the one who goes | It has to come back |
+| Comet Charge | Uncommon | Throw | Sticks, then goes off | Water |
+| Aegis Flask | Uncommon | Q | 75 of shield, twice | A hit while they drink |
+| Hornet Nest | Uncommon | Throw | A swarm, after whoever is nearest | Water, smoke |
+| Midnight Magnum | Rare | Fire | Six heavy rounds | Counting |
+| Graviton Caster | Rare | Launch. **Hold** right click: grab | Anything loose, and some things that are not | Going round what they are holding |
+| Veil Potion | Rare | Q | Nine seconds unseen, except for your hat and your weapon | Watching for those |
+| Thunder Maul | Epic | Slam | Clears the ground round you. In the air, launches you | Half a second of warning |
+| Longwatch Rifle | Epic | Fire. **Hold** right click: scope | Any distance | The glint. Getting close |
+| Sunlance | Legendary | Hold 1.5 seconds | Through everything | The line. Breaking it |
+| Aurum Rifle | Legendary | Hold. Right click steadies it | Thirty-two rounds, nine a second | Cover |
+| Nightjar Gunship | Legendary | Q | Nine seconds on its cannon | A roof. Finding who called it |
+| Zero Hour | Legendary | Q | Ten seconds, then nobody else is standing | Knocking them out first |
+
 Bare wings do 9 and never run out. As weirdness rises, some also turn up **giant** or in **triplets**.
 
 **The more hurt somebody is, the farther they go**, up to 75% (`SPENT` in `world.ts`). How far that is, before and after: TERRAIN.md.
@@ -94,7 +113,7 @@ had in it. If nobody is to blame it goes to the nearest other owl within 15 tile
 `goose.ts`. Fifteen seconds. Every 2.6 to 4.2 it is against something else, and only ever something there is some of: `GRUDGES` has fourteen, and adding one is a line. About one in eight is you, and now and then it is birds, which is everybody. It runs at 7.1, a little faster than people do, comes up floors after them,
 bites for 13 and honks for 5 with a push of 11 in front of it. A slap makes it sulk for 0.7 seconds and choose again, and one time in three it belongs to the slapper from then on. Sent at somebody, six times in seven it goes for them, and otherwise it has thought about it, and it is you.
 
-`npm run usage`, the same two rounds a map: 12.9 knock-outs a round with all sixteen, against 13.6 with thirteen.
+`npm run usage`, the same two rounds a map: 12.9 knock-outs a round with all sixteen, against 13.6 with thirteen. With all thirty, about 15.
 
 ## How often
 

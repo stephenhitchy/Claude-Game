@@ -8,6 +8,8 @@ export const gaze = {
   yaw: -Math.PI * 0.75,
   /** Down is more. */
   pitch: 0.26,
+  /** How much closer everything is than usual. Through a scope, a small move of the mouse is a small move. */
+  zoom: 1,
 };
 /** As far up and as far down as it goes. */
 export const PITCH = { least: -0.55, most: 1.05 } as const;
@@ -25,7 +27,7 @@ export function turnBy(dx: number, dy: number, how: 'mouse' | 'thumb', sensitivi
   const k = (how === 'mouse' ? PER_PIXEL : PER_THUMB) * sensitivity;
   // One mad report from a mouse should not spin anybody round.
   const cap = (v: number) => Math.max(-260, Math.min(260, v));
-  turn(cap(dx) * k, cap(dy) * k * (upsideDown ? -1 : 1));
+  turn((cap(dx) * k) / gaze.zoom, (cap(dy) * k * (upsideDown ? -1 : 1)) / gaze.zoom);
 }
 /** Look that way from now on: on arriving, and on coming back. */
 export function face(yaw: number): void {
