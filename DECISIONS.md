@@ -350,6 +350,8 @@ the maps while they wait, which changes nothing for anybody else.
 
 **107. Give machinery a separate four-voice limit on FX.** Use a fixed speed so shifting walls and the falling tower track the motion. Let repeated wall events share one cue. Play the landing on its own event so a late or skipped warning cannot invent a crash. Revisit the embedded bank size if join times suffer.
 
+**108. Drive local movement audio from the displayed pose.** Sample the focused owl once per frame in either renderer. Ignore initial poses, respawns and replay cuts. Use existing round events for pickups and five platform tiers. Keep four separate voice budgets for menus, movement, refills and pickups. Revisit the quiet tier levels if room-wide alerts get distracting.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

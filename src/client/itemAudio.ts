@@ -63,7 +63,7 @@ export class SampleBank<Key extends string> {
   }
 
   // true includes intentionally suppressed duplicates. Never queue late audio during decoding.
-  play(id: Key, level = 1): boolean {
+  play(id: Key, level = 1, pitch = 1): boolean {
     const b = this.buffers.get(id);
     const ctx = this.ctx;
     if (!b || ctx.state !== 'running') return false;
@@ -72,7 +72,7 @@ export class SampleBank<Key extends string> {
     const [volume, gap] = this.levels[id];
     const source = ctx.createBufferSource();
     source.buffer = b;
-    source.playbackRate.value = this.fixed ? 1 : 0.97 + Math.random() * 0.06;
+    source.playbackRate.value = pitch * (this.fixed ? 1 : 0.97 + Math.random() * 0.06);
     const gain = ctx.createGain();
     gain.gain.value = volume * level;
     source.connect(gain).connect(this.out);

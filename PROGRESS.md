@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/environment-audio` on PR 19 with the owl reactions from PR 18.
+Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/feedback-audio` on PR 20.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 4
+
+18 new WAVs on FX, 61 total. Both renderers track jump, dash, Panic Flap and landing on the focused owl. Each equipment platform tier, both crosses, gear, coins and setup actions have distinct cues. Test on a real PC with music and several players. Listen particularly for repeated platform refills masking movement. See AUDIO_EVENTS.md.
 
 ## Audio 3 and Audio 2
 
