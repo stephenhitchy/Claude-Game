@@ -225,7 +225,7 @@ export class Sunbeam {
       // Steam off it until it is safe to put down.
       const k = 1 - t / 1.6;
       this.fx.flares.glow(`vent${slot}`, at.x, at.z, at.y, '#ff7a2a', 0.45 * k * k, 3);
-      if (!calm && Math.random() < dt * 34 * k) this.fx.wisp(at.x + rand(-0.06, 0.06), at.z + rand(-0.06, 0.06), at.y + 0.06, 0.05 + 0.07 * k, 0.6 + 0.4 * k);
+      if (!calm && Math.random() < dt * 34 * k) this.fx.wisp(at.x + rand(-0.06, 0.06), at.z + rand(-0.06, 0.06), at.y + 0.06, 0.03 + 0.05 * k, 0.45 + 0.4 * k);
     }
     for (const r of this.rays) {
       if (!r.core.visible) continue;

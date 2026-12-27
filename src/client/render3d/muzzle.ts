@@ -113,7 +113,7 @@ export class Muzzles {
       // All of it at once, and then it lets go of the barrel.
       const s = q.size * (k < 0.35 ? 0.8 + k : 1.15 - (k - 0.35) * 0.8);
       q.flame.scale.set(s * (1 - k * 0.4), s * (1 - k * 0.4), s * 1.5);
-      q.core.scale.setScalar(max(0.001, q.size * 0.26 * (1 - k)));
+      q.core.scale.setScalar(max(0.001, q.size * 0.4 * (1 - k * k)));
       (q.flame.material as MeshBasicMaterial).opacity = 1 - k ** 3;
     }
     for (const [slot, s] of this.smoking) {
@@ -126,9 +126,9 @@ export class Muzzles {
       }
       if (calm || (s.due -= dt) > 0 || s.t < 0.05) continue;
       // A thread of it, thinner and thinner, from wherever the barrel is now.
-      s.due = 0.045;
+      s.due = 0.024;
       const k = 1 - s.t / long;
-      this.fx.wisp(at.x, at.z, at.y + 0.02, 0.028 + 0.05 * s.heat * k, 0.5 + 0.5 * k);
+      this.fx.wisp(at.x, at.z, at.y + 0.02, 0.014 + 0.026 * s.heat * k, 0.34 + 0.36 * k);
     }
   }
   clear(): void {

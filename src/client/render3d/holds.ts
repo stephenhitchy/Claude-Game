@@ -99,7 +99,8 @@ export const HOLDS: Partial<Record<WeaponId, Hold>> = {
     size: 1, main: [0, 0.28, 0.31], hand: 'L', muzzle: [0, 0.28, 0.62],
     ready: (f) => at(f.wide * 0.5, f.high - f.arm * 0.5, f.deep * 0.55 + f.arm * 0.6, 0, 0.25, -0.35),
     run: (f) => at(f.wide * 0.9, f.high - f.arm * 0.55, f.deep * 0.5 + f.arm * 0.45, -0.3, 0.3, -0.9),
-    aim: (f) => at(-f.wide - 0.1, f.high + 0.02, f.deep * 0.5 + f.arm * 0.85, 0, 0, -0.2),
+    // As far across themselves as the arm that is holding it goes.
+    aim: (f) => at(f.wide - f.arm * 1.05, f.high + 0.02, f.deep * 0.5 + f.arm * 0.85, 0, 0, -0.2),
     stance: { spineY: -0.3, headY: 0.26, legs: 0.12 },
     using: { hipY: -0.35, spineY: -0.7, headY: 0.95, legs: 0.34, spineX: -0.03 },
     elbows: [[-0.6, 0.45, -0.6], [0.5, -0.8, 0]],

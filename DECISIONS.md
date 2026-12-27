@@ -403,4 +403,15 @@ anyway; that is noted where it mattered.
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |
 | Playwright | In use, for tests, screenshots and `npm run film` |
 
+
+## Weapon feel (27 December 2026)
+
+- **Hands are worked out, not animated.** Eight owls, thirty items and no Blender. Two-joint arms that go wherever the weapon is work for all of them, and for the next weapon as well. A clip made in Blender would still win over it for a bone it touches.
+- **A pause belongs to the picture.** Up to 70 ms, only for whoever landed the blow, only effects, camera and the two owls. Positions, input and the network never stop.
+- **The kick never moves the aim.** The camera goes up and comes back; the shot goes where it was pointed. Anything else would have been a balance change, and he asked for none.
+- **Three lights, always.** The number of lights is compiled into every material, so changing it stutters. Whatever is brightest gets one.
+- **Marks stay for the round** and are one mesh. The oldest goes when there are 190.
+- **Sunlance fires when it is full**, as before. The last tenth of a second is quiet on purpose.
+- **Twelve players was in the brief and is not done.** Eight is in the lobby, the maps' starting places and the server. He decides.
+
 **To install when a session has npm access**: the real `@types` packages (see 7).

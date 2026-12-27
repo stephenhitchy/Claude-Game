@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 2.0: the Hall of Fame.** Branch `feat/phase-2.0-hall-of-fame`, based on ChatGPT's `feat/prop-hit-audio`.
+Last updated 27 December 2026. **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.

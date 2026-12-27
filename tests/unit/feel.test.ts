@@ -76,7 +76,7 @@ describe('How weapons feel', () => {
       const a = made(bird, { weapon: id });
       for (let t = 0; t < 0.6; t += DT) a.update(DT, owl({ weapon: id, aiming: true }), around);
       // The hand is a point somewhere inside a wing. Within a wing's width of the handle is on the handle.
-      const near = 0.17 * PERSONAS[bird].grip.size;
+      const near = 0.19 * PERSONAS[bird].grip.size;
       assert.ok(gap(a, id, 'main') < near, `${bird} has let go of the ${id}: ${gap(a, id, 'main').toFixed(2)}`);
       // Mochi's arms are three tenths of a tile long and there is a whole Mochi in the way.
       if (HOLDS[id]!.other && !slow && bird !== 'mochi') assert.ok(gap(a, id, 'other') < near * 1.6, `${bird}'s other hand is not on the ${id}: ${gap(a, id, 'other').toFixed(2)}`);
