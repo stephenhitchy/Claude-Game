@@ -1,13 +1,17 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.98: things meet things.** Newest branch: `feat/phase-1.98-things-meet-things` (PR 20), which has PR 19 and ChatGPT's PR 17 and 18 in it.
+Last updated 26 December 2026. **Phase 1.98: things meet things.** Newest branch: `feat/phase-1.98-things-meet-things` (PR 22), which has everything before it in it, ChatGPT's PR 17, 18, 20 and 21 included.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
-## Audio 2 — Owl reactions
+## Audio 4
 
-Each owl has a short hit and a longer knockout cue. Mochi uses ceramic bells. Hard hits, knockouts, going over an edge and taunts trigger reactions on the Crowd channel. The game and replays use the same events and the on-screen roster. Auditioned the clips and checked scheduling with a mock clock. Still check actual latency, loudness against weapons and replay timing in a crowded PC match.
+18 new WAVs on FX, 61 total. Both renderers track jump, dash, Panic Flap and landing on the focused owl. Each equipment platform tier, both crosses, gear, coins and setup actions have distinct cues. Test on a real PC with music and several players. Listen particularly for repeated platform refills masking movement. See AUDIO_EVENTS.md.
+
+## Audio 3 and Audio 2
+
+Fifteen environment sounds cover impacts, falls ending on land or water, the Scrapyard tower and Quiet Hours. Sixteen owl sounds cover strong hits, knockouts, taunts and falls on the Crowd slider. See AUDIO_EVENTS.md for triggers. Check the mix on PC during an eight-player match and replay. Clips have been auditioned separately. Speaker latency remains unmeasured.
 
 ## Item audio
 
@@ -34,7 +38,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 - **Thirteen weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
 - **Two maps change shape** in the middle of a round: a tower of cars falls across the gate in The Scrapyard, and in Quiet Hours the walls of the front hall leave at the second midnight
 - **The Double Plunger** ties any two things together, washes people, and climbs buildings
-- **Things meet things**: carts that are ridden, flown, towed and driven by googly eyes; an umbrella that sends things back; bottles you can hold on to; cars that go up a floor. By rules and not by pairs (DECISIONS.md 107)
+- **Things meet things**: carts that are ridden, flown, towed and driven by googly eyes; an umbrella that sends things back; bottles you can hold on to; cars that go up a floor. By rules and not by pairs (DECISIONS.md 109)
 - **Everything hits hard**, harder when you are hurt. The bat is a home run and the pan goes straight up
 - Pick up and throw almost anything. Belly flops from above. Swings that clash
 

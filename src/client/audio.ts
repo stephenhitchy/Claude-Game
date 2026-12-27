@@ -1,5 +1,9 @@
+import { Footwork, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
+import type { StageSource } from './stageTypes.ts';
+import type { WorldView } from './net/game.ts';
 import { OwlAudio } from './owlAudio.ts';
-import { ItemAudio, itemCue } from './itemAudio.ts';
+import { impacts, machinery, environmentCue } from './environmentAudio.ts';
+import { ItemAudio, itemCue, SampleBank } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { ActId, RoundEvent } from '../shared/sim/round.ts';
@@ -18,6 +22,12 @@ let cast: OwlAudio | undefined;
 export function playCast(...args: Parameters<OwlAudio['play']>) {
   return cast?.play(...args);
 }
+let street: SampleBank<keyof typeof impacts> | undefined;
+let machines: SampleBank<keyof typeof machinery> | undefined;
+let menus: SampleBank<keyof typeof menuMix> | undefined;
+let movement: SampleBank<keyof typeof moveMix> | undefined;
+let pickups: SampleBank<keyof typeof pickupMix> | undefined;
+let arrivals: SampleBank<keyof typeof stockMix> | undefined;
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -38,6 +48,18 @@ export function unlock(): void {
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
+    menus = new SampleBank(ctx, bus.fx!, menuMix, 3, true);
+    movement = new SampleBank(ctx, bus.fx!, moveMix, 4);
+    pickups = new SampleBank(ctx, bus.fx!, pickupMix, 5, true);
+    arrivals = new SampleBank(ctx, bus.fx!, stockMix, 5, true);
+    void menus.load();
+    void movement.load();
+    void pickups.load();
+    void arrivals.load();
+    street = new SampleBank(ctx, bus.fx!, impacts, 4);
+    machines = new SampleBank(ctx, bus.fx!, machinery, 4, true);
+    void street.load();
+    void machines.load();
     cast = new OwlAudio(ctx, bus.crowd!);
     void cast.load();
     applyVolume();
@@ -161,12 +183,27 @@ function scream(len = 0.55, k = 0.16): void {
   tone({ f: f * 2.02, to: f * 1.05, type: 'square', len: len * 0.9, gain: k * 0.35, vib: [17, 160] });
 }
 
+// Each renderer owns one tracker. Replay cuts reset it through StageSource.take.
+export function movementAudio() {
+  const steps = new Footwork();
+  const play = (key: keyof typeof moveMix) => {
+    if (movement?.play(key)) return;
+    if (key === 'feel-dash') sfx.dash();
+    if (key === 'feel-flap') sfx.flap(true);
+  };
+  return (src: StageSource, world: WorldView) => {
+    const focus = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
+      ? src.room?.players.find(p => p.id === src.you)?.slot : undefined;
+    steps.frame(focus === undefined ? undefined : world.owls.find(o => o.slot === focus), src.take, play);
+  };
+}
+
 export const sfx = {
   tap: () => tone({ f: 520, to: 700, len: 0.06, gain: 0.14 }),
   /** The setup screen has a name for each thing it does, for whoever gives them sounds of their own (AUDIO_EVENTS.md). */
-  page: () => sfx.tap(),
-  pick: () => sfx.tap(),
-  toggle: (_on: boolean) => sfx.tap(),
+  page: () => { if (!menus?.play('feel-page')) sfx.tap(); },
+  pick: () => { if (!menus?.play('feel-pick')) sfx.tap(); },
+  toggle: (on: boolean) => { if (!menus?.play(on ? 'feel-on' : 'feel-off')) sfx.tap(); },
   ready: () => [523, 784].forEach((f, i) => tone({ f, at: i * 0.07, len: 0.14, gain: 0.22 })),
   join: () => [392, 523, 659].forEach((f, i) => tone({ f, at: i * 0.06, len: 0.12, gain: 0.18 })),
   /** Pitch climbs with your score, so a hot streak sounds like one. */
@@ -343,10 +380,9 @@ export const sfx = {
     [330, 294, 247].forEach((f, i) => tone({ f, type: 'sawtooth', at: 0.42 + i * 0.13, len: 0.12, gain: 0.07, ch: 'crowd', vib: [9, 22] }));
   },
   toss: () => hiss({ from: 500, to: 1900, len: 0.16, gain: 0.3, q: 2 }),
-  /** Three bites, and better for it. */
+  /** Fallback for a medical cross while recordings load. */
   munch: (big: boolean) => {
-    for (let i = 0; i < 3; i++) hiss({ from: 900, to: 380, at: i * 0.1, len: 0.06, gain: 0.42, q: 3 });
-    (big ? [392, 523, 659, 784] : [523, 784]).forEach((f, i) => tone({ f, at: 0.26 + i * 0.07, len: 0.2, gain: 0.2 }));
+    (big ? [392, 523, 659, 784] : [523, 784]).forEach((f, i) => tone({ f, at: i * 0.07, len: 0.2, gain: 0.2 }));
   },
   /** Off the end of the street, getting smaller. */
   /** A whistle that goes down for as long as they do. Yours is the loud one. */
@@ -608,9 +644,22 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
   } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
 }
 
-export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false): void {
+export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
+  const pickup = pickupCue(e, me, all);
+  if (pickup) {
+    const score = e.k === 'grab' && pickup === 'feel-coin' ? scoreOf(e.p) : 0;
+    const pitch = 2 ** (Math.min(19, Math.max(0, score)) / 24);
+    if (pickups?.play(pickup, 1, pitch)) return;
+  }
+  const arrival = arrivalCue(e);
+  if (arrival && arrivals?.play(arrival)) return;
   const cue = itemCue(e);
   const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
+  const env = environmentCue(e, map);
+  const level = e.k === 'clank' ? Math.min(1, e.f / 1500) : involved || e.k === 'break' || e.k === 'gig' ? 1 : 0.58;
+  const heard = env && (env in machinery
+    ? machines?.play(env as keyof typeof machinery)
+    : street?.play(env as keyof typeof impacts, level));
   const sampled = cue && items?.play(cue, involved ? 1 : 0.58);
   switch (e.k) {
     case 'grab':
@@ -622,7 +671,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.p === me && e.lost) sfx.lose();
       break;
     case 'taxi':
-      sfx.bump();
+      if (!heard) sfx.bump();
       if (e.p === me) sfx.lose();
       break;
     case 'prize':
@@ -650,7 +699,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.p === me) sfx.take();
       break;
     case 'hit':
-      sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me, sampled);
+      if (!heard) sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me, sampled);
       break;
     case 'duck':
       sfx.duck(e.s);
@@ -668,11 +717,11 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.squeak();
       break;
     case 'clank':
-      sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
+      if (!heard) sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
       break;
     case 'break':
       if (THING_KINDS[e.t] === 'van') sfx.vault();
-      else sfx.smash(THING_KINDS[e.t] ?? '');
+      else if (!heard) sfx.smash(THING_KINDS[e.t] ?? '');
       break;
     case 'spray':
       sfx.spray();
@@ -682,7 +731,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'kill':
       if (e.what === 'edge' || e.what === 'pit') {
-        sfx.bottom(e.p === me || all);
+        if (!heard) sfx.bottom(e.p === me || all);
         break;
       }
       sfx.death(e.anim, e.p === me || all, voiced);
@@ -726,7 +775,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (!e.s) sfx.sash();
       break;
     case 'gig':
-      gig(e.id, e.s, e.n ?? 0);
+      if (!heard) gig(e.id, e.s, e.n ?? 0);
       break;
     case 'fx':
       if (e.id === 'boing' || e.id === 'boink') sfx.boing(e.id === 'boing');

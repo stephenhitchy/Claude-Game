@@ -37,6 +37,7 @@ ${table(
 )}
 
 Damage is out of 300. Knockback is tiles a second along the ground, and up. The more hurt somebody is, the farther they go, up to 75% more.
+Picking an item up (`take`) and a platform filling up (`drop`, one sound for each rarity) have ChatGPT's recordings for all of them, so *Audio events* only lists the rest.
 
 # In the game`);
   for (const id of WEAPON_IDS) {

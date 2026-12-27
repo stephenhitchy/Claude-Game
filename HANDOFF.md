@@ -5,7 +5,7 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/phase-1.98-things-meet-things`**, which has everything from PR 16 and 19 (gameplay) and PR 17 and 18 (ChatGPT's audio) in it.
+**`main` holds one README and nothing else. The game is on `feat/phase-1.98-things-meet-things`**, which has everything from PR 16 and 19 (gameplay) and PR 17, 18, 20 and 21 (ChatGPT's audio) in it.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
     git checkout feat/phase-1.98-things-meet-things
@@ -24,7 +24,7 @@ menus. Thirteen maps, eight owls, thirteen weapons, five big events. No accounts
 
 ## Branches and pull requests
 
-Twenty, **all open, none merged, nothing deployed**. Number 20 contains everything. Up to 17 each sits on the one before it; 18 and 19 both sit on 17, and 20 puts them together.
+Twenty-two, **all open, none merged, nothing deployed**. Number 22 contains everything. Each sits on the one before it, except that 18 and 19 both sit on 17; 20 brings 18 back in.
 
 | PR | Branch | Into | Holds |
 | --- | --- | --- | --- |
@@ -49,13 +49,15 @@ Twenty, **all open, none merged, nothing deployed**. Number 20 contains everythi
 | 17 | `feat/item-foley` | 16 | **ChatGPT's.** Twelve recorded item sounds, played from the events that show the picture |
 | 18 | `feat/owl-reactions` | 17 | **ChatGPT's**: hit and knock-out voices for the eight owls |
 | 19 | `feat/setup-and-quiet-hours` | 17 | 16 and 17 put together, and: the setup screen with a picture of every map, item switches, Quiet Hours |
-| 20 | `feat/phase-1.98-things-meet-things` | 19 | 18 and 19 put together, and: the Suspicious Umbrella, the Shopping Cart, the grapple, every older weapon finished against the terrain, [ITEM_CATALOG.md](ITEM_CATALOG.md) |
+| 20 | `feat/environment-audio` | 19 | **ChatGPT's**, Audio 3: 18 again, and destruction, machinery and landings |
+| 21 | `feat/feedback-audio` | 20 | **ChatGPT's**, Audio 4: movement, setup, pickups and platform arrivals |
+| 22 | `feat/phase-1.98-things-meet-things` | 21 | Everything above, and: the Suspicious Umbrella, the Shopping Cart, the grapple, every older weapon finished against the terrain, [ITEM_CATALOG.md](ITEM_CATALOG.md) |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
 
 - **Start new work on a new branch from the newest number**, with a pull request into it.
-- **If he asks for merging:** in order, 1 to 20, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
+- **If he asks for merging:** in order, 1 to 22, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
   branch is built on, and every later pull request conflicts. Or point the last one at `main` and merge only that; it is the same code.
 - `scratch/pace-before` on GitHub is a leftover timing experiment of Claude's. Nothing needs it. It could not be deleted from the session; he can.
 
@@ -68,7 +70,7 @@ is left: PROGRESS.md and ROADMAP.md.
 **Phase 1.96 is two briefs he sent on 26 December**, saved whole: [MOVEMENT_BRIEF.md](MOVEMENT_BRIEF.md) first (built), then [MAP_QUALITY_BRIEF.md](MAP_QUALITY_BRIEF.md) (the audit is done, in
 [MAP_QUALITY.md](MAP_QUALITY.md), and so is a first pass over The Scrapyard; he has not said yet whether that is the standard). In the middle of it he asked for the camera to be behind the player, which is built. Six ideas for maps are in [FUTURE_MAPS.md](FUTURE_MAPS.md): **ideas, not orders**.
 
-**Phase 1.98 is his brief of the evening of 26 December**: more weapons, and "unexpected combinations and physical chain reactions". Its first checkpoint is PR 20. Next in it: Office Chair, Return Label, Emotional Support Goose (all three approved), then
+**Phase 1.98 is his brief of the evening of 26 December**: more weapons, and "unexpected combinations and physical chain reactions". Its first checkpoint is PR 22. Next in it: Office Chair, Return Label, Emotional Support Goose (all three approved), then
 whatever he picks from eighteen ideas (**not approved**). The list, with what each one is, is ITEM_CATALOG.md; the order is in ROADMAP.md. He wrote of "detailed descriptions provided with this prompt" for the five. They did not arrive. Ask him, or use the catalog's.
 
 **Before that:** he saw PR 14's maps ("Those all look great so far") and asked for all of them to be refined overnight. That is PR 15. On the morning of

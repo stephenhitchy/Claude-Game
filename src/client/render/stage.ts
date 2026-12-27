@@ -1,3 +1,4 @@
+import { movementAudio } from '../audio.ts';
 import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { DOOR } from '../../shared/sim/chaos/doorman.ts';
 import { freeArea, strolled } from '../free.ts';
@@ -67,6 +68,7 @@ interface Drawable {
  * from title to lobby to round is a camera move and not a page change.
  */
 export class Stage implements StageLike {
+  private readonly steps = movementAudio();
   readonly slope = 2;
   private readonly c: Ctx;
   private w = 0;
@@ -280,6 +282,7 @@ export class Stage implements StageLike {
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
       if (d.fresh) this.reset();
     } else world = src.world();
+    this.steps(src, world);
     const map = world.map ?? MAPS.corner;
     if (map !== this.map) {
       this.map = map;

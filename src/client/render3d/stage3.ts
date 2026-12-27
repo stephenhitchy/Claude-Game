@@ -9,7 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { sfx } from '../audio.ts';
+import { movementAudio, sfx } from '../audio.ts';
 import { BIRD_IDS, colorHex, type Look } from '../../shared/looks.ts';
 import { DOOR as DOOR_AT } from '../../shared/sim/chaos/doorman.ts';
 import { chooseMap, type MapId, MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
@@ -77,6 +77,7 @@ const UPSTAIRS = ['Some of us work nights! Quietly!', 'SHUT UP!', 'I am calling 
 
 /** The street in 3D. Same job as the flat `Stage`, same inputs, same events. */
 export class Stage3 implements StageLike {
+  private readonly steps = movementAudio();
   readonly slope = SLOPE;
   readonly stats: Stats = { calls: 0, triangles: 0, cpu: 0, relief: 0 };
   readonly lens = new Lens();
@@ -565,6 +566,7 @@ export class Stage3 implements StageLike {
       if (d.fresh) this.reset();
       this.play(d.events, world, (slot) => this.demo.looks[slot]!, -1, src.calm);
     } else world = this.ending(src, src.world(), dt);
+    this.steps(src, world);
     world = sinking(world, this.map.id, this.falling);
 
     this.settle(src, world);
@@ -954,7 +956,7 @@ export class Stage3 implements StageLike {
         // Pushed down on the air, and left some of themselves in it.
         if (!calm) fx.feathers(o.x, o.y, o.z + 0.2, colorHex(a.look.color), 4, Math.random() * 6, 1.6);
         if (!calm) for (let i = 0; i < 3; i++) fx.smoke(o.x, o.y, o.z + 0.05, '#e8e4ff', 0.3);
-        if (this.lens.sees(o.x, o.y, 0, 60)) sfx.flap(me);
+        if (!me && this.lens.sees(o.x, o.y, 0, 60)) sfx.flap(false);
       } else if (c.k === 'stars') a.dazed = 1.2;
       else if (c.k === 'papers') {
         if (c.n >= 1 || Math.random() < c.n * 3) fx.papers(o.x, o.y, o.z + 0.7, c.n >= 1 ? 9 : 1);

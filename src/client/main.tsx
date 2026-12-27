@@ -161,14 +161,14 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
       const view = source();
       if (!showing.out?.filming) stage?.onEvents(events, view);
       const voices = showing.out?.filming ? undefined : playCast(events, view.room?.players ?? [], game.slot ?? -1, false);
-      for (const e of events) react(e, e.k === 'kill' && voices?.has(e.p));
+      for (const e of events) react(e, e.k === 'kill' && voices?.has(e.p), view.room?.map);
     };
     replayed = (events) => {
       const view = source();
       stage?.onEvents(events, view);
       const star = app.get().reel?.h.slot ?? game.slot ?? -1;
       const voices = playCast(events, view.room?.players ?? [], star, true);
-      for (const e of events) playEvent(e, star, true, () => 0, e.k === 'kill' && voices?.has(e.p));
+      for (const e of events) playEvent(e, star, true, () => 0, e.k === 'kill' && voices?.has(e.p), view.room?.map);
     };
     const wheel = (e: WheelEvent) => {
       const { room, settings, tv } = app.get();
@@ -191,10 +191,10 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
 const UPSTAIRS = ['Some of us have work tomorrow', 'A light has gone on upstairs', 'The neighbours have had enough', 'Somebody upstairs is opening a window', 'Do you know what time it is'] as const;
 
 /** Sounds and headlines for one event. The stage has already drawn it. */
-function react(e: RoundEvent, voiced = false): void {
+function react(e: RoundEvent, voiced = false, map?: string): void {
   const me = game.slot;
   // Whatever is going on out there, you are somewhere else.
-  if (!showing.out?.filming) playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0, voiced);
+  if (!showing.out?.filming) playEvent(e, me ?? -1, app.get().tv, (slot) => game.latest.find((r) => r[0] === slot)?.[9] ?? 0, voiced, map);
   switch (e.k) {
     case 'bump':
       if (e.p === me || e.by === me) buzz(35);

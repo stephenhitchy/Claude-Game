@@ -31,20 +31,26 @@ export function itemCue(e: RoundEvent): Cue | undefined {
   }
 }
 
-export class ItemAudio {
-  private readonly buffers = new Map<Cue, AudioBuffer>();
-  private readonly next = new Map<Cue, number>();
+export class SampleBank<Key extends string> {
+  private readonly levels: Record<Key, readonly [number, number]>;
+  private readonly limit: number;
+  private readonly fixed: boolean;
+  private readonly buffers = new Map<Key, AudioBuffer>();
+  private readonly next = new Map<Key, number>();
   private voices = 0;
   private readonly ctx: AudioContext;
   private readonly out: AudioNode;
 
-  constructor(ctx: AudioContext, out: AudioNode) {
+  constructor(ctx: AudioContext, out: AudioNode, levels: Record<Key, readonly [number, number]>, limit: number, fixed = false) {
+    this.levels = levels;
+    this.limit = limit;
+    this.fixed = fixed;
     this.ctx = ctx;
     this.out = out;
   }
 
   async load(data: Record<string, string> = embeddedAudio()): Promise<void> {
-    await Promise.all((Object.keys(mix) as Cue[]).map(async id => {
+    await Promise.all((Object.keys(this.levels) as Key[]).map(async id => {
       const wav = data[id];
       if (!wav) return;
       try {
@@ -57,16 +63,16 @@ export class ItemAudio {
   }
 
   // true includes intentionally suppressed duplicates. Never queue late audio during decoding.
-  play(id: Cue, level = 1): boolean {
+  play(id: Key, level = 1, pitch = 1): boolean {
     const b = this.buffers.get(id);
     const ctx = this.ctx;
     if (!b || ctx.state !== 'running') return false;
     const now = ctx.currentTime;
-    if (this.voices >= 8 || now < (this.next.get(id) ?? 0)) return true;
-    const [volume, gap] = mix[id];
+    if (this.voices >= this.limit || now < (this.next.get(id) ?? 0)) return true;
+    const [volume, gap] = this.levels[id];
     const source = ctx.createBufferSource();
     source.buffer = b;
-    source.playbackRate.value = 0.97 + Math.random() * 0.06;
+    source.playbackRate.value = pitch * (this.fixed ? 1 : 0.97 + Math.random() * 0.06);
     const gain = ctx.createGain();
     gain.gain.value = volume * level;
     source.connect(gain).connect(this.out);
@@ -79,5 +85,11 @@ export class ItemAudio {
     this.voices++;
     this.next.set(id, now + gap);
     return true;
+  }
+}
+
+export class ItemAudio extends SampleBank<Cue> {
+  constructor(ctx: AudioContext, out: AudioNode) {
+    super(ctx, out, mix, 8);
   }
 }

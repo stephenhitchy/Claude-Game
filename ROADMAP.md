@@ -47,7 +47,7 @@ On 25 December 2026 he put **the ground, the maps and the events** ahead of the 
 | D1 | Jumping, gliding, falling, landing | Built (PR 6) |
 | D2 | Floors at any height, and things that move, bounce, carry, blow, break and open | Built (PR 6, 10, 15). Left: one table saying what every material does, and escalators |
 | D3 | The Roost District, and then maps of other kinds | Built: thirteen maps (PR 9, 11, 13, 14, 15). Left from his first list: an outdoor concert, an underground station |
-| D4 | Weapons that use the terrain | Built (PR 20). Swinging from the grapple is left to try |
+| D4 | Weapons that use the terrain | Built (PR 22). Swinging from the grapple is left to try |
 | D5 | What it looks like | Built for every map (PR 13 to 15) |
 | D6 | Balance across all of it | Needs people |
 
@@ -59,7 +59,7 @@ His brief of 26 December 2026: "The most memorable moments should come from unex
 
 | | What | State |
 | --- | --- | --- |
-| W1 | Every item written down; the old ones finished against the terrain; the **Suspicious Umbrella** and the **Shopping Cart** | Built (PR 20) |
+| W1 | Every item written down; the old ones finished against the terrain; the **Suspicious Umbrella** and the **Shopping Cart** | Built (PR 22) |
 | W2 | **Office Chair**. Wheels, seats and recoil are there, so it is a model, a pose and a spin | Next. Approved |
 | W3 | **Return Label**, then the **Emotional Support Goose** | Approved |
 | W4 | From his eighteen, if he says so: Fire Extinguisher (the chair needs it), Industrial Banana Peel with Bar of Soap, Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado | Proposed |
