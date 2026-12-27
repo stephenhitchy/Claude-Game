@@ -311,6 +311,7 @@ export class Actor {
   private hurtAt(rel: number, k: number, up: number, side: number): void {
     const [go, left] = [Math.cos(rel), Math.sin(rel)];
     const { ow } = this;
+    this.sore = 2.5;
     // The middle goes with it, and the head finds out afterwards.
     ow.bend.kick(go * 0.34 * k * (1.3 - up));
     ow.tilt.kick(-left * 0.3 * k);
@@ -321,7 +322,11 @@ export class Actor {
     (side > 0 ? ow.wingR : ow.wingL).kick(0.95 * k);
     ow.knee.kick(0.3 * k * (1.2 - up));
   }
+  /** Seconds until all of that has stopped moving. */
+  private sore = 0;
   private flinch(dt: number, posed: boolean): void {
+    if (this.sore <= 0) return;
+    this.sore -= dt;
     const { ow, rig } = this;
     const v = Object.fromEntries(Object.entries(ow).map(([n, s]) => [n, s.step(dt)])) as Record<keyof typeof ow, number>;
     if (!posed) return;

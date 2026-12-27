@@ -13,7 +13,7 @@ Each phase ends playable and tested. **Nothing has been merged yet**: every phas
 | 1.8 | Complete 3D environment, effects, Hoot Loot, display, readability | Done |
 | 1.9 | Interactive lobby, bigger map, multiplayer playtesting | Built. Never played by two people |
 | 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | **Now** |
-| 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | First milestone built: Magnum, Sunlance, Maul, Zero Hour |
+| 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | All fourteen famous weapons, and twelve ways to be knocked out by them. The street's materials and the damage numbers are next |
 | 2.0 | The Hall of Fame: fourteen items after famous ones in other games (HALL_OF_FAME.md). A number, not Phase 2 | Built. Sounds to come |
 | 2 | Sabotage Speedway: one full course | **Not until the owner approves all of 1.95** |
 | 3 | Minigame framework and three minigames | |

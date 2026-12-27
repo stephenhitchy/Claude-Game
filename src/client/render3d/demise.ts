@@ -685,7 +685,8 @@ export class Demise {
   private seen = 0;
   dispose(): void {
     for (const o of this.made.values()) o.traverse((q) => {
-      if (!(q instanceof Mesh)) return;
+      // Some of what they were holding is everybody's.
+      if (!(q instanceof Mesh) || q.userData.shared) return;
       q.geometry.dispose();
       (q.material as MeshBasicMaterial).dispose();
     });

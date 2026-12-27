@@ -1200,9 +1200,16 @@ export class Stage3 implements StageLike {
         case 'jet':
           if (e.p === mine) fx.kick(0.08 + 0.14 * (e.n / 100));
           break;
-        case 'blare':
-          if (e.p === mine) fx.kick(0.35);
+        case 'blare': {
+          const o = at(e.p);
+          if (e.p === mine) {
+            fx.kick(0.35);
+            this.recoil.fire(FEEL.mic.view);
+          }
+          // It is only air. It is a great deal of it.
+          if (o && (e.p === mine || mine < 0)) for (const d of [0.6, 2.2]) this.warp.push(o.x + Math.cos(e.a / 100) * d, o.y + Math.sin(e.a / 100) * d, o.z + 0.8, 2.2 + d * 0.8, FEEL.mic.wave * (1 - d * 0.2), 0.3 + d * 0.06);
           break;
+        }
         case 'act': {
           const g = actLook(e);
           const o = at(e.p);
@@ -1306,6 +1313,7 @@ export class Stage3 implements StageLike {
         }
         case 'toss':
           act(e.p)?.released();
+          if (e.p === mine && e.w) this.recoil.fire(FEEL[weaponFromCode(e.w)!].view);
           act(e.p)?.brain.onToss();
           break;
         case 'hit': {
@@ -1326,6 +1334,8 @@ export class Stage3 implements StageLike {
             const f2 = e.w !== undefined ? weaponFromCode(e.w) : (at(mine)?.weapon ?? null);
             const { pause } = f2 ? FEEL[f2] : PLAIN;
             this.stop(e.c ? pause.crit : pause.hit * Math.min(1, 0.4 + e.d / 60), calm, mine);
+            // It comes back up the handle. Guns have already done their kicking, and the bat is as it was.
+            if (swung && f2 && f2 !== 'bat' && e.w === undefined) this.recoil.fire(FEEL[f2].view, Math.min(1.1, 0.45 + e.d / 70));
           }
           if (near) this.shove(a, Math.min(1, 0.12 + e.d / 60) * (e.p === mine ? 1 : 0.75));
           if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);

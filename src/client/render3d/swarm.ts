@@ -11,6 +11,9 @@ const AHEAD = new Vector3(0, 0, 1);
 /** Hornets in a swarm, and swarms anybody will ever draw at once. */
 export const [EACH, MOST] = [30, 5];
 
+/** A third of a ring, and a bit less. */
+const HOOK = new TorusGeometry(1, 0.035, 5, 14, PI * 0.42);
+
 interface Cloud {
   /** Where each of them is and how it is going: x, y, z and then the same again as speed. */
   p: Float32Array;
@@ -69,9 +72,8 @@ export class Hornets {
       v.set([cos(a) * s, sin(a) * s, rand(0.5, 5)], i * 3);
     }
     const mark = new Group();
-    const arc = new TorusGeometry(1, 0.035, 5, 14, PI * 0.42);
     for (let i = 0; i < 3; i++) {
-      const m = new Mesh(arc, new MeshBasicMaterial({ color: '#ffb02e', transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
+      const m = new Mesh(HOOK, new MeshBasicMaterial({ color: '#ffb02e', transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }));
       m.rotation.set(PI / 2, 0, (i / 3) * PI * 2);
       m.renderOrder = 5;
       mark.add(m);

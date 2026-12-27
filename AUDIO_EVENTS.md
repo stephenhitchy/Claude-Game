@@ -166,6 +166,23 @@ The pictures now have moments in them that nothing makes a sound at. Times are i
 | Aurum: brass on pavement | Each `shot` + 0.45 | Six variations, very quiet. Skip two in three |
 | Drawing and putting away, light, middling and heavy | When what somebody holds changes | There is no event. `Handling.take` is where |
 
+### Moments the server does not know about (`src/client/cues.ts`)
+
+`cues.on((cue, x, y, z, k) => ...)` gives a place in tiles and how much of it there was, 0 to 1. **Nothing listens to it yet and nothing plays a stand-in.** They happen on one screen only and can come nine at once, so give them few voices and a low priority: under the weapon that caused them, and never in its first 0.3 seconds.
+
+| Cue | What it is | Wanted |
+| --- | --- | --- |
+| `body-floor` | Somebody who has been knocked out meets the floor. `k` is how fast | Heavy, soft, some coat in it. Four or more variations; hard ones lower. Two seconds later it may be the same body again, quieter |
+| `body-wall` | The same, and it was a wall | Flatter and shorter. The funniest one there is, if it is a little late |
+| `body-planted` | Thunder Maul: head first into the road | One. Deep, with a stop on the end of it |
+| `body-ash` | Sunlance: a crack, then somebody made of ash falls into a heap | A dry tick, then sand for 0.7 |
+| `comet-gasp` | 0.24 seconds before a Comet Charge goes off, all its light goes in | A breath inward that is cut off by the bang |
+| `nightjar-land`, `nightjar-heavy` | A round reaching the ground, 0.07 after it was fired. Every fifth is heavy | Up to six a second, so short |
+| `hornets-notice` | A swarm has picked somebody | The buzz goes up a third |
+| `well-open`, `well-shut` | A Graviton Caster starts pulling, and lets go (`k` 1 with something in it) | A hum that can be held between the two |
+
+Also, on events there already are: a throw now has an arm behind it (`swing`, then `toss`), so a short cloth sound at `swing` would fit; the Aegis shield rings where it is hit (a `hit` with `g`), and comes apart at `pop`.
+
 ## In the menus
 
 These are not round events. `sfx` in `audio.ts` has a name for each, so that a sound can be given to one without touching the screens. Page flick, map stamp and separate on/off clicks use the menu bank on FX.

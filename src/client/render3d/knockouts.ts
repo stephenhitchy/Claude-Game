@@ -424,6 +424,7 @@ function arrow(s: Scene3): void {
     const g = new Group();
     const shaft = new Mesh(s.lib.props.get('arrow'), s.prop);
     shaft.castShadow = true;
+    shaft.userData.shared = true;
     // Most of it has stayed on the side it came from.
     shaft.position.z = -s.a.persona.thick - 0.06;
     shaft.scale.setScalar(1.35);
@@ -450,13 +451,17 @@ function swell(s: Scene3, k: number): void {
   u.uFlash.value.set('#ff5a6e');
   u.uFlashAmount.value = 0.2 * min(1, k);
 }
+const LIT = new MeshBasicMaterial({ color: '#ffb52e' });
 const drone = new SphereGeometry(0.035, 6, 5);
 /** Four or five of them that have not finished. */
 function bother(s: Scene3, k: number): void {
   const g = s.keep('hornets', () => {
     const o = new Group();
-    const m = new MeshBasicMaterial({ color: '#ffb52e' });
-    for (let i = 0; i < 7; i++) o.add(new Mesh(s.lib.props.get('bee')?.clone() ?? drone.clone(), i ? s.prop : m));
+    for (let i = 0; i < 7; i++) {
+      const b = new Mesh(s.lib.props.get('bee') ?? drone, i ? s.prop : LIT);
+      b.userData.shared = true;
+      o.add(b);
+    }
     return o;
   });
   g.children.forEach((c, i) => {

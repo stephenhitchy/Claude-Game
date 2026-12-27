@@ -17,6 +17,10 @@ const [HIGH, FALL] = [7.5, 0.07];
 /** Every one of these is the big one. */
 const HEAVY = 5;
 
+const BLUR = new RingGeometry(0.3, 1.5, 40, 1, 0, PI * 1.6).rotateX(-PI / 2);
+const BEAM = new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0);
+const POOL = new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2);
+
 interface Ship {
   root: Group;
   rotor: Mesh;
@@ -137,12 +141,12 @@ export class Nightjar {
       rotor.position.y = 0.72;
       const air = (opacity: number, color: string) => new MeshBasicMaterial({ color, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, fog: false, side: DoubleSide });
       // Four blades that nobody can see, and what they do to the light.
-      const blur = new Mesh(new RingGeometry(0.3, 1.5, 40, 1, 0, PI * 1.6).rotateX(-PI / 2), air(0.05, '#dfe8ff'));
+      const blur = new Mesh(BLUR, air(0.05, '#dfe8ff'));
       blur.position.y = 0.74;
       root.add(body, rotor, blur);
       root.scale.setScalar(1.25);
-      const beam = new Mesh(new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), air(0.05, '#ffb04a'));
-      const pool = new Mesh(new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2), air(0.85, '#ff5a3a'));
+      const beam = new Mesh(BEAM, air(0.05, '#ffb04a'));
+      const pool = new Mesh(POOL, air(0.85, '#ff5a3a'));
       beam.renderOrder = pool.renderOrder = blur.renderOrder = 5;
       this.root.add(root, beam, pool);
       this.ships.set(t.id, (c = { root, rotor, blur, beam, pool, x: t.x, y: t.y, vx: 0, vy: 0, seen: 0, shots: 0, kick: new Spring(5, 0.45) }));
@@ -198,6 +202,7 @@ export class Nightjar {
     c.rotor.rotation.y += dt * 34;
     if (c.seen > -2.2) return;
     this.root.remove(c.root);
+    for (const m of [c.beam, c.pool, c.blur]) (m.material as MeshBasicMaterial).dispose();
     this.ships.delete(id);
   }
   /** How hard they are banking, for whoever is sitting in one: sideways, and forward. */
