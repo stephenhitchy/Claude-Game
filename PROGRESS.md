@@ -1,17 +1,19 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/item-foley` on top of PR 16.
+Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/setup-and-quiet-hours` (PR 19), which has PR 16 and ChatGPT's PR 17 in it.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
 ## Item audio
 
+ChatGPT's. New moments that want a sound are listed in [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
+
 Twelve edited WAVs cover eleven pickups, including separate Double Plunger contacts. See `src/client/itemAudio.ts` for the cue map and gains. Restart the build after replacing WAVs. Check the mix during a crowded PC match and a highlight replay. The samples have been auditioned individually. Actual display-to-speaker latency is unmeasured.
 
 ## Next
 
-1. **Hear from him about The Scrapyard.** It has had its first pass and the audit of all thirteen is written ([MAP_QUALITY.md](MAP_QUALITY.md)). If that is the standard, Quiet Hours is next, then The Penthouse.
+1. **The Penthouse**, the third flagship ([MAP_QUALITY.md](MAP_QUALITY.md)). The Scrapyard and Quiet Hours have had their first pass, and he is happy with the first.
 2. **Tune from what he noticed**: bare wings for three quarters of a round between bots (WEAPONS.md), and whether a flap that climbs a storey makes stairs pointless (TERRAIN.md, `PANIC`).
 3. **Ropes that still need work**: things on a conveyor are not carried along by the rope end stuck to it; nothing flies yet, so nobody can hang under the helicopter until it has a departure; Biscuit can be tied to somebody but does not react to it.
 4. The Guest List, and the rest of 1.95, once he says so. No racing, no new maps, no merging.
@@ -25,7 +27,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 - **Over the edge is a long fall and a knock-out**, for whoever hit you last
 - **Space jumps, again in the air to panic, hold it to glide, Shift dashes, E picks up, Q uses.** Everything can be moved in Settings. Controllers and touch as well
 - **Eleven weapons in five tiers**, on platforms that are always in the same places, with an aura that says how good they are. The host picks how fast they fill up again (WEAPONS.md)
-- **The Scrapyard changes shape** a minute in: a tower of cars falls across the gate
+- **Two maps change shape** in the middle of a round: a tower of cars falls across the gate in The Scrapyard, and in Quiet Hours the walls of the front hall leave at the second midnight
 - **The Double Plunger** ties any two things together, and washes people
 - **Everything hits hard**, harder when you are hurt. The bat is a home run and the pan goes straight up
 - Pick up and throw almost anything. Belly flops from above. Swings that clash
@@ -37,6 +39,10 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 - **Auto** plays a different map every round. With six or more people it starts in the casino
 - A street that answers back: neighbours who throw things, manholes that are one sewer, fire that spreads, metal that carries current
 - A lobby outside The Roost you can walk around in, a bouncer who throws people, a dressing room
+
+**Setting up**
+- **Set up the night**: one screen with three pages. Map: a picture of every map, how big it is, who it suits, what to try. Items: a switch for each of the eleven, and how often platforms fill up. Rules: the rest. Guests can look at all of it
+- The lobby shows a picture of the next map
 
 **People**
 - **Eight owls**, each with its own body, walk, idle habits, faces, stunts and ending. Same hitbox, speed and reach
@@ -52,7 +58,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Checked, and how
 
-- Unit and network tests: 681, all run with Three.js installed
+- Unit and network tests: 696, all run with Three.js installed
 - Browser tests on GitHub: Chrome, Firefox and Edge at desktop sizes, and phone layouts. 3D in Chrome only, drawn in software
 - Real 3D on GitHub, in software, on commit `f4d5886`, which has everything the game has now: all 65 tour scenes at desktop and phone size, and a whole round on all
   thirteen maps. No errors

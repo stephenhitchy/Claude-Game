@@ -18,6 +18,7 @@
  *   --zoom=7.8              tiles from the top of the screen to the bottom
  *   --show=clear            fewest, clear or full: how much smoke
  *   --at=x,y,height,tall    hold the 3D camera there
+ *   --eye=x,y,height,yaw,pitch,fov  stand there with a horizon, in degrees (npm run previews)
  *   --look=x,y,zoom         hold the 2D camera there
  *   --still=0.5,2           write pictures at these seconds instead of a film
  *   --room=title|lobby|results --win=1  --size=1280x720 --seconds= --from= --speed= --fps= --chaos= --bare --out=
@@ -33,12 +34,14 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { ZOOMS } from '../src/client/render3d/view.ts';
 import type { Shot } from './film/page.ts';
+import { itemAudio } from './foley.mjs';
 
 const [scene = 'flowchart', ...rest] = process.argv.slice(2);
 const opt = Object.fromEntries(rest.map((a) => a.replace(/^--/, '').split('='))) as Record<string, string | undefined>;
 const chains = JSON.parse(readFileSync(new URL('../tests/fixtures/chains.json', import.meta.url), 'utf8')) as Record<string, Shot['params']>;
 const look = opt.look?.split(',').map(Number);
 const at = opt.at?.split(',').map(Number);
+const eye = opt.eye?.split(',').map(Number);
 const [width = 1280, height = 720] = opt.size?.split('x').map(Number) ?? [];
 const stills = opt.still?.split(',').map(Number);
 const shot: Shot = {
@@ -46,6 +49,7 @@ const shot: Shot = {
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? ZOOMS.medium), ...(opt.show ? { show: opt.show as Shot['show'] } : {}), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(eye ? { eye: { x: eye[0]!, y: eye[1]!, z: eye[2]!, yaw: eye[3]!, pitch: eye[4]!, fov: eye[5] ?? 58 } } : {}),
   ...(opt.camera ? { camera: opt.camera as Shot['camera'] } : {}),
   ...(opt.yaw ? { yaw: Number(opt.yaw) } : {}),
   ...(opt.pitch ? { pitch: Number(opt.pitch) } : {}),
@@ -60,7 +64,7 @@ const shot: Shot = {
 };
 const out = opt.out ?? `${scene.replaceAll(/\W+/g, '-')}.${stills ? 'jpg' : 'mp4'}`;
 
-const bundle = await build({ entryPoints: [new URL('./film/page.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', define: { 'process.env.MODELS': '"/models"' } });
+const bundle = await build({ entryPoints: [new URL('./film/page.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', define: { __ITEM_AUDIO__: itemAudio, 'process.env.MODELS': '"/models"' } });
 const css = `@font-face{font-family:Anton;src:url(/fonts/anton.woff)}`;
 const server = createServer((req, res) => {
   if (req.url === '/page.js') return res.end(bundle.outputFiles[0]!.text);

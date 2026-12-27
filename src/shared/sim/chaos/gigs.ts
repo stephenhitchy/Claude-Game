@@ -328,7 +328,7 @@ export class Machines {
     if (n === SPUN.coins) world.spill(front.x, front.y, 4, NOBODY);
     if (n === SPUN.jackpot) world.spill(front.x, front.y, 14, NOBODY);
     const won = world.note('break', 'slots', NOBODY, cause);
-    if (what === 'duck') for (let i = 0; i < 3; i++) {
+    if (what === 'duck' && world.supply.allows('duck')) for (let i = 0; i < 3; i++) {
       const d = world.spawn('duck', front.x, front.y, 1.1, won);
       if (!d) break;
       const a = Math.PI / 2 + (i - 1) * 0.85 + (world.rng() - 0.5) * 0.3;

@@ -145,6 +145,8 @@ export class Stage3 implements StageLike {
   private glare = 0;
   /** Set by the film script: hold the camera somewhere, and never trade quality for speed. */
   hold: Shot | null = null;
+  /** The same, for a camera with a horizon in it: somewhere to stand, and which way to look. For pictures of places. */
+  stand: NonNullable<Lens['eye']> | null = null;
   steady = false;
 
   /** Resolves once every model is here. Rejects if this browser has no WebGL 2. */
@@ -390,6 +392,13 @@ export class Stage3 implements StageLike {
     let want: Shot & { ox?: number; oy?: number };
     let ease = 3.2;
     const champ = phase === 'results' && !this.finale?.staged ? world.owls.find((o) => o.slot === src.room!.players.find((p) => src.room!.results?.winners.includes(p.id))?.slot) : null;
+    if (this.stand) {
+      const e = this.stand;
+      lens.eye = e;
+      lens.offX = lens.offY = 0;
+      lens.shot = this.shot = { x: e.x + Math.cos(e.yaw) * e.dist, y: e.y + Math.sin(e.yaw) * e.dist, z: 0, tall: 22 };
+      return;
+    }
     if (this.hold) {
       want = this.hold;
       ease = 1e3;

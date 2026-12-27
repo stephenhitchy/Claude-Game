@@ -24,7 +24,7 @@ import { Supply } from './supply.ts';
 import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
-import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -761,7 +761,7 @@ export class ChaosWorld {
     f.decision = 'pressing the button';
     const cause = this.causes.add('press', 'button', f.slot, NOBODY, this.tick);
     if (--f.item.charges <= 0) f.item = null;
-    this.odd(pickOddity(this.rng, this.chaos, true), f.slot, cause);
+    this.odd(pickOddity(this.rng, this.chaos, true, this.rules.off), f.slot, cause);
   }
   odd(id: keyof typeof ODDITIES, slot: number, cause: number): void {
     this.emit({ k: 'odd', id, p: slot });
@@ -1260,7 +1260,7 @@ export class ChaosWorld {
   private walked(after = this.shifted): Solid[] {
     const gates = this.map.layout.filter((p) => p.gives);
     if (!gates.length) return this.still;
-    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.slow));
+    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.lasts === Infinity));
     return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter(there).map((p) => footprint(p))];
   }
 
@@ -1782,9 +1782,10 @@ export class ChaosWorld {
 
   /** Three things nobody should have, a pizza, and a great deal of money. */
   private unwrap(t: Thing, cause: number): void {
-    const all = (r: Rarity) => WEAPON_IDS.filter((id) => weapon(id).rarity === r && weapon(id).weight > 0);
+    const all = (r?: Rarity) => this.supply.choices.filter((id) => !r || weapon(id).rarity === r);
     const pick = (r: Rarity) => {
-      const list = all(r);
+      // The best of what is switched on, if none of the best is.
+      const list = all(r).length ? all(r) : all();
       return list[Math.floor(this.rng() * list.length)];
     };
     for (const [i, r] of (['legendary', 'legendary', 'epic'] as const).entries()) {
@@ -2256,7 +2257,7 @@ export class ChaosWorld {
     this.eventIn -= DT;
     if (this.eventIn > 0) return;
     this.eventIn = this.nextEvent();
-    this.odd(pickOddity(this.rng, this.chaos, false), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
+    this.odd(pickOddity(this.rng, this.chaos, false, this.rules.off), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
   }
 
   /* ---------- telling people ---------- */

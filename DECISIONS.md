@@ -340,6 +340,12 @@ somewhere else. `gives: { on: 'fallen' }` is ground that is not there until some
 
 **103. Ship the short item sounds with the game.** The browser build and the portable HTML embed the same twelve WAVs. Decode once at audio unlock. If a buffer is missing, keep the existing synth path. Reconsider separate streaming when the pack grows. Events drive both the flash and the sound, including in replays. A thrown grenade only plays its disco sting when the floor appears.
 
+**105. Pictures of the maps are taken, not drawn live.** Thirteen maps are 2 MB each to look round. A picture is 60 KB, and it is a real round by the real renderer (`npm run previews`), so it cannot promise anything the map does not have. They are in the
+repository. **Take a new one when a map changes.**
+
+**106. The setup screen is dark, and guests can use it.** The old drawer had thirteen maps in one row, half of them off the edge. Pictures of a night look washed out on white. Everybody sees every choice as it is made, and guests can look round
+the maps while they wait, which changes nothing for anybody else.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

@@ -101,6 +101,12 @@ Counted between computer players on all thirteen maps, Balanced, one round each:
 
 **What to watch.** With eight players half the platforms are empty when you get there. If that annoys people, shorten `back`; more platforms would only make them matter less.
 
+### Switching them off
+
+He asked for "an item selector where you can turn on or off items before starting a game" (26 December 2026). `RoomSettings.off` is the list of what is off, so anything added later starts on. **Off means off**: not from a platform, a care package, the
+compactor, the slot machine or a rain of ducks (`Supply.allows`, `Supply.choices`; `items.test.ts` empties the shelves for a while and looks). The gold platform has the best of what is on. With everything off the platforms are empty, and so is Bare
+Knuckle, whatever is switched on. It works on the street outside as well, at once.
+
 ### Health
 
 **A green cross, not food**, also because he asked. Its platform is smaller, round and white, so you cannot mistake one for the other. A small cross gives 100 back in 20 s, the one big cross on each map gives all of it. Two to seven small

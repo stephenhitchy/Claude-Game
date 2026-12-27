@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/item-foley`**, based on the wings and plungers branch (PR 16).
+**`main` holds one README and nothing else. The game is on `feat/setup-and-quiet-hours`**, which has everything from PR 16 (gameplay) and PR 17 (ChatGPT's item audio) in it.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/item-foley
+    git checkout feat/setup-and-quiet-hours
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -47,9 +47,16 @@ branches before it, so number 16 contains everything.
 
 | 16 | `feat/phase-1.96-wings-and-plungers` | 15 | Higher jumps, Panic Flap, fewer weapons, the Double Plunger, the Pressure Washer, the camera behind you, models with backs |
 
-- **Start new work on a new branch from number 16**, with a pull request into it.
-- **If he asks for merging:** in order, 1 to 16, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
-  branch is built on, and every later pull request conflicts. Or point number 16 at `main` and merge only that; it is the same code.
+| 17 | `feat/item-foley` | 16 | **ChatGPT's.** Twelve recorded item sounds, played from the events that show the picture |
+| 18 | `feat/owl-reactions` | 17 | **ChatGPT's**, newer: hit and knock-out voices for the eight owls. Not in 19 yet |
+| 19 | `feat/setup-and-quiet-hours` | 17 | 16 and 17 put together, and: the setup screen with a picture of every map, item switches, Quiet Hours |
+
+**Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
+loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
+
+- **Start new work on a new branch from the newest number**, with a pull request into it.
+- **If he asks for merging:** in order, 1 to 19, with *Create a merge commit*. **Not squash and not rebase**: either rewrites the commits the next
+  branch is built on, and every later pull request conflicts. Or point the last one at `main` and merge only that; it is the same code.
 - `scratch/pace-before` on GitHub is a leftover timing experiment of Claude's. Nothing needs it. It could not be deleted from the session; he can.
 
 ## Where it stands
@@ -76,6 +83,9 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 | "when you fall off the map you fall for a while and then completely die giving kill credit to whoever hit you last" | 2.6 seconds, then it counts (97) |
 | "weapon spawn areas to always be in the same location", an "item platform", "a glowing aura that tells you the item rarity" | Fixed platforms on every map (WEAPONS.md, 99) |
 | "I'd also make the healing items a 3d green cross medical symbol instead of food", with "their own locations and unique platforms" | Done (100). Do not bring the pizza back |
+| "ChatGPT is now responsible for the creative audio engineering of After Hours". "Do not independently replace custom audio assets with synthesized sounds". "Expose appropriate gameplay events for future audio integration" | [AUDIO_EVENTS.md](AUDIO_EVENTS.md) |
+| "those are big improvements the game is in a great state right now" (of the ceilings and The Scrapyard) | That is the standard for the other maps |
+| "a UI update where the lobby creation looks much cleaner", "a little preview screenshot of the game" for each map, "an item selector where you can turn on or off items before starting a game" | Set up the night (DECISIONS.md 105, 106; WEAPONS.md) |
 | "Camera feels good you are free to continue" | The camera behind you stays. The map audit is done from there |
 | The jump is "slightly too low and restrictive" | 1.89 tiles, and Panic Flap (TERRAIN.md) |
 | "I approve the guest list" | **Approved, then postponed** until he has reviewed the terrain and maps. Not dropped (GUEST_LIST.md) |

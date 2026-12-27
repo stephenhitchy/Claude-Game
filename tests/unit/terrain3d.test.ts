@@ -91,7 +91,7 @@ describe('terrain, in 3D', () => {
     const f = new Fittings(scene, fx, () => box);
     for (const map of [...Object.values(MAPS), MAPS.corner]) {
       f.setMap(map);
-      const { magnet, dog, press, wheel, spinners = [], rides = [] } = map.gigs ?? {};
+      const { magnet, dog, press, wheel, dial, spinners = [], rides = [] } = map.gigs ?? {};
       for (let tick = 0; tick < 600; tick += 13) {
         const things = [
           ...(magnet ? [{ id: 295, kind: 'magnet', x: magnet.way[0][0] + tick / 200, y: magnet.way[0][1], z: magnet.z, a: 0, mode: 1 }] : []),
@@ -100,7 +100,7 @@ describe('terrain, in 3D', () => {
         f.update({ ...world(owl({ ride: rides.length ? 1 : 0 } as Partial<OwlView>)), map, things, tick }, 1 / 30, false);
       }
       const meshes = scene.children as Mesh[];
-      assert.equal(meshes.length, spinners.length + rides.length * 2 + (press ? 1 : 0) + (magnet ? 1 : 0) + (dog ? 1 : 0) + (wheel ? 1 : 0), map.name);
+      assert.equal(meshes.length, spinners.length + rides.length * 2 + (press ? 1 : 0) + (magnet ? 1 : 0) + (dog ? 1 : 0) + (wheel ? 1 : 0) + (dial ? 2 : 0), map.name);
       for (const m of meshes) assert.ok([...m.position.toArray(), ...m.scale.toArray(), ...m.quaternion.toArray()].every(Number.isFinite), map.name);
       if (press) assert.ok(meshes.some((m) => Math.abs(m.position.x - press.x) < 0.1 && Math.abs(m.position.z - press.y) < 0.01 && Math.abs(m.position.y - pressAt(press, 598).z) < 0.01), 'the press is where the clock says');
     }

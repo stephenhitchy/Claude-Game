@@ -156,6 +156,10 @@ function scream(len = 0.55, k = 0.16): void {
 
 export const sfx = {
   tap: () => tone({ f: 520, to: 700, len: 0.06, gain: 0.14 }),
+  /** The setup screen has a name for each thing it does, for whoever gives them sounds of their own (AUDIO_EVENTS.md). */
+  page: () => sfx.tap(),
+  pick: () => sfx.tap(),
+  toggle: (_on: boolean) => sfx.tap(),
   ready: () => [523, 784].forEach((f, i) => tone({ f, at: i * 0.07, len: 0.14, gain: 0.22 })),
   join: () => [392, 523, 659].forEach((f, i) => tone({ f, at: i * 0.06, len: 0.12, gain: 0.18 })),
   /** Pitch climbs with your score, so a hot streak sounds like one. */
@@ -766,6 +770,11 @@ function gig(id: string, s: number, n: number): void {
     case 'floor1':
       hiss({ from: 2600, to: 500, len: 0.16, gain: 0.5, attack: 0.001 });
       return tone({ f: 340, to: 90, type: 'square', len: 0.12, gain: 0.2 });
+    case 'house0':
+      // Stone on stone, for about as long as it takes to wish you were somewhere else.
+      tone({ f: 46, to: 34, type: 'sine', len: 3.4, gain: 0.9, attack: 0.4, vib: [7, 6] });
+      hiss({ from: 160, to: 320, len: 3.2, gain: 0.6, type: 'lowpass', attack: 0.6 });
+      return [0.3, 0.9, 1.6, 2.2].forEach((at, i) => tone({ f: 120 - i * 12, to: 70, at, type: 'sawtooth', len: 0.5, gain: 0.12, vib: [16, 12] }));
     case 'stack0':
       // Metal, thinking about it. Then a horn, because somebody has seen.
       [0, 0.5, 0.95, 1.3, 1.6, 1.85].forEach((at, i) => tone({ f: 190 - i * 14, to: 120 - i * 8, at, type: 'sawtooth', len: 0.34, gain: 0.16, vib: [23, 18] }));

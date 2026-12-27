@@ -73,6 +73,8 @@ interface Prop {
   ly?: number;
   /** Seconds since it broke. */
   age: number;
+  /** Something that comes and goes with the building has been drawn at least once. */
+  met?: boolean;
   shown: number;
   /** A weapon with nobody holding it: how far it has got off the ground, and its bright edge. */
   up?: number;
@@ -604,6 +606,21 @@ export class Street {
     const wide = w > d;
     mesh.visible = true;
     const shake = this.fittings.creak.has(t.id) && !t.broken && !calm ? Math.sin(this.time * 52 + t.id) * 0.025 : 0;
+    if (p.gives!.rises || (p.gives!.lasts === Infinity && !p.gives!.slow)) {
+      // Into the floor, or out of it, at the speed of something that weighs what it weighs.
+      // Unless this is the first anybody has seen of it. Then it has always been like that.
+      q.roll = q.met ? Math.max(0, Math.min(1, was + Math.sign(goal - was) * dt * 0.8)) : goal;
+      q.met = true;
+      const k = q.roll * q.roll * (3 - 2 * q.roll);
+      const busy = q.roll > 0 && q.roll < 1;
+      mesh.visible = k < 0.995;
+      mesh.position.y -= k * (h + 0.04);
+      if (busy && !calm) {
+        mesh.position.x += Math.sin(this.time * 47 + t.id) * 0.02;
+        if (Math.random() < dt * 14) this.fx.dust(t.x + rand(-w / 2, w / 2), t.y + rand(-d / 2, d / 2), 2, '#cbbccf');
+      } else if (this.fittings.creak.has(t.id) && !t.broken && !calm) mesh.position.x += Math.sin(this.time * 52 + t.id) * 0.025;
+      return;
+    }
     if (p.gives!.on === 'fallen') {
       // What fell is drawn lying there. This is only the part you can stand on.
       mesh.visible = false;

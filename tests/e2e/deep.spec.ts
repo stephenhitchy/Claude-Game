@@ -2,7 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import type { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { ZOOMS } from '../../src/client/render3d/view.ts';
 import { SimClient } from '../helpers/client.ts';
-import { createRoom, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
+import { createRoom, pickMap, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
 
 /** The 3D view, in the real app, against the real server. */
 watchForErrors();
@@ -91,32 +91,31 @@ test('the yard plays in 3D: floors, ramps, a lift, people on all of them, and th
   await ready(page);
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
-  const pals: SimClient[] = [];
-  for (const n of ['Dizzy', 'Mabel', 'Turbo']) {
-    const c = await SimClient.open(PORT, n);
-    await c.join(code);
-    c.ready();
-    pals.push(c);
-  }
+  // The game's own regulars, because they think on the server's clock. Pretend players in this process barely move while a
+  // machine without a graphics card is busy drawing, and then there is nothing to replay.
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'One more regular' }).click();
   await expect(page.locator('.guest')).toHaveCount(4);
-  await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Scrapyard', exact: true }).click();
-  await page.keyboard.press('Escape');
+  await pickMap(page, 'The Scrapyard');
   await expect.poll(() => w.room!.settings.map).toBe('yard');
   await start(page);
-  const stops = pals.map((c) => c.autopilot());
   expect(await colours(page), 'the yard is drawn').toBeGreaterThan(60);
   const s = await stats(page);
   expect(s.calls, 'draw calls').toBeLessThan(400);
   expect(s.triangles, 'triangles').toBeLessThan(3_500_000);
   // One award in full would take minutes at a frame a second. That it starts, and draws, and lets go, is the point.
-  await expect(page.locator('.reel-card')).toBeVisible({ timeout: 60_000 });
+  // Thirteen quiet seconds in a big yard go straight to the receipt, and rightly. Then play another.
+  const card = page.locator('.reel-card');
+  const quiet = page.getByRole('button', { name: 'Play again' });
+  for (let i = 0; i < 3; i++) {
+    await expect(card.or(quiet).first()).toBeVisible({ timeout: 90_000 });
+    if (await card.isVisible()) break;
+    await quiet.click();
+  }
+  await expect(card).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.reel.rolling')).toBeVisible({ timeout: 60_000 });
   expect(await colours(page), 'the replay is drawn').toBeGreaterThan(60);
   await page.getByRole('button', { name: 'Skip all' }).click();
   await expect(page.locator('.receipt')).toBeVisible({ timeout: 45_000 });
-  stops.forEach((f) => f());
-  pals.forEach((c) => c.close());
   w.close();
 });
 
@@ -229,10 +228,15 @@ test('from behind you: a click takes the mouse, the mouse turns you, and forward
   const code = await createRoom(page, 'Priya');
   const w = await witness(code);
   await expect.poll(async () => (await gaze(page)).on, { message: 'outside it is still from above' }).toBe(false);
+  await pickMap(page, 'The Corner');
+  await expect.poll(() => w.room!.settings.map).toBe('corner');
   await start(page);
-  // Its first frames in a new place are its slowest, and nothing turns until one is drawn.
+  // A round here is 13 seconds, and the first frames in a new place can use up most of it. By then last call has something for whoever is
+  // standing still, and she goes wherever that sends her. So the first round is for loading the place, and the second one counts.
+  await page.getByRole('button', { name: /^Play again/ }).click({ timeout: 60_000 });
+  await w.until(() => w.room!.round > 1 && w.room!.phase === 'playing' && w.snaps.at(-1)!.k < 300, 'a second round', 30_000);
   await expect.poll(async () => (await gaze(page)).on, { timeout: 20_000, intervals: [150] }).toBe(true);
-  // Straight on with it: a round here is 13 seconds, and this machine draws two frames in one of them. Legs first, because they need the round.
+  // Legs first, because they need the round.
   const slot = slotOf(w, 'Priya');
   await w.until(() => w.row(slot), 'somewhere to start from');
   const from = [...w.row(slot)!];

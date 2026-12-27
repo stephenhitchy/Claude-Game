@@ -148,7 +148,7 @@ export class Scrap {
   /** Something from the next shelf up. */
   private better(id: WeaponId): WeaponId {
     const tier = tierUp(id);
-    const all = WEAPON_IDS.filter((o) => o !== id && weapon(o).rarity === tier && weapon(o).weight > 0 && weapon(o).slot === 'weapon' && weapon(o).category === 'standard');
+    const all = WEAPON_IDS.filter((o) => o !== id && weapon(o).rarity === tier && weapon(o).weight > 0 && weapon(o).slot === 'weapon' && weapon(o).category === 'standard' && this.world.supply.allows(o));
     return all[Math.floor(this.world.rng() * all.length)] ?? id;
   }
 
