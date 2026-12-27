@@ -1,3 +1,4 @@
+import { itemAudio } from './foley.mjs';
 // Bundles the browser client and the Node server into dist/. No config files:
 // everything about the build is in this one script.
 import { createHash } from 'node:crypto';
@@ -23,7 +24,7 @@ export const clientOptions = {
   // iPhones on iOS 16.4 and later, and the matching desktop browsers.
   target: ['es2022', 'safari16.4', 'chrome111', 'firefox115'],
   external: ['/fonts/*'],
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"' },
+  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"' },
   minify: true,
   sourcemap: true,
   outdir: path.join(client, 'assets'),

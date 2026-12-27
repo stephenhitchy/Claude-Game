@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/phase-1.96-wings-and-plungers` (PR 16).
+Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/item-foley` on top of PR 16.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Item audio
+
+Twelve edited WAVs cover eleven pickups, including separate Double Plunger contacts. See `src/client/itemAudio.ts` for the cue map and gains. Restart the build after replacing WAVs. Check the mix during a crowded PC match and a highlight replay. The samples have been auditioned individually. Actual display-to-speaker latency is unmeasured.
 
 ## Next
 

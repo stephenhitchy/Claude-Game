@@ -1,3 +1,4 @@
+import { ItemAudio, itemCue } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
@@ -5,14 +6,14 @@ import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
 
 /**
- * Every sound is synthesised here, so there are no audio files to license or
- * download. Browsers keep audio locked until a click; `unlock` handles that.
+ * Short item recordings share the FX bus with the synthesised sounds. Browsers keep audio locked until a click; `unlock` handles that.
  *
  * Three channels: `fx` for things you can see, `crowd` for reactions and stings,
  * and `music`, which lives in music/.
  */
 type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
+let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
 
@@ -30,6 +31,8 @@ export function unlock(): void {
       bus[ch] = ctx.createGain();
       bus[ch]!.connect(master);
     }
+    items = new ItemAudio(ctx, bus.fx!);
+    void items.load();
     applyVolume();
     app.subscribe(applyVolume);
   }
@@ -349,7 +352,7 @@ export const sfx = {
   },
   take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
 
-  hit: (kind: DamageKind, amount: number, near: boolean) => {
+  hit: (kind: DamageKind, amount: number, near: boolean, sampled = false) => {
     if (!every(`hit-${kind}`, 45)) return;
     const k = Math.min(1.25, 0.5 + amount / 55) * (near ? 1 : 0.55);
     // Anything that really hurts is felt under the note as well as heard in it.
@@ -359,11 +362,11 @@ export const sfx = {
     }
     switch (kind) {
       case 'clang':
-        clang(vary(410, 0.12), k);
+        if (!sampled) clang(vary(410, 0.12), k);
         break;
       case 'crack':
         // Wood on something soft: a snap, a knock, and a whistle leaving.
-        hiss({ from: 3200, to: 900, len: 0.06, gain: 0.9 * k });
+        if (!sampled) hiss({ from: 3200, to: 900, len: 0.06, gain: 0.9 * k });
         tone({ f: vary(420), to: 160, type: 'square', len: 0.07, gain: 0.3 * k });
         tone({ f: 130, to: 55, type: 'sine', len: 0.2, gain: 0.7 * k });
         tone({ f: vary(700), to: 2100, type: 'sine', at: 0.09, len: 0.62, gain: 0.13 * k, vib: [9, 40] });
@@ -550,6 +553,9 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
 }
 
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
+  const cue = itemCue(e);
+  const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
+  const sampled = cue && items?.play(cue, involved ? 1 : 0.58);
   switch (e.k) {
     case 'grab':
       if (e.v > 1) sfx.pie();
@@ -579,7 +585,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.swing(weaponFromCode(e.w) ?? 'wing');
       break;
     case 'toss':
-      sfx.toss();
+      if (!sampled) sfx.toss();
       break;
     case 'ate':
       if (e.p === me || all) sfx.munch(e.s > 0);
@@ -588,7 +594,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.p === me) sfx.take();
       break;
     case 'hit':
-      sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me);
+      sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me, sampled);
       break;
     case 'duck':
       sfx.duck(e.s);
@@ -637,10 +643,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     }
     case 'blare':
-      sfx.sing();
+      if (!sampled) sfx.sing();
       break;
     case 'stuck':
-      sfx.plunge();
+      if (!sampled) sfx.plunge();
       break;
     case 'snap':
       sfx.unplug(e.why);
@@ -661,6 +667,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'fx':
       if (e.id === 'boing' || e.id === 'boink') sfx.boing(e.id === 'boing');
       else if (e.id === 'clash') clang(vary(520, 0.1), 0.9, 0.7);
+      else if (e.id === 'disco' && !sampled) sfx.odd();
       else if (e.id === 'pop') sfx.pop();
       else if (e.id === 'grow') sfx.grow();
       else if (e.id === 'shrink') sfx.shrink();

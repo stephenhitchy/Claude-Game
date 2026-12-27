@@ -1,3 +1,4 @@
+import { itemAudio } from './foley.mjs';
 /**
  * The whole game as one HTML file, to open on any machine with a real graphics
  * card: phone, borrowed laptop, anything. The server runs inside the page, so
@@ -41,7 +42,7 @@ const options = {
       },
     },
   ],
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"' },
+  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"' },
 };
 const { outputFiles } = await esbuild.build(options);
 const code = outputFiles[0].text.replaceAll('</script', '<\\/script');

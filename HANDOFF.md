@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/phase-1.96-wings-and-plungers`**, the last of sixteen stacked branches.
+**`main` holds one README and nothing else. The game is on `feat/item-foley`**, based on the wings and plungers branch (PR 16).
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/phase-1.96-wings-and-plungers
+    git checkout feat/item-foley
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
