@@ -26,7 +26,7 @@ const VIEWS: Record<MapId, { eye: readonly number[]; seed?: number; from?: numbe
   canal: { eye: [26.5, 21.5, 6, -141, 13, 58] },
   mine: { eye: [27.5, 21, 6, -139, 12, 58] },
   forest: { eye: [30, 24, 7.6, -138, 15, 58] },
-  manor: { eye: [16.6, 20.8, 5.2, -98, 11, 60] },
+  manor: { eye: [16.5, 15.4, 3.3, -90, 7, 60], from: 5.6, seed: 7 },
   site: { eye: [25.5, 20.5, 6.2, -138, 13, 58] },
   airport: { eye: [28.5, 21.5, 6.6, -141, 14, 58] },
   desert: { eye: [21.5, 16.5, 5.4, -141, 11, 58] },

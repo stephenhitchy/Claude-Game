@@ -65,6 +65,136 @@ function walls(k: Kit, len: number, papers: ReadonlyArray<readonly [to: number, 
   k.box(len / 2, HIGH - 0.1, -0.12, len + 0.3, 0.14, 0.44, { col: '#efe2d0', r: 0.02, div: 1.4 });
 }
 
+/** Over the stairs, where nobody can say that they did not see it. The hands are the game's (`Fittings.tell`). */
+function dial(k: Kit): void {
+  const { x, z, r } = MANOR_GIGS.dial!;
+  k.at([x, z, 0], () => {
+    const round = (pts: Array<[number, number]>, f: Parameters<Kit['turned']>[4]) => k.at([0, 0, 0.12], () => k.turned(0, 0, 0, pts, f), { rx: PI / 2 });
+    round([[r * 1.22, -0.1], [r * 1.24, 0.06], [r * 1.14, 0.16], [r * 1.05, 0.12], [r * 1.05, 0.02]], { col: '#d8a63f', seg: 40, surf: GOLD });
+    round([[r * 1.06, 0.06], [0, 0.07]], { col: '#fff1d4', seg: 40, surf: lit(0.62) });
+    for (let i = 0; i < 12; i++) k.at([0, 0, 0.2], () => k.box(0, r * (i % 3 ? 0.86 : 0.78), 0, i % 3 ? 0.05 : 0.09, r * (i % 3 ? 0.12 : 0.2), 0.02, { col: i ? '#3a2c34' : '#b3264f', r: 0 }), { rz: (-i / 12) * 2 * PI });
+    k.turned(0, -0.06, 0.24, [[0, 0], [0.09, 0.03], [0.09, 0.09], [0, 0.12]], { col: '#d8a63f', seg: 12, surf: GOLD });
+    // Whoever made it added two of the family, asleep on it.
+    for (const s of [-1, 1]) k.clay(blend(0.05, egg([s * r * 1.02, r * 1.02, 0.14], [0.2, 0.29, 0.14]), ball([s * r * 1.02, r * 1.3, 0.17], 0.16)), [[s * r * 1.02 - 0.28, r * 0.7, -0.04], [s * r * 1.02 + 0.28, r * 1.5, 0.38]], 0.06, { col: '#c98f3a' });
+  });
+}
+/** Books, from the floor to further than anybody can reach, and two ladders for trying. */
+function stacks(k: Kit, u0: number, u1: number): void {
+  const [n, tall, rows] = [6, 4.86, 9];
+  const w = (u1 - u0) / n;
+  k.box((u0 + u1) / 2, 0, 0.06, u1 - u0, tall + 0.1, 0.12, { col: '#2f1f22', r: 0 });
+  for (let i = 0; i <= n; i++) k.box(u0 + i * w, 0, 0.19, 0.12, tall + 0.2, 0.32, { col: worn('#6a4230', 0.3), r: 0.015 });
+  for (let q = 0; q <= rows; q++) k.box((u0 + u1) / 2, (q * tall) / rows, 0.18, u1 - u0, 0.06, 0.3, { col: '#7a4e36', r: 0 });
+  k.box((u0 + u1) / 2, tall + 0.16, 0.2, u1 - u0 + 0.3, 0.16, 0.44, { col: '#a8764a', r: 0.03 });
+  const spines = ['#8f2a3a', '#2f5a4a', '#33507a', '#c98a3f', '#5a3f6a', '#d8c8a8', '#7a4a30', '#3f7f8a'];
+  for (let i = 0; i < n; i++) for (let q = 0; q < rows; q++) {
+    let u = u0 + i * w + 0.09;
+    while (u < u0 + (i + 1) * w - 0.14) {
+      const [thick, high] = [0.09 + rnd() * 0.12, (tall / rows - 0.09) * (0.66 + rnd() * 0.32)];
+      if (rnd() < 0.93) k.box(u + thick / 2, (q * tall) / rows + 0.06, 0.2, thick - 0.012, high, 0.2, { col: pick(spines), r: 0 });
+      u += thick;
+    }
+  }
+  k.tube([[u0, 3.4, 0.42], [u1, 3.4, 0.42]], 0.03, { col: '#d8a63f', surf: GOLD });
+  for (const [u, lean] of [[u0 + 2.1, 0.1], [u1 - 1.7, -0.08]] as const) k.at([u, 0, 0.42], () => {
+    for (const s of [-0.26, 0.26]) k.box(s, 0, 0, 0.06, 3.7, 0.06, { col: '#a8764a', r: 0 });
+    for (let r = 0; r < 9; r++) k.box(0, 0.3 + r * 0.4, 0, 0.5, 0.05, 0.05, { col: '#c98f5c', r: 0 });
+  }, { rz: lean, rx: -0.04 });
+  // Green glass, for reading by, and for being seen reading by.
+  for (const u of [u0 + 0.8, u0 + 4.6, u1 - 0.7]) k.at([u, 3.0, 0.5], () => {
+    k.turned(0, 0, 0, [[0.24, 0], [0.2, 0.1], [0.05, 0.16], [0, 0.17]], { col: '#4fd08a', seg: 12, surf: lit(0.85) });
+    k.tube([[0, 0.16, 0], [0, 0.3, -0.12], [0, 0.26, -0.26]], 0.02, { col: '#d8a63f', surf: GOLD });
+  });
+}
+/** Hot water, eventually. Along here u runs from the front of the house to the back. */
+function plumbing(k: Kit): void {
+  k.at([3.2, 2.7, 0.52], () => {
+    k.turned(0, 0, 0, [[0, -0.12], [0.4, 0], [0.47, 0.1], [0.47, 1.5], [0.4, 1.66], [0, 1.82]], { col: worn('#d8784a', 0.3), seg: 18, surf: METAL });
+    for (const y of [0.16, 0.78, 1.42]) k.turned(0, y, 0, [[0.49, 0], [0.5, 0.05], [0.49, 0.1]], { col: '#8a4a30', seg: 18, surf: METAL });
+    k.at([0, 0.96, 0.48], () => k.turned(0, 0, 0, [[0.15, 0], [0.15, 0.03], [0, 0.04]], { col: '#fff1d4', seg: 12, surf: lit(0.5) }), { rx: PI / 2 });
+  });
+  for (const pts of [[[3.2, 2.62, 0.5], [3.2, 0.9, 0.5], [2.6, 0.7, 0.5]], [[3.2, 4.5, 0.4], [3.2, 5.1, 0.3], [0.7, 5.1, 0.3], [0.7, 0.1, 0.3]], [[3.6, 3.6, 0.4], [4.4, 3.6, 0.3], [4.4, 0.1, 0.3]]] as V3[][]) k.tube(pts, 0.06, { col: '#d8784a', seg: 7, surf: METAL });
+}
+/** One thing in every room that no other room has, tall enough to be seen over the walls. */
+function rooms(f: Kit, t: Kit): void {
+  /* The stairs: a runner, brass rods, and somebody at the bottom on each side who has seen people arrive before. */
+  const [n, run] = [Math.round(UP / 0.2), 4.6 / Math.round(UP / 0.2)];
+  const pile: Col = (x, y, z) => (abs(abs(x - 16.5) - 0.96) < 0.06 ? '#d8a63f' : tint('#b3264f', '#8a1c44', speck(x, y, z, 9)));
+  for (let i = 0; i < n; i++) {
+    const [y, z] = [(UP * (i + 1)) / n, 7.4 - (i + 0.5) * run];
+    f.box(16.5, y - 0.002, z + 0.01, 2.1, 0.024, run + 0.03, { col: pile, r: 0, div: 0.12, surf: [0.96, 0, 0, 0] });
+    f.box(16.5, y - UP / n, z + run / 2 + 0.032, 2.1, UP / n + 0.02, 0.02, { col: pile, r: 0, div: 0.12, surf: [0.96, 0, 0, 0] });
+    f.tube([[15.4, y - UP / n + 0.04, z + run / 2 + 0.055], [17.6, y - UP / n + 0.04, z + run / 2 + 0.055]], 0.016, { col: '#ffcf4a', seg: 5, surf: GOLD });
+  }
+  for (const x of [14.34, 18.66]) {
+    f.box(x, 1.35, 7.64, 0.56, 0.1, 0.56, { col: '#a8764a', r: 0.02 });
+    f.clay(blend(0.06, egg([x, 1.86, 7.64], [0.23, 0.36, 0.21]), ball([x, 2.28, 7.67], 0.21), limb([x - 0.13, 2.4, 7.67], [x - 0.19, 2.6, 7.67], 0.06, 0.02), limb([x + 0.13, 2.4, 7.67], [x + 0.19, 2.6, 7.67], 0.06, 0.02)), [[x - 0.36, 1.44, 7.34], [x + 0.36, 2.68, 7.98]], 0.055, { col: '#d8a63f' });
+    for (const s of [-1, 1]) f.turned(x + s * 0.085, 2.27, 7.85, [[0, 0], [0.05, 0.03], [0, 0.07]], { col: '#8fe8ff', seg: 7, surf: lit(1) });
+  }
+  /* Dinner: laid for eight, under a wheel off a cart, with candles on it. */
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+    const [x, z] = [26.7 + i * 1.2, 5.05 + s * 0.62];
+    f.turned(x, 0.9, z, [[0.2, 0], [0.24, 0.025], [0.13, 0.018], [0, 0.018]], { col: '#f4ead8', seg: 14, surf: GLOSS });
+    f.box(x + 0.3, 0.9, z, 0.03, 0.014, 0.26, { col: '#c7cff2', r: 0, surf: METAL });
+    f.turned(x - 0.3, 0.9, z + s * 0.08, [[0.06, 0], [0.015, 0.02], [0.015, 0.1], [0.07, 0.17], [0.075, 0.24], [0, 0.24]], { col: '#b98aff', seg: 9, surf: GLOSS });
+  }
+  f.turned(30.4, 0.9, 5.05, [[0.3, 0], [0.31, 0.03], [0.27, 0.2], [0.12, 0.3], [0.03, 0.31], [0.05, 0.37], [0, 0.4]], { col: '#dfe6ff', seg: 16, surf: METAL });
+  const wheel = (x: number, y: number, z: number, r: number, n: number) => {
+    const at = (i: number, q = r): V3 => [x + sin((i / 24) * 2 * PI) * q, y, z + cos((i / 24) * 2 * PI) * q];
+    t.tube(Array.from({ length: 25 }, (_, i) => at(i)), 0.055, { col: '#3a3048', seg: 6, surf: METAL });
+    for (let i = 0; i < 6; i++) t.tube([at(i * 4, 0.1), at(i * 4)], 0.035, { col: '#3a3048', seg: 5, surf: METAL });
+    for (let i = 0; i < 3; i++) t.tube([at(i * 8), [x, y + 1.3, z]], 0.018, { col: '#8d97c8', seg: 4, surf: METAL });
+    t.tube([[x, y + 1.3, z], [x, 9.3, z]], 0.025, { col: '#8d97c8', seg: 4, surf: METAL });
+    for (let i = 0; i < n; i++) {
+      const [px, , pz] = at((i / n) * 24);
+      t.turned(px, y + 0.04, pz, [[0.055, 0], [0.055, 0.22], [0, 0.23]], { col: '#fff3de', seg: 7 });
+      t.turned(px, y + 0.27, pz, [[0, 0], [0.05, 0.06], [0, 0.2]], { col: '#ffd98a', seg: 6, surf: lit(1) });
+    }
+  };
+  wheel(28.5, 3.5, 5.05, 1.35, 9);
+  wheel(16.8, 4.1, 17.9, 1.5, 10);
+  /* The kitchen: a hood the size of a room, copper, with something under it that has been on since lunch. */
+  t.at([28.2, 0, 11.75], () => {
+    t.at([0, 2.25, 0], () => t.turned(0, 0, 0, [[2.1, 0], [2.1, 0.22], [0.5, 1.5], [0.42, 7]], { col: worn('#d8784a', 0.35), seg: 4, surf: METAL }), { ry: PI / 4 });
+    t.box(0, 2.24, 0, 2.7, 0.04, 2.7, { col: '#ff9d4a', r: 0, surf: lit(0.8) });
+  }, {});
+  t.tube([[27, 2.75, 8.68], [31.2, 2.75, 8.68]], 0.03, { col: '#d8a63f', surf: GOLD });
+  for (let i = 0; i < 7; i++) {
+    const [x, r] = [27.2 + i * 0.62, 0.13 + 0.05 * (i % 3)];
+    t.tube([[x, 2.74, 8.68], [x, 2.5, 8.68]], 0.014, { col: '#c7cff2', seg: 4 });
+    t.turned(x, 2.28 - r * 0.5, 8.68, [[0, 0], [r, 0.02], [r * 1.08, r * 1.3], [r * 0.98, r * 1.3], [r * 0.9, 0.05], [0, 0.04]], { col: i % 2 ? '#e08a5a' : '#c7cff2', seg: 12, surf: METAL });
+  }
+  for (const s of [27.4, 31]) t.tube([[s, 2.75, 8.68], [s, 5, 8.68]], 0.02, { col: '#8d97c8', seg: 4 });
+  /* The bedrooms: posts at every corner, and nothing over the top, because of the springs. */
+  for (const [x, z, col] of [[1.5, 15.2, '#c9345a'], [4.4, 18.3, '#4a9aa8'], [1.5, 22, '#a070c8']] as const) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      f.turned(x + sx * 1.04, 0, z + sz * 1.44, [[0.075, 0], [0.075, 0.7], [0.045, 0.8], [0.06, 1.5], [0.04, 2.1], [0.075, 2.2], [0.05, 2.3], [0, 2.44]], { col: '#8f5c3c', seg: 9 });
+    }
+    for (const sz of [-1, 1]) f.box(x, 2.12, z + sz * 1.44, 2.08, 0.06, 0.06, { col: '#8f5c3c', r: 0 });
+    for (const sx of [-1, 1]) f.box(x + sx * 1.04, 2.12, z, 0.06, 0.06, 2.88, { col: '#8f5c3c', r: 0 });
+    // Curtains, tied back at the head end.
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) f.box(x + sx * (0.98 - i * 0.12), 0.7 + i * 0.16, z - 1.44 + 0.02 * (i % 2), 0.13, 1.42 - i * 0.16, 0.08, { col: worn(col, 0), r: 0.03, surf: [0.94, 0, 0, 0] });
+  }
+  /* The greenhouse: one palm, which has got as far as the roof and is thinking about it. */
+  const [px, pz] = [26.3, 22.2];
+  for (let i = 0; i < 9; i++) f.turned(px + 0.05 * sin(i * 1.7), 1.2 + i * 0.47, pz + 0.05 * cos(i * 2.1), [[0.27 - i * 0.006, 0], [0.33 - i * 0.008, 0.4], [0.24, 0.5]], { col: i % 2 ? '#8a6a44' : '#7a5a3a', seg: 10 });
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * 2 * PI + 0.2;
+    const [reach, sag] = [1.9 + 0.5 * (i % 3), 0.5 + 0.5 * (i % 2)];
+    const at = (u: number): V3 => [px + sin(a) * reach * u, 5.45 + 0.62 * sin(u * 2.2) - sag * u * u * 1.5, pz + cos(a) * reach * u];
+    for (let q = 0; q < 5; q++) {
+      const [p, r] = [at(q / 5), at((q + 1) / 5)];
+      const w = 0.34 * (1 - abs(q - 1.4) / 4.6);
+      const [nx, nz] = [cos(a) * w, -sin(a) * w];
+      for (const s of [-1, 1]) {
+        const leaf: V3[] = [[p[0], p[1], p[2]], [p[0] + nx * s, p[1] - 0.09, p[2] + nz * s], [r[0] + nx * s * 0.86, r[1] - 0.1, r[2] + nz * s * 0.86], [r[0], r[1], r[2]]];
+        // Both sides of it: most people see it from underneath.
+        for (const [pts, up, col] of [[leaf, 1, '#a8e88a'], [leaf.toReversed(), -1, '#7fd08a']] as const) for (const order of [pts, pts.toReversed()]) f.poly([...order], [0, up, 0], { col: tint('#5fc07a', col, q / 5), surf: lit(0.16) });
+      }
+    }
+  }
+}
+
 /** What each room is floored with: corners, and what. */
 const ROOMS: ReadonlyArray<readonly [x0: number, y0: number, x1: number, y1: number, what: 'oak' | 'dark' | 'marble' | 'wool' | 'tile' | 'slate' | 'red']> = [
   [0, 0, 24, 2.95, 'dark'], [0, 2.95, 9, 13, 'oak'], [9, 2.95, 12, 8, 'red'], [9, 8, 12, 13, 'dark'], [12, 2.95, 24, BALLROOM.y0, 'oak'], [12, BALLROOM.y0, 24, 14, 'marble'],
@@ -138,9 +268,10 @@ export function manor(): Part[] {
   };
   t.at([0, 0, 0], () => {
     walls(t, W, [[5.4, '#3f6a5c', '#38604f'], [24, '#6b3f6f', '#5f3763'], [W, '#8f3f4a', '#833843']]);
-    for (const u of [7.4, 13.6, 16.6, 22]) moonlit(t, u, 3.1, 1.1, 1.6);
-    for (const [u, y, w, h] of [[10.6, 3.2, 1, 1.2], [15.1, 3.3, 0.7, 0.9], [19.4, 3.1, 1.3, 1.5], [25.4, 3.2, 1, 1.3], [31.4, 3.2, 1.1, 1.3]] as const) portrait(t, u, y, w, h);
-    for (const u of [9, 12.2, 18, 20.8, 23.6, 27, 30.2]) sconce(t, u, 3.7);
+    for (const u of [7.4, 13.2, 19.9, 22.3]) moonlit(t, u, 3.1, 1.1, 1.6);
+    dial(t);
+    for (const [u, y, w, h] of [[10.6, 3.2, 1, 1.2], [25.4, 3.2, 1, 1.3], [31.4, 3.2, 1.1, 1.3]] as const) portrait(t, u, y, w, h);
+    for (const u of [9, 11.9, 14.6, 18.4, 21.1, 23.6, 27, 30.2]) sconce(t, u, 3.7);
     moonlit(t, 33.1, 3.1, 0.8, 1.6);
     moonlit(t, 32.4, 0.8, 0.9, 1.5);
     t.at([28.4, 0, 0], () => flue(t));
@@ -151,9 +282,10 @@ export function manor(): Part[] {
     moonlit(t, 2, 1.6, 1.3, 2.4);
     moonlit(t, 7.6, 1.6, 1.3, 2.4);
     moonlit(t, 11.6, 1.6, 1.3, 2.4);
-    moonlit(t, 18.6, 1.5, 1.3, 2.6);
-    for (const [u, y, w, h] of [[4.8, 2.4, 1.1, 1.4], [9.7, 2.6, 0.9, 1.1], [13.6, 2.4, 1, 1.3], [16.6, 3, 1, 1.3]] as const) portrait(t, u, y, w, h);
-    for (const u of [3.6, 6, 10.4, 12.9, 15.5, 20.4]) sconce(t, u, 2.5);
+    stacks(t, 15.5, 24.8);
+    plumbing(t);
+    for (const [u, y, w, h] of [[4.8, 2.4, 1.1, 1.4], [9.7, 2.6, 0.9, 1.1],] as const) portrait(t, u, y, w, h);
+    for (const u of [6, 10.4, 12.9]) sconce(t, u, 2.5);
     // A clock, which stopped, short, never to go again. It still strikes.
     t.at([14.3, 0, 0.2], () => {
       t.box(0, 0, 0, 0.7, 0.4, 0.4, { col: worn('#7a4a30', 0.3), r: 0.03 });
@@ -185,6 +317,7 @@ export function manor(): Part[] {
 
   /* ---------- what you stand on ---------- */
   floors(f, MANOR);
+  rooms(f, t);
   // Something has to hold the landing up.
   for (const [x, z] of [[12.4, 2.5], [21.6, 2.5], [6.2, 2.5], [28.6, 2.2], [31.6, 2.2]] as const) f.turned(x, 0, z, [[0.2, 0], [0.2, 0.12], [0.12, 0.2], [0.13, UP - 0.55], [0.22, UP - 0.32], [0.22, UP - 0.26]], { col: worn('#cfc0c4', 0.3), seg: 14 });
   // Battlements, for a man with no enemies until he built them.

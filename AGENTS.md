@@ -59,6 +59,7 @@ will see. The short version of the rest:
 | `npm run jump`, `npm run reach`, `npm run arms` | What a jump is worth; what it opens up on every map; how many weapons there are and who uses them |
 | `npm run pads -- check` | Every platform on every map: level, clear, reachable. `-- move yard 9.1 6.4` finds it a better place |
 | `npm run falls -- 2 8` | How many go over the edge on each map, and who gets the credit |
+| `npm run previews -- yard` | A new picture of a map for the setup screen; `items` for the items; nothing for all of them |
 | `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |

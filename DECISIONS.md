@@ -338,6 +338,12 @@ outside still sees you and the overhead camera sees no roof at all.
 **102. When a map changes shape it stays changed.** The tower in The Scrapyard could have stood itself up again, like the bookcases do. Then nobody would have to notice. It warns, it falls, and for the rest of the round the way through is
 somewhere else. `gives: { on: 'fallen' }` is ground that is not there until something has come down on it.
 
+**103. Pictures of the maps are taken, not drawn live.** Thirteen maps are 2 MB each to look round. A picture is 60 KB, and it is a real round by the real renderer (`npm run previews`), so it cannot promise anything the map does not have. They are in the
+repository. **Take a new one when a map changes.**
+
+**104. The setup screen is dark, and guests can use it.** The old drawer had thirteen maps in one row, half of them off the edge. Pictures of a night look washed out on white. Everybody sees every choice as it is made, and guests can look round
+the maps while they wait, which changes nothing for anybody else.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

@@ -205,6 +205,8 @@ export interface Gives {
   hp?: number;
   /** It does not vanish, it falls over, this way and this far. */
   topples?: readonly [x: number, y: number];
+  /** For what is `fallen`: it comes up out of the floor, and whoever is standing there goes up with it. */
+  rises?: boolean;
   /** Something big: seconds on its way down, and what it does to whoever is under it. */
   slow?: number;
   hurts?: number;

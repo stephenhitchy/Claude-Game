@@ -38,6 +38,8 @@ export class Fittings {
   private cable: Mesh | null = null;
   private chain: Mesh | null = null;
   private wheel: Mesh | null = null;
+  /** The two hands of a clock on a wall, the long one first. */
+  private hands: Mesh[] = [];
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly w = new Vector3();
@@ -61,6 +63,18 @@ export class Fittings {
     for (const s of map.gigs?.spinners ?? []) this.spins.push({ s, mesh: null });
     for (const m of [this.head, this.cable, this.chain, this.wheel]) if (m) this.scene.remove(m);
     this.head = this.cable = this.chain = this.wheel = null;
+    for (const h of this.hands.splice(0)) {
+      this.scene.remove(h);
+      h.geometry.dispose();
+    }
+    const { dial } = map.gigs ?? {};
+    if (dial) this.hands = [[0.86, 0.05], [0.56, 0.085]].map(([long, wide]) => {
+      // A blade, from a little behind the middle to a point.
+      const m = new Mesh(new CylinderGeometry(0.004, dial.r * wide!, dial.r * long! * 1.16, 4, 1).translate(0, dial.r * long! * 0.42, 0).scale(1, 1, 0.3), new MeshBasicMaterial({ color: '#1c1426' }));
+      m.position.set(dial.x, dial.z, dial.y);
+      this.scene.add(m);
+      return m;
+    });
     const line = (r: number, color: string) => {
       const m = new Mesh(new CylinderGeometry(r, r, 1, 6, 1).translate(0, 0.5, 0), new MeshBasicMaterial({ color }));
       m.frustumCulled = false;
@@ -110,6 +124,16 @@ export class Fittings {
     this.air(world, dt, calm);
     this.rounds(world, dt, calm);
     this.scrap(world, dt, calm);
+    this.tell(world);
+  }
+  /** Midnight is when both of them are at the top. Everybody can see it coming, which has never helped. */
+  private tell(world: WorldView): void {
+    const m = world.map?.gigs?.midnight;
+    if (!m || !this.hands.length) return;
+    const s = ((world.tick ?? 0) * TICK_DT + m.from) % m.every;
+    const k = s < m.lasts ? 1 : (s - m.lasts) / (m.every - m.lasts);
+    this.hands[0]!.rotation.z = -2 * PI * k;
+    this.hands[1]!.rotation.z = (PI / 6) * (1 - k);
   }
   private between(m: Mesh, a: Vector3, b: Vector3): void {
     m.position.copy(a);

@@ -24,7 +24,7 @@ import { Supply } from './supply.ts';
 import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
-import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -1260,7 +1260,7 @@ export class ChaosWorld {
   private walked(after = this.shifted): Solid[] {
     const gates = this.map.layout.filter((p) => p.gives);
     if (!gates.length) return this.still;
-    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.slow));
+    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.lasts === Infinity));
     return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter(there).map((p) => footprint(p))];
   }
 

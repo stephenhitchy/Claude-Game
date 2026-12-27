@@ -31,6 +31,10 @@ const TILED = { paint: '#a8c0b0' };
 const bed = (x: number, y: number, paint: string) => slab('deck', x, y, 0, 2.2, 3, 0.75, { look: 'bed', paint, spring: 11 });
 /** Tall, full, and never fastened to anything. */
 const bookcase = (x: number, y: number) => slab('gate', x, y, 0, 0.5, 2.8, 2, { look: 'shelf', paint: '#6a4630', gives: { on: 'hit', hp: 16, after: 0.3, lasts: 9, topples: [1.55, 0] } });
+/** At the second midnight the walls in the middle of the house go down into the floor, and that is where they stay. */
+const LEAVES: Partial<Placed> = { gives: { on: 'pull', name: 'twelve', after: 2.4, lasts: Infinity } };
+/** And the library makes itself useful. */
+const step = (x: number, y: number, top: number) => slab('gate', x, y, 0, 2, 1.25, top, { look: 'shelf', paint: '#7a5238', gives: { on: 'fallen', name: 'twelve', lasts: Infinity, rises: true } });
 const pane = (x0: number, y0: number, x1: number, y1: number) => slab('gate', (x0 + x1) / 2, (y0 + y1) / 2, 0, x1 - x0, y1 - y0, 1.7, { look: 'glass', gives: { on: 'hit', hp: 12, lasts: 15 } });
 const hedge = (x0: number, y0: number, x1: number, y1: number) => block(x0, y0, x1, y1, 1.15, 'hedge', '#3f8a5a');
 export const BALLROOM = { x0: 12.15, y0: 7.4, x1: 23.85, y1: 13.85 } as const;
@@ -60,18 +64,19 @@ export const MANOR: readonly Placed[] = [
 
   /* ---------- walls ---------- */
   ...along(9, 2.8, 13, [[5, 6.6, { look: 'shelf', paint: '#6a4630', gives: { on: 'pull', name: 'study', lasts: 7 } }], [10.2, 11.7, 'door']], LIBRARY),
-  ...along(12, 2.8, 14, [[9.8, 12.2]], PLUM),
+  ...along(12, 2.8, 14, [[9.8, 12.2], [12.2, 14, LEAVES]], PLUM),
   ...across(2.95, 9.15, 11.85, [], PLUM),
   ...across(8, 9.15, 11.85, [], PLUM),
   ...across(13, 0.2, 11.85, [[5.4, 6.9, 'door'], [9.6, 11.1, 'door']], BLUE),
   ...along(8.15, 13.15, 24, [[15, 16.5, 'door'], [21.4, 22.9, 'door']], BLUE),
   ...along(11.3, 13.15, 24, [[17, 18.5, 'door']], BLUE),
   ...across(20, 0.2, 8, [[3, 4.6, { look: 'crack', gives: { on: 'hit', hp: 34, lasts: 22 } }]], BLUE),
-  ...across(14, 12.15, 22, [[15.6, 20.2]], PLUM),
+  ...across(14, 12.15, 22, [[12.15, 15.6, LEAVES], [15.6, 20.2], [20.2, 21.85, LEAVES]], PLUM),
   ...along(24, 0.2, 15, [[0.9, 2.5], [4.6, 6.1, 'door'], [10.4, 11.9, 'door']], RED),
   ...across(8, 24.15, 34, [[27.6, 29.1, 'door']], RED),
   ...across(15, 22, 31, [[25.4, 26.9, 'door']], TILED),
-  ...along(22, 14.15, 21.5, [[16.8, 18.3, 'door']], TILED),
+  // Not the door. The door stays, and it stays shut.
+  ...along(22, 14.15, 21.5, [[14.15, 16.8, LEAVES], [16.8, 18.3, 'door'], [18.3, 21.5, LEAVES]], TILED),
 
   /* ---------- library ---------- */
   bookcase(1.9, 8.3),
@@ -153,7 +158,7 @@ export const MANOR: readonly Placed[] = [
 
   /* ---------- plenty for somebody to throw ---------- */
   loose('piano', 21.4, 11.8),
-  loose('table', 7.2, 4.4),
+  loose('table', 7.9, 7.1),
   loose('table', 2, 10.4),
   loose('table', 25.2, 5.2),
   loose('table', 32.6, 6.4),
@@ -177,7 +182,15 @@ export const MANOR: readonly Placed[] = [
   loose('cone', 14, 17.4),
   loose('table', 3.6, 3.2, TOP),
   loose('pot', 28.8, 1.2, UP),
-  loose('trash', 26, 21.8, 1.2),
+  loose('trash', 24.9, 22, 1.2),
+  // At the foot of the stairs, one each side, with somebody sitting on them.
+  block(14.12, 7.42, 14.56, 7.86, 1.35, 'pillar', '#8f6044'),
+  block(18.44, 7.42, 18.88, 7.86, 1.35, 'pillar', '#8f6044'),
+  // The one plant that has done well.
+  block(26.12, 22.02, 26.48, 22.38, 5.4, 'pillar', '#6a5a3a', 1.2),
+  // Two very large books, and then the landing.
+  step(6.7, 3.45, 1.75),
+  step(6.7, 4.75, 0.9),
 ];
 /** The far side of a picture. */
 const picture = (from: Spot, to: Spot, v: readonly [number, number, number]) => ({ at: [from[0], from[1], from[2] ?? 0], r: 0.5, to: [to[0], to[1], to[2] ?? 0], v, look: 'portrait' }) as const;
@@ -194,6 +207,9 @@ export const MANOR_GIGS: Gigs = {
     { at: [28.4, 0.8, 0], r: 0.8, to: [2.8, 3.2, TOP], v: [0, 0, 11], look: 'fire' },
   ],
   midnight: { every: 40, lasts: 6.5, from: 28 },
+  dial: { x: 16.5, y: 0.34, z: 4.2, r: 0.98 },
+  // The second one. Rounds are not long enough for the third to matter.
+  clock: [{ name: 'twelve', every: 900, from: 848 }],
   recital: { name: 'recital', x: 18, y: 10.9, z: 0, r: 4.4 },
   // The wire for the servants' bell, which goes from the top of the tower to the greenhouse and takes a servant's weight.
   rides: [{ a: [5, 4.4, TOP + 0.4], b: [24.6, 20.2, 2.1], secs: 2.7, sag: 0.3, look: 'wire', once: true }],
