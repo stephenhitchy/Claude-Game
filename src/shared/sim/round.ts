@@ -173,10 +173,11 @@ export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'ag
 
 /**
  * The parts of a weapon that somebody should be able to hear and see. One list for all of them, so that a new weapon needs no new kind of
- * event. Umbrella: open, shut, block, send, catch, broke. Cart: board, shove, scoop, kick, crash, bail. Plunger: hook, reel, arrive. Soda: cling.
+ * event. Umbrella: open, shut, block, send, catch, broke. Cart: board, shove, scoop, kick, crash, bail, roll. Plunger: hook, reel, arrive. Soda: cling.
  * What each one means, and when, is in AUDIO_EVENTS.md.
  */
-export type ActId = 'open' | 'shut' | 'block' | 'send' | 'catch' | 'broke' | 'board' | 'shove' | 'scoop' | 'kick' | 'crash' | 'bail' | 'hook' | 'reel' | 'arrive' | 'cling';
+export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board', 'shove', 'scoop', 'kick', 'crash', 'bail', 'hook', 'reel', 'arrive', 'cling', 'roll'] as const;
+export type ActId = (typeof ACTS)[number];
 
 /** [phase, x, y, percent of the money still inside] */
 export type VanRow = [number, number, number, number];

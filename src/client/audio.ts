@@ -506,6 +506,8 @@ export const sfx = {
       case 'crash':
         hiss({ from: 5200, to: 700, len: 0.42, gain: Math.min(0.9, 0.35 + n / 2600) * k });
         return [1900, 1420, 2350, 1180].forEach((f, i) => tone({ f: vary(f, 0.08), at: i * 0.035, type: 'square', len: 0.12, gain: 0.13 * k }));
+      case 'roll':
+        return [0, 0.09, 0.2, 0.27].forEach((at) => tone({ f: vary(1700 + n * 0.5, 0.25), at: at * vary(1, 0.2), type: 'triangle', len: 0.03, gain: Math.min(0.07, 0.02 + n / 30000) * k }));
       case 'bail':
         return tone({ f: 380, to: 760, type: 'triangle', len: 0.12, gain: 0.25 * k });
       case 'hook':

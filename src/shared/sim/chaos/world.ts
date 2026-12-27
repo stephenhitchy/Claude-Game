@@ -1600,6 +1600,11 @@ export class ChaosWorld {
     }
   }
 
+  /** Out of the way of something else. Beside the wall of the block there is nowhere else to go, and not through it. */
+  private shift(t: Thing, x: number, y: number): void {
+    if (x >= 0 || t.x < 0) t.x = x;
+    if (y >= 0 || t.y < 0) t.y = y;
+  }
   /** Returns true when `t` no longer exists. */
   private hitThings(t: Thing): boolean {
     if (t.kind === 'peel') return false;
@@ -1639,8 +1644,7 @@ export class ChaosWorld {
       const cause = this.causes.add('hit', t.kind, NOBODY, t.cause, this.tick, o.kind);
       if (o.fixed) {
         const reach = this.girth(t, 0.7) + (box ? 0 : o.spec.radius);
-        t.x = px + nx * (reach + 0.01);
-        t.y = py + ny * (reach + 0.01);
+        this.shift(t, px + nx * (reach + 0.01), py + ny * (reach + 0.01));
         if (!spent) this.punish(o, 1.5 * root * into, cause);
         if (o.broken && (!o.spec.stands || over)) {
           // Smashed clean through it.
@@ -1666,10 +1670,7 @@ export class ChaosWorld {
         }
         o.dirty = true;
         const overlap = t.spec.radius + o.spec.radius - Math.hypot(t.x - o.x, t.y - o.y);
-        if (overlap > 0) {
-          t.x += nx * overlap;
-          t.y += ny * overlap;
-        }
+        if (overlap > 0) this.shift(t, t.x + nx * overlap, t.y + ny * overlap);
         if (into > 1.5) this.clank(t, into);
         if (t.bounces > 0) {
           t.bounces--;

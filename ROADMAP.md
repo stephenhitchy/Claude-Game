@@ -47,11 +47,26 @@ On 25 December 2026 he put **the ground, the maps and the events** ahead of the 
 | D1 | Jumping, gliding, falling, landing | Built (PR 6) |
 | D2 | Floors at any height, and things that move, bounce, carry, blow, break and open | Built (PR 6, 10, 15). Left: one table saying what every material does, and escalators |
 | D3 | The Roost District, and then maps of other kinds | Built: thirteen maps (PR 9, 11, 13, 14, 15). Left from his first list: an outdoor concert, an underground station |
-| D4 | Weapons that use the terrain | Not started, except that everything hits much harder |
+| D4 | Weapons that use the terrain | Built (PR 20). Swinging from the grapple is left to try |
 | D5 | What it looks like | Built for every map (PR 13 to 15) |
 | D6 | Balance across all of it | Needs people |
 
 Also asked for since, and built: highlights, 300 health and food, the kill cam, a better display (PR 7, 8), big events on every map (PR 12).
+
+## More weapons, and things that meet things
+
+His brief of 26 December 2026: "The most memorable moments should come from unexpected combinations and physical chain reactions." **ITEM_CATALOG.md is the list of every item**, with what each is like and how far it has got.
+
+| | What | State |
+| --- | --- | --- |
+| W1 | Every item written down; the old ones finished against the terrain; the **Suspicious Umbrella** and the **Shopping Cart** | Built (PR 20) |
+| W2 | **Office Chair**. Wheels, seats and recoil are there, so it is a model, a pose and a spin | Next. Approved |
+| W3 | **Return Label**, then the **Emotional Support Goose** | Approved |
+| W4 | From his eighteen, if he says so: Fire Extinguisher (the chair needs it), Industrial Banana Peel with Bar of Soap, Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado | Proposed |
+| W5 | The rest that look worth it: Chicken Cannon, Body Swap Remote, Alien Abduction, Call Your Mother, Bear Trap, Instant Wall, Paparazzi Camera, Spare Tire | Proposed |
+| W6 | Hard ones: Portable Hole, Refund Receipt. And Gambling Addiction, under another name | Proposed, and doubtful |
+
+More kinds of item never means more items: the platforms and how fast they fill do not change (`supply.test.ts`).
 
 ## What is left from earlier phases
 

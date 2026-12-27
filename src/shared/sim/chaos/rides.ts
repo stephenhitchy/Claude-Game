@@ -2,6 +2,7 @@ import { TICK_DT } from '../../constants.ts';
 import { aloft, BODY_RADIUS, BUTTON, DASH_COOLDOWN, type Input, RUN_SPEED } from '../movement.ts';
 import { footing } from '../ground.ts';
 import { tug } from '../rope.ts';
+import type { ActId } from '../round.ts';
 import { NOBODY } from './causes.ts';
 import { ROOTED } from './things.ts';
 import { weapon, weaponCode, type WeaponSpec } from './weapons.ts';
@@ -15,6 +16,8 @@ const wrap = (a: number) => atan2(sin(a), cos(a));
 export const RIDE = {
   /** Off you go, off it goes, and with a kick at the floor. */
   launch: 9.6, shove: 13, kick: 5,
+  /** Ticks between one rattle and the next, for whoever does the sound. */
+  rattle: 12,
   /** As fast as it gets, and as fast as somebody pushing with one foot can start it. */
   top: 16, scoot: 4.4, push: 9,
   /** Radians a second it turns: when it is hardly moving, and flat out. */
@@ -297,6 +300,7 @@ export class Rides {
   /** Wheels, and slopes, for one loose thing. */
   roll(t: Thing): void {
     const down = t.z <= t.floor + 0.05 && t.float <= 0 && t.vz <= 0.01;
+    if (down && t.spec.wheels && (this.world.tick + t.id) % RIDE.rattle === 0 && hypot(t.vx, t.vy) > 2) this.say('roll', this.crew(t)[0]?.slot ?? -1, t, Math.round(hypot(t.vx, t.vy) * 100));
     if (down && this.world.sloped && (t.spec.wheels || (t.spec.drag < ROLLS && (!t.spec.weapon || t.fuse > 0)))) {
       const { on } = footing(this.world.underfoot(t.x, t.y), t.x, t.y, t.z + 0.06, 0.04, 0.12);
       if (on?.kind === 'rect' && on.slope) {
@@ -356,7 +360,7 @@ export class Rides {
     // Only waist high, but only just.
     if (off === 'railing' && into < RIDE.railing) return;
     const { world } = this;
-    world.emit({ k: 'act', s: 'crash', w: weaponCode('trolley'), p: crew[0]?.slot ?? -1, x: Math.round(t.x * 100), y: Math.round(t.y * 100), z: Math.round(t.z * 100), n: Math.round(into * 100) });
+    this.say('crash', crew[0]?.slot ?? -1, t, Math.round(into * 100));
     for (const f of crew) {
       this.out(f);
       const cause = world.note('crash', t.kind, NOBODY, t.cause, '', f.slot);
@@ -396,8 +400,11 @@ export class Rides {
   }
 
   private tell(s: 'board' | 'shove' | 'scoop' | 'kick' | 'bail', f: Fighter, t: Thing, n?: number, o?: number): void {
-    const c = (q: number) => Math.round(q * 100);
     // Rafts have no sound of their own. Balloons do.
-    if (t.spec.seat) this.world.emit({ k: 'act', s, w: weaponCode('trolley'), p: f.slot, x: c(t.x), y: c(t.y), z: c(t.z), ...(n === undefined ? {} : { n }), ...(o === undefined ? {} : { o }) });
+    if (t.spec.seat) this.say(s, f.slot, t, n, o);
+  }
+  private say(s: ActId, slot: number, t: Thing, n?: number, o?: number): void {
+    const c = (q: number) => Math.round(q * 100);
+    this.world.emit({ k: 'act', s, w: weaponCode('trolley'), p: slot, x: c(t.x), y: c(t.y), z: c(t.z), ...(n === undefined ? {} : { n }), ...(o === undefined ? {} : { o }) });
   }
 }

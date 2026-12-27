@@ -1,0 +1,509 @@
+# Every item there is, will be, and might be
+
+The one list. **Made by `npm run catalog`**: the numbers come out of the registry, so they cannot go out of date, and a test fails if this file does. Change the words in `scripts/catalog/items.ts`.
+How things work is in WEAPONS.md. What makes a noise is in AUDIO_EVENTS.md. When it happens is in ROADMAP.md.
+
+**Implemented**: in the game, finished, tested. **Partially implemented**: in the game, and part of what was asked for is not. **Approved**: the owner has said build it. **Proposed**: an idea that has been looked at. Nobody has said yes.
+
+| Item | Id | Rarity | Status |
+| --- | --- | --- | --- |
+| **Wing** | `wing` | Always there | Implemented |
+| **Frying Pan** | `pan` | Common | Implemented |
+| **Baseball Bat** | `bat` | Common | Implemented |
+| **Explosive Rubber Duck** | `duck` | Uncommon | Implemented |
+| **Mystery Button** | `button` | Rare | Implemented |
+| **The Double Plunger** | `plunger` | Rare | Implemented |
+| **Shaken Soda** | `soda` | Rare | Implemented |
+| **Karaoke Mic** | `mic` | Epic | Implemented |
+| **Disco Grenade** | `disco` | Epic | Implemented |
+| **Party Balloons** | `balloons` | Epic | Implemented |
+| **Googly Eyes** | `eyes` | Legendary | Implemented |
+| **Expired Energy Drink** | `drink` | Legendary | Implemented |
+| **Suspicious Umbrella** | `umbrella` | Uncommon | Implemented |
+| **Shopping Cart** | `trolley` | Rare | Implemented |
+| **Office Chair** | `chair` (kept for it) | Uncommon | Approved, not started |
+| **Emotional Support Goose** | `goose` (kept for it) | Epic | Approved, not started |
+| **Return Label** | `label` (kept for it) | Rare | Approved, not started |
+| Industrial Banana Peel | `banana` (kept for it) | Common | Proposed |
+| Fire Extinguisher | `extinguisher` (kept for it) | Common | Proposed |
+| Boxing Glove on a Spring | `glove` (kept for it) | Common | Proposed |
+| Bear Trap | `trap` (kept for it) | Uncommon | Proposed |
+| Bar of Soap | `soap` (kept for it) | Uncommon | Proposed |
+| Giant Magnet | `attract` (kept for it) | Rare | Proposed |
+| Instant Wall | `instant` (kept for it) | Rare | Proposed |
+| Boomerang | `boomerang` (kept for it) | Rare | Proposed |
+| Chicken Cannon | `chicken` (kept for it) | Rare | Proposed |
+| Portable Tornado | `tornado` (kept for it) | Epic | Proposed |
+| Paparazzi Camera | `camera` (kept for it) | Epic | Proposed |
+| Body Swap Remote | `swap` (kept for it) | Epic | Proposed |
+| Spare Tire | `spare` (kept for it) | Epic | Proposed |
+| Portable Hole | `hole` (kept for it) | Legendary | Proposed |
+| Alien Abduction | `abduct` (kept for it) | Legendary | Proposed |
+| Refund Receipt | `refund` (kept for it) | Legendary | Proposed |
+| Call Your Mother | `mother` (kept for it) | Legendary | Proposed |
+| Gambling Addiction | `gamble` (kept for it) | Legendary | Proposed |
+
+Damage is out of 300. Knockback is tiles a second along the ground, and up. The more hurt somebody is, the farther they go, up to 75% more.
+
+# In the game
+
+## Wing (`wing`)
+
+*What you have when you have nothing.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Always there. It is what you have when you have nothing |
+| Primary | A slap. In the air, or with a dash, a belly flop worth what it fell |
+| Secondary | None. E picks things up, and with something in your arms the click throws it |
+| Charges | No end of them |
+| Damage | 9 |
+| Knockback | 6.5 along, 2.4 up |
+| Cooldown | 0.38 s, after a wind-up of 0.05 s |
+| Mutations | none |
+| With the world | Slaps loose things about. Kicks ducks. Ends a dance. Picks up anything up to a mailbox in weight |
+| With other items | Slapping something with googly eyes makes it change sides |
+| Counterplay | Anything at all. |
+| Animations | Slap, carry, throw, belly flop |
+| Audio events | `swing`, `hit` (`slap`), `flop` |
+| Audio now | Synthesized |
+| Left to do | Nothing |
+
+## Frying Pan (`pan`)
+
+*An uppercut with a handle. Straight up they go. Thrown, it ricochets, and it does not remember whose side it is on.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Common |
+| Primary | A quick uppercut |
+| Secondary | Throws it. It ricochets off walls and people |
+| Charges | 8 |
+| Damage | 24. 28 thrown |
+| Knockback | 2.6 along, 14 up. Straight up, on purpose |
+| Cooldown | 0.55 s, after a wind-up of 0.1 s |
+| Mutations | giant, triplets |
+| With the world | Sends falling things back up, a piano included, and turns away what is thrown. In the air it aims itself at something on another floor. Metal: the Scrapyard magnet takes it |
+| With other items | Bounces a duck, a thrown pan or a bottle away |
+| Counterplay | Short reach. Bat it back, or stand behind something. |
+| Animations | Uppercut from the knees, the throw, the spin |
+| Audio events | `swing`, `hit` (`clang`), `toss` |
+| Audio now | **Recording** on the hit (`pan-hit`). The rest synthesized |
+| Left to do | Nothing |
+
+## Baseball Bat (`bat`)
+
+*A slow swing that sends owls, ducks and vending machines somewhere else.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Common |
+| Primary | A slow swing that makes people into baseballs |
+| Secondary | Throws it |
+| Charges | 7 |
+| Damage | 24. 18 thrown |
+| Knockback | 17.5 along, 11 up. **The owner says it is perfect. Do not change how far it sends people, by any route** |
+| Cooldown | 0.95 s, after a wind-up of 0.27 s |
+| Mutations | giant, triplets |
+| With the world | Sends anything that is in the air back the way it is facing, up or down a floor if somebody is there. Topples lamps, trees and toilets. Four hits bring the Scrapyard tower down |
+| With other items | Hits ducks, bottles, pans and carts. A cart hit with one goes where the bat says, with whoever is in it |
+| Counterplay | The wind-up is huge. Dash through it. |
+| Animations | Wind-up, swing, follow-through |
+| Audio events | `swing`, `hit` (`crack`), `toss` |
+| Audio now | **Recording** on the hit (`bat`). The rest synthesized |
+| Left to do | Nothing. Leave it alone |
+
+## Explosive Rubber Duck (`duck`)
+
+*Throw it, or set it down and let it waddle to the nearest owl. That may be you.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Uncommon |
+| Primary | Throws it. It goes off two seconds later |
+| Secondary | Sets it down. It walks to the nearest owl, who may be you |
+| Charges | 2 |
+| Damage | 74. 3 thrown |
+| Knockback | 17 along, 13.5 up |
+| Cooldown | 0.7 s, after a wind-up of 0.08 s |
+| Mutations | giant, triplets |
+| With the world | Takes the legs out from under scaffolding, and what stood on it comes down. Lights fires. Breaks ropes near it. Bursts hydrants and toilets |
+| With other items | Can be kicked, batted, panned, sent back by an umbrella, or carried off by balloons while it ticks |
+| Counterplay | It squeaks for two seconds. Kick it, bat it, or leave. |
+| Animations | Throw, waddle, squeak, swell |
+| Audio events | `toss`, `boom` |
+| Audio now | **Recording** as it is thrown or set down (`duck`). The bang is synthesized |
+| Left to do | Nothing |
+
+## Mystery Button (`button`)
+
+*Something happens. Nobody can say what, including the manufacturer.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Rare, and a Questionable Decision (never in Competitive) |
+| Primary | Q presses it. One of nine things happens (`oddities.ts`) |
+| Secondary | None |
+| Charges | 2 |
+| Damage | 0 |
+| Knockback | None of its own |
+| Cooldown | 1.2 s, after a wind-up of 0.45 s |
+| Mutations | none |
+| With the world | Depends which. Ducks from the sky, a fridge, no gravity, everybody trades places, taxis, hydrants, raccoons, magnetism, or nothing you would want |
+| With other items | What it brings can be hit, tied, thrown, floated and given eyes like anything else |
+| Counterplay | Watch who is holding it. Then watch the sky. |
+| Animations | The press, and whatever comes of it |
+| Audio events | `odd` |
+| Audio now | **Recording** on the press (`button`) |
+| Left to do | Nothing. Keep the nine out of menus and patch notes |
+
+## The Double Plunger (`plunger`)
+
+*Two plungers. One rope. A legally complicated situation.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Rare |
+| Primary | Two charges. Ties whatever it hits to whatever it likes best near that, by itself. Things that move come first |
+| Secondary | **Hold** and let go: the Pressure Washer, one charge, stronger the longer. **Tap**: the grapple, one charge. It takes you up whatever you are pointing at, or brings something light to you. Jump lets go |
+| Charges | 8 |
+| Damage | 8. The washer does 8 to 32 |
+| Knockback | None of its own |
+| Cooldown | 0.7 s, after a wind-up of 0.14 s |
+| Mutations | none |
+| With the world | Sticks to owls, things, vehicles, machines, moving floors, walls and the ground. The grapple finds the edge above you, roofs and decks included, and never goes through a floor. The water puts out fires, works levers, tips up and down floors, and carries current |
+| With other items | Tie a cart to a taxi. Tie anything to anything with balloons on it. In a cart, the washer is an engine |
+| Counterplay | Pull it tight and dash, twice. Or stand near somebody else’s explosion. An umbrella stops all three. |
+| Animations | Two shots, the rope, the pump and the jet, hauling yourself up hand over hand |
+| Audio events | `tether`, `stuck`, `snap`, `jet`; `act` `hook`, `reel`, `arrive` |
+| Audio now | **Recordings** on both plungers landing (`plunger-first`, `plunger-second`), and the first one again as the grapple bites. Water, reel and arrival synthesized |
+| Left to do | Swinging from the grapple like a pendulum was "explore" in his brief. It climbs and does not swing. Try it if people ask |
+
+## Shaken Soda (`soda`)
+
+*Two litres, well shaken. Take the cap off and it goes wherever it likes. Hold on, and so do you.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Rare, and a Questionable Decision (never in Competitive) |
+| Primary | Lets go of it. A bottle rocket with no opinions about direction |
+| Secondary | Holds on to it. You go where it goes, and you can lean |
+| Charges | 2 |
+| Damage | 0. 17 thrown |
+| Knockback | 15 along, 8 up |
+| Cooldown | 0.8 s, after a wind-up of 0.2 s |
+| Mutations | giant |
+| With the world | Holding on takes you across gaps and up onto things. Loose, it hits whatever it hits |
+| With other items | In a cart it is an engine. An umbrella sends it back |
+| Counterplay | It has no idea where you are. Neither does whoever let go of it. |
+| Animations | Shaking, the spray, being dragged along behind it |
+| Audio events | `toss`; `act` `cling` |
+| Audio now | **Recording** on both (`soda`) |
+| Left to do | Nothing |
+
+## Karaoke Mic (`mic`)
+
+*One held note. Glass breaks, fire moves, everybody in front of you leaves.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Epic |
+| Primary | One held note, in a cone. Everybody in front of you leaves |
+| Secondary | None |
+| Charges | 4 |
+| Damage | 6 |
+| Knockback | 20 along, 7 up |
+| Cooldown | 1.15 s, after a wind-up of 0.32 s |
+| Mutations | none |
+| With the world | Breaks windows and glass walls, sets off car alarms, blows fire along, wakes the neighbours, pushes people off edges, brings the chandelier and the wrecking ball down, sets the claw off and starts a cave-in in a mine |
+| With other items | Pushes ducks, bottles and carts away. From in a cart it is an engine |
+| Counterplay | You can hear the breath in. Get behind the singer. An umbrella does not care for music. |
+| Animations | The breath in, the note |
+| Audio events | `blare` |
+| Audio now | **Recording** (`mic`) |
+| Left to do | Nothing |
+
+## Disco Grenade (`disco`)
+
+*Wherever it lands is a dance floor. Dancing is not optional.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Epic |
+| Primary | Throws it. Where it lands is a dance floor |
+| Secondary | None |
+| Charges | 1. Dancing lasts 1.6 s, and then not again for 4 |
+| Damage | 0. 4 thrown |
+| Knockback | 3 along, 0 up |
+| Cooldown | 0.9 s, after a wind-up of 0.1 s |
+| Mutations | giant, triplets |
+| With the world | Works on slopes and on any floor, and only on the floor it is on. On a slope the dancers slide |
+| With other items | Dancers can be tied, floated and run over |
+| Counterplay | Leave before the beat drops. A slap also ends the song. |
+| Animations | Throw, ball, floor, everybody dancing their own way |
+| Audio events | `toss`; the floor is a zone, not an event |
+| Audio now | **Recording** as it opens (`disco`) |
+| Left to do | Nothing |
+
+## Party Balloons (`balloons`)
+
+*Tie them to an owl, a car, a street light or yourself. It goes up. Then it does not.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Epic |
+| Primary | Ties them to whoever or whatever is in front of you. Up it goes, for 3 to 4 seconds |
+| Secondary | Ties them to you. If you are standing on something that can go up, to that instead |
+| Charges | 3 |
+| Damage | 2 |
+| Knockback | None of its own |
+| Cooldown | 0.6 s, after a wind-up of 0.12 s |
+| Mutations | none |
+| With the world | Lifts cars, dumpsters, trees, lamps and toilets, out of the ground if need be. What goes up is a floor you can stand on and steer. It comes down as whatever it is |
+| With other items | A cart with balloons flies, with everybody in it. A rope hung from something floating takes people along |
+| Counterplay | You can still steer up there. Attack to pop them and land on somebody. |
+| Animations | Tying, dangling, popping |
+| Audio events | `fx` (`balloons`), `fx` (`pop`) |
+| Audio now | **Recording** as they are tied (`balloons`) |
+| Left to do | Nothing |
+
+## Googly Eyes (`eyes`)
+
+*Stick them on anything. It can see now, and it does not like what it sees.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Legendary |
+| Primary | Whatever is in front of you comes alive for 9 seconds and goes for somebody else |
+| Secondary | None |
+| Charges | 3 |
+| Damage | 1 |
+| Knockback | None of its own |
+| Cooldown | 0.8 s, after a wind-up of 0.15 s |
+| Mutations | none |
+| With the world | Works on nearly anything loose. **What it does depends on what it is**: a lamp gives shocks, a hydrant or a toilet sprays, a car honks, a cart scoops people up. It jumps when they are upstairs |
+| With other items | A cart with eyes and somebody in it goes where the eyes want |
+| Counterplay | Hit it and it changes sides. |
+| Animations | Eyes, waking up, hopping, biting |
+| Audio events | `fx` (`eyes`), `hit` (`bite`) |
+| Audio now | **Recording** as they go on (`eyes`) |
+| Left to do | Nothing |
+
+## Expired Energy Drink (`drink`)
+
+*You become enormous. You can pick up a car. It wears off all at once.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Legendary |
+| Primary | Q drinks it. Enormous for 7 seconds, and then not |
+| Secondary | None. E lifts things nobody should lift |
+| Charges | 1 |
+| Damage | 0. Walking into people. A car, thrown, is a car |
+| Knockback | None of its own |
+| Cooldown | 1.2 s, after a wind-up of 0.4 s |
+| Mutations | none |
+| With the world | Lifts and throws cars, up a floor or down one. Walks through lamps. Hits more than twice as hard against scaffolding and floors that can break |
+| With other items | Too big to be scooped by a cart: it stops the cart |
+| Counterplay | Seven seconds. Be somewhere else, then be right there. |
+| Animations | Drinking, growing, stomping, lifting, shrinking |
+| Audio events | `grow`, `toss` |
+| Audio now | **Recording** on the drink (`drink`) |
+| Left to do | Nothing |
+
+## Suspicious Umbrella (`umbrella`)
+
+*Closed, it is a stick with a point on it. Open, nothing gets in from the front, and the wind has opinions about you.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Uncommon |
+| Primary | Shut: a poke with a long reach |
+| Secondary | **Hold**: open. Nothing gets in from the front, and you walk slowly |
+| Charges | 9. They are ribs. Blocking uses them up, faster for bigger things. A taxi turns it inside out at once |
+| Damage | 16 |
+| Knockback | 9 along, 3.5 up. Only shut |
+| Cooldown | 0.5 s, after a wind-up of 0.09 s |
+| Mutations | giant |
+| With the world | Falling under it is slow, and you can steer. Fans, vents and explosions lift you. Stops water, songs, plungers and taxis, once. Metal: the magnet takes it |
+| With other items | What is thrown at it goes back to whoever threw it, and it is yours then. In a cart it is the nearest thing to a brake. A bang in the face is a way up |
+| Counterplay | It has a front. Go round the back, or hit it until the ribs give up. You cannot attack while it is open. |
+| Animations | Poke, opening, bracing, flinching as it is hit, drifting, turning inside out |
+| Audio events | `swing`, `hit`; `act` `open`, `shut`, `block`, `send`, `catch`, `broke` |
+| Audio now | Placeholders. **Waiting for ChatGPT** |
+| Left to do | Real sounds |
+
+## Shopping Cart (`trolley`)
+
+*One bad wheel and no brakes. Get in, or send it to somebody who was not expecting it. Whoever it meets is now in it.*
+
+|  |  |
+| --- | --- |
+| Status | Implemented |
+| Rarity | Rare |
+| Primary | Gets in and goes. It has no brakes. Dash kicks off again, jump gets out |
+| Secondary | Sends it without you. The next person it meets is in it |
+| Charges | 1. One cart. It stays about for 24 seconds and anybody may get in (E). It holds two |
+| Damage | 12. More the faster it is going. Hitting a wall costs whoever is in it |
+| Knockback | 14 along, 7 up. You are not knocked anywhere. You are in it |
+| Cooldown | 0.6 s, after a wind-up of 0.16 s |
+| Mutations | giant, triplets |
+| With the world | Rolls downhill by itself. Goes off edges and over ramps. Bursts hydrants, toilets and stalls. A wall stops it and does not stop you |
+| With other items | Balloons fly it. The mic, the washer, the soda and a duck push it. A plunger tows it. Eyes drive it. An umbrella slows it |
+| Counterplay | It cannot turn and it cannot stop. Step aside, or give it a wall. An umbrella, a bat or somebody enormous stops it. |
+| Animations | Pushing, sitting in it with your feet up, kicking off, being scooped, the crash |
+| Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` |
+| Audio now | Placeholders. **Waiting for ChatGPT** |
+| Left to do | Real sounds |
+
+# Things lying about that work like weapons
+
+| What | How it is used | What it does |
+| --- | --- | --- |
+| Anything loose, up to a mailbox in weight | E, then click | Thrown. Hurts as much as it weighs and as fast as it goes |
+| Anything up to a car | With an energy drink | The same, and then some |
+| **A shopping cart** (`basket`) | E gets in | The same cart as the item, left by somebody |
+| **A portable toilet** (`loo`) | Knock it over, tie it, float it, give it eyes | Stays where it is until something serious happens. Then water, a puddle, and now and then whoever was living in it |
+| Hydrants | Break them | Water up, and a puddle that carries current |
+| Lamps, toasters, vending machines | Break them by a puddle | Everybody in the puddle finds out |
+| Banana peels (from bins and food) | Walk on them | You do not stay up |
+| Barrels | Hit them, burn them | They go off |
+| Dumpsters | E | Rubbish, boots, raccoons |
+| Levers, cranes, claws, chandeliers, drawbridges, trains | E, or hit them, or sing at them | Each map has its own. TERRAIN.md |
+| Green crosses | Walk over them | Health, not a weapon. 100, or all of it from the big one |
+| Care packages | Break them open | Some of what is switched on |
+
+Everything loose that can be knocked about, heaviest first (weight, then how much it takes to break): truck 60/never, statue 60/never, ore 60/never, flytrap 60/never, armor 60/never, dog 60/never, slots 50/never, speaker 50/never, dumpster 40/never, scaffold 40/150, cabinet 40/never, ticket 40/never, bell 40/never, lever 40/never, car 30/70, taxi 26/95, tree 24/64, lamp 20/48, hydrant 20/38, piano 18/50, vending 16/42, planter 14/80, post 14/34, newsstand 12/60, loo 12/55, fridge 11/60, sign 8/60, basket 7/80, bench 6/45, crate 5/12, rock 5/20, lid 3/never, barrel 3/6, plank 2.6/30, mailbox 2.2/46, window 2/8, tire 1.8/never, table 1.6/20, pot 1.4/7, trash 1.3/22, toaster 1.1/9, pigeon 1/20, raccoon 0.9/24, boot 0.7/never, egg 0.6/never, cone 0.4/40, can 0.35/never, peel 0.1/never.
+
+# How things meet
+
+He asked for "shared physical properties" and no pairs written by hand. This is where each property is, honestly:
+
+| Property | Where it is | State |
+| --- | --- | --- |
+| Mass, momentum | `mass` in `THINGS`. Every push, rope and crash divides by it | Everywhere |
+| Weight in the air | Balloons, by mass: heavy things go up slower | Everywhere. **Water does not float things**: puddles and canals push, they do not hold up |
+| Magnetic | `MAGNETIC` in `scrap.ts` for what people hold | Only the Scrapyard magnet. The Giant Magnet would need a mark on every thing |
+| Burns | `burns` in `THINGS` | Everywhere |
+| Conducts | Water does, and broken things with a plug | Everywhere there is a puddle |
+| Breaks | `hp`, `onBreak`, `holds` in `THINGS`; `glass` on walls | Everywhere |
+| Can be sent back | The umbrella, the bat and the pan, for anything in the air | Everything that is a thing. The washer and the mic are stopped, not sent back |
+| Can be tied | `tether.ts`, by what it is and how fast it goes | Everything |
+| Can be ridden | `seat` in `THINGS` | Carts. The Office Chair is one line of numbers more |
+| Rolls | `wheels` in `THINGS`. Slopes and recoil do the rest | Carts. The same |
+| Can be lifted | By mass: 2.4 for anybody, more with a drink | Everything |
+| Can wake up | `eyes`, with a habit by what it is | Everything loose |
+| Holds something up | `leg` and `stands` in a map | Scaffolding and the Scrapyard tower. Not buildings |
+
+| His examples | What happens | State |
+| --- | --- | --- |
+| Shopping Cart + Party Balloons | A flying cart you can steer, with a passenger | Works |
+| Office Chair + Fire Extinguisher | Recoil on wheels is a rule now, and the washer, the mic and the soda already use it | Waiting for both items |
+| Googly Eyes + Portable Toilet | It hunts people, spraying | Works |
+| Giant Magnet + vehicles |  | Waiting for the item |
+| Tornado + ducks |  | Waiting for the item |
+| Double Plunger + flying vehicles | Tie somebody to a car with balloons on it, or a cart. The helicopter and the airliner do not fly yet | Works, for what flies |
+| Return Label + a thrown car | The umbrella already sends things back by what they are and gives the credit, and the label would use the same | Waiting for the item |
+
+# Approved, not started
+
+The brief said there were detailed descriptions with it. There were not, so these come from the one line each has had in WEAPONS.md. **If he has the longer ones, use those.**
+
+## Office Chair (`chair`)
+
+*Shove somebody in it and they are a vehicle.*
+
+|  |  |
+| --- | --- |
+| Status | Approved, not started |
+| Rarity | Uncommon |
+| Primary | Shove it. Whoever it meets sits down, spins, and keeps going |
+| Secondary | Sit in it yourself. Unlike the cart it turns any way it likes, and pushing off is one kick at a time |
+| Charges, damage, knockback, cooldown | To be measured. One seat, light, faster to stop than the cart |
+| With the world | Slopes, edges, ramps, floors that turn |
+| With other items | Anything that pushes: washer, mic, soda, and the Fire Extinguisher above all |
+| Counterplay | It is light. Anything stops it, and a slap spins it round |
+| Animations | Sitting, spinning, pushing off, falling off it backwards |
+| Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail` again, with `w` saying it is a chair |
+| Audio now | None |
+| Work left | Small. `wheels` and `seat` are there. A model, a pose, and how it spins |
+
+## Emotional Support Goose (`goose`)
+
+*Defends you from a list of things that changes.*
+
+|  |  |
+| --- | --- |
+| Status | Approved, not started |
+| Rarity | Epic |
+| Primary | Puts it down. It follows you, and takes against one thing at a time: owls with hats, anything on wheels, whoever hit you last, anybody singing, sometimes you. A sign over it says what |
+| Secondary | Points it at somebody. It considers it |
+| Charges, damage, knockback, cooldown | One goose, about 14 seconds. Small bites, and a honk that pushes |
+| With the world | Flies short distances, so other floors are no help. Likes water |
+| With other items | Can be tied, floated, batted and put in a cart. A mic is a duet |
+| Counterplay | Do not be what is on its list. Or give it a slap: it reconsiders |
+| Animations | Waddle, neck out, wings up, honk, bite, sulk |
+| Audio events | New ones: arrives, honks, changes its mind, bites, leaves |
+| Audio now | None |
+| Work left | Medium. It walks like the raccoons and Biscuit do. A model with a neck, the list, and lines that make the list funny |
+
+## Return Label (`label`)
+
+*The next thing that hits you goes back to its sender.*
+
+|  |  |
+| --- | --- |
+| Status | Approved, not started |
+| Rarity | Rare |
+| Primary | Stick it on yourself. The next thing that would hit you is delivered to whoever is behind it instead: a pan, a taxi, a punch |
+| Secondary | Stick it on somebody or something. Then what they do comes back to them |
+| Charges, damage, knockback, cooldown | Two labels, 8 seconds each. The damage is whatever was sent |
+| With the world | A crane, a train and a chandelier all have a sender, because blame is kept for everything |
+| With other items | Two labels facing each other: it goes back and forth until one runs out |
+| Counterplay | The label shows. Hit them with something small first |
+| Animations | Licking it, slapping it on, the stamp, the parcel leaving |
+| Audio events | New ones: stuck on, returned, expired |
+| Audio now | None |
+| Work left | Medium. Who sent what is known already (`causes`). What is new is sending back things that are not things, like a punch |
+
+# Proposed
+
+His eighteen. **Not approved, not started.** *Work* is how much there is to do next to what already exists: small is a day's checkpoint shared with others, medium is a checkpoint, large is more than one. *Funny* is out of five, and a guess. "Already here" is there so that nothing gets built twice under another name.
+
+| Item | Rarity | What it would do | Already here | Work | Funny | Goes well with | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Industrial Banana Peel** | Common | One very large peel. Things on wheels go too | Peels are (`peel`), small ones, out of bins | Small | 4 | Carts, chairs, edges | **Yes.** Must be big enough to be seen from the camera |
+| **Fire Extinguisher** | Common | Foam in a cone: puts fires out, hides you, and pushes you backwards | The washer does the fire and the push | Small | 4 | Office Chair, cart, fire | **Yes, with the chair.** It is all recoil. The washer is all aim |
+| **Boxing Glove on a Spring** | Common | Set it down facing a way. Whoever steps in front is punched that way | Nothing. Bounce pads are close | Small | 4 | Edges, doorways, carts | **Yes.** The first trap |
+| **Bear Trap** | Uncommon | Holds a foot. You can hop, with it on | The flytrap in The Understory does | Small | 2 | Edges, taxis | Later. Being held is the least funny thing here. Hopping off with it on is the part worth keeping |
+| **Bar of Soap** | Uncommon | Makes ground slippery, or an owl, whom nothing can hold or tie | Peels, one step at a time | Small | 3 | Slopes, plungers, carts | Yes, in one go with the peel |
+| **Giant Magnet** | Rare | Pulls metal to you. Turned round, sends it off | The Scrapyard has one, and only it | Medium | 5 | Cars, carts, pans, dumpsters | **Yes.** Best combination of all of these. Needs a mark on every metal thing, which the other half of it is |
+| **Instant Wall** | Rare | A wall comes up in front of you for some seconds, lifting whoever is on it | The walls of Quiet Hours move | Medium | 3 | Carts, doorways | Later. Your own screen has to know about a new wall at once |
+| **Boomerang** | Rare | Goes out, comes back, and brings what it met | A thrown pan ricochets | Small | 3 | Ducks, balloons | Yes, if it **brings things back**. Otherwise it is a pan |
+| **Chicken Cannon** | Rare | Fires live chickens, who then live here | Raccoons, pigeons | Medium | 5 | Eyes, carts, magnets | Yes, once the goose is done. At most a dozen chickens at once |
+| **Portable Tornado** | Epic | Wanders off, taking things and people round and round | High Noon has draughts, and nothing that wanders | Medium | 5 | Ducks, cars, umbrella | **Yes.** Draughts already carry people and things. Short, so that nobody is only watching |
+| **Paparazzi Camera** | Epic | A flash that makes people pose | Dancing takes control away as well | Small | 4 | Taxis, edges | Maybe. Make them **strike a pose and keep sliding**. The photo belongs in the highlights |
+| **Body Swap Remote** | Epic | You are where they were, and they are where you were | The button does it to everybody | Small | 4 | Falling, carts, ducks | Yes. Swap places, not bodies: nobody finds themselves if the owls change |
+| **Spare Tire** | Epic | Wear it and bounce off everything, or roll it | Tires lie about already | Medium | 3 | Slopes, bats | Later, and not as an Epic |
+| **Portable Hole** | Legendary | Put one down, and another. In one, out of the other | Manholes | Large | 5 | Taxis, trains, carts | Later. Wonderful, and the hardest here: every floor, rope and prediction would have to agree |
+| **Alien Abduction** | Legendary | A light from above takes whatever is in it, and gives it back somewhere else | Balloons lift, the magnet carries | Medium | 5 | Cars, carts, eyes | Yes, later. **Not an original idea by itself**, so the saucer must be ours |
+| **Refund Receipt** | Legendary | Undoes the last few seconds, for you | The kill cam remembers them | Large | 4 | Everything | Later, and only for yourself: where you were and what you had. Winding everybody back is a different game |
+| **Call Your Mother** | Legendary | She comes, and she is not happy with one of you | The neighbours throw things | Large | 5 | Everything | Yes, once the goose has shown that somebody who follows people about works. She needs a model, a voice and lines |
+| **Gambling Addiction** | Legendary | Bet what you hold on a wheel. Better, worse, or a car | The button, and All In’s machines | Medium | 4 | All In | Maybe, **under another name**: it is an illness, and the joke works as well about one bad idea |
+
+**In this order, if it were up to me:** Fire Extinguisher (the Office Chair needs it), Industrial Banana Peel with Bar of Soap (one piece of work: slippery ground), Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado. Then ask what made people laugh.
+
+There are 17 things in `ACTS` (`round.ts`) that a weapon can say it is doing. A new item adds its own there, and the sounds, the words and the replays follow.

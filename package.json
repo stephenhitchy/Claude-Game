@@ -34,6 +34,7 @@
     "still": "tsx scripts/still.ts",
     "plan": "tsx scripts/plan.ts",
     "usage": "tsx scripts/usage.ts",
+    "catalog": "tsx scripts/catalog.ts",
     "arms": "tsx scripts/arms.ts",
     "jump": "tsx scripts/jump.ts",
     "reach": "tsx scripts/reach.ts"

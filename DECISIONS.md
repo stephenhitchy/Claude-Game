@@ -348,6 +348,20 @@ repository. **Take a new one when a map changes.**
 **106. The setup screen is dark, and guests can use it.** The old drawer had thirteen maps in one row, half of them off the edge. Pictures of a night look washed out on white. Everybody sees every choice as it is made, and guests can look round
 the maps while they wait, which changes nothing for anybody else.
 
+**107. Properties, not pairs.** He asked for combinations nobody wrote down. So a cart is a thing with `wheels` and a `seat`, slopes and recoil are rules for everything with wheels, and a raft is anything heavy with balloons on it. "Cart + balloons" is not in the
+code anywhere, and neither is "cart + mic". Before writing `if (kind === 'x' && other === 'y')`, look for the property. ITEM_CATALOG.md says which there are.
+
+**108. One event for what weapons do.** `act`, with a name for the part, instead of a new kind of event for each. Old replays and the wire stay as they are, both views draw from one table, and whoever does the sound has one list. `ACTS` is append-only.
+
+**109. The grapple is a tap of the button that already pumps water.** He wanted it "without removing either existing action", and a third button is one too many on a controller and a phone. Under 0.2 seconds never fired anything before, so nothing was taken. Whoever climbs
+is a rope with a winch, worked out in the same code on both ends, so it does not stutter.
+
+**110. A cart takes you, and that is all it does to you.** No stun, no knockback: you are in it, and can jump out at once. It gives the moment to whoever is watching and keeps it from being another way to lose control of your owl.
+
+**111. An umbrella is worn out by what it stops.** Holding it forever would be the best thing to do in every round. Nine ribs, slow walking and no hitting back mean it is for a moment and not for a minute.
+
+**112. The catalog is made, not kept.** Numbers in documents go out of date. `npm run catalog` takes them from the registry, and a test fails when nobody ran it.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

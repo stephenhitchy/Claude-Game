@@ -483,6 +483,23 @@ describe('things meet things', () => {
     assert.ok(s.w.things.get(deck)?.broken ?? true, 'down it came');
     assert.ok(s.owl(0).stats.property > 1000, 'and somebody will be sent the bill');
   });
+  test('a car goes up a floor, and down one', () => {
+    for (const [from, to] of [[0, 2.6], [2.6, 0]] as const) {
+      const s = bare(2);
+      // Two trucks are two roofs. The other one stands on the street.
+      if (from) add(s, 'truck', 6, 7, true);
+      if (to) add(s, 'truck', 13, 7, true);
+      s.put(0, 6, 7, 100, from ? THINGS.truck.height : 0);
+      s.put(1, 13, 7, 100, to ? THINGS.truck.height : 0);
+      s.give(0, 'drink');
+      s.click(0, RIGHT, 'item', 0.7);
+      const car = add(s, 'car', s.owl(0).body.x + 1, 7, false, s.owl(0).body.z);
+      s.click(0, RIGHT, 'interact', 0.2);
+      assert.equal(s.owl(0).carry, car.id, `picked up from ${from}`);
+      s.click(0, RIGHT, 'attack', 1.2);
+      assert.ok(s.owl(1).hp < 60 || s.kill(1), `from ${from} to ${to}: ${s.owl(1).hp}`);
+    }
+  });
   test('a pan sends a falling piano back up', () => {
     const s = bare(1);
     s.put(0, 7, 9);

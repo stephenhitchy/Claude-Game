@@ -30,5 +30,6 @@ export const ACT_LOOK: Record<ActId, ActLook> = {
   hook: { color: '#ff8a7c' },
   reel: { color: '#fff1dc', ring: 0.6 },
   arrive: { color: '#fff1dc', dust: 5 },
+  roll: { color: '#ffd98a' },
   cling: { word: 'HOLD ON', color: '#ff8ab8', size: 0.6, sparks: 8, own: true, kick: 0.2 },
 };
