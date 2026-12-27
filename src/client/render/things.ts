@@ -625,8 +625,8 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
       break;
     }
     case 'basket':
-      c.translate(0, -0.52);
-      c.scale(Math.cos(l.a) < 0 ? -1.25 : 1.25, 1.25);
+      c.translate(0, -0.66);
+      c.scale(Math.cos(l.a) < 0 ? -1.75 : 1.75, 1.75);
       if (l.z > 0.1) c.rotate(Math.sin(t * 5) * 0.12);
       c.translate(-0.34, 0);
       drawWeapon(c, 'trolley', t);

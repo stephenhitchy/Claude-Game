@@ -285,6 +285,8 @@ function arm(c: Ctx, p: OwlPose, dark: string): void {
 }
 /** Open, seen from the side, with the sharp end toward whoever it is about. */
 function brolly(c: Ctx): void {
+  // As big as in 3D, which is as big as what it keeps off.
+  c.scale(1.3, 1.3);
   c.lineWidth = 0.06;
   c.strokeStyle = '#a8703a';
   c.beginPath();

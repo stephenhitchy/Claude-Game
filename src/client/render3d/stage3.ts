@@ -886,7 +886,8 @@ export class Stage3 implements StageLike {
       a.here = eye ? solidness(eye.dist) : 1;
       a.update(dt, o, around, won ? Math.PI / 4 + Math.sin(this.time * 0.8) * 0.3 : mirror ? Math.PI / 4 + src.dressing! : a.hanging ? home!.face : undefined);
       this.read(a, o, o.slot === mine, dt, src.calm);
-      a.reveal(me && !results);
+      // You can be seen through a shopping cart anyway. It is made of holes.
+      a.reveal(me && !results && !o.seated);
       // As thick on the screen from close to as from far away, and gone when you are.
       a.outline(me && !results && !mirror && !drop?.wet, eye ? 0.0066 * Math.min(6, eye.dist) : 0.0034 * this.lens.shot.tall);
       const floor = o.ground ?? 0;
