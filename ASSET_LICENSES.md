@@ -11,6 +11,8 @@
 | Owl reactions in `src/client/foley/*-hurt.wav` and `*-out.wav` | OpenAI Sound effects layered, retimed and edited for After Hours, mono 24 kHz PCM, 26 Dec 2026 | Original generated sounds, including the computer chirp. No OS samples |
 | Environment in `src/client/foley/env-*.wav` | Original OpenAI Sound effects layered, timed and edited for After Hours, 24 kHz mono PCM, 26 Dec 2026 | Generated assets, no third-party samples |
 | Feedback in `src/client/foley/feel-*.wav` | 12 original OpenAI Sound effects edited, pitched and layered into 18 cues for After Hours, 24 kHz mono PCM, 26 Dec 2026 | Generated assets, no third-party samples |
+| Map ambience `bed-*.mp3` | 13 original OpenAI Sound ambience tracks, crossfaded, layered and compressed, 27 Dec 2026 | Generated assets |
+| Map effects `map-*.wav` | 23 cues edited from 11 original OpenAI Sound effects and the existing After Hours foley. Two PA lines performed with OpenAI Sound using an original script and a generated voice | Generated assets, no third-party samples |
 | Other effects | Synthesised in code (`src/client/audio.ts`) | Original |
 | Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |

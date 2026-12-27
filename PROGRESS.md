@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.98: things meet things.** Newest branch: `feat/phase-1.98-things-meet-things` (PR 22), which has everything before it in it, ChatGPT's PR 17, 18, 20 and 21 included.
+Last updated 27 December 2026. **Phase 1.98 with Audio 5.** Newest branch `feat/map-soundscapes` builds on PR 22, including Audio 1–4.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 5
+
+13 map loops and 25 WAVs bring the total to 99. All three new weapon interactions now have recorded cues. Gate 13 has two PA lines. The mix was checked against an offline render of the band and effects. Still check real PC playback, especially the airport during a full match. Audio routing and triggers are in AUDIO_EVENTS.md.
 
 ## Audio 4
 

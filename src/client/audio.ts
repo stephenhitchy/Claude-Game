@@ -1,3 +1,4 @@
+import { Crossing, MapSound, hazardCue, hazardMix, toolCue, toolMix } from './mapAudio.ts';
 import { Footwork, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
 import type { StageSource } from './stageTypes.ts';
 import type { WorldView } from './net/game.ts';
@@ -28,6 +29,9 @@ let menus: SampleBank<keyof typeof menuMix> | undefined;
 let movement: SampleBank<keyof typeof moveMix> | undefined;
 let pickups: SampleBank<keyof typeof pickupMix> | undefined;
 let arrivals: SampleBank<keyof typeof stockMix> | undefined;
+let locationAudio: MapSound | undefined;
+let hazards: SampleBank<keyof typeof hazardMix> | undefined;
+let tools: SampleBank<keyof typeof toolMix> | undefined;
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -48,6 +52,12 @@ export function unlock(): void {
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
+    locationAudio = new MapSound(ctx, bus.fx!, bus.crowd!);
+    hazards = new SampleBank(ctx, bus.fx!, hazardMix, 5);
+    tools = new SampleBank(ctx, bus.fx!, toolMix, 5);
+    void locationAudio.load();
+    void hazards.load();
+    void tools.load();
     menus = new SampleBank(ctx, bus.fx!, menuMix, 3, true);
     movement = new SampleBank(ctx, bus.fx!, moveMix, 4);
     pickups = new SampleBank(ctx, bus.fx!, pickupMix, 5, true);
@@ -186,12 +196,23 @@ function scream(len = 0.55, k = 0.16): void {
 // Each renderer owns one tracker. Replay cuts reset it through StageSource.take.
 export function movementAudio() {
   const steps = new Footwork();
+  const rail = new Crossing();
+  let tracked: WorldView['map'];
+  let track: Parameters<Crossing['update']>[0];
   const play = (key: keyof typeof moveMix) => {
     if (movement?.play(key)) return;
     if (key === 'feel-dash') sfx.dash();
     if (key === 'feel-flap') sfx.flap(true);
   };
   return (src: StageSource, world: WorldView) => {
+    const live = src.room?.phase === 'playing' && !src.film;
+    const map = src.room && (live || src.film || src.room.phase === 'countdown') ? src.room.map : undefined;
+    locationAudio?.update(map, live);
+    if (tracked !== world.map) {
+      tracked = world.map;
+      track = tracked?.id === 'desert' ? tracked.layout.find(p => p.look === 'cart' && p.path?.loop)?.path : undefined;
+    }
+    if (rail.update(map === 'desert' ? track : undefined, world.tick, src.take)) hazards?.play('map-train');
     const focus = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
       ? src.room?.players.find(p => p.id === src.you)?.slot : undefined;
     steps.frame(focus === undefined ? undefined : world.owls.find(o => o.slot === focus), src.take, play);
@@ -751,7 +772,11 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       const k = involved || e.o === me ? 1 : 0.45;
       // The same bottle, with the same recording. This time somebody is still attached to it.
       if (e.s === 'cling' && items?.play('soda', k)) break;
-      sfx.act(e.s, e.n ?? 0, k);
+      const key = toolCue(e.s);
+      const speed = Math.min(1, Math.max(0, (e.n ?? 0) / 1600));
+      const pitch = e.s === 'roll' ? .86 + speed * .32 : 1;
+      const gain = e.s === 'roll' || e.s === 'crash' ? k * (.52 + speed * .48) : k;
+      if (!key || !tools?.play(key, gain, pitch)) sfx.act(e.s, e.n ?? 0, k);
       if ((e.s === 'crash' || e.s === 'scoop' || e.s === 'block') && (e.p === me || e.o === me)) rumble(0.5, 140);
       break;
     }
@@ -774,9 +799,11 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'window':
       if (!e.s) sfx.sash();
       break;
-    case 'gig':
-      if (!heard) gig(e.id, e.s, e.n ?? 0);
+    case 'gig': {
+      const key = hazardCue(e, map);
+      if (!heard && !(key && hazards?.play(key))) gig(e.id, e.s, e.n ?? 0);
       break;
+    }
     case 'fx':
       if (e.id === 'boing' || e.id === 'boink') sfx.boing(e.id === 'boing');
       else if (e.id === 'clash') clang(vary(520, 0.1), 0.9, 0.7);

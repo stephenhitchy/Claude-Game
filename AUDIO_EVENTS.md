@@ -35,7 +35,13 @@ All of these go through `playEvent` in `audio.ts`. `gig` events have an `id`, a 
 
 Both renderers call movementAudio with the displayed world. Footwork tracks jump, dash, flap and touchdown on the local or replay owl. Ground height is relative to the supporting floor. Existing heavy slam effects remain. See src/client/feedbackAudio.ts for gains and retrigger intervals.
 
-## New, and waiting for a real sound: `act`
+## Audio 5 — map ambience and interactive hazards
+
+All 13 maps have a repeating MP3 on FX. Only the current map decodes. The two Gate 13 announcements use Crowd during live play. They alternate after five seconds and every 43 seconds thereafter. Replays never start announcements.
+
+The Scrapyard dog bite and magnet, the casino reels, the manor ghost, the flytrap, the barge horn and the airport turbine follow gig events. Airport passage zero is the engine. High Noon's whistle follows the lead rail car changing direction on the rendered clock. Other hazard stages retain their existing sounds.
+
+## Weapon actions (`act`)
 
 The Umbrella, the Cart, the grapple and the bottle.
 
@@ -45,25 +51,25 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 | What happens | `s` | When, and how long | `n`, `o` | Now |
 | --- | --- | --- | --- | --- |
 | **Suspicious Umbrella** (`w` = `umbrella`) | | | | |
-| It opens | `open` | As it is up. 0.08 s after the button | | Placeholder |
-| It is folded | `shut` | On letting go, on being hit from behind, on swapping | | Placeholder |
-| It stops something | `block` | On contact. Can be several a second | `n` damage it would have done | Placeholder |
-| It sends something back | `send` | On contact | `n` how fast it leaves, tiles a second × 100. `o` what it was, a place in `THINGS` | Placeholder |
-| The air catches it | `catch` | Once a fall, as it slows. Falling under it can last 3 s | | Placeholder |
-| It turns inside out | `broke` | Once, and that is the end of it | | Placeholder |
+| It opens | `open` | As it is up. 0.08 s after the button | | map-umbrella |
+| It is folded | `shut` | On letting go, on being hit from behind, on swapping | | map-shut |
+| It stops something | `block` | On contact. Can be several a second | `n` damage it would have done | map-block |
+| It sends something back | `send` | On contact | `n` how fast it leaves, tiles a second × 100. `o` what it was, a place in `THINGS` | map-send |
+| The air catches it | `catch` | Once a fall, as it slows. Falling under it can last 3 s | | map-catch |
+| It turns inside out | `broke` | Once, and that is the end of it | | map-broke |
 | **Shopping Cart** (`w` = `trolley`) | | | | |
-| Somebody gets in | `board` | As they land in it. With `n` they went off in it at once | `n` speed × 100, if any | Placeholder |
-| It is sent off empty | `shove` | On the click | `n` speed × 100 | Placeholder |
-| It rolls | `roll` | Every 0.4 s while its wheels are on the ground and it does more than 2 tiles a second. A clip of about half a second, repeated, is a rattle | `n` speed × 100: 200 to 1600 | Placeholder, very quiet |
-| Somebody is now in it | `scoop` | On contact. **The one people laugh at** | `n` speed × 100. `o` who, `p` whose cart | Placeholder |
-| A kick off the ground | `kick` | Each dash, at most one every half second or so | `n` the speed it gets to × 100 | Placeholder |
-| It hits something solid | `crash` | On contact. Whoever was in it leaves over the front | `n` how hard, tiles a second × 100: 580 to 1600 | Placeholder |
-| Somebody jumps out | `bail` | On the jump | | Placeholder |
+| Somebody gets in | `board` | As they land in it. With `n` they went off in it at once | `n` speed × 100, if any | map-board |
+| It is sent off empty | `shove` | On the click | `n` speed × 100 | map-board |
+| It rolls | `roll` | Every 0.4 s while its wheels are on the ground and it does more than 2 tiles a second. A clip of about half a second, repeated, is a rattle | `n` speed × 100: 200 to 1600 | map-roll |
+| Somebody is now in it | `scoop` | On contact. **The one people laugh at** | `n` speed × 100. `o` who, `p` whose cart | map-scoop |
+| A kick off the ground | `kick` | Each dash, at most one every half second or so | `n` the speed it gets to × 100 | map-kick |
+| It hits something solid | `crash` | On contact. Whoever was in it leaves over the front | `n` how hard, tiles a second × 100: 580 to 1600 | map-crash |
+| Somebody jumps out | `bail` | On the jump | | map-bail |
 | **Double Plunger**, a tap of the other button (`w` = `plunger`) | | | | |
-| The grapple is fired | `hook` | On letting go of a short press | | Placeholder |
+| The grapple is fired | `hook` | On letting go of a short press | | map-hook |
 | It bites | not `act`: `stuck`, `n` 1 | 0.05 to 0.35 s later | | **Your `plunger-first`** |
-| It pulls | `reel` | As it goes tight. 0.3 to 1.2 s of pulling | `n` how far, tiles × 100 | Placeholder |
-| Up and over | `arrive` | As their feet are on the roof | | Placeholder |
+| It pulls | `reel` | As it goes tight. 0.3 to 1.2 s of pulling | `n` how far, tiles × 100 | map-reel |
+| Up and over | `arrive` | As their feet are on the roof | | map-arrive |
 | **Shaken Soda**, the other button (`w` = `soda`) | | | | |
 | Somebody holds on to it | `cling` | On the click. Up to 1.1 s of being dragged | | **Your `soda`** |
 
