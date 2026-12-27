@@ -48,6 +48,10 @@ export interface ThingSpec {
   wheels?: boolean;
   /** Somebody can get in: how high up they sit, and how many of them there is room for. */
   seat?: { up: number; room: number };
+  /** Goes any way it is pushed, and turns round while it does. */
+  castors?: boolean;
+  /** The weapon this was, a moment ago. What it is called, what it sounds like and who is to blame go by that. */
+  was?: WeaponId;
 }
 
 export const THINGS = {
@@ -142,8 +146,14 @@ export const THINGS = {
   umbrella: { a: 'a suspicious umbrella', mass: 0.7, radius: 0.3, height: 0.3, bounce: 0.5, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'umbrella', metal: true },
   /** Waiting to be somebody's. Once it is on the road it is a `basket`, and anybody's. */
   trolley: { a: 'a shopping cart', mass: 2, radius: 0.45, height: 0.9, bounce: 0.3, drag: 9, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'trolley', metal: true },
-  basket: { a: 'a shopping cart', mass: 7, radius: 0.62, height: 1.1, bounce: 0.4, drag: 0.85, hp: 80, value: 180, hurt: 1.1, ttl: 24, onBreak: 'rubble', metal: true, wheels: true, seat: { up: 0.46, room: 2 } },
+  basket: { a: 'a shopping cart', mass: 7, radius: 0.62, height: 1.1, bounce: 0.4, drag: 0.85, hp: 80, value: 180, hurt: 1.1, ttl: 24, onBreak: 'rubble', metal: true, wheels: true, seat: { up: 0.46, room: 2 }, was: 'trolley' },
   loo: { a: 'a portable toilet', mass: 12, radius: 0.55, height: 2, bounce: 0.2, drag: 18, hp: 55, value: 650, hurt: 1.4, rect: { w: 1.05, d: 1.05 }, onBreak: 'geyser', holds: 'mess' },
+  /** The same again: a `chair` is waiting to be somebody's, and a `swivel` is anybody's. A `goose` is in a box. A `honker` is not. */
+  chair: { a: 'an office chair', mass: 1.8, radius: 0.4, height: 0.9, bounce: 0.35, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'chair' },
+  swivel: { a: 'an office chair', mass: 3.4, radius: 0.5, height: 1.05, bounce: 0.55, drag: 1.5, hp: 46, value: 140, hurt: 1.15, ttl: 24, onBreak: 'rubble', wheels: true, castors: true, seat: { up: 0.5, room: 1 }, was: 'chair' },
+  label: { a: 'a return label', mass: 0.3, radius: 0.28, height: 0.3, bounce: 0.3, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'label' },
+  goose: { a: 'an emotional support goose', mass: 1.6, radius: 0.36, height: 0.9, bounce: 0.3, drag: 8, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'goose' },
+  honker: { a: 'a goose with opinions', mass: 1.9, radius: 0.38, height: 1.05, bounce: 0.3, drag: 6, hp: 420, value: 0, hurt: 0.3, onBreak: 'feathers', was: 'goose' },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;

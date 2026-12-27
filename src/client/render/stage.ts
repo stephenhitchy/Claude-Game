@@ -15,7 +15,7 @@ import { adorn, drawAura, drawPad, drawSnack, drawHole, drawLid, drawNote, drawP
 import { drawBalloons } from './gear.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS, type KillEvent, type RoundEvent } from '../../shared/sim/round.ts';
-import { ACT_LOOK } from '../acts.ts';
+import { actLook } from '../acts.ts';
 import { lifted, type OwlView, resting, type WorldView } from '../net/game.ts';
 import { Director, FLAT } from '../render3d/view.ts';
 import { landing } from '../landing.ts';
@@ -1184,7 +1184,7 @@ export class Stage implements StageLike {
           break;
         }
         case 'act': {
-          const g = ACT_LOOK[e.s];
+          const g = actLook(e);
           if (g.word) fx.number(e.x / 100, e.y / 100, e.z / 100 + 1.3, g.word, g.color, (g.size ?? 0.6) * 1.1);
           for (let i = 0; i < (g.dust ?? 0); i++) fx.dust(e.x / 100, e.y / 100);
           break;

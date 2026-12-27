@@ -398,9 +398,10 @@ export class Actor {
 
     /* Facing: the feet go where you go, the rest of you watches the cursor. */
     const busy = state === 'attacking' || state === 'throwing' || state === 'pressing';
-    const goal = fixedYaw ?? (busy || (o.combat && pose.run < 0.15) ? facing(o.aim) : speed > 0.4 ? Math.atan2(vx, vy) : facing(o.a));
+    const goal = fixedYaw ?? (riding && o.seated ? facing(o.a) : busy || (o.combat && pose.run < 0.15) ? facing(o.aim) : speed > 0.4 ? Math.atan2(vx, vy) : facing(o.a));
     // Nobody steers while they are upside down.
-    if (!this.stunt && (up < 0.12 || willing)) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
+    if (riding && o.seated) this.yaw = goal;
+    else if (!this.stunt && (up < 0.12 || willing)) this.yaw = wrap(this.yaw + wrap(goal - this.yaw) * (1 - Math.exp(-dt * (busy ? 26 : 13))));
     const twist = o.combat && !busy && fixedYaw === undefined ? clamp(wrap(facing(o.aim) - this.yaw), -1.15, 1.15) * Math.min(1, pose.run * 2) : 0;
     this.root.position.set(o.x, o.z, o.y);
     this.root.rotation.y = this.yaw;
@@ -569,6 +570,7 @@ export class Actor {
     const flat = Math.sqrt(Math.max(0, 1 - (this.w.y / (mid * sy || 1)) ** 2));
     const drop = e.lay * flat * Math.max(0, mid * sy - p.thick * sx);
     this.body.position.set(e.left, mid * sy + e.lift + (pose.hop ?? 0) * 1.1 - drop, e.ahead).sub(this.w);
+    this.paper(o, t);
     this.stretch(frame, speed, vx * fc - vy * fs, vz, vx * fs + vy * fc, flying || o.dash, mid, around.calm);
     if (!p.frames) this.limp.step(dt, Math.min(1, e.limp + this.rig.loose));
 
@@ -739,6 +741,45 @@ export class Actor {
     if (up) this.reach('R');
     else this.rig.pair('wing', -1.35, 0, 0.12);
   }
+  /** What somebody has stuck on them. On both sides, if it was their own idea, and on the back, if it was not. */
+  private stickers: Mesh[] | null = null;
+  private paper(o: OwlView, t: number): void {
+    const on = o.labelled || o.tagged;
+    if (!on && !this.stickers) return;
+    const { persona: p } = this;
+    if (!this.stickers) {
+      const geo = this.lib.props.get('label');
+      if (!geo) return;
+      // Some of them are mostly coat. How far out that goes, at the height of a tie, on each side.
+      const at = this.full.attributes.position!;
+      const [low, high] = [p.tall * 0.3, p.tall * 0.62];
+      const deep = [p.thick, p.thick];
+      this.model.updateMatrixWorld(true);
+      const home = this.body.matrixWorld.clone().invert().multiply(this.model.matrixWorld);
+      for (let i = 0; i < at.count; i++) {
+        this.v.fromBufferAttribute(at, i).applyMatrix4(home);
+        if (this.v.y < low || this.v.y > high || Math.abs(this.v.x) > 0.16) continue;
+        deep[0] = Math.max(deep[0]!, this.v.z);
+        deep[1] = Math.max(deep[1]!, -this.v.z);
+      }
+      this.stickers = [1, -1].map((s, i) => {
+        const m = new Mesh(geo, this.propToy);
+        m.userData.deep = deep[i]! + 0.03;
+        m.castShadow = true;
+        m.scale.setScalar(0.62 * Math.min(1.1, p.tall / 1.3));
+        m.userData.side = s;
+        this.body.add(m);
+        return m;
+      });
+    }
+    for (const m of this.stickers) {
+      const s = m.userData.side as number;
+      m.visible = s > 0 ? !!o.labelled : !!on;
+      const flutter = Math.sin(t * 9 + s) * 0.05;
+      m.position.set(0, p.tall * 0.27, s * (m.userData.deep as number));
+      m.rotation.set(-s * 0.1 + flutter, s > 0 ? 0 : Math.PI, s * 0.13);
+    }
+  }
   private canopy = 0;
   private squeeze = 1;
   private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
@@ -792,7 +833,7 @@ export class Actor {
       this.trail.m.opacity = 0.85 * (1 - strike.rest) ** 1.5;
     }
     this.hand.visible = !!this.weapon;
-    if (this.weapon && (up || id === 'trolley')) return this.brace(this.weapon, o, aim, up);
+    if (this.weapon && (up || id === 'trolley' || id === 'chair')) return this.brace(this.weapon, o, aim, up);
     const r = grip.r * (live ? 1.05 : 0.9);
     const out = Math.cos(steep);
     this.hand.position.set(Math.sin(yaw) * r * out, grip.y + (live ? 0.06 : 0) + this.eased.lift + Math.sin(steep) * r * 1.15, Math.cos(yaw) * r * out);

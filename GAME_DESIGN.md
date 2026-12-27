@@ -138,7 +138,7 @@ not in Classic.
 
 ### Weapons and the street
 
-Thirteen weapons in five tiers, on platforms that never move (WEAPONS.md). Anything loose can be picked up with E and thrown.
+Sixteen weapons in five tiers, on platforms that never move (WEAPONS.md). Anything loose can be picked up with E and thrown.
 The street answers back: neighbours, manholes, fire, current, machines with things in them (COMBAT.md).
 
 When this was new (PR 5, before 300 health), forty simulated rounds each, eight owls: knock-outs a minute stayed where they were (45 to 43 on The Corner, 31 and 31 on The

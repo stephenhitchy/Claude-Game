@@ -197,6 +197,9 @@ export const SITE: readonly Placed[] = [
   loose('pot', 28.8, 22.2),
   // The fourth. The other three are plumbed in.
   at('loo', 10.2, 16.8),
+  // The furniture came first.
+  loose('swivel', 3.5, 3.6, TWO),
+  loose('swivel', 8, 2.5, ONE),
 ];
 export const SITE_GIGS: Gigs = {
   ball: { x: 16.4, y: 8.6, rope: 7.6, way: 'x' },

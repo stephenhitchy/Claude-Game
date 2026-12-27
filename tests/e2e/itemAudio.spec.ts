@@ -1,3 +1,4 @@
+import { standby } from '../../src/client/standbyAudio.ts';
 import { detailFiles, distantKeys } from '../../src/client/detailAudio.ts';
 import { hazardMix, toolMix, paKeys } from '../../src/client/mapAudio.ts';
 import { feedbackKeys } from '../../src/client/feedbackAudio.ts';
@@ -25,7 +26,7 @@ test('the production build decodes each game WAV once on audio unlock', async ({
   await page.goto('/');
   await page.getByPlaceholder('Your name').click();
   await page.keyboard.press('Shift');
-  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(detailFiles.length - distantKeys.length + Object.keys(mix).length + Object.keys(hazardMix).length + Object.keys(toolMix).length + paKeys.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
+  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(standby).length + detailFiles.length - distantKeys.length + Object.keys(mix).length + Object.keys(hazardMix).length + Object.keys(toolMix).length + paKeys.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
 });
 
 test('a desktop AudioContext decodes every compressed map loop and distant cue', async ({ page }, info) => {

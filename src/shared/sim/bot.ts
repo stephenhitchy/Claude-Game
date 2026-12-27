@@ -5,7 +5,7 @@ import { SHOW_IDS } from './chaos/shows.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
 import { BUTTON, type Input, SPENT } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
-import type { RoundSnapshot, SnackRow } from './round.ts';
+import { STATUS, type RoundSnapshot, type SnackRow } from './round.ts';
 
 /**
  * A simple owl brain that sees only what a player's screen shows. Used by the
@@ -236,6 +236,19 @@ export class Bot {
         this.cool = 20;
         return { ...input, dash: false, aim, buttons: BUTTON.alt };
       }
+      if (!full && w === 'chair' && near > 1.6 && near < 9) {
+        this.cool = 24;
+        return { ...input, dash: false, aim, buttons: this.random() < 0.7 ? BUTTON.attack : BUTTON.alt };
+      }
+      // Onto itself when it looks like being needed, and onto somebody else when they are in reach of it.
+      if (!full && w === 'label' && near < 5 && this.random() < 0.2) {
+        this.cool = 40;
+        return { ...input, dash: false, aim, buttons: near < 1.7 && this.random() < 0.6 ? BUTTON.alt : (my[8] & STATUS.labelled) !== 0 ? 0 : BUTTON.attack };
+      }
+      if (!full && w === 'goose' && near < 10) {
+        this.cool = 24;
+        return { ...input, dash: false, aim, buttons: this.random() < 0.5 ? BUTTON.attack : BUTTON.alt };
+      }
       if (!full && w === 'trolley' && near > 2 && near < 11) {
         // Some of them get in. Some of them have seen what happens.
         this.cool = 24;
@@ -271,6 +284,9 @@ export class Bot {
       case 'umbrella':
         return near < 2;
       case 'trolley':
+      case 'chair':
+      case 'label':
+      case 'goose':
         return false;
       default:
         return near < 1.7;

@@ -4,7 +4,7 @@ import { footing } from '../ground.ts';
 import { tug } from '../rope.ts';
 import type { ActId } from '../round.ts';
 import { NOBODY } from './causes.ts';
-import { ROOTED } from './things.ts';
+import { ROOTED, type ThingKind } from './things.ts';
 import { weapon, weaponCode, type WeaponSpec } from './weapons.ts';
 import { rectOf, tallOf, type ChaosWorld, type Fighter, type Thing } from './world.ts';
 
@@ -34,11 +34,18 @@ export const RIDE = {
   caught: 11,
   /** Ticks before the same person can be picked up again. Once is shopping. */
   again: 60,
+  /** On castors: sent off, sat down in, one push with a foot, as fast as feet can keep it, how hard they push, and as fast as it goes. */
+  chair: { shove: 12.5, launch: 5.5, kick: 7, scoot: 4.9, push: 13, top: 14 },
+  /** Radians a second for somebody who has just been sat down, and for a chair that has been hit; how quickly that wears off. */
+  spin: 15, slapped: 11, dizzy: 0.95,
 } as const;
 /** How far forward the `i`th of `n` sits, in tiles. The driver is at the back, the shopping at the front. */
 export const pew = (i: number, n: number): number => (n < 2 ? -0.02 : 0.74 * i - 0.34);
 /** Heavy enough to stand on while it is on its way up. */
 const RAFT = 5;
+/** What an item turns into once it is on the floor. */
+const ROLLING: Partial<Record<string, ThingKind>> = { trolley: 'basket', chair: 'swivel' };
+const called = (t: Thing) => (t.spec.castors ? 'an office chair' : 'a shopping cart');
 /** Slopes pull this hard on things that roll. */
 const HILL = 12;
 /** Loose, and with less drag than this, it goes downhill by itself. */
@@ -130,29 +137,29 @@ export class Rides {
     if (!best || !this.board(f, best)) return false;
     const cause = world.note('dash', best.kind, f.slot, world.causes.get(best.cause) && hypot(best.vx, best.vy) > 2 ? best.cause : NOBODY);
     best.cause = cause;
-    if (hypot(best.vx, best.vy) < 3) this.go(best, f.aim, RIDE.scoot);
-    f.decision = 'getting into a shopping cart';
+    if (hypot(best.vx, best.vy) < 3) this.go(best, f.aim, best.spec.castors ? RIDE.chair.scoot : RIDE.scoot);
+    f.decision = `getting into ${called(best)}`;
     this.tell('board', f, best);
     return true;
   }
   private go(t: Thing, a: number, v: number): void {
-    // Counted on from the way it was facing, so that nobody sees it go the long way round.
-    Object.assign(t, { vx: cos(a) * v, vy: sin(a) * v, a: t.a + wrap(a - t.a), dirty: true });
+    // Counted on from the way it was facing, so that nobody sees it go the long way round. Castors do not care which way anything is facing.
+    Object.assign(t, { vx: cos(a) * v, vy: sin(a) * v, a: t.spec.castors ? t.a : t.a + wrap(a - t.a), dirty: true });
   }
 
   /** Left click with one in your wings: down on the road, in, and away. */
   launch(f: Fighter, w: WeaponSpec): void {
     const { world } = this;
     const cause = world.note('dash', w.id, f.slot, NOBODY);
-    const all = this.unfold(f, cause, f.hand?.mut ?? 'none');
+    const all = this.unfold(f, w, cause, f.hand?.mut ?? 'none');
     if (!all.length) return;
-    const v = RIDE.launch * world.chaos.projectileSpeed;
+    const v = (all[0]!.spec.castors ? RIDE.chair.launch : RIDE.launch) * world.chaos.projectileSpeed;
     all.forEach((t, i) => this.go(t, f.aim, v - i * 0.6));
     f.stats.swings++;
     f.hand = null;
     // Both wings free from here on.
     f.cool = 0.12;
-    f.decision = 'getting into a shopping cart';
+    f.decision = all[0]!.spec.castors ? 'sitting down on the job' : 'getting into a shopping cart';
     this.board(f, all[0]!);
     this.tell('board', f, all[0]!, Math.round(v * 100));
   }
@@ -160,28 +167,29 @@ export class Rides {
   shove(f: Fighter, w: WeaponSpec): void {
     const { world } = this;
     const cause = world.note('throw', w.id, f.slot, NOBODY);
-    const all = this.unfold(f, cause, f.hand?.mut ?? 'none');
+    const all = this.unfold(f, w, cause, f.hand?.mut ?? 'none');
     if (!all.length) return;
-    const v = RIDE.shove * world.chaos.projectileSpeed;
+    const v = (all[0]!.spec.castors ? RIDE.chair.shove : RIDE.shove) * world.chaos.projectileSpeed;
     all.forEach((t, i) => {
       this.go(t, f.aim + (i - (all.length - 1) / 2) * 0.24, v);
       Object.assign(t, { grace: 0.6, graceSlot: f.slot });
     });
     f.stats.swings++;
     f.hand = null;
-    f.decision = 'returning a shopping cart';
+    f.decision = all[0]!.spec.castors ? 'calling a meeting' : 'returning a shopping cart';
     this.tell('shove', f, all[0]!, Math.round(v * 100));
   }
   /** One of them, or a big one, or three in a row. */
-  private unfold(f: Fighter, cause: number, mut: Thing['mut']): Thing[] {
+  private unfold(f: Fighter, w: WeaponSpec, cause: number, mut: Thing['mut']): Thing[] {
     const { world } = this;
     const out: Thing[] = [];
     const n = mut === 'triplets' ? 3 : 1;
     for (let i = 0; i < n; i++) {
       const side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.15;
-      const t = world.spawn('basket', f.body.x + cos(f.aim) * 0.35 - sin(f.aim) * side, f.body.y + sin(f.aim) * 0.35 + cos(f.aim) * side, f.body.z, cause);
+      const t = world.spawn(ROLLING[w.id] ?? 'basket', f.body.x + cos(f.aim) * 0.35 - sin(f.aim) * side, f.body.y + sin(f.aim) * 0.35 + cos(f.aim) * side, f.body.z, cause);
       if (!t) break;
       t.mut = mut === 'giant' ? 'giant' : 'none';
+      t.a = f.aim;
       out.push(t);
     }
     return out;
@@ -246,6 +254,7 @@ export class Rides {
       }
       return;
     }
+    if (t.spec.castors) return this.swivel(f, t, input, want, v, m);
     if (input.dash && f.body.cool <= 0) {
       // One foot out of the side, hard.
       f.body.cool = DASH_COOLDOWN;
@@ -269,6 +278,40 @@ export class Rides {
     const most = (slow + (fast - slow) * min(1, v / RIDE.top)) * DT;
     const a = now + max(-most, min(most, wrap(want - now)));
     this.go(t, a, v < RIDE.scoot ? min(RIDE.scoot, v + RIDE.push * DT) : v);
+  }
+
+  /** Castors. Any way you like, a push at a time, and it never quite stops when you meant it to. */
+  private swivel(f: Fighter, t: Thing, input: Input, want: number, v: number, m: number): void {
+    const { chair } = RIDE;
+    // Whoever is not being spun looks where they are looking.
+    if (abs(t.spin) < 2.5) t.a += max(-9 * DT, min(9 * DT, wrap(f.aim - t.a)));
+    if (input.dash && f.body.cool <= 0) {
+      f.body.cool = DASH_COOLDOWN;
+      const a = m > 0.15 ? want : f.aim;
+      const [x, y] = [t.vx + cos(a) * chair.kick, t.vy + sin(a) * chair.kick];
+      const to = min(chair.top, hypot(x, y));
+      this.go(t, atan2(y, x), to);
+      f.decision = 'pushing off';
+      this.tell('kick', f, t, Math.round(to * 100));
+      return;
+    }
+    if (f.shelter > 0 && v > 0.5) {
+      const k = max(0, v - 7.5 * DT) / v;
+      t.vx *= k;
+      t.vy *= k;
+    }
+    if (m < 0.15) return;
+    // Feet only help up to a point. After that they only change its mind about where.
+    const [x, y] = [t.vx + cos(want) * chair.push * DT, t.vy + sin(want) * chair.push * DT];
+    const to = hypot(x, y);
+    const k = to > max(chair.scoot, v) ? max(chair.scoot, v) / to : 1;
+    Object.assign(t, { vx: x * k, vy: y * k, dirty: true });
+  }
+  /** Something has hit it. If it turns, it turns. */
+  struck(t: Thing, hard = 1): void {
+    if (!t.spec.castors) return;
+    t.spin = (this.world.rng() < 0.5 ? -1 : 1) * RIDE.slapped * hard;
+    this.say('spin', this.crew(t)[0]?.slot ?? -1, t, Math.round(abs(t.spin) * 100));
   }
 
   /** After everything has moved: whoever is in something is where it is. */
@@ -315,9 +358,18 @@ export class Rides {
     }
     if (!t.spec.wheels) return;
     const v = hypot(t.vx, t.vy);
-    if (v > RIDE.top && down) {
-      t.vx *= RIDE.top / v;
-      t.vy *= RIDE.top / v;
+    const top = t.spec.castors ? RIDE.chair.top : RIDE.top;
+    if (v > top && down) {
+      t.vx *= top / v;
+      t.vy *= top / v;
+    }
+    if (t.spec.castors) {
+      if (!t.spin) return;
+      t.a += t.spin * DT;
+      t.spin *= Math.exp(-RIDE.dizzy * DT);
+      if (abs(t.spin) < 0.6) t.spin = 0;
+      t.dirty = true;
+      return;
     }
     if (v > 0.4) t.a += max(-11 * DT, min(11 * DT, wrap(atan2(t.vy, t.vx) - t.a)));
   }
@@ -336,15 +388,18 @@ export class Rides {
     if (!t.spec.wheels || !t.spec.seat || v < RIDE.scoops || f.aboard >= 0 || world.tick - f.boarded < RIDE.again || (nx * t.vx + ny * t.vy) / v < 0.45) return false;
     const s = this.seat(t);
     if (!s || f.big > 0 || this.crew(t).length >= s.room) return false;
-    const w = weapon('trolley');
+    const w = weapon(t.spec.was ?? 'trolley');
     const cause = world.note('hit', t.kind, NOBODY, t.cause, 'owl', f.slot);
-    const did = world.hurt(f, { amount: w.damage + min(10, (v - RIDE.scoops) * 1.1), kind: 'vehicle', cause, dx: nx, dy: ny, knock: 0, lift: 0, stun: 0.2, key: `t${t.id}` });
+    const did = world.hurt(f, { amount: w.damage + min(10, (v - RIDE.scoops) * 1.1), kind: w.kind, cause, dx: nx, dy: ny, knock: 0, lift: 0, stun: 0.2, key: `t${t.id}` });
+    // Refused at the door, and the cart with it.
+    if (!did && f.signedFor === `t${t.id}` && world.tick < f.signedUntil) return true;
     if (!did || f.dead > 0) return did > 0;
     if (!this.board(f, t, true)) return true;
     f.thrown = cause;
-    f.decision = 'being somebody\'s shopping';
+    f.decision = t.spec.castors ? 'being in a meeting' : 'being somebody\'s shopping';
     t.vx *= 0.92;
     t.vy *= 0.92;
+    if (t.spec.castors) t.spin = (world.rng() < 0.5 ? -1 : 1) * RIDE.spin;
     this.tell('scoop', this.driver(t, f), t, Math.round(v * 100), f.slot);
     return true;
   }
@@ -405,6 +460,6 @@ export class Rides {
   }
   private say(s: ActId, slot: number, t: Thing, n?: number, o?: number): void {
     const c = (q: number) => Math.round(q * 100);
-    this.world.emit({ k: 'act', s, w: weaponCode('trolley'), p: slot, x: c(t.x), y: c(t.y), z: c(t.z), ...(n === undefined ? {} : { n }), ...(o === undefined ? {} : { o }) });
+    this.world.emit({ k: 'act', s, w: weaponCode(t.spec.was ?? 'trolley'), p: slot, x: c(t.x), y: c(t.y), z: c(t.z), ...(n === undefined ? {} : { n }), ...(o === undefined ? {} : { o }) });
   }
 }

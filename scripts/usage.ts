@@ -20,7 +20,7 @@ const acts = new Map<string, number>();
 const cost: number[] = [];
 let [kills, played] = [0, 0];
 /** On the road, some of them go by another name. */
-const as = (what: string): WeaponId | null => (what === 'basket' ? 'trolley' : what === 'jet' ? 'plunger' : (WEAPON_IDS as string[]).includes(what) ? (what as WeaponId) : null);
+const as = (what: string): WeaponId | null => (what === 'basket' ? 'trolley' : what === 'swivel' ? 'chair' : what === 'honker' ? 'goose' : what === 'jet' ? 'plunger' : (WEAPON_IDS as string[]).includes(what) ? (what as WeaponId) : null);
 for (const id of maps.split(',') as MapId[]) for (let seed = 1; seed <= Number(rounds); seed++) {
   const slots = Array.from({ length: n }, (_, i) => i);
   const m = new Mayhem({ seconds: 120, slots, seed: seed * 7 + 3, map: id, humor: 'clean' });

@@ -72,6 +72,22 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 | Up and over | `arrive` | As their feet are on the roof | | map-arrive |
 | **Shaken Soda**, the other button (`w` = `soda`) | | | | |
 | Somebody holds on to it | `cling` | On the click. Up to 1.1 s of being dragged | | **Your `soda`** |
+| **Office Chair** (`w` = `chair`) | | | | |
+| In, off, scooped, kicked, crashed, out, rolling | `board` `shove` `scoop` `kick` `crash` `bail` `roll` | When the cart does, and `w` says it is a chair | as the cart | detail-chair-* |
+| Somebody hits it and it goes round | `spin` | On contact. Dies down over 2 to 3 s | `n` radians a second × 100 | detail-chair-spin |
+| **Return Label** (`w` = `label`) | | | | |
+| On yourself | `sign` | On the click | `n` how long it lasts, s × 100 | detail-label-stick |
+| On somebody or something else | `tag` | On the click. On a thing, it leaves 0.8 s later | `n` s × 100. `o` who, if it is a who | detail-label-stick |
+| **It goes back** | `return` | On contact. The sender gets it 0.2 to 0.6 s later, as a `hit` | `n` damage in it. `o` who it is going to, nobody if there is nobody | detail-label-return |
+| A thing leaves | `post` | As it takes off. 0.85 s or more in the air, and then whatever it hits | `n` what, a place in `THINGS`. `o` who to | **Placeholder: a car being posted** |
+| It wears off, or you were the sender | `lapse` | Once | `o` you, if you were the sender | detail-label-expire |
+| **Emotional Support Goose** (`w` = `goose`) | | | | |
+| It is let out | `arrive` | On the click. Once, even when there are three | | detail-goose-arrive |
+| It has a new sign on | `mind` | Every 2.6 to 4.2 s for 15 s | `n` a place in `GRUDGES` (`goose.ts`). 12 is YOU. `o` who, if it is one person | detail-goose-rethink |
+| It breathes in | `breath` | 0.32 s before the honk, which is the warning | `o` at whom | **Placeholder**, very quiet |
+| It honks | `honk` | As the push lands. Every 3.4 s at most for each goose | | detail-goose-honk |
+| It bites | `nip` | On contact, every 0.85 s at most. A `hit` of kind `bite` follows for an owl | `o` whom, if it is a whom | detail-goose-bite |
+| It goes home | `leave` | 1.1 s of flying off | | detail-goose-leave |
 
 ## Audio 6
 
@@ -79,15 +95,10 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 
 Both renderers present the same focused pose. Ground steps use distance, left/right pitch, a map default and overrides for puddles and giant feet. Wind responds to speed, airtime above the supporting floor, gliding, floating, riding and soda propulsion. A tight rope creaks once on crossing the tension threshold. Carry pickup, ride entry and a ticking owl follow visible state. The nearest fire and geyser control two loops, with height attenuation. Only live play gets occasional stereo distance cues. A plane can pass several maps, independently of Gate 13's engine and PA. These are ambience and do not signal a collision.
 
-### Handoff for the next gameplay branch
+### The chair, the goose and the label are connected
 
-The recordings in `audio/standby` are outside the build. Leave them there until the corresponding item exists. Report the actual stable weapon and action IDs here when they land. Route by weapon as well as action so a chair never plays a cart sound.
-
-| Item | Prepared suffixes after detail- | Trigger |
-| --- | --- | --- |
-| chair | chair-board, chair-roll, chair-shove, chair-scoop, chair-kick, chair-spin, chair-crash, chair-bail | One per matching act. Roll is about 0.4 s and can vary with speed |
-| goose | goose-arrive, goose-honk, goose-rethink, goose-bite, goose-leave | Arrival, honk impulse, target change, bite contact, exit |
-| label | label-stick, label-return, label-expire | Attachment, actual reflection, unused expiry |
+All sixteen recordings that were in `audio/standby` are in the game, unchanged, on the acts their table asked for: `src/client/standbyAudio.ts`, by weapon (`chair`, `goose`, `label`) and then by act, so that a chair never plays a cart. Gains were copied from `toolMix` and **nobody has listened to the mix**.
+Yours to change. Left for a real sound: `post` (label) and `breath` (goose).
 
 ## In the menus
 

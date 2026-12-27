@@ -57,7 +57,7 @@ export function doubled(one: BufferGeometry): BufferGeometry {
 
 /** Things that are one model and two names, so nobody downloads it twice. The cart is a `trolley` until somebody has let go of it. */
 export function again(shelf: Map<string, BufferGeometry>): void {
-  for (const [name, of] of [['basket', 'trolley']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
+  for (const [name, of] of [['basket', 'trolley'], ['swivel', 'chair'], ['honker', 'goose']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
 }
 
 let pending: Promise<Library> | null = null;

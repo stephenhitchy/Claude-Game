@@ -27,6 +27,7 @@ import type { RoundEvent, RoundSnapshot } from '../../src/shared/sim/round.ts';
 import { type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
 import { MEET_SCENES } from '../film/meet.ts';
+import { OFFICE_SCENES } from '../film/office.ts';
 import { ROPE_SCENES } from '../film/ropes.ts';
 import { TRICK_SCENES } from '../film/tricks.ts';
 import { YARD_SCENES } from '../film/yard.ts';
@@ -173,7 +174,7 @@ function watch(i: number): void {
   showing.reel?.stop();
   on = i;
   const [name, text, seconds, who] = SCENES[i]!;
-  const { street, inputs } = (MEET_SCENES[name] ?? ROPE_SCENES[name] ?? TRICK_SCENES[name] ?? YARD_SCENES[name])!();
+  const { street, inputs } = (MEET_SCENES[name] ?? OFFICE_SCENES[name] ?? ROPE_SCENES[name] ?? TRICK_SCENES[name] ?? YARD_SCENES[name])!();
   setRoom(street.m.scores().map((s) => s.slot), street.w.map.id);
   round = new LocalRound(street.m, (_v, _l, _g, tick) => new Map(Object.entries(inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }])));
   you = who;

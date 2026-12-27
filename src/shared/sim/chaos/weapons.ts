@@ -43,13 +43,15 @@ export interface WeaponSpec {
   category: 'standard' | 'questionable';
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
-  /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise, `ride` gets you in it. */
-  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride';
+  /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise, `ride` gets you in it, `roll` sends it
+   * off to get somebody, `sign` puts it on yourself, `free` lets it go and hopes for the best. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare' | 'ride' | 'roll' | 'sign' | 'free';
   /**
    * `pump` is held down, and does something when it is let go: a tap is one thing and a hold is another. `shelter` is held as well, for as long as you
-   * like. The rest happen on the click: `self` does it to yourself, `cling` holds on instead of letting go, `shove` sends it off without you.
+   * like. The rest happen on the click: `self` does it to yourself, `cling` holds on instead of letting go, `shove` sends it off without you, `sit` is the
+   * other way about, `address` puts it on somebody else, `sic` lets it go at somebody.
    */
-  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | null;
+  secondary: 'throw' | 'waddle' | 'pump' | 'shelter' | 'self' | 'cling' | 'shove' | 'sit' | 'address' | 'sic' | null;
   /** What the primary uses up, if not one. */
   costs?: number;
   damage: number;
@@ -206,6 +208,33 @@ export const WEAPONS = {
     rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'ride', secondary: 'shove',
     damage: 12, thrown: 0, kind: 'vehicle', knockback: 14, lift: 7, stun: 0.35, shove: 0,
     range: 0.9, arc: 0, windup: 0.16, cooldown: 0.6, charges: 1, throwSpeed: 14, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
+  chair: {
+    id: 'chair', name: 'Office Chair', a: 'an office chair',
+    description: 'Five wheels, and none of them agree. Send it at somebody and they are in a meeting. Sit in it, and everything you do pushes you the other way.',
+    hint: 'Click sends it at somebody. Right click: sit down. Jump gets out.',
+    counterplay: 'It is light. Slap it and it spins, or jump out as soon as you are in.',
+    rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'roll', secondary: 'sit',
+    damage: 8, thrown: 0, kind: 'object', knockback: 10, lift: 5, stun: 0.2, shove: 0,
+    range: 0.9, arc: 0, windup: 0.12, cooldown: 0.5, charges: 1, throwSpeed: 13, weight: 8, muts: ['giant', 'triplets'], modes: ['mayhem'],
+  },
+  label: {
+    id: 'label', name: 'Return Label', a: 'a return label',
+    description: 'Put it on yourself, and the next thing that hits you goes back to whoever sent it. Nobody sent it? Then it is left with a neighbour.',
+    hint: 'Click puts it on you. Right click: on somebody, or on a car.',
+    counterplay: 'It shows. Hit them with something small first.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'sign', secondary: 'address',
+    damage: 1, thrown: 0, kind: 'slap', knockback: 0, lift: 0, stun: 0, shove: 0,
+    range: 1.8, arc: 1.8, windup: 0.12, cooldown: 0.5, charges: 2, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+  },
+  goose: {
+    id: 'goose', name: 'Emotional Support Goose', a: 'an emotional support goose',
+    description: 'It is here for you. It is against something else every few seconds, and it wears a sign that says what. Sometimes the sign says you.',
+    hint: 'Click lets it out. Right click: at somebody. Read the sign.',
+    counterplay: 'Do not be what is on the sign. Slap it and it thinks again.',
+    rarity: 'epic', category: 'standard', slot: 'weapon', primary: 'free', secondary: 'sic',
+    damage: 13, thrown: 0, kind: 'bite', knockback: 9, lift: 4.5, stun: 0.12, shove: 0,
+    range: 1, arc: 0, windup: 0.14, cooldown: 0.6, charges: 1, throwSpeed: 10, weight: 9, muts: ['giant', 'triplets'], modes: ['mayhem'],
   },
 } as const satisfies Record<string, WeaponSpec>;
 

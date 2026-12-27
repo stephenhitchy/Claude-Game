@@ -1,3 +1,4 @@
+import { weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 import type { ActId, RoundEvent } from '../shared/sim/round.ts';
 
 export type ActEvent = Extract<RoundEvent, { k: 'act' }>;
@@ -14,7 +15,7 @@ interface ActLook {
   kick?: number;
 }
 /** What the parts of a weapon look like as they happen. Both views draw from here, so a new one is a line and not two. */
-export const ACT_LOOK: Record<ActId, ActLook> = {
+const ACT_LOOK: Record<ActId, ActLook> = {
   open: { color: '#cbbcff', ring: 0.9 },
   shut: { color: '#cbbcff' },
   block: { word: 'NOPE', color: '#d9c8ff', size: 0.6, sparks: 9, ring: 1.1, kick: 0.22 },
@@ -31,5 +32,22 @@ export const ACT_LOOK: Record<ActId, ActLook> = {
   reel: { color: '#fff1dc', ring: 0.6 },
   arrive: { color: '#fff1dc', dust: 5 },
   roll: { color: '#ffd98a' },
+  spin: { color: '#8ff0e4', dust: 4 },
+  sign: { word: 'SIGNED FOR', color: '#ffcf8a', size: 0.6, ring: 1, own: true },
+  tag: { word: 'STAMPED', color: '#ff6b7d', size: 0.62, sparks: 6, ring: 0.9 },
+  return: { word: 'RETURN TO SENDER', color: '#ff4d66', size: 0.85, sparks: 16, ring: 1.6, kick: 0.35 },
+  post: { word: 'DELIVERY', color: '#ffcf8a', size: 0.8, dust: 12, sparks: 8, ring: 1.6, kick: 0.3 },
+  lapse: { color: '#ffcf8a', dust: 3 },
+  mind: { color: '#fff3d6' },
+  honk: { word: 'HONK', color: '#ffffff', size: 0.9, ring: 2.3 },
+  breath: { color: '#ffffff' },
+  nip: { color: '#ffffff', sparks: 5 },
+  leave: { word: 'honk.', color: '#ffffff', size: 0.5, dust: 5 },
   cling: { word: 'HOLD ON', color: '#ff8ab8', size: 0.6, sparks: 8, own: true, kick: 0.2 },
 };
+/** The same thing is not called the same thing in every department. */
+const CALLED: Partial<Record<string, Partial<Record<ActId, string>>>> = { chair: { scoop: 'HAVE A SEAT', crash: 'MEETING OVER' } };
+export function actLook(e: ActEvent): ActLook {
+  const word = CALLED[weaponFromCode(e.w) ?? '']?.[e.s];
+  return word ? { ...ACT_LOOK[e.s], word } : ACT_LOOK[e.s];
+}
