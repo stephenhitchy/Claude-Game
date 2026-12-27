@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial,
+  AdditiveBlending, BackSide, BoxGeometry, type BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial,
   Object3D, PlaneGeometry, RingGeometry, type Scene, Shape, type Texture, TorusGeometry,
 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -140,7 +140,9 @@ export class Pads {
     const tube = new CylinderGeometry(0.92, 0.66, 1, 32, 6, true).translate(0, 0.5, 0);
     const p = tube.attributes.position!;
     tube.setAttribute('color', new Float32BufferAttribute(Array.from({ length: p.count }, (_, i) => Array(3).fill((1 - p.getY(i)) ** 1.7)).flat(), 3));
-    this.auras = light(tube, 0.62, { paint: true, side: true });
+    // Only the far side of it, so that all of the light is behind the thing and none of it is in front.
+    this.auras = light(tube, 0.8, { paint: true });
+    (this.auras.material as MeshBasicMaterial).side = BackSide;
     this.glows = light(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 0.75, { map: soft });
     this.beams = light(shaft, 0.6, { paint: true, side: true });
     this.all = [this.stands, this.crowns, this.lamps, this.pips, this.clinics, this.clinicLamps, this.crosses, this.fills, this.auras, this.glows, this.beams];
@@ -170,7 +172,7 @@ export class Pads {
       put(this.auras, flat(x, y, z + 0.02, wide * breath, tall), c.copy(color).multiplyScalar(k));
       put(this.glows, flat(x, y, z - PAD.item.h + 0.03, wide * 4.4 * breath), c.copy(color).multiplyScalar(k * 1.05));
       // Thinner where the thing itself is, or the best of them would be the hardest to make out.
-      put(this.beams, pane(m, wide * 1.25, tall * 0.62, x, y, z + 0.02), c.copy(color).multiplyScalar(k * 0.4));
+      put(this.beams, pane(m, wide * 1.25, tall * 0.62, x, y, z + 0.02), c.copy(color).multiplyScalar(k * 0.3));
     };
 
     for (const [i, p] of (world?.pads ?? []).entries()) {
