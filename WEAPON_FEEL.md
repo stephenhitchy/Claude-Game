@@ -55,7 +55,7 @@ This page is the state of that work. It is kept up to date as it goes, because i
 | 6. Bodies | **Not started**, apart from kills holding for a moment. Ragdolls are what they were |
 | 7. Sound | ChatGPT's. New here: the street and the band go quiet before Zero Hour, half a second of silence, and a few seconds of being deafened. Nothing of ChatGPT's was replaced |
 | 8. Readability | **Started.** The clear crosshair, and nobody flashes white for firing. Damage numbers, outlines and the order of what matters are not redone |
-| 9. Performance | Counted, not proven. See below |
+| 9. Performance | Counted with 2, 4, 8 and 12 owls ([PROGRESS.md](PROGRESS.md)). Never timed on a real machine |
 | 10. Tools | The range, the pose sheet, the tests, this page |
 
 ## Next, in order

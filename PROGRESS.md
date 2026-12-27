@@ -5,6 +5,19 @@ Last updated 27 December 2026. **Phase 2.1: weapon feel**, first milestone. Bran
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
+## Weapon feel, first milestone
+
+What was built, what is next and how to try it: [WEAPON_FEEL.md](WEAPON_FEEL.md). A fight in the range on The Corner, everybody a computer player, every weapon in turn, 22 seconds each. **Counted, not timed**: there was no graphics card, so these say how much is asked of one and not how fast one does it.
+
+| Owls | Draw calls, usual (most) | Triangles | Loose bits, most | Smoke, most of 170 | Marks |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 200 (234) | 609k | 95 | 36 | 0 |
+| 4 | 203 (219) | 661k | 276 | 57 | 3 |
+| 8 | 257 (276) | 829k | 304 | 83 | 3 |
+| 12 | 284 (315) | 960k | 295 | 58 | 5 |
+
+Nobody has played this on a real PC, with other people, or over a real connection, and nobody has listened to it by ear. A room still holds eight.
+
 ## Hall of Fame audio
 Branch `feat/hall-power-audio` includes PR 28 walking sounds and 33 power cues. Try a sustained Aurum burst next to a charging Sunlance. Check close and distant shots in both camera modes, interrupted charges, replay transitions and mix on speakers and headphones.
 
