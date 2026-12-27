@@ -6,7 +6,7 @@ import { impacts, machinery, environmentCue } from './environmentAudio.ts';
 import { ItemAudio, itemCue, SampleBank } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
-import type { RoundEvent } from '../shared/sim/round.ts';
+import type { ActId, RoundEvent } from '../shared/sim/round.ts';
 import { rumble } from './gamepad.ts';
 import { app } from './store.ts';
 
@@ -511,6 +511,51 @@ export const sfx = {
     tone({ f: f * 3.5, to: f * 0.45, type: 'sine', at: 0.38, len: 0.32, gain: 0.2, vib: [11, 24] });
   },
 
+  /**
+   * What the umbrella, the cart, the grapple and the bottle do besides hitting people. All of these are stand-ins, so that nothing is silent
+   * while the real ones are being made. AUDIO_EVENTS.md says what each one is for.
+   */
+  act: (s: ActId, n: number, k: number) => {
+    switch (s) {
+      case 'open':
+        hiss({ from: 500, to: 2600, len: 0.12, gain: 0.4 * k });
+        return tone({ f: 210, to: 330, type: 'triangle', len: 0.1, gain: 0.3 * k });
+      case 'shut':
+        return hiss({ from: 2200, to: 500, len: 0.09, gain: 0.25 * k });
+      case 'block':
+        return tone({ f: 150 + vary(20), to: 90, type: 'triangle', len: 0.16, gain: 0.55 * k });
+      case 'send':
+        return tone({ f: 260, to: 760, type: 'triangle', len: 0.16, gain: 0.4 * k });
+      case 'catch':
+        return hiss({ from: 400, to: 900, len: 0.35, gain: 0.25 * k });
+      case 'broke':
+        hiss({ from: 3000, to: 300, len: 0.3, gain: 0.5 * k });
+        return tone({ f: 420, to: 130, type: 'sawtooth', len: 0.28, gain: 0.25 * k });
+      case 'board':
+      case 'shove':
+        return [0, 0.05, 0.1].forEach((at, i) => tone({ f: 1500 + i * 260, at, type: 'triangle', len: 0.06, gain: 0.16 * k }));
+      case 'kick':
+        return hiss({ from: 700, to: 1500, len: 0.14, gain: 0.32 * k });
+      case 'scoop':
+        [900, 1350, 1700].forEach((f, i) => tone({ f, at: i * 0.03, type: 'square', len: 0.07, gain: 0.12 * k }));
+        return tone({ f: 170, to: 80, type: 'sine', len: 0.18, gain: 0.6 * k });
+      case 'crash':
+        hiss({ from: 5200, to: 700, len: 0.42, gain: Math.min(0.9, 0.35 + n / 2600) * k });
+        return [1900, 1420, 2350, 1180].forEach((f, i) => tone({ f: vary(f, 0.08), at: i * 0.035, type: 'square', len: 0.12, gain: 0.13 * k }));
+      case 'roll':
+        return [0, 0.09, 0.2, 0.27].forEach((at) => tone({ f: vary(1700 + n * 0.5, 0.25), at: at * vary(1, 0.2), type: 'triangle', len: 0.03, gain: Math.min(0.07, 0.02 + n / 30000) * k }));
+      case 'bail':
+        return tone({ f: 380, to: 760, type: 'triangle', len: 0.12, gain: 0.25 * k });
+      case 'hook':
+        return tone({ f: 320, to: 120, type: 'square', len: 0.07, gain: 0.22 * k });
+      case 'reel':
+        return Array.from({ length: Math.min(9, 3 + Math.round(n / 120)) }, (_, i) => tone({ f: 640 + i * 70, at: i * 0.045, type: 'square', len: 0.025, gain: 0.1 * k }));
+      case 'arrive':
+        return tone({ f: 300, to: 620, type: 'triangle', len: 0.1, gain: 0.22 * k });
+      default:
+    }
+  },
+
   /** Each death film gets its own closing note. */
   death: (anim: string, mine: boolean, voiced = false) => {
     const k = mine ? 1 : 0.6;
@@ -700,6 +745,14 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
     case 'drop': {
       const id = weaponFromCode(e.w);
       if (id) sfx.stocked(RARITIES.indexOf(weapon(id).rarity));
+      break;
+    }
+    case 'act': {
+      const k = involved || e.o === me ? 1 : 0.45;
+      // The same bottle, with the same recording. This time somebody is still attached to it.
+      if (e.s === 'cling' && items?.play('soda', k)) break;
+      sfx.act(e.s, e.n ?? 0, k);
+      if ((e.s === 'crash' || e.s === 'scoop' || e.s === 'block') && (e.p === me || e.o === me)) rumble(0.5, 140);
       break;
     }
     case 'blare':

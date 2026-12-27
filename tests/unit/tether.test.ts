@@ -337,14 +337,16 @@ describe('the pressure washer', () => {
     assert.equal(silly, full);
   });
 
-  test('a tap is nothing, E puts it down, and so does being hit', () => {
+  test('a tap is a grapple and not water, E puts it down, and so does being hit', () => {
     const tap = ready();
     pump(tap, 0.1);
     assert.equal(tap.of('jet').length, 0);
-    assert.equal(tap.owl(0).hand!.charges, 8);
+    assert.equal(tap.owl(0).hand!.charges, 7, 'which is one of the eight');
+    assert.ok(tap.of('act').some((q) => q.s === 'hook'));
     const e = ready();
     e.run(1, (i) => ({ 0: { aim: RIGHT, buttons: (i < 24 ? alt : 0) | (i === 15 ? interact : 0) } }));
     assert.equal(e.of('jet').length, 0);
+    assert.equal(e.owl(0).hand!.charges, 8);
     assert.deepEqual(e.of('pump').map((p) => p.s).slice(0, 2), [1, 0]);
     const hit = ready();
     hit.run(0.5, () => ({ 0: { aim: RIGHT, buttons: alt } }));

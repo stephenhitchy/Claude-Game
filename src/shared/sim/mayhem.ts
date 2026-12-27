@@ -444,7 +444,7 @@ export class Mayhem implements Round {
       if (d.what === 'duck') tags.push('selfDuck');
       if (d.what === 'owl' || f.decision.includes('button')) tags.push('selfButton');
       if (d.what === 'pan') tags.push('selfPan');
-      if (d.what === 'wall' || d.what === 'edge') tags.push('selfCrash');
+      if (d.what === 'wall' || d.what === 'edge' || d.what === 'basket') tags.push('selfCrash');
       tags.push('self');
     }
     const story: Tag[] = [];
@@ -461,7 +461,7 @@ export class Mayhem implements Round {
     if (d.by === NOBODY) story.push(world.causes.chain(d.cause)[0]?.kind === 'event' ? 'act' : 'betrayedByPhysics');
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
-      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
+      boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', umbrella: 'umbrella', basket: 'trolley', trolley: 'trolley', loo: 'loo', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
       jet: 'jet', pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.

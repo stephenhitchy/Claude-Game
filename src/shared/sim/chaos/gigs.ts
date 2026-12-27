@@ -741,6 +741,18 @@ export class Machines {
       this.crumble(x, y, cause, cave.r, 4);
     }
   }
+  /** One held note, at whatever is hanging about. Chains, claws and the insides of mountains all have a frequency. */
+  sung(f: Fighter, range: number, arc: number, cause: number): void {
+    const { world } = this;
+    const heard = (p: { x: number; y: number; z: number }, r: number) => abs(p.z - f.body.z) < 6 && world.inArc(f, p.x, p.y, r, range, arc);
+    if (this.chandelier?.mood === 'up' && heard(this.chandelier, 1)) this.release(cause);
+    if (this.ball && heard(this.ball, BALL.r)) this.shove(0.12, cause);
+    if (this.claw && this.claw.owl >= 0 && this.claw.owl !== f.slot && heard(this.claw, 0.9)) this.letGo();
+    const cave = world.map.gigs?.cavein;
+    if (!cave || world.tick - this.fell <= 24) return;
+    this.fell = world.tick;
+    this.crumble(f.body.x + Math.cos(f.aim) * range * 0.7, f.body.y + Math.sin(f.aim) * range * 0.7, cause, cave.r * 0.7, 3);
+  }
   private fell = -99;
   private shove(by: number, cause: number): void {
     const b = this.ball!;

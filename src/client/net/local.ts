@@ -8,7 +8,7 @@ import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
 import { opaque, wallAt } from '../../shared/sim/ground.ts';
-import { carryAlong, platforms, ropeViews, snacks, stand, stateOf, waits, type WorldView } from './game.ts';
+import { carryAlong, sit, platforms, ropeViews, snacks, stand, stateOf, waits, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
@@ -128,6 +128,7 @@ export class LocalRound {
     stand(out.world.owls, solids, null, this.round.world.map);
     for (const o of out.world.owls) o.z = Math.max(o.z, o.ground ?? 0);
     carryAlong(out.world.owls, out.world.things);
+    sit(out.world.owls, out.world.things);
     if (this.ropes) out.world.ropes = ropeViews(this.ropes, [], 1, out.world.owls, 0, acc);
     return out;
   }

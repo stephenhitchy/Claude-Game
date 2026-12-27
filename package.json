@@ -28,10 +28,13 @@
     "film": "tsx scripts/film.ts",
     "baseline": "tsx scripts/baseline.ts",
     "previews": "tsx scripts/previews.ts",
+    "look": "tsx scripts/look.ts",
     "portable": "node scripts/portable.mjs",
     "flat": "node scripts/portable/flat.mjs",
     "still": "tsx scripts/still.ts",
     "plan": "tsx scripts/plan.ts",
+    "usage": "tsx scripts/usage.ts",
+    "catalog": "tsx scripts/catalog.ts",
     "arms": "tsx scripts/arms.ts",
     "jump": "tsx scripts/jump.ts",
     "reach": "tsx scripts/reach.ts"

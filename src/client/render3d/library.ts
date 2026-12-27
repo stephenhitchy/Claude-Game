@@ -55,6 +55,11 @@ export function doubled(one: BufferGeometry): BufferGeometry {
   return mergeGeometries([lean(0.5), lean(-0.5)]) ?? one;
 }
 
+/** Things that are one model and two names, so nobody downloads it twice. The cart is a `trolley` until somebody has let go of it. */
+export function again(shelf: Map<string, BufferGeometry>): void {
+  for (const [name, of] of [['basket', 'trolley']] as const) if (!shelf.has(name) && shelf.has(of)) shelf.set(name, shelf.get(of)!);
+}
+
 let pending: Promise<Library> | null = null;
 export function loadLibrary(): Promise<Library> {
   pending ??= (async () => {
@@ -71,6 +76,7 @@ export function loadLibrary(): Promise<Library> {
     });
     const cup = shelf.get('plunger')!;
     shelf.set('cup', cup).set('plunger', doubled(cup));
+    again(shelf);
     city!.traverse((o) => void (o instanceof Mesh && painted(o)));
     [bouncer!, ...owls].forEach((s) => s.traverse((o) => void (o instanceof Mesh && painted(o))));
     const later = new Map<string, Promise<Group>>();

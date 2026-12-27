@@ -268,7 +268,7 @@ export function Cap({ color }: { color: string }) {
 }
 
 /** Some things are not improved by being held at an angle. */
-const UPRIGHT = new Set<WeaponId>(['duck', 'button', 'soda', 'disco', 'balloons', 'eyes', 'drink']);
+const UPRIGHT = new Set<WeaponId>(['duck', 'button', 'soda', 'disco', 'balloons', 'eyes', 'drink', 'trolley']);
 /** A weapon on its own small canvas. */
 export function Gear({ id, size, charges }: { id: WeaponId; size: number; charges?: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null);

@@ -16,7 +16,7 @@ No racing and no other new mode until he has looked at the terrain and said so.
 | D1 | Movement in three dimensions: jump, glide, falling, landing | Built (PR 6). He asked for floatier falls, and got them |
 | D2 | A terrain system, and a yard to test it in | Built (PR 6, 10, 15). The yard is now The Scrapyard |
 | D3 | The Roost District, bigger and many-levelled | Built (PR 9, art in PR 13). **He wants it as one of several maps**, so the other places on his list became maps of their own |
-| D4 | Weapons that use the terrain | Not started, except that they hit much harder |
+| D4 | Weapons that use the terrain | Built, 26 December 2026. All ten of them, in WEAPONS.md and ITEM_CATALOG.md. Left to try: swinging from the grapple |
 | D5 | What it looks like: names, signs, lighting, materials | Built for every map (PR 13 to 15) |
 | D6 | Testing and balance across all of it | Goes on throughout, and needs people |
 
@@ -25,9 +25,8 @@ cement, inflatables). Most of those already behave, each in its own code. The ta
 
 **D3, what is left from his first list:** an outdoor concert and an underground station. As maps, or as parts of one.
 
-**D4, in his order:** plunger as a grapple and a swing, balloons as a platform, soda as a rocket across gaps, mic that breaks glass
-and pushes people off edges, disco on slopes (and look again at how long it holds people), more things that can grow eyes,
-throwing cars between floors, a bat that returns what is in the air, a pan that turns away what falls, a duck that takes out supports.
+**D4, in his order, all built:** the plunger climbs (tap the other button), balloons make a floor of whatever you stand on, a soda can be held on to across a gap, the mic breaks glass walls and sets off what listens, the disco floor
+works on slopes (1.6 seconds of dancing, then 4 of not), eyes act by what they are on, cars go up a floor and down one, the bat and the pan turn things round in the air, the duck takes the legs from under scaffolding. `tests/unit/meet.test.ts` plays each of them.
 
 ## What he asked the first demo to show
 

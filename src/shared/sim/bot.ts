@@ -41,6 +41,7 @@ export class Bot {
 
   /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. `ways` is how to get about, on a street with stairs, and `toys` is what there is to pull on it. */
   think(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[] = [], ways: Nav | null = null, toys: readonly Toy[] = []): Input {
+    this.ways = ways;
     const input = this.forage(snap, loot, dt, gear, ways, toys);
     if (!snap.q) return input;
     const out = this.dodge(this.meddle(this.rob(this.fight(input, snap), snap), snap), snap);
@@ -158,11 +159,40 @@ export class Bot {
   private cool = 0;
   /** Ticks left on the handle of a plunger. */
   private pumping = 0;
+  /** In something with wheels. Point it at somebody, and get out before it finds the end of the street. Most of the time. */
+  private joyride(snap: RoundSnapshot, me: RoundSnapshot['p'][number], my: NonNullable<RoundSnapshot['q']>[number]): Input {
+    const [x, y] = [me[1] / 100, me[2] / 100];
+    const [vx, vy] = [me[3] / 100, me[4] / 100];
+    const v = Math.hypot(vx, vy);
+    let near = Infinity;
+    let to = Math.atan2(vy, vx);
+    for (const r of snap.p) {
+      const q = snap.q!.find((c) => c[0] === r[0]);
+      if (r[0] === this.slot || r[10] !== 0 || !q || q[9] > 0 || q[12] === my[12]) continue;
+      const d = Math.hypot(r[1] / 100 - x, r[2] / 100 - y);
+      if (d < near) [near, to] = [d, Math.atan2(r[2] / 100 - y, r[1] / 100 - x)];
+    }
+    this.cool--;
+    this.aboard++;
+    const [ax, ay] = [x + vx * 0.42, y + vy * 0.42];
+    const { w, d } = this.ways?.size ?? ARENA;
+    const ending = ax > w - 0.6 || ay > d - 0.6 || !!this.ways?.hole(ax, ay, my[1] / 100);
+    const out = this.aboard > 12 && ((v < 1.6 && this.aboard > 45) || ending || this.aboard > 210);
+    const swing = near < 2.1 && this.cool <= 0;
+    if (swing) this.cool = 14;
+    return { x: Math.cos(to), y: Math.sin(to), dash: v < 9 && near > 3 && this.random() < 0.05, aim: to, buttons: (out && this.random() < 0.55 ? BUTTON.jump : 0) | (swing ? BUTTON.attack : 0) };
+  }
+  private aboard = 0;
+  private ways: Nav | null = null;
+  /** Ticks left of holding an umbrella up. */
+  private hiding = 0;
   /** Swing at whoever is close, throw ducks at whoever is not. */
   private fight(input: Input, snap: RoundSnapshot): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     const my = snap.q!.find((r) => r[0] === this.slot);
     if (!me || !my || my[9] > 0) return { x: 0, y: 0, dash: false };
+    if ((my[12] ?? -1) >= 0) return this.joyride(snap, me, my);
+    this.aboard = 0;
     this.cool--;
     let near = Infinity;
     let aim = Math.atan2(input.y, input.x);
@@ -181,6 +211,9 @@ export class Bot {
     const w = weaponFromCode(my[4]);
     let buttons = 0;
     if (w !== 'plunger') this.pumping = 0;
+    if (w !== 'umbrella') this.hiding = 0;
+    // Up, at whoever is nearest, for as long as its nerve holds.
+    if (this.hiding > 0) return { ...input, dash: false, aim, buttons: --this.hiding > 0 ? BUTTON.alt : 0 };
     // On the handle. Lets go when it feels full enough, which is a matter of temperament.
     if (this.pumping > 0) return { ...input, dash: false, aim, buttons: --this.pumping > 0 ? BUTTON.alt : 0 };
     if (this.cool <= 0) {
@@ -193,6 +226,20 @@ export class Bot {
           this.cool = this.pumping + 24;
           return { ...input, dash: false, aim, buttons: BUTTON.alt };
         }
+      }
+      if (w === 'umbrella' && near > 1.7 && near < 6.5 && this.random() < 0.09) {
+        this.hiding = Math.round(12 + this.random() * 26);
+        return { ...input, dash: false, aim, buttons: BUTTON.alt };
+      }
+      // Up and away: balloons on itself, for no reason at all, or a bottle to hold on to when somebody is just out of reach.
+      if (!full && ((w === 'balloons' && near > 3 && this.random() < 0.01) || (w === 'soda' && near > 4 && near < 9 && this.random() < 0.05))) {
+        this.cool = 20;
+        return { ...input, dash: false, aim, buttons: BUTTON.alt };
+      }
+      if (!full && w === 'trolley' && near > 2 && near < 11) {
+        // Some of them get in. Some of them have seen what happens.
+        this.cool = 24;
+        return { ...input, dash: false, aim, buttons: this.random() < 0.6 ? BUTTON.attack : BUTTON.alt };
       }
       if (full ? near < 7.5 : my[1] > 110 && my[2] !== 0 && !w ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
       // Nothing to hand. Something will be.
@@ -221,7 +268,10 @@ export class Bot {
       case 'eyes':
         return near < 9 && this.random() < 0.12;
       case 'bat':
+      case 'umbrella':
         return near < 2;
+      case 'trolley':
+        return false;
       default:
         return near < 1.7;
     }

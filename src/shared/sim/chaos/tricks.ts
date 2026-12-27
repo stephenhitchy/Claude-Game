@@ -1,8 +1,9 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
-import { aloft, BODY_RADIUS, boost, height, type Input } from '../movement.ts';
+import { aloft, BODY_RADIUS, boost, CLING, fizzed, fizzWay, height, type Input } from '../movement.ts';
+import { floorBetween } from '../ground.ts';
 import { NOBODY } from './causes.ts';
 import { ROOTED } from './things.ts';
-import { weapon, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { weapon, weaponCode, type WeaponId, type WeaponSpec } from './weapons.ts';
 import { rectOf, tallOf, type ChaosWorld, type Fighter, type Thing } from './world.ts';
 
 const DT = TICK_DT;
@@ -233,6 +234,9 @@ export class Tricks {
 
   private floatOwl(o: Fighter, act: number, w: WeaponSpec): void {
     const { world } = this;
+    // Tied to somebody in a shopping cart, they are tied to a shopping cart.
+    const on = world.rides.of(o);
+    if (on) return this.floatThing(on, act, o.aim, 0);
     const cause = world.note('hit', 'balloons', NOBODY, act, 'owl', o.slot);
     if (!world.hurt(o, { amount: w.damage, kind: w.kind, cause, dx: 1, dy: 0, knock: 0, lift: 6, stun: 0, key: `f${o.slot}` })) return;
     if (o.dead > 0) return;
@@ -242,14 +246,70 @@ export class Tricks {
     o.body.hop = false;
     o.thrown = cause;
   }
-  floatThing(t: Thing, act: number, aim: number): void {
+  floatThing(t: Thing, act: number, aim: number, drift = 1.1): void {
     const cause = this.world.note('hit', 'balloons', NOBODY, act, t.kind);
+    // Whoever is standing on it is coming too.
+    const top = t.z + tallOf(t);
+    const on = t.fixed && t.spec.mass >= 5 ? this.world.living().filter((f) => f.aboard < 0 && Math.abs(f.body.z - top) < 0.2 && !aloft(f.body) && this.world.near(t, f.body.x, f.body.y, 0.15)) : [];
     this.uproot(t, cause);
     this.world.emit({ k: 'fx', id: 'balloons', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
     t.float = FLOAT.thing;
-    // Whichever way the wind was blowing, which is the way you were facing.
-    t.vx = cos(aim) * 1.1;
-    t.vy = sin(aim) * 1.1;
+    // Whichever way the wind was blowing, which is the way you were facing. Something already going somewhere is still going there.
+    if (hypot(t.vx, t.vy) < 1.5) {
+      t.vx = cos(aim) * drift;
+      t.vy = sin(aim) * drift;
+    }
+    for (const f of on) this.world.rides.board(f, t);
+  }
+  /** Tied to yourself, or to what you are in, or to the car you are standing on. */
+  ascend(f: Fighter): boolean {
+    const { world } = this;
+    const act = world.note('swing', 'balloons', f.slot, NOBODY);
+    f.stats.swings++;
+    f.decision = 'leaving by balloon';
+    const t = world.rides.of(f) ?? world.rides.under(f);
+    if (t) {
+      this.floatThing(t, act, f.aim, 0.6);
+      return true;
+    }
+    if (f.float > 0) return false;
+    f.float = FLOAT.owl;
+    // On purpose, so still in charge, and not over the railing.
+    f.body.hop = true;
+    world.emit({ k: 'fx', id: 'balloons', p: f.slot, x: c100(f.body.x), y: c100(f.body.y), z: c100(f.body.z) });
+    return true;
+  }
+
+  /** The cap is off, and you have not let go. */
+  cling(f: Fighter): void {
+    const { world } = this;
+    f.fizz = CLING.seconds;
+    f.fizzing = world.note('dash', 'soda', f.slot, NOBODY);
+    f.stats.swings++;
+    f.decision = 'holding on to a bottle';
+    f.body.dash = 0;
+    if (f.aboard < 0) f.body.vz = max(f.body.vz, CLING.up);
+    f.body.hop = true;
+    world.emit({ k: 'act', s: 'cling', w: weaponCode('soda'), p: f.slot, x: c100(f.body.x), y: c100(f.body.y), z: c100(f.body.z) });
+    world.useUp(f);
+  }
+  /** One tick of that. Pushes whatever they are in, if they are in something. */
+  propel(f: Fighter): void {
+    if (f.fizz <= 0) return;
+    const { world } = this;
+    const b = f.body;
+    f.fizz = max(0, f.fizz - DT);
+    if (b.stun > 0) f.fizz = 0;
+    const a = fizzWay(f.aim, world.tick, f.slot);
+    const t = world.rides.of(f);
+    if (t) {
+      t.vx += cos(a) * CLING.push * DT;
+      t.vy += sin(a) * CLING.push * DT;
+      t.cause = world.causes.get(t.cause) ? t.cause : f.fizzing;
+      t.dirty = true;
+    } else fizzed(b, a, f.fizz, world.gravity, DT);
+    if (Math.floor(f.fizz * 14) !== Math.floor((f.fizz + DT) * 14)) world.emit({ k: 'spray', x: c100(b.x - cos(a) * 0.4), y: c100(b.y - sin(a) * 0.4) });
+    if (f.fizz <= 0) world.addZone('puddle', b.x, b.y, 0.9, 7, f.fizzing, b.floor);
   }
 
   /** It has eyes. Nothing good follows. */
@@ -281,13 +341,33 @@ export class Tricks {
     const a = atan2(f.body.y - t.y, f.body.x - t.x);
     t.vx = cos(a) * speed;
     t.vy = sin(a) * speed;
-    // They have no legs. They manage.
-    t.vz = m > 8 ? 4 : 5;
+    const up = f.body.z - t.z;
+    if (t.spec.wheels) {
+      // Wheels do not hop. They come round again, and take people with them.
+      const now = atan2(t.vy, t.vx);
+      const v = max(3, min(8.5, hypot(t.vx, t.vy) + 9 * DT));
+      const go = hypot(t.vx, t.vy) < 1 ? a : now + max(-2.6 * DT, min(2.6 * DT, atan2(sin(a - now), cos(a - now))));
+      t.vx = cos(go) * v;
+      t.vy = sin(go) * v;
+      return;
+    }
+    // They have no legs. They manage. Upstairs takes more managing.
+    t.vz = up > 0.6 ? 8.6 : m > 8 ? 4 : 5;
     const reach = min(t.spec.radius, 1.1) + BODY_RADIUS + 0.45;
     if (t.cool > 0 || hypot(f.body.x - t.x, f.body.y - t.y) > reach || Math.abs(f.body.z - t.z) > 1.3) return;
     t.cool = 0.95;
     const cause = world.note('bite', t.kind, NOBODY, t.cause);
-    world.hurt(f, { amount: min(32, 13 + m * 0.45), kind: m > 8 ? 'crush' : 'bite', cause, dx: cos(a), dy: sin(a), knock: 14, lift: 9, stun: 0.4, key: `t${t.id}` });
+    // Whatever it was before it had eyes, it still is.
+    const live = t.spec.onBreak === 'sparks';
+    const wet = t.spec.onBreak === 'geyser';
+    if (world.hurt(f, { amount: min(32, 13 + m * 0.45), kind: live ? 'shock' : m > 8 ? 'crush' : 'bite', cause, dx: cos(a), dy: sin(a), knock: 14, lift: wet ? 15 : 9, stun: 0.4, key: `e${t.id}` })) {
+      if (live) world.emit({ k: 'zap', p: f.slot });
+      if (wet) {
+        world.emit({ k: 'spray', x: c100(t.x), y: c100(t.y) });
+        world.addZone('puddle', t.x, t.y, 1.1, 8, cause, t.floor);
+      }
+      if (t.spec.alarm) world.block.offend(t, cause);
+    }
     if (t.spec.holds) world.block.shake(t, cause);
   }
 
@@ -308,9 +388,11 @@ export class Tricks {
       if (world.hurt(o, { amount: w.damage, kind: 'wall', cause, dx, dy, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, key: `v${f.slot}` })) heard = true;
     }
     for (const t of [...world.things.values()]) {
-      if (t.held >= 0 || t.z > f.body.z + 3.4 || t.z + tallOf(t) < f.body.z - 1 || !world.inArcThing(f, t, w.range, w.arc)) continue;
+      if (t.held >= 0 || t.id === f.aboard || t.z > f.body.z + 3.4 || t.z + tallOf(t) < f.body.z - 1 || !world.inArcThing(f, t, w.range, w.arc)) continue;
       const cause = world.note('hit', w.id, NOBODY, act, t.kind);
-      if (t.spec.onBreak === 'glass') world.punish(t, 99, cause);
+      // Glass, wherever the map has put it, and anything that was already nervous.
+      if (t.spec.alarm) world.block.offend(t, cause);
+      if (t.spec.onBreak === 'glass' || t.placed?.look === 'glass') world.punish(t, 99, cause);
       else if (t.fixed) world.punish(t, 9, cause);
       else {
         if (t.drive) world.derail(t, cause, dx, dy);
@@ -332,6 +414,9 @@ export class Tricks {
       z.cause = world.note('hit', w.id, NOBODY, act);
       world.zonesChanged();
     }
+    world.machines.sung(f, w.range, w.arc, act);
+    // It is a very long note. On wheels, it is transport.
+    world.rides.recoil(f, f.aim, 22);
     if (heard) f.stats.hits++;
     return true;
   }
@@ -374,12 +459,18 @@ export class Tricks {
   private get beat(): boolean {
     return this.world.tick % Math.round(BEAT * TICK_HZ) === 0;
   }
+  /** On this dance floor? It lies on whatever is there, so on a hill it is a hill. */
+  private onIt(z: { x: number; y: number; z: number }, o: { x: number; y: number; z: number }, floor: number): boolean {
+    const off = Math.abs(o.z - z.z);
+    if (off <= 0.4) return true;
+    return this.world.sloped && o.z - floor < 0.3 && off <= 0.4 + hypot(o.x - z.x, o.y - z.y) * 0.75 && !floorBetween(this.world.floorsNow, z.x, z.y, max(z.z, o.z) + 0.5, o.x, o.y, max(z.z, o.z) + 0.5);
+  }
   groove(): void {
     const { world, beat } = this;
     for (const z of world.zones) {
       if (z.kind !== 'party') continue;
       for (const f of world.living()) {
-        if (f.safe > 0 || f.sweaty > 0 || Math.abs(f.body.z - z.z) > 0.4 || hypot(f.body.x - z.x, f.body.y - z.y) > z.r) continue;
+        if (f.safe > 0 || f.sweaty > 0 || !this.onIt(z, f.body, f.body.floor) || hypot(f.body.x - z.x, f.body.y - z.y) > z.r) continue;
         f.dance = DANCE;
         f.sweaty = SWEATY;
         f.swing = null;
@@ -391,7 +482,7 @@ export class Tricks {
       }
       if (!beat) continue;
       for (const t of world.things.values()) {
-        if (t.fixed || t.drive || t.held >= 0 || Math.abs(t.z - z.z) > 0.3 || t.kind === 'van' || t.kind === 'statue' || hypot(t.x - z.x, t.y - z.y) > z.r) continue;
+        if (t.fixed || t.drive || t.held >= 0 || !this.onIt(z, t, t.floor) || t.kind === 'van' || t.kind === 'statue' || hypot(t.x - z.x, t.y - z.y) > z.r) continue;
         const a = world.rng() * Math.PI * 2;
         t.vz = 4.6 / max(1, sqrt(t.spec.mass) * 0.5);
         t.vx += cos(a) * 2.2;
@@ -408,6 +499,7 @@ export class Tricks {
   before(f: Fighter, input: Input): Input {
     const { world } = this;
     const b = f.body;
+    this.propel(f);
     f.sweaty = max(0, f.sweaty - DT);
     if (f.dance > 0) {
       f.dance -= DT;
@@ -470,6 +562,8 @@ export class Tricks {
     }
   }
   grow(f: Fighter): void {
+    // Nobody that size is in a shopping cart.
+    this.world.rides.out(f);
     f.big = BIG.seconds;
     f.hp = min(this.world.rules.health, f.hp + 120);
     f.dance = f.float = 0;

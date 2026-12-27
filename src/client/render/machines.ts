@@ -86,6 +86,18 @@ export const MACHINES: Partial<Record<ThingKind, Paint>> = {
       }
     });
   },
+  loo(p, _c, x, y) {
+    p.box('#2f62c8', x - 0.5, y - 0.5, 0, 1, 1, 1.75);
+    p.box('#e8edff', x - 0.53, y - 0.53, 1.75, 1.06, 1.06, 0.14);
+    p.onLeft(x - 0.5, y + 0.5, 1.75, (k) => {
+      k.fillStyle = '#79b6ff';
+      k.fillRect(0.14, 0.14, 0.72, 1.5);
+      k.fillStyle = '#152149';
+      k.fillRect(0.26, 0.26, 0.48, 0.16);
+      k.fillStyle = '#ff2f4a';
+      k.fillRect(0.58, 0.62, 0.2, 0.1);
+    });
+  },
   ticket(p, _c, x, y) {
     p.box('#ffc233', x - 0.3, y - 0.25, 0, 0.6, 0.5, 1.22);
     p.box('#2f6fe8', x - 0.24, y - 0.05, 1.22, 0.48, 0.1, 0.46);

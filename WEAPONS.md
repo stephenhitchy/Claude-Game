@@ -2,6 +2,7 @@
 
 A weapon is one entry in `src/shared/sim/chaos/weapons.ts`, one drawing and one model.
 What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
+**Everything about every item, including the ones that are only ideas, is in ITEM_CATALOG.md.** `npm run catalog` makes it.
 
 ## In the game
 
@@ -9,14 +10,16 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 | --- | --- | --- | --- | --- |
 | Frying Pan | Common | Swing. Right click throws | Quick, from below. **Straight up.** Ricochets when thrown | Distance |
 | Baseball Bat | Common | Swing. Right click throws | Slow, and people become baseballs | Dashing through |
-| Rubber Duck | Uncommon | Throw. Right click sets it walking | Explodes | Kicking it back |
+| Rubber Duck | Uncommon | Throw. Right click sets it walking | Explodes. Takes the legs from under scaffolding | Kicking it back |
+| **Suspicious Umbrella** | Uncommon | Poke. **Hold** right click: open | Nothing gets in from the front, and what is thrown goes back. Falling is slow. Explosions are lifts | Going round it, or hitting it until the ribs give up |
 | Mystery Button | Rare | Q | Nobody knows | Leaving |
-| **The Double Plunger** | Rare | Fire. **Hold** right click, let go: water | Ties two things together. Then washes one of them | Pull tight and dash, twice. Any explosion |
-| Shaken Soda | Rare | Let go | A bottle rocket with no opinions about direction | Luck |
+| **The Double Plunger** | Rare | Fire. **Hold** right click, let go: water. **Tap** it: grapple | Ties two things together. Washes one of them. Climbs the building | Pull tight and dash, twice. Any explosion |
+| Shaken Soda | Rare | Let go. Right click does not let go | A bottle rocket with no opinions about direction. With you on it, if you like | Luck |
+| **Shopping Cart** | Rare | Get in and go. Right click sends it without you | Whoever it meets is in it. Dash kicks off, jump gets out, a wall gets you out | Stepping aside. An umbrella, a bat |
 | Karaoke Mic | Epic | Sing | A cone. Glass breaks, fire moves, people leave, neighbours wake | Being behind it |
 | Disco Grenade | Epic | Throw | A dance floor. 1.6 seconds of dancing, then 4 of immunity | A slap ends the song |
-| Party Balloons | Epic | Tie on | It goes up for 3 to 4 seconds. Then it comes down as whatever it is | Attack pops them |
-| Googly Eyes | Legendary | Stick on | The nearest object comes alive for 9 seconds and goes for somebody else | Hit it: it changes sides |
+| Party Balloons | Epic | Tie on. Right click: to you, or what you stand on | It goes up for 3 to 4 seconds. A car that goes up is a floor you can steer. Then it comes down as whatever it is | Attack pops them |
+| Googly Eyes | Legendary | Stick on | The nearest object comes alive for 9 seconds and goes for somebody else, each in its own way | Hit it: it changes sides |
 | Energy Drink | Legendary | Q | Enormous for 7 seconds. Lifts cars, walks through lamps. Ends all at once | Waiting |
 
 Bare wings do 9 and never run out. As weirdness rises, some also turn up **giant** or in **triplets**.
@@ -49,11 +52,29 @@ explodes near any part of it, or when somebody pulls it tight and **dashes twice
 standing in water. E puts the handle down, and so does being hit; nothing is used up. It tips up or down at somebody on another floor, puts out fires, sends loose and flying things somewhere else (they are yours then), works levers, and leaves a puddle, which carries current. It does not let go of a rope.
 Eight charges. The rope outlives the weapon, and whatever happens at the end of it is still the shooter's doing.
 
+**Tap right click, one charge: the grapple** (26 December 2026; TERRAIN_BRIEF.md D4 asked for one, and he asked that nothing be taken away for it). Under 0.2 seconds is a tap. It finds the best thing to hold within 12 tiles of where you point: the edge of a roof or a deck above you first,
+then something heavy, then something light, which comes to you instead. You go up hand over hand and step over the edge. Never through a floor. Jump lets go. One at a time, and while it holds you, you can be hit. It climbs; it does not swing.
+
 **What it sticks to, map by map**, from what is really simulated: The Corner: taxis, the claw. The Strip: gondolas, taxis, the car wash as a wall. The Scrapyard: the magnet, the wrecking ball, Biscuit, the crane beam, the lift; on the belt it is
 only stuck to the floor under it. The Roost District: dance floor, disco ball, beam, lift. The Penthouse: the rotor, the window-cleaning cart, the pool floats, the revolving bed. **The helicopter itself is parked: nothing flies there yet**, so nobody can hang under it. The Canal: barge hull, boats, containers,
 drawbridge, crane beam, carousel. Fool's Gold: carts, lift, beam. The Understory: the boulder, the falling leaf. Quiet Hours: the chandelier, the dumbwaiter lift, the armor. The Building Site: wrecking ball, beam, digger arm, carts, mixer. Gate 13: luggage carts, the radar,
 the chandelier-like sign; **the aircraft is scenery with floors and does not move**. High Noon: the train, the bull, the tumbleweed, the chandelier. All In: roulette, dice, flippers, chandelier; **pinball bumpers and slot reels count as walls**.
 A test fires eight of them at random for 14 seconds on every map.
+
+## The Suspicious Umbrella
+
+`brolly.ts`. Open it covers 1.25 radians either side of where you face, against everything that arrives: blows, blasts, notes, water, plungers, bites, taxis. Not fire, live water or whatever you are standing in. Each 24 of damage costs a rib, and there are nine. Anything over 80 at once turns it inside out, and you still do not get hit that time. What is pushed at it still pushes you
+a little. Things in the air turn round, go back at whoever sent them, and are yours. You walk at 62%, cannot attack, and the first 0.08 seconds do not count. Falling is held to 1.9 tiles a second. A fan, a vent or an explosion under it lifts you.
+
+## The Shopping Cart
+
+`rides.ts`, by properties and not by name: anything with `wheels` rolls down slopes and is pushed by whatever its rider does, anything with a `seat` can be got into. An owl in one cannot walk, only lean (it turns less the faster it goes), kick off with dash, or jump out. It holds two. **Whoever it meets
+at 4.6 tiles a second or more is in it**, at the front. Anything it meets that is solid at 5.8 or more throws everybody out over the front, and hurts by how fast. You are not put back in one for a second after leaving it. It stays about for 24 seconds after the last person, and anybody may take it.
+Over an edge in one is over an edge, and whoever launched it did it.
+
+What pushes it: the slope, a dash, the mic, the washer, a held soda, a bat, a duck, a rope to a taxi. What steers it when nobody does: Googly Eyes. What makes it fly: balloons, and then it can be steered in the air.
+
+`npm run usage` counts what bots do with all thirteen. Two rounds on each of the thirteen maps, eight bots: 13.6 knock-outs a round, the same as the day before they were added.
 
 ## How often
 
@@ -127,7 +148,8 @@ ones a map (`health` and `full` in `PLACES`), always in the same places. In code
 3. Draw it in `render/gear.ts` (also used by the display) and sculpt it in `scripts/models/props.ts`.
 4. Give it a `DamageKind` with its own look and sound, or reuse one honestly.
 5. Say what it does to objects, not only owls. **It must not care which object.**
-6. Add an outcome test to `tricks.test.ts`, and a line to `tempted` in `bot.ts` or no bot will use it.
+6. Add an outcome test to `tricks.test.ts` or `meet.test.ts`, and a line to `tempted` in `bot.ts` or no bot will use it.
+7. Whatever it does besides hitting people is an `act` event (`ACTS` in `round.ts`, `ACT_LOOK` in `acts.ts`), with a line in AUDIO_EVENTS.md. Then fill in `scripts/catalog/items.ts` and run `npm run catalog`.
 
 One finished weapon beats five that only do damage.
 
@@ -139,8 +161,7 @@ The button's nine outcomes are in `oddities.ts`. Keep them out of menus and patc
 
 ### Ideas, best first
 
-Suspicious Umbrella (blocks everything from the front, catches the wind). Shopping Cart (ride it, no brakes). Office Chair
-(shove somebody in it and they are a vehicle). Emotional Support Goose (defends you from a list of things that changes).
-Return Label (the next thing that hits you goes back to its sender).
+The Umbrella and the Cart are in. Next, and approved: Office Chair (shove somebody in it and they are a vehicle), Emotional Support Goose (defends you from
+a list of things that changes), Return Label (the next thing that hits you goes back to its sender). What is planned for each, and eighteen more that are only ideas, is in ITEM_CATALOG.md.
 
 Build them one at a time and only when the last one makes people laugh.

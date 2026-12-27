@@ -195,6 +195,8 @@ export const SITE: readonly Placed[] = [
   loose('mailbox', 4, 21.4),
   loose('crate', 12.6, 26.6, 2),
   loose('pot', 28.8, 22.2),
+  // The fourth. The other three are plumbed in.
+  at('loo', 10.2, 16.8),
 ];
 export const SITE_GIGS: Gigs = {
   ball: { x: 16.4, y: 8.6, rope: 7.6, way: 'x' },

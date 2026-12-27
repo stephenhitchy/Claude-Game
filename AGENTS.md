@@ -58,6 +58,9 @@ will see. The short version of the rest:
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
 | `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |
 | `npm run jump`, `npm run reach`, `npm run arms` | What a jump is worth; what it opens up on every map; how many weapons there are and who uses them |
+| `npm run catalog` | Writes ITEM_CATALOG.md from the registry and `scripts/catalog/items.ts`. A test fails if you forget |
+| `npm run usage` | What bots do with each item over whole rounds: taken, used, who it saw off |
+| `npm run look -- trolley:0.6 umbrella_open:-0.7:0.4 --out=x.jpg` | Photographs any prop model from any side (radians) |
 | `npm run pads -- check` | Every platform on every map: level, clear, reachable. `-- move yard 9.1 6.4` finds it a better place |
 | `npm run falls -- 2 8` | How many go over the edge on each map, and who gets the credit |
 | `npm run previews -- yard` | A new picture of a map for the setup screen; `items` for the items; nothing for all of them |

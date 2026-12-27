@@ -8,7 +8,7 @@ import { NOBODY } from './causes.ts';
 import { BALL_ID, CHANDELIER_ID, CLAW_ID } from './gigs.ts';
 import { DOG_ID, MAGNET_ID } from './scrap.ts';
 import { along, footprint, ROOTED } from './things.ts';
-import type { WeaponSpec } from './weapons.ts';
+import { weapon, weaponCode, type WeaponSpec } from './weapons.ts';
 import { BOULDER_ID, SPINNER, spun } from './works.ts';
 import { tallOf, type ChaosWorld, type Fighter, type Thing } from './world.ts';
 
@@ -60,6 +60,8 @@ interface Tie {
   told: boolean;
   a: End;
   b: End;
+  /** A grapple: tiles a second it winds in, how short it gets, and whether there is somewhere to stand at the other end. */
+  reel?: { by: number; least: number; ledge: boolean; still: number };
 }
 /** One that is still in the air. `to` is what the second of the pair has its eye on. */
 interface Shot {
@@ -75,6 +77,8 @@ interface Shot {
   left: number;
   first: End | null;
   to: Anchor | null;
+  /** This one is for whoever fired it. */
+  mine?: boolean;
 }
 
 /** An owl weighs this, for ropes. Everything else is in things.ts. */
@@ -90,6 +94,11 @@ const LOOSE = 1.6;
 const LASTS = { owls: 6, wall: 4, loose: 5, vehicle: 5, machine: 6, things: 8 } as const;
 /** What a second plunger would rather be stuck to. Speed, weight, nearness and a bit of luck are added to it. */
 const LIKES = { drive: 100, rolls: 90, van: 95, vehicle: 82, owl: 75, dog: 72, machine: 58, floor: 55, loose: 40, fixed: 28, wall: 18, ground: 6 } as const;
+/**
+ * The grapple: how far it goes, how high up it can be pointed, how fast it winds you in, and for how long. Something over your head it winds in
+ * only so far, and then you are on a swing.
+ */
+export const HOOK = { range: 11, high: 5.5, reel: 12.5, least: 0.7, swing: 1.9, lasts: 2.2, hangs: 4.5 } as const;
 const VEHICLES: ReadonlySet<string> = new Set(['cart', 'hull', 'container', 'gondola', 'float']);
 
 /** How much of the difference this one makes up. By weight, except between two owls: both of them have legs, and half each was not enough to shift anybody who was standing still. */
@@ -132,6 +141,115 @@ export class Tethers {
     });
   }
 
+  /** A tap on the other button: one plunger, and the rope is round you. */
+  hook(f: Fighter): void {
+    const { world } = this;
+    if (!f.hand) return;
+    const w = weapon('plunger');
+    const v = w.throwSpeed * world.chaos.projectileSpeed;
+    const up = this.climb(f);
+    f.stats.swings++;
+    f.decision = 'climbing things with a plunger';
+    this.shots = this.shots.filter((s) => s.by !== f.slot);
+    for (const t of this.ties) if (t.reel && t.by === f.slot) this.snap(t, 'again');
+    const s: Shot = {
+      id: this.next++, by: f.slot, cause: world.note('swing', 'plunger', f.slot, NOBODY), x: f.body.x + cos(f.aim) * 0.5, y: f.body.y + sin(f.aim) * 0.5, z: f.body.z + 0.6,
+      vx: cos(f.aim) * v, vy: sin(f.aim) * v, vz: up * v, left: HOOK.range * hypot(1, up), first: null, to: null, mine: true,
+    };
+    this.shots.push(s);
+    world.emit({ k: 'act', s: 'hook', w: weaponCode('plunger'), p: f.slot, ...this.c(s) });
+    world.useUp(f);
+  }
+  /** How steeply to point it, for each tile along: at the top edge of the first wall that way, or whatever is hanging about, or whoever is up there. */
+  private climb(f: Fighter): number {
+    const { world } = this;
+    const from = f.body.z + 0.6;
+    const [dx, dy] = [cos(f.aim), sin(f.aim)];
+    let best = { d: HOOK.range as number, up: 0 };
+    const offer = (d: number, z: number) => {
+      if (d > 0.6 && d < best.d && abs(z - from) < HOOK.high) best = { d, up: (z - from) / d };
+    };
+    for (const r of this.rigs()) {
+      const [x, y] = [r.x - f.body.x, r.y - f.body.y];
+      const d = hypot(x, y);
+      if (d > 0.6 && (x * dx + y * dy) / d > 0.955) offer(d, r.z + r.up);
+    }
+    for (const o of world.living()) {
+      const [x, y] = [o.body.x - f.body.x, o.body.y - f.body.y];
+      const d = hypot(x, y);
+      if (o !== f && d > 0.8 && (x * dx + y * dy) / d > 0.975 && abs(o.body.z - f.body.z) > 0.7) offer(d, o.body.z + CHEST);
+    }
+    const over = world.solids.filter((q) => !q.pit && outside(q, f.body.x, f.body.y) === 0);
+    for (let d = 0.5; d < best.d; d += 0.15) {
+      const [x, y] = [f.body.x + dx * d, f.body.y + dy * d];
+      if (x < 0.1 || y < 0.1 || x > world.map.w || y > world.map.d) break;
+      let [lip, wall]: [number, number] = [-Infinity, -Infinity];
+      for (const q of world.solids) {
+        // Not the ceiling. That is over you already.
+        if (q.pit || outside(q, x, y) !== 0 || over.includes(q)) continue;
+        const [low, top] = [bottomOf(q), topOf(q, x, y)];
+        if (top <= from - 0.1) continue;
+        if (low <= from + 0.35) wall = max(wall, top);
+        if (top - from < HOOK.high) lip = max(lip, max(low + 0.04, top - 0.1));
+      }
+      if (lip > -Infinity) offer(d, lip);
+      if (lip > -Infinity || wall > -Infinity) break;
+    }
+    return best.up;
+  }
+  /** It has stuck to something. In you go. */
+  private climbOn(s: Shot, at: Anchor, by: Fighter): void {
+    const { world } = this;
+    this.shots = this.shots.filter((o) => o !== s);
+    const [a, b] = [end({ kind: 'owl', id: by.slot, x: 0, y: 0, z: CHEST }), end(at)];
+    const [p, q] = [this.grip(a), this.grip(b)];
+    const o = at.kind === 'owl' ? world.fighters.get(at.id) : undefined;
+    if (!p || !q || (o && !this.catchable(o))) return this.miss(s);
+    if (o) this.slapped(o, s, 6);
+    if (o && o.dead > 0) return;
+    const d = hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+    // Is there a floor on top of what it is stuck to? Then that is where this is going. Otherwise it is a swing.
+    const top = world.floorAt(q.x + s.vx * 0.012, q.y + s.vy * 0.012, q.z + 0.5);
+    const ledge = q.mass === Infinity && at.kind !== 'rig' && at.kind !== 'arm' && top > by.body.z + 0.5 && abs(top - q.z) < 0.7;
+    const hangs = !ledge && q.mass === Infinity && q.z > by.body.z + 1.6;
+    this.ties.push({ id: s.id, by: by.slot, cause: s.cause, left: hangs ? HOOK.hangs : HOOK.lasts, rest: d, strain: 0, taut: 0, far: 0, told: true, a, b, reel: { by: HOOK.reel, least: hangs ? HOOK.swing : HOOK.least, ledge, still: 0 } });
+    by.stats.hits++;
+    world.emit({ k: 'stuck', p: by.slot, n: 1, o: o?.slot ?? -1, ...this.c(q) });
+    world.emit({ k: 'act', s: 'reel', w: weaponCode('plunger'), p: by.slot, ...this.c(q), n: round(d * 100) });
+  }
+  /** One tick of being wound in. True once there is nothing left to wind. */
+  private wind(t: Tie, a: Grip, b: Grip, d: number): boolean {
+    const { world } = this;
+    const r = t.reel!;
+    const f = a.owl;
+    if (!f) return true;
+    t.rest = max(r.least, t.rest - r.by * DT);
+    const jump = f.body.held && !f.hookHeld;
+    f.hookHeld = f.body.held;
+    const near = d < r.least + 0.55;
+    r.still = near ? r.still + DT : 0;
+    const swinging = r.least === HOOK.swing;
+    if (jump && t.left < (swinging ? HOOK.hangs : HOOK.lasts) - 0.1) {
+      // Off, with whatever it was worth.
+      Object.assign(f.body, { vz: max(f.body.vz, 0) * 0.5 + 7.5, hop: true, spent: false, buffer: 0 });
+      this.snap(t, 'let go');
+      return true;
+    }
+    if (!near || swinging) return false;
+    // There. Up over the edge of it, if it has one.
+    if (r.ledge) {
+      // Not until there is only a hop left in it.
+      if (b.z - f.body.z > 0.75 && r.still < 0.5) return false;
+      const [dx, dy] = [b.x - f.body.x, b.y - f.body.y];
+      const far = hypot(dx, dy) || 1;
+      const v = max(3.4, min(5, hypot(f.body.vx, f.body.vy)));
+      Object.assign(f.body, { vx: (dx / far) * v, vy: (dy / far) * v, vz: Math.sqrt(2 * 22 * max(0.3, b.z + 0.45 - f.body.z)), hop: true, spent: false });
+    } else if (r.still < 0.12) return false;
+    world.emit({ k: 'act', s: 'arrive', w: weaponCode('plunger'), p: f.slot, ...this.c(b) });
+    this.snap(t, 'let go');
+    return true;
+  }
+
   step(): void {
     this.pulls.clear();
     for (const s of [...this.shots]) this.fly(s);
@@ -161,7 +279,10 @@ export class Tethers {
       s.z += (s.vz * DT) / n;
       s.left -= (v * DT) / n;
       if (s.x < 0.1 || s.y < 0.1 || s.x > world.map.w - 0.1 || s.y > world.map.d - 0.1) return this.miss(s);
-      const at = this.touch(s.x, s.y, s.z, s.by);
+      let at = this.touch(s.x, s.y, s.z, s.by);
+      // On its way up somewhere, it does not stop for a chair.
+      if (at && s.mine && s.vz > 3 && at.kind === 'thing' && !world.things.get(at.id)!.fixed && world.things.get(at.id)!.spec.mass < 6) at = null;
+      if (at && s.mine) return by && world.active(by) ? this.climbOn(s, at, by) : this.miss(s);
       if (at) return this.land(s, at, by);
       if (s.left <= 0) return this.miss(s);
     }
@@ -174,7 +295,7 @@ export class Tethers {
   private land(s: Shot, at: Anchor, by: Fighter | undefined): void {
     const { world } = this;
     const o = at.kind === 'owl' ? world.fighters.get(at.id) : undefined;
-    if (o && !this.catchable(o)) return this.miss(s);
+    if (o && (!this.catchable(o) || world.brolly.stops(o, s.vx, s.vy))) return this.miss(s);
     s.first = end(at);
     s.to = this.choose(at, s);
     if (!s.to) return this.miss(s);
@@ -198,7 +319,7 @@ export class Tethers {
     if (o) this.slapped(o, s, 4);
     // Whoever has just been finished off by a plunger is not going to be on the end of one.
     if (o && o.dead > 0) return this.miss(s);
-    for (const t of this.ties) if (t.by === s.by) this.snap(t, 'again');
+    for (const t of this.ties) if (t.by === s.by && !t.reel) this.snap(t, 'again');
     const b = end(at);
     const [p, q] = [this.grip(a), this.grip(b)];
     if (!p || !q) return this.miss(s);
@@ -351,8 +472,11 @@ export class Tethers {
     const going = fixed && this.speed(first) > 1.5;
     let best: Anchor | null = null;
     let most = -Infinity;
+    /** Somebody, and what they are sitting in, are one thing as far as a rope is concerned. */
+    const together = (p: Anchor, q: Anchor) => p.kind === 'owl' && q.kind === 'thing' && world.fighters.get(p.id)?.aboard === q.id;
     const offer = (at: Anchor, likes: number, mass: number, speed: number) => {
       // Two things that cannot move is a washing line.
+      if (together(at, first) || together(first, at)) return;
       if (same(at, first) || (fixed && mass === Infinity)) return;
       const p = this.look(at);
       if (!p) return;
@@ -440,16 +564,17 @@ export class Tethers {
     this.checked.set(t.id, world.layoutTick);
     const d = hypot(a.x - b.x, a.y - b.y, a.z - b.z);
     const over = d - t.rest;
+    if (t.reel ? this.wind(t, a, b, d) : false) return;
     if (over > SNAPS) return this.snap(t, 'pulled');
     t.taut = max(0, min(1, over / STRETCH));
     for (const [e, g, o] of [[t.a, a, b], [t.b, b, a]] as const) {
       const f = g.owl;
       const share = part(g, o);
-      const pull: Pull = { x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, rest: t.rest, share };
+      const pull: Pull = { x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, rest: t.rest, share, ...(t.reel?.ledge && f ? { climb: true } : {}) };
       if (f) {
         const dash = f.body.dash > 0;
         // Run it tight, and then throw yourself at it. Once hurts it. Twice and it is off.
-        if (dash && !e.dashing && over > -0.7) t.strain += 0.5;
+        if (dash && !e.dashing && over > -0.7 && t.by !== f.slot) t.strain += 0.5;
         e.dashing = dash;
         const list = this.pulls.get(f.slot);
         if (list) list.push(pull);
@@ -509,12 +634,13 @@ export class Tethers {
     this.ties = this.ties.filter((o) => o !== t);
     this.checked.delete(t.id);
     const at = t.a.now ?? t.b.now ?? t.a.was ?? { x: 0, y: 0, z: 0 };
+    if (t.reel) return this.say(t.by, at, why);
     for (const e of [t.a, t.b]) if (e.now?.owl) this.loose.set(e.now.owl.slot, world.tick + LOOSE / DT);
     this.say(t.by, at, why);
   }
   /** The rope somebody is on, or was a moment ago, as far as a coroner is concerned. */
   story(slot: number): { by: number; to: string; owl: boolean; high: boolean } | null {
-    const t = this.ties.find((q) => q.a.now?.owl?.slot === slot || q.b.now?.owl?.slot === slot);
+    const t = this.ties.find((q) => !q.reel && (q.a.now?.owl?.slot === slot || q.b.now?.owl?.slot === slot));
     if (!t) return null;
     const o = t.a.now?.owl?.slot === slot ? t.b : t.a;
     return { by: t.by, to: this.called(o), owl: !!o.now?.owl, high: (this.world.fighters.get(slot)?.body.z ?? 0) > 2.2 };
@@ -557,7 +683,7 @@ export class Tethers {
     };
     const flying = (s: Shot, back = 0): RopeEnd => [0, 0, c(s.x - s.vx * back), c(s.y - s.vy * back), c(s.z - s.vz * back), c(s.vx), c(s.vy), c(s.vz), 0];
     return [
-      ...this.ties.map((t): RopeRow => [t.id, t.by, 2, round(t.left * 1000), c(t.rest), round(t.taut * 100), ends(t.a, t.b.now), ends(t.b, t.a.now)]),
+      ...this.ties.map((t): RopeRow => [t.id, t.by, t.reel?.ledge ? 3 : 2, round(t.left * 1000), c(t.rest), round(t.taut * 100), ends(t.a, t.b.now), ends(t.b, t.a.now)]),
       ...this.shots.map((s): RopeRow => [s.id, s.by, s.first ? 1 : 0, 0, 200, 0, s.first ? ends(s.first, null) : flying(s), s.first ? flying(s) : flying(s, 0.03)]),
     ];
   }

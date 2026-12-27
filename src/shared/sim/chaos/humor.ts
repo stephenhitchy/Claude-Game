@@ -20,7 +20,7 @@ export const humorRank = (h: HumorId): number => HUMOR_IDS.indexOf(h);
 export const TAGS = [
   'loop', 'multi', 'chainLong', 'biscuit', 'outsourced', 'leashed', 'dangled', 'towed', 'walked', 'jet', 'selfDuck', 'selfButton', 'selfPan', 'selfCrash', 'self', 'revenge', 'betrayedByPhysics', 'quick', 'repeat', 'streak', 'longshot', 'overkill',
   'leader', 'broke', 'act', 'door', 'fridge', 'taxi', 'van', 'statue', 'sign', 'can', 'tire', 'raccoon', 'peel', 'hydrant', 'shock', 'fire', 'edge', 'pavement', 'wall', 'duck', 'pan', 'bat', 'wing',
-  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'alive', 'thing', 'nobody', 'any',
+  'neighbour', 'piano', 'crate', 'lid', 'hole', 'flop', 'soda', 'mic', 'dance', 'floated', 'plunger', 'claw', 'ball', 'bass', 'weir', 'pool', 'splash', 'barge', 'cart', 'pit', 'flytrap', 'chandelier', 'ghost', 'rock', 'barrel', 'boulder', 'discoball', 'tumbleweed', 'dice', 'spinner', 'press', 'dog', 'magnet', 'shredder', 'armor', 'gas', 'shelf', 'slammed', 'egg', 'laser', 'pigeon', 'slipper', 'umbrella', 'trolley', 'loo', 'alive', 'thing', 'nobody', 'any',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 type Line = string | [HumorId, string];
@@ -91,6 +91,9 @@ export const LINES: Record<Tag, readonly Line[]> = {
   hole: ['{v} took the scenic route.', '{v} is familiar with the sewer now.', 'What goes down, {v}.'],
   flop: ['{k} landed. {v} was the landing.', '{k} fell on {v} with intent.', '{v} broke the fall.', ['unfiltered', '{k} dropped their whole ass on {v}.'], ['dark', '{k} was on top. {v} did not finish.']],
   soda: ['{v} should have let it settle.', 'Two litres, {v}. No witnesses.', '{v} was carbonated.', ['dark', '{v} got it in the face when the top came off.']],
+  umbrella: ['{v} was seen off with an umbrella.', 'It was not even raining, {v}.', '{k} had a point. {v} found it.', ['unfiltered', '{v} got their ass handed back, folded.']],
+  trolley: ['{v} has been returned to the trolley bay.', 'Clean-up wherever {v} was.', '{v} was somebody else\'s shopping.', 'One bad wheel, {v}. It only takes one.', ['unfiltered', '{v} got bagged. Literally, damn it.'], ['dark', '{v} went out in the discount section.']],
+  loo: ['{v} was killed by a toilet. It is on the form.', 'Occupied, {v}.', '{v} went when they had to.', ['unfiltered', '{v} died like shit. Technically.']],
   mic: ['{v} is not a fan.', '{k} did all four verses at {v}.', '{v} left before the chorus.', ['unfiltered', '{k} sings like hell and {v} has been there.']],
   dance: ['{v} died doing what {v} was made to do.', 'Last dance, {v}.', '{v} could not stop. That was the problem.'],
   floated: ['{v} had a lovely time until the end.', 'It was somebody\'s birthday, {v}.', '{v} was let down.'],
