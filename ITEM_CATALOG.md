@@ -413,8 +413,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | It shows. Hit them with something small first. It works once. |
 | Animations | Putting it on, the label on front and back, the stamp, things leaving |
 | Audio events | `act` `sign`, `tag`, `return`, `post`, `lapse` |
-| Audio now | **Recordings** (`detail-label-*`). A thing taking off (`post`) is a placeholder |
-| Left to do | A sound for a car leaving by post |
+| Audio now | **Recordings** (`detail-label-*`). Launch pitch follows the mass of the object |
+| Left to do | Check light and heavy launches in a full room |
 
 ## Emotional Support Goose (`goose`)
 
@@ -436,7 +436,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Counterplay | Do not be what is on the sign. Slap it and it thinks again. One slap in three and it likes the slapper better. |
 | Animations | Waddle, run with the neck out, flap, honk, bite, going home |
 | Audio events | `act` `arrive`, `mind`, `breath`, `honk`, `nip`, `leave`; `hit` (`bite`) |
-| Audio now | **Recordings** (`detail-goose-*`). The breath in is a placeholder, and very quiet |
+| Audio now | **Recordings** (`detail-goose-*`). The 280 ms intake precedes the honk |
 | Left to do | More things to be against, whenever somebody thinks of one (`GRUDGES`) |
 
 # Things lying about that work like weapons

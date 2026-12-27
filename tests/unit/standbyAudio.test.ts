@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { standby, standbyCue } from '../../src/client/standbyAudio.ts';
+import { kindCode } from '../../src/shared/sim/chaos/things.ts';
+import { actionPitch, standby, standbyCue } from '../../src/client/standbyAudio.ts';
 import { ACTS } from '../../src/shared/sim/round.ts';
 
 const wav = (id: string) => new URL(`../../src/client/foley/${id}.wav`, import.meta.url);
@@ -17,11 +18,33 @@ test('a chair never plays a cart, and a cart never plays a chair', () => {
   assert.equal(standbyCue('trolley', 'scoop'), undefined);
   assert.equal(standbyCue('plunger', 'arrive'), undefined);
   assert.equal(standbyCue('goose', 'arrive'), 'detail-goose-arrive');
-  // Ours, but nothing recorded yet: a placeholder, and not somebody else's.
-  assert.equal(standbyCue('label', 'post'), null);
+  assert.equal(standbyCue('label', 'post'), 'detail-label-post');
+  assert.equal(standbyCue('goose', 'breath'), 'detail-goose-breath');
+  assert.equal(standbyCue('chair','post'),null);
 });
 test('they are the files that ChatGPT made', () => {
   const sum = createHash('sha256');
-  for (const id of Object.keys(standby).sort()) sum.update(readFileSync(wav(id)));
+  const originals = Object.keys(standby).filter(id=>id !== 'detail-goose-breath' && id !== 'detail-label-post');
+  assert.equal(originals.length,16);
+  for (const id of originals.sort()) sum.update(readFileSync(wav(id)));
   assert.equal(sum.digest('hex').slice(0, 16), '0d090954205120e3');
+});
+
+test('inhalation ends before the honk, launch before the earliest possible landing', () => {
+  const seconds = (key:string) => {
+    const b = readFileSync(wav(key));
+    assert.equal(b.toString('ascii',0,4),'RIFF');
+    return (b.length-44)/b.readUInt32LE(28);
+  };
+  const breath = seconds('detail-goose-breath');
+  assert.ok(breath > .23 && breath/.97 < .32);
+  const launch = seconds('detail-label-post');
+  assert.ok(launch > .35);
+  const light = actionPitch('post',kindCode('can'));
+  const heavy = actionPitch('post',kindCode('car'));
+  assert.ok(light > 1 && heavy < 1);
+  assert.ok(launch/light/.97 < .42 && launch/heavy/.97 < .85);
+  assert.equal(actionPitch('post',-1),1);
+  assert.equal(actionPitch('post'),1);
+  assert.ok(actionPitch('spin',1500) > actionPitch('spin',500));
 });

@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest branch: `feat/phase-1.99-chair-label-goose` (PR 25), which has everything before it in it, ChatGPT's audio up to PR 24 included.
+Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest audio branch `feat/post-and-honk` includes the Phase 1.99 gameplay branch and PR 24.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Phase 1.99 sound
+
+182 recordings in the build. The goose inhale and Return Label launch fill the last two placeholders for the new items. Listen for speed changes on the chair and pitch differences between posting a can and a car. See AUDIO_EVENTS.md.
 
 ## Audio 6
 
