@@ -141,7 +141,16 @@ export class Fame {
       i.castShadow = true;
       root.add(i);
     }
-    this.column = new Mesh(new CylinderGeometry(0.75, 0.95, 26, 20, 1, true).translate(0, 13, 0), glow('#ffc857', 0.2, DoubleSide));
+    // Brightest at the feet, and gone before it gets to the top.
+    const shaft = new CylinderGeometry(0.62, 0.8, 22, 24, 12, true).translate(0, 11, 0);
+    const at = shaft.attributes.position!;
+    shaft.setAttribute('color', new Float32BufferAttribute(Array.from({ length: at.count }, (_, i) => {
+      const k = max(0, 1 - at.getY(i) / 22) ** 1.6 * min(1, at.getY(i) / 1.5);
+      return [k, k, k];
+    }).flat(), 3));
+    const light = glow('#ffc857', 0.3, DoubleSide);
+    light.vertexColors = true;
+    this.column = new Mesh(shaft, light);
     this.column.visible = false;
     root.add(this.column);
   }
@@ -199,7 +208,7 @@ export class Fame {
       } else if (id === 'birder') {
         this.line(from, to, 0.028, '#bff0ff', 0.32);
         this.line(from, to, 0.09, '#4fb8ff', 0.2, 0.35);
-        if (!calm) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#dfeaff', 0.2);
+        if (!calm && e.p !== mine) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#dfeaff', 0.2);
         fx.kick(0.42 * near);
       } else {
         // Staples. You see one in every so many, going past.
@@ -323,7 +332,7 @@ export class Fame {
     this.column.visible = !!tolling;
     if (tolling) {
       this.column.position.set(tolling.x, tolling.z, tolling.y);
-      (this.column.material as MeshBasicMaterial).opacity = (calm ? 0.12 : 0.13 + 0.05 * sin(this.time * 7)) * (tolling.slot === mine && behind ? 0.5 : 1);
+      (this.column.material as MeshBasicMaterial).opacity = (calm ? 0.4 : 0.42 + 0.14 * sin(this.time * 7)) * (tolling.slot === mine && behind ? 0.45 : 1);
       this.column.rotation.y = this.time * 0.4;
     }
   }
@@ -452,7 +461,7 @@ export class Fame {
           const r = 0.18 + 0.42 * (((i * 7) % EACH) / EACH) * (0.8 + 0.3 * sin(this.time * 2 + i));
           this.v.set(t.x + cos(a) * r - t.vx * 0.02 * (i % 6), t.z + sin(b) * 0.38, t.y + sin(a) * r - t.vy * 0.02 * (i % 6));
           this.q.setFromAxisAngle(UP, -a + (i % 2 ? 0 : PI));
-          this.w.setScalar(1.25);
+          this.w.setScalar(1.9);
           this.bees.setMatrixAt(bees++, this.m.compose(this.v, this.q, this.w));
         }
       } else if (t.kind === 'pencil' && pencils < 40) this.pencil(t, pencils++);

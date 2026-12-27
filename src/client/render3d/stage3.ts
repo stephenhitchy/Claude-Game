@@ -17,7 +17,7 @@ import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { BIG } from '../../shared/sim/chaos/tricks.ts';
-import { weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { aimed, weapon, weaponFromCode, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
 import { Chase, solidness } from './chase.ts';
@@ -429,6 +429,8 @@ export class Stage3 implements StageLike {
       const up = me.calling && me.dead <= 0 ? world.things?.find((t) => t.kind === 'chopper' && t.mode === me.slot + 1) : null;
       const held = me.weapon ? weapon(me.weapon) : null;
       const sight = !up && me.aiming && held?.secondary === 'scope' ? (held.gun?.zoom ?? 1) : 1;
+      // Up it goes, and it is already where you were pointing.
+      if (sight > 1 && gaze.zoom === 1 && src.camera === 'behind') gaze.yaw = me.aim;
       gaze.zoom = src.camera === 'behind' ? sight : 1;
       if (up && src.camera === 'behind' && world.solidAt) {
         this.fresh = true;
@@ -949,7 +951,7 @@ export class Stage3 implements StageLike {
         this.crown.position.set(o.x, o.z + a.persona.tall * puffed + 0.34 + (look.hat !== 'none' ? 0.26 : 0) + Math.sin(this.time * 3) * 0.04, o.y);
         this.crown.rotation.y = this.time * 1.3;
       }
-      if (me && !results && !mirror) {
+      if (me && !results && !mirror && !(eye && this.chase.down)) {
         this.marker.visible = true;
         this.marker.position.set(o.x, floor + 0.035, o.y);
         this.arrow.visible = o.combat && (src.scene === 'arena' || !!o.weapon);
@@ -1167,6 +1169,7 @@ export class Stage3 implements StageLike {
           const kind = e.m as DamageKind;
           const near = e.p === mine || e.by === mine;
           if (e.g) this.fame.soak(e.p);
+          if (e.by === mine && e.p !== mine && aimed(at(mine)?.weapon)) overlay.sights.landed(!!e.c || e.d >= 90);
           fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine);
           act(e.p)?.onHit(e.d, f, e.m, a);
           const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';

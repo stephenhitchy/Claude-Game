@@ -611,6 +611,20 @@ export function drawLoose(c: Ctx, kind: ThingKind, l: Look, t: number): void {
     case 'balloons':
     case 'eyes':
     case 'drink':
+    case 'gavel':
+    case 'pointer':
+    case 'bun':
+    case 'birder':
+    case 'news':
+    case 'lastcall':
+    case 'bow':
+    case 'cream':
+    case 'magnum':
+    case 'vacuum':
+    case 'stapler':
+    case 'tea':
+    case 'glove':
+    case 'hive':
     case 'pan':
     case 'bat':
     case 'button': {

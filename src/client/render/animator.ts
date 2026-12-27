@@ -479,7 +479,7 @@ export class Animator {
       up: !!o.sheltered,
       ...(o.labelled ? { paper: 'front' as const } : o.tagged ? { paper: 'back' as const } : {}),
       aim: screenAngle(o.aim),
-      swing: this.sweep(),
+      swing: aimed(o.weapon) ? -this.recoil * 0.25 : this.sweep(),
       giant: o.giant,
       charges: o.charges,
     };

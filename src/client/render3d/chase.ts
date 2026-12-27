@@ -117,12 +117,14 @@ export class Chase {
     const dist = this.dist.to(want, calm ? 0.05 : 0.4, dt);
     const wide = this.wide.to(FOV * (calm ? 1 : 1 + Math.min(0.1, Math.max(0, speed - 6) * 0.008)), 0.3, dt);
     const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    // From over your head it looks down at people. From behind your eyes it looks at them.
+    pitch -= (this.glass > 2 ? 0.25 : 0.1) * this.near;
     const [cp, sp] = [Math.cos(pitch), Math.sin(pitch)];
     const fov = 2 * Math.atan(Math.tan(wide / 2) / (1 + (this.glass - 1) * aim));
     const mix = (a: number, b: number) => a + (b - a) * aim;
     const head = z + mix(HEAD, through ? 0.98 : 1.08);
     // Out to the shoulder first, if there is a side of them that is not a wall.
-    let side = mix(SHOULDER, through ? 0 : 0.42);
+    let side = mix(SHOULDER, through ? 0 : 0.72);
     while (side > 0.05 && solid(x - s * (side + 0.2), y + c * (side + 0.2), head)) side -= 0.1;
     const [px, py] = [x - s * side, y + c * side];
     let room = 1;
@@ -136,7 +138,7 @@ export class Chase {
     }
     // In at once, or it is inside the wall for a moment. Out again slowly.
     this.room = room < this.room ? room : Math.min(room, this.room + dt * 1.6);
-    const d = mix(dist, through ? 0.05 : Math.min(dist, 1.9)) * this.room;
+    const d = mix(dist, through ? 0.05 : Math.min(dist, 2.5)) * this.room;
     const [ex, ey, ez] = [px - c * cp * d, py - s * cp * d, head + sp * d];
     const most = OVER * Math.max(0, Math.min(1, (2.6 - d) / 1.7));
     // Up as far as the first thing in the way, which might be a ceiling and might be a ledge.

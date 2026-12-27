@@ -8,6 +8,7 @@ import { STYLE } from '../render/comic.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import { type Box, Grudges, type Heap, labels, type Level, LEVELS, peril, type Peril, Shelf } from './clarity.ts';
 import type { Lens } from './view.ts';
+import { Sights } from './sights.ts';
 
 /**
  * Words and warnings, drawn flat over the scene. The rule for all of it: if
@@ -288,7 +289,10 @@ export class Overlay {
     this.wasDead = me.dead > 0;
     // Nobody loses sight of somebody they are standing behind. The pin is for overhead, and for danger.
     if (mine && (!lens.eye || this.fear > 0.05 || peril(world, mine, o.blast))) this.pin(dt, lens, mine, head, world, o);
-    if (mine && lens.eye && mine.dead <= 0 && o.playing) this.cross(lens, o.calm);
+    if (mine && lens.eye && mine.dead <= 0 && o.playing && !mine.calling) {
+      if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
+      else this.cross(lens, o.calm);
+    }
     this.sting.t += dt;
     if (this.sting.t < 0.55) {
       // An arc on the side it came from.
@@ -466,6 +470,7 @@ export class Overlay {
     this.text(RARITY[spec.rarity].name, at.x, at.y + size * 0.98, size * 0.72, RARITY[spec.rarity].color, INK);
     c.globalAlpha = 1;
   }
+  readonly sights = new Sights();
   private lying: NonNullable<WorldView['things']>[number] | null = null;
 
   private fear = 0;

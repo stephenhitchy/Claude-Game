@@ -1,4 +1,5 @@
 import type { WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { FLAT } from './fame.ts';
 import { type Ctx, INK, PAL, shade } from './iso.ts';
 
 const TAU = Math.PI * 2;
@@ -477,6 +478,7 @@ export function drawWeapon(c: Ctx, id: WeaponId, t = 0, charges = 9): void {
       break;
     }
     default:
+      FLAT[id]?.(c, t, charges);
   }
   c.restore();
 }

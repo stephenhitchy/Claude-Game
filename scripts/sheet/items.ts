@@ -7,6 +7,7 @@ import { RARITY, weapon, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/
 /** Every item by itself, on nothing at all, for the screen where they are switched on and off (`npm run previews -- items`). */
 const TILT: Partial<Record<WeaponId, readonly [turn: number, tilt: number]>> = {
   pan: [0.5, 0.95], bat: [0.3, 0.85], duck: [-2.3, 0], button: [0.6, 0], plunger: [0.3, 0], soda: [0.4, 0.35], mic: [0.4, 0.7], disco: [0.4, 0], balloons: [0.3, 0], eyes: [0, 0], drink: [0.5, 0.2], umbrella: [0.25, -0.35], trolley: [-0.75, 0], chair: [-0.7, 0.05], label: [0.25, 0.18], goose: [-0.45, 0],
+  gavel: [0.9, 0.35], pointer: [1.1, 0.3], bun: [0.5, 0.35], birder: [1.1, 0.3], news: [0.4, 0.1], lastcall: [0.4, 0.1], bow: [1.1, 0.15], cream: [0.5, 0.35], magnum: [1.1, 0.3], vacuum: [0.95, 0.3], stapler: [1.1, 0.3], tea: [0.4, 0.15], glove: [0.9, 0.3], hive: [0.4, 0.15],
 };
 /** The one it is easier to recognise it by. */
 const POSED: Partial<Record<WeaponId, string>> = { umbrella: 'umbrella_open' };

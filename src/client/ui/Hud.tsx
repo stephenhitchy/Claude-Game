@@ -22,7 +22,7 @@ import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
 import { app, useApp } from '../store.ts';
 import { tip } from '../tips.ts';
-import { ClosingTime, Sights } from './Fame.tsx';
+import { ClosingTime, OnAir } from './Fame.tsx';
 import { me, useFrame } from './frame.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
@@ -45,7 +45,7 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       {/* The Corner fits on one screen, more or less. The Strip does not. */}
       {!tv && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
-      {mayhem && !tv && !out && room.phase === 'playing' ? <Sights room={room} /> : null}
+      {mayhem && !tv && !out && room.phase === 'playing' ? <OnAir /> : null}
       {mayhem && !tv && !out ? <Alarm /> : null}
       {mayhem && room.phase === 'playing' ? <ClosingTime room={room} /> : null}
       {mayhem && !tv ? <Kit room={room} out={out !== null} /> : null}

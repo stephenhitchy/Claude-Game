@@ -816,9 +816,9 @@ export class Actor {
     const turn = aim + (Math.random() - 0.5) * shake;
     const [s, c] = [Math.sin(turn), Math.cos(turn)];
     // In front, and a little to the right, until they are looking down it.
-    const out = grip.r * (id === 'bow' ? 0.95 : 0.78) - back * 0.17;
-    const side = 0.17 * (1 - this.level * 0.75);
-    this.hand.position.set(s * out - c * side, grip.y + 0.02 + 0.13 * this.level + this.eased.lift + back * 0.03, c * out + s * side);
+    const out = grip.r * (id === 'bow' ? 0.55 : 0.36) - back * 0.17;
+    const side = grip.r * (0.98 - this.level * 0.12);
+    this.hand.position.set(s * out - c * side, grip.y + 0.06 + 0.13 * this.level + this.eased.lift + back * 0.03, c * out + s * side);
     this.hand.rotation.set(-back * 0.5, turn, 0, 'YXZ');
     mesh.rotation.set(0, 0, 0);
     mesh.position.set(0, (id === 'bow' ? -0.28 : -0.2) * k, 0);
