@@ -338,6 +338,8 @@ outside still sees you and the overhead camera sees no roof at all.
 **102. When a map changes shape it stays changed.** The tower in The Scrapyard could have stood itself up again, like the bookcases do. Then nobody would have to notice. It warns, it falls, and for the rest of the round the way through is
 somewhere else. `gives: { on: 'fallen' }` is ground that is not there until something has come down on it.
 
+**103. Ship the short item sounds with the game.** The browser build and the portable HTML embed the same twelve WAVs. Decode once at audio unlock. If a buffer is missing, keep the existing synth path. Reconsider separate streaming when the pack grows. Events drive both the flash and the sound, including in replays. A thrown grenade only plays its disco sting when the floor appears.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm
@@ -351,7 +353,7 @@ anyway; that is noted where it mattered.
 | Three.js | **In use.** See 18 |
 | Matter.js, Rapier | No. See 13, and 23 for ragdolls |
 | GSAP, Motion | No. Owls use springs driven by game state, and menus use CSS |
-| Howler | No. It plays sound files, and we have none. See 39 |
+| Howler | No. Web Audio plays the item samples directly. See 103 |
 | Blender, glTF Transform | The long-term asset pipeline. See 20 and ASSET_PIPELINE.md |
 | Lemo-Opuscar | A Claude skill that renders videos in many styles from code. Nothing for live play; possibly good for a trailer. It has its own license, so read that first |
 | Kenney, Quaternius, OpenGameArt | Good sources, wrong style. Mixing packs would cost the one look the game has. If ever used, check each file's license and log it |

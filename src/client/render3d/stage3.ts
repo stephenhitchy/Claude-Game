@@ -1282,6 +1282,11 @@ export class Stage3 implements StageLike {
         return true;
       case 'boink':
         return true;
+      case 'eyes':
+      case 'balloons':
+      case 'disco':
+        fx.sparks(x, y, fx.low + 0.55, calm ? 3 : 9, id === 'disco' ? '#ff5d98' : '#6ff2cf', 3);
+        return true;
       case 'yolk':
         // Sunny side up.
         fx.mark(x, y, 1.05, '#fff8ea', 0.85);

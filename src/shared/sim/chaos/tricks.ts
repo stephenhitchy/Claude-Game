@@ -237,6 +237,7 @@ export class Tricks {
     if (!world.hurt(o, { amount: w.damage, kind: w.kind, cause, dx: 1, dy: 0, knock: 0, lift: 6, stun: 0, key: `f${o.slot}` })) return;
     if (o.dead > 0) return;
     this.release(o);
+    world.emit({ k: 'fx', id: 'balloons', p: o.slot, x: c100(o.body.x), y: c100(o.body.y), z: c100(o.body.z) });
     o.float = FLOAT.owl;
     o.body.hop = false;
     o.thrown = cause;
@@ -244,6 +245,7 @@ export class Tricks {
   floatThing(t: Thing, act: number, aim: number): void {
     const cause = this.world.note('hit', 'balloons', NOBODY, act, t.kind);
     this.uproot(t, cause);
+    this.world.emit({ k: 'fx', id: 'balloons', x: c100(t.x), y: c100(t.y), z: c100(t.z) });
     t.float = FLOAT.thing;
     // Whichever way the wind was blowing, which is the way you were facing.
     t.vx = cos(aim) * 1.1;
@@ -253,6 +255,7 @@ export class Tricks {
   /** It has eyes. Nothing good follows. */
   wake(t: Thing, owner: number, act: number): void {
     this.uproot(t, act);
+    this.world.emit({ k: 'fx', id: 'eyes', p: owner, x: c100(t.x), y: c100(t.y), z: c100(t.z) });
     t.alive = WATCHING;
     t.master = owner;
     t.cool = 0.5;
@@ -364,6 +367,7 @@ export class Tricks {
   /* ---------- the dance floor ---------- */
 
   party(x: number, y: number, r: number, cause: number, z = 0): void {
+    this.world.emit({ k: 'fx', id: 'disco', x: c100(x), y: c100(y), z: c100(z) });
     this.world.addZone('party', x, y, r * this.world.chaos.blastRadius, 3.6, cause, z);
   }
   /** Is this the tick the beat lands on? Everybody everywhere hears the same one. */
