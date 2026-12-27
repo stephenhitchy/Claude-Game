@@ -90,8 +90,7 @@ Found by watching the 1.96 films, and fixed:
 - Painted floors flickered at a distance, because the camera's near plane was much nearer than it needed to be.
 
 - None known in the game.
-- **Watch:** the network test "two players walk up to each other and fight" timed out once on GitHub (26 December, on a commit that changed only documents) and then hung until
-  the 40-minute limit. It now waits longer, and a test that fails like that ends by itself. If it comes back, the two owls are not finding each other: look at what has been added near where they arrive.
+- Fixed 26 December: the network test "two players walk up to each other and fight" timed out now and then. It only counted bare-wing slaps, and people pick things up on the way.
 
 Risks worth keeping in mind, with numbers: HANDOFF.md, "Known bugs and worries".
 
