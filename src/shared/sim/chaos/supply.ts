@@ -71,7 +71,15 @@ export class Supply {
   }
   /** The most there may be on platforms at once. All of them, unless somebody has asked for a number. */
   get most(): number {
-    return this.level.back === 0 ? 0 : Math.min(this.pads.length, this.world.rules.weapons ?? Infinity);
+    return this.level.back === 0 || !this.choices.length ? 0 : Math.min(this.pads.length, this.world.rules.weapons ?? Infinity);
+  }
+  /** Has the host left this one switched on? */
+  allows(id: WeaponId): boolean {
+    return !this.world.rules.off?.includes(id);
+  }
+  /** Everything that may turn up tonight. With no weirdness at all, only what can be explained. */
+  get choices(): WeaponId[] {
+    return WEAPON_IDS.filter((id) => weapon(id).weight > 0 && this.allows(id) && (this.world.chaos.weirdness > 0 || weapon(id).category === 'standard'));
   }
   get about(): number {
     return this.pads.reduce((n, p) => n + (p.thing >= 0 ? 1 : 0), 0);
@@ -79,7 +87,16 @@ export class Supply {
 
   step(): void {
     const { most, world } = this;
-    if (!most || this.idle) return;
+    if (this.idle) return;
+    // Switched off while everybody was standing round it, which only happens in the lobby.
+    for (const p of this.pads) {
+      const t = p.thing >= 0 ? world.things.get(p.thing) : undefined;
+      if (!t?.spec.weapon || t.held >= 0 || this.allows(t.spec.weapon)) continue;
+      world.remove(t);
+      Object.assign(p, { thing: -1, left: 0.3 });
+      this.dirty = true;
+    }
+    if (!most) return;
     this.pads.forEach((p, i) => {
       if (p.thing >= 0) {
         const t = world.things.get(p.thing);
@@ -91,7 +108,10 @@ export class Supply {
         return;
       }
       p.left = Math.max(0, p.left - TICK_DT);
-      if (p.left <= 0 && this.about < most) this.fill(p, i, this.pick(p.good ? GOOD.least : 0));
+      if (p.left <= 0 && this.about < most) {
+        const id = this.pick(p.good ? GOOD.least : 0);
+        if (id) this.fill(p, i, id);
+      }
     });
   }
 
@@ -104,22 +124,24 @@ export class Supply {
     for (const f of this.world.fighters.values()) if (f.hand?.id === id || f.item?.id === id) k *= ANOTHER;
     return k;
   }
-  /** What comes next: how good it is, then which, and both of them mind what has just been. `least` is the worst it may be. */
-  pick(least = 0): WeaponId {
+  /** What comes next: how good it is, then which, and both of them mind what has just been. `least` is the worst it may be, if there is anything that good. Null if everything is switched off. */
+  pick(least = 0): WeaponId | null {
     const { rng, chaos, rules } = this.world;
     const odds = rarityOdds(rules.luck ?? chaos.weirdness);
-    // With no weirdness at all, nothing turns up that cannot be explained.
-    const list = WEAPON_IDS.filter((id) => weapon(id).weight > 0 && (chaos.weirdness > 0 || weapon(id).category === 'standard'));
+    const list = this.choices;
+    if (!list.length) return null;
+    const best = Math.max(...list.map((id) => RARITIES.indexOf(weapon(id).rarity)));
+    const floor = chaos.weirdness > 0 ? Math.min(least, best) : 0;
     const tiers = RARITIES.map((r, i) => {
       const of = list.filter((id) => weapon(id).rarity === r).map((id) => ({ id, w: weapon(id).weight * this.novelty(id) }));
       const [sum, full] = [of.reduce((n, o) => n + o.w, 0), of.reduce((n, o) => n + weapon(o.id).weight, 0)];
       // A shelf with one thing on it would otherwise be that thing, over and over. The root, because the odds are the host's and not this.
-      return { of, sum, w: full && (i >= least || chaos.weirdness <= 0) ? odds[i]! * Math.sqrt(sum / full) : 0 };
+      return { of, sum, w: full && i >= floor ? Math.max(1e-6, odds[i]!) * Math.sqrt(sum / full) : 0 };
     });
     let roll = rng() * tiers.reduce((n, t) => n + t.w, 0);
-    const tier = tiers.find((t) => (roll -= t.w) < 0) ?? tiers[0]!;
+    const tier = tiers.find((t) => t.w > 0 && (roll -= t.w) < 0) ?? tiers.findLast((t) => t.w > 0)!;
     let from = rng() * tier.sum;
-    return tier.of.find((o) => (from -= o.w) < 0)?.id ?? 'pan';
+    return tier.of.find((o) => (from -= o.w) < 0)?.id ?? tier.of.at(-1)!.id;
   }
   /** Puts one on a platform. */
   fill(p: Pad, i: number, id: WeaponId): Thing | null {
@@ -148,7 +170,7 @@ export class Supply {
 
   /** The weapon itself, on the street or on its way there. */
   unpack(id: WeaponId, mut: Mutation, x: number, y: number, z: number): Thing | null {
-    if (this.level.back === 0) return null;
+    if (this.level.back === 0 || !this.allows(id)) return null;
     const t = this.world.spawn(id as ThingKind, x, y, z, NOBODY);
     if (!t) return null;
     t.ttl = this.waits(id);

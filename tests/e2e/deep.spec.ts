@@ -2,7 +2,7 @@ import { expect, test, type Page } from 'playwright/test';
 import type { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { ZOOMS } from '../../src/client/render3d/view.ts';
 import { SimClient } from '../helpers/client.ts';
-import { createRoom, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
+import { createRoom, pickMap, player, PORT, slotOf, watchForErrors, witness } from './helpers.ts';
 
 /** The 3D view, in the real app, against the real server. */
 watchForErrors();
@@ -99,9 +99,7 @@ test('the yard plays in 3D: floors, ramps, a lift, people on all of them, and th
     pals.push(c);
   }
   await expect(page.locator('.guest')).toHaveCount(4);
-  await page.getByRole('button', { name: 'House rules' }).click();
-  await page.getByRole('radio', { name: 'The Scrapyard', exact: true }).click();
-  await page.keyboard.press('Escape');
+  await pickMap(page, 'The Scrapyard');
   await expect.poll(() => w.room!.settings.map).toBe('yard');
   await start(page);
   const stops = pals.map((c) => c.autopilot());

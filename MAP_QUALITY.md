@@ -10,7 +10,8 @@ them (`npm run crowd -- <map> 8`). **Nobody has walked round any of them with a 
 | | What | Checked by |
 | --- | --- | --- |
 | **Ceilings** | Quiet Hours, All In, Gate 13, High Noon's three buildings and Fool's Gold have a roof and walls up to it (`render3d/roof.ts`). One high hall each and not a lid on every room, because you can jump over the walls. One draw call. Not there for the overhead camera | Pictures of all five, a test |
-| **The Scrapyard, first pass** | Below | Pictures, film, tests, rounds between computer players |
+| **The Scrapyard, first pass** | Below. He saw it: "those are big improvements the game is in a great state right now". **That is the standard** | Pictures, film, tests, rounds between computer players |
+| **Quiet Hours, first pass** | Below | The same |
 
 ## The thirteen
 
@@ -24,7 +25,7 @@ them (`npm run crowd -- <map> 8`). **Nobody has walked round any of them with a 
 | **The Canal** | LOCK 8 and a proper street front. Holds together from every side | The lock filling | The near quay is a clutter of small decks, and items are close together there | Two of the small decks into one |
 | **Fool's Gold** | Mood. Carts that do not stop | A cave-in with somebody else in it | Brown on brown. Walls of the same block | One seam of something that shines, all the way through |
 | **The Understory** | Nothing else looks like it. Mushrooms you can cross on | The flytrap | The ruin is gray boxes inside a green map. The ground is bare close up | Moss and roots over the ruin |
-| **Quiet Hours** | With a roof on it is a house: windows, portraits, candles | The chandelier | Rooms are different wallpaper round the same room. Rather dark | Second flagship: one thing per room that no other has |
+| **Quiet Hours** | The staircase, with the clock over it, is the best single view in the game | The walls leaving at midnight | Still on the dark side. The corridor by the bedrooms is only a corridor | A cellar under it, and a dumbwaiter somebody can ride |
 | **The Building Site** | The digger, the show home | The cement mixer | Looks like The Scrapyard's poor cousin, with the same offices behind it. Nothing to steer by | A tower crane you can see from everywhere |
 | **Gate 13** | The airplane is a landmark and a place to fight in | The slide into the engine | Two maps that hardly meet: a busy terminal and an empty apron | Reasons to be on the apron |
 | **High Noon** | SALOON, now with a roof; the canyon | The train, and the bull | Small rooms: the camera is mostly wall | Wider doors, fewer inside walls |
@@ -53,6 +54,17 @@ computer players can walk happens once more when the tower lands, from an answer
 
 **Honestly:** it looks a great deal better, and the tower is a real moment. It makes the middle of the map more interesting and does nothing for the corners. The old one is in the history: `git show 8cb43db:public/models/yard.glb`.
 
+## Quiet Hours, first pass
+
+| He asked for | |
+| --- | --- |
+| A dramatic entrance hall and a recognizable grand staircase | A red runner with brass rods, two golden owls on pillars at the foot of it, and **a clock two tiles across over the top**. It is a real one: the hands say how long until midnight |
+| Distinct room identities | One thing in each that is taller than the walls. Library: books to the ceiling, ladders, green lamps. Dining room: laid for eight under a cartwheel of candles. Kitchen: a copper hood the size of the room. Bedrooms: posts at every corner of the beds. Bathroom: a copper boiler and its pipes. Greenhouse: a palm that has reached the roof |
+| A midnight transformation where the house wakes | At the second midnight, 52 seconds in: **the walls round the front hall go down into the floor for good**, so that hall, ballroom and greenhouse are one room (the greenhouse door is left standing, shut), and two very large books come up in the library that get you to the landing |
+| **Not done** | A cellar, a dumbwaiter you ride, an attic with weak boards, paintings that react |
+
+**Cost**: 412,000 triangles (the limit is 460,000), 2 MB as sent. **Honestly:** the hall is now the best looking place in the game. The bedrooms side is better dressed and plays as it did.
+
 ## Standards
 
 - Look at it from behind, from four directions, at eye height, before calling it finished. Then from overhead.
@@ -64,7 +76,7 @@ computer players can walk happens once more when the tower lands, from an answer
 
 ## Order
 
-1. He looks at The Scrapyard and says whether that is the standard.
-2. Quiet Hours, then The Penthouse.
+1. The Penthouse, the third flagship.
+2. The quiet corners of the first two: a second machine in The Scrapyard, a cellar under Quiet Hours.
 3. Horizons for The Building Site, Gate 13 and The Penthouse, and the other side of the street for The Corner and The Strip.
 4. The rest, from the last column above.

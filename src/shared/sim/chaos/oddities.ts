@@ -133,10 +133,12 @@ export const ODDITIES = {
 } as const satisfies Record<string, Oddity>;
 export type OddityId = keyof typeof ODDITIES;
 
-export function pickOddity(rng: Rng, chaos: ChaosSettings, pressed: boolean): OddityId {
+export function pickOddity(rng: Rng, chaos: ChaosSettings, pressed: boolean, off: readonly string[] = []): OddityId {
   const ids = Object.keys(ODDITIES) as OddityId[];
   const odds = (id: OddityId): number => {
     const o: Oddity = ODDITIES[id];
+    // Six of something the host has switched off is not a loophole.
+    if (id === 'duckRain' && off.includes('duck')) return 0;
     if (!pressed) return o.street ? o.weight : 0;
     return o.backfire ? o.weight * chaos.malfunction * 5 : o.weight;
   };

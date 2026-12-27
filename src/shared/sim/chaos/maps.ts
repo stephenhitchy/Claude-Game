@@ -145,6 +145,8 @@ const TURNS: Record<'few' | 'some' | 'many', readonly MapId[]> = {
   some: ['strip', 'casino', 'yard', 'desert', 'airport', 'site', 'manor', 'canal', 'penthouse', 'mine', 'forest'],
   many: ['casino', 'yard', 'desert', 'airport', 'district', 'canal', 'site', 'forest', 'penthouse', 'mine', 'manor', 'strip'],
 };
+/** Which sizes of crowd Auto would bring here. */
+export const goodWith = (id: MapId): Array<keyof typeof TURNS> => (['few', 'some', 'many'] as const).filter((k) => TURNS[k].includes(id));
 /** `round` is how many have been played already. */
 export function chooseMap(choice: MapChoice, players: number, round = 0): MapId {
   if (choice !== 'auto') return choice;

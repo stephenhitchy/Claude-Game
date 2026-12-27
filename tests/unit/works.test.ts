@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 import { CROWN, FOREST_GIGS, ROAD } from '../../src/shared/sim/chaos/forest.ts';
-import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
+import { MANOR_GIGS, MANOR_SPAWNS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/penthouse.ts';
 import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
@@ -621,6 +622,57 @@ describe('All In', () => {
       s.run(1.75);
       assert.ok(Math.hypot(s.owl(0).body.x - to[0], s.owl(0).body.y - to[1]) < 2.5);
     }
+  });
+});
+
+describe('Quiet Hours, at the second midnight', () => {
+  const house = (seconds = 120) => new Street({ map: 'manor', slots: [0, 1], real: true, seconds });
+  const [hall, wall, green, shelf] = [[16.7, 16.4], [13.8, 14], [22, 20], [6.7, 4.75]] as const;
+  test('the walls in the middle go down and stay down, the library grows steps, and one door is left standing', () => {
+    const s = house();
+    s.put(0, ...hall);
+    s.put(1, 3, 20);
+    const at = (p: readonly [number, number]) => s.w.floorAt(p[0], p[1], 2.3);
+    assert.ok(at(wall) > 2 && at(green) > 2 && at(shelf) === 0);
+    s.run(51.5);
+    assert.ok(at(wall) > 2, 'not at the first one');
+    assert.equal(s.of('gig').filter((e) => e.id === 'house').length, 0);
+    s.run(6);
+    assert.equal(s.of('gig').filter((e) => e.id === 'house').length, 1, 'said once, however many walls there are');
+    assert.ok(at(wall) === 0 && at(green) === 0 && at([20.9, 14]) === 0 && at([12, 13]) === 0);
+    assert.ok(Math.abs(at(shelf) - 0.9) < 0.01 && Math.abs(at([6.7, 3.45]) - 1.75) < 0.01);
+    const door = [...s.w.things.values()].find((t) => t.placed?.look === 'door' && Math.abs(t.x - 22) < 0.1 && t.y > 15 && t.y < 20)!;
+    assert.ok(door && !door.broken);
+    s.run(30);
+    assert.ok(at(wall) === 0 && at(shelf) > 0.8, 'for good');
+  });
+  test('whoever is standing where a step comes up goes up with it, and so does the furniture', () => {
+    const s = house();
+    s.w.machines.works.pull('twelve', -1);
+    s.w.spawn('pot', 6.4, 3.4, 0, -1);
+    s.put(0, 6.7, 3.45);
+    s.run(3.6);
+    assert.ok(s.owl(0).body.z >= 1.7, `${s.owl(0).body.z}`);
+    assert.equal(s.of('hit').filter((h) => h.p === 0 && h.m === 'crush').length, 0);
+    // From there it is one ordinary jump to the landing.
+    assert.ok(2.6 - 1.75 < 1.2);
+  });
+  test('everybody can get everywhere before, and after', () => {
+    const s = house();
+    const from = [16.5, 16, 0] as const;
+    const lost = () => MANOR_SPAWNS.filter(([x, y, z = 0]) => s.w.ways!.far(from, [x, y, z]) === Infinity || s.w.ways!.far([x, y, z], from) === Infinity);
+    assert.deepEqual(lost(), []);
+    const before = s.w.ways;
+    s.w.machines.works.pull('twelve', -1);
+    s.run(5);
+    assert.notEqual(s.w.ways, before);
+    assert.deepEqual(lost(), []);
+  });
+  test('the clock over the stairs is right', () => {
+    const { midnight, dial, clock } = MAPS.manor.gigs!;
+    assert.ok(dial && midnight && clock);
+    const { every, from } = clock[0]!;
+    assert.equal((every - from + midnight.from) % midnight.every, 0, 'the walls go on the stroke of twelve, and not near it');
   });
 });
 

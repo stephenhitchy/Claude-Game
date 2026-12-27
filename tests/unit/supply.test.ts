@@ -63,7 +63,7 @@ describe('platforms', () => {
 
   test('the good one never has anything ordinary on it', () => {
     const q = quiet({ seed: 2 });
-    for (let i = 0; i < 400; i++) assert.ok(RARITIES.indexOf(weapon(q.w.supply.pick(2)).rarity) >= 2);
+    for (let i = 0; i < 400; i++) assert.ok(RARITIES.indexOf(weapon(q.w.supply.pick(2)!).rarity) >= 2);
   });
 
   test('nothing moves what is on one but somebody picking it up', () => {
@@ -143,7 +143,7 @@ describe('which weapons they are', () => {
     const { w } = quiet({ seed });
     const out: WeaponId[] = [];
     for (let i = 0; i < n; i++) {
-      const id = w.supply.pick();
+      const id = w.supply.pick()!;
       out.push(id);
       w.remove(w.supply.fill(w.supply.pads[1]!, 1, id)!);
     }

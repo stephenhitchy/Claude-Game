@@ -4,6 +4,7 @@ import { ROUND_SECONDS, type RoundSeconds, MAX_PLAYERS } from './constants.ts';
 import { CHAOS_IDS, CHAOS_RANGES, type ChaosId, type ChaosSettings } from './sim/chaos/settings.ts';
 import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
 import { SUPPLY_IDS, type SupplyId } from './sim/chaos/supply.ts';
+import { WEAPON_IDS, type WeaponId } from './sim/chaos/weapons.ts';
 import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
 import type { Certificate, Highlight, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
@@ -40,6 +41,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
   z.strictObject({
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
     map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(), flap: z.boolean().optional(), supply: z.enum(SUPPLY_IDS).optional(),
+    off: z.array(z.enum(WEAPON_IDS as [WeaponId, ...WeaponId[]])).max(WEAPON_IDS.length).optional(),
   }),
   /** How many of the regulars the host would like. */
   z.strictObject({ t: z.literal('regulars'), n: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
@@ -106,8 +108,10 @@ export interface RoomSettings {
   humor: HumorId;
   /** Panic Flap: jump again in the air, once. */
   flap: boolean;
-  /** How many weapons there are. Not how good. */
+  /** How soon a platform fills up again. Not how good it is. */
   supply: SupplyId;
+  /** Items that are switched off. What is not in here is on, and so is whatever is added after this was written. */
+  off: WeaponId[];
 }
 export interface RoomView {
   code: string;

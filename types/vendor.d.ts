@@ -67,6 +67,9 @@ declare module 'react' {
     type?: 'button' | 'submit';
     disabled?: boolean;
     autoFocus?: boolean;
+    onPointerEnter?: (e: { pointerType: string }) => void;
+    onPointerLeave?: () => void;
+    onFocus?: () => void;
   }
   interface InputAttributes extends HTMLAttributes<HTMLInputElement> {
     type?: string;
@@ -154,6 +157,7 @@ declare module 'react' {
       input: InputAttributes;
       button: ButtonAttributes;
       canvas: CanvasAttributes;
+      img: Plain & { src: string; alt: string; loading?: 'lazy' };
       dialog: HTMLAttributes<HTMLDialogElement>;
       svg: SvgAttributes;
       path: SvgPathAttributes;
