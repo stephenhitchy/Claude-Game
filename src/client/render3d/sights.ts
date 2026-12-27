@@ -79,7 +79,7 @@ export class Sights {
     c.restore();
   }
 
-  /** A telescope, from the wrong end of the evening. It takes notes. */
+  /** Glass, a cross, and how far off they are. */
   private lens(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, u: number, o: OwlView, world: WorldView, room: RoomView | null): void {
     const r = h * 0.44 * (this.up < 0.2 ? 0.9 + (this.up - 0.1) : 1);
     c.fillStyle = INK;
@@ -94,8 +94,7 @@ export class Sights {
     c.beginPath();
     c.arc(x, y, r, 0, PI * 2);
     c.fill();
-    // The end of the telescope, from the end you hold.
-    for (const [width, color, out] of [[16, '#7a5418', 8], [9, '#ffc857', 9], [2.5, '#fff0b8', 6]] as const) {
+    for (const [width, color, out] of [[18, '#1b1f30', 9], [4, '#454c66', 15], [2, '#7fe0ff', 2]] as const) {
       c.lineWidth = width * u;
       c.strokeStyle = color;
       c.beginPath();
@@ -133,16 +132,17 @@ export class Sights {
       const off = Math.abs(atan2(sin(a), cos(a)));
       if (off < near) [near, who, far] = [off, q.slot, hypot(q.x - o.x, q.y - o.y)];
     }
-    const text = who < 0 ? 'Nothing yet' : `${room?.players.find((p) => p.slot === who)?.name ?? 'An owl'}, ${far.toFixed(0)} m`;
+    if (who < 0) return;
+    const text = `${room?.players.find((p) => p.slot === who)?.name ?? 'An owl'}, ${far.toFixed(0)} m`;
     c.font = `600 ${17 * u}px 'Fira Sans', system-ui, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const wide = c.measureText(text).width + 22 * u;
-    c.fillStyle = 'rgba(244, 246, 255, 0.92)';
+    c.fillStyle = 'rgba(10, 13, 30, 0.82)';
     c.beginPath();
     c.roundRect(x - wide / 2, y + r * 0.52, wide, 29 * u, 6 * u);
     c.fill();
-    c.fillStyle = '#131c38';
+    c.fillStyle = '#cdf3ff';
     c.fillText(text, x, y + r * 0.52 + 15.5 * u);
   }
 }

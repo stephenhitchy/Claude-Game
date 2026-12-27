@@ -31,7 +31,7 @@ import { Supply } from './supply.ts';
 import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
-import { weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { serious, weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -1030,9 +1030,10 @@ export class ChaosWorld {
       t.recent.set(by, { damage: (r?.damage ?? 0) + real, tick: this.tick });
     }
     this.causes.incident(h.cause)?.hurt.add(t.slot);
+    const how = this.causes.get(h.cause)?.what;
     this.emit({
       k: 'hit', p: t.slot, by, d: amount, m: h.kind, x: c100(b.x), y: c100(b.y), z: c100(b.z), a: c100(Math.atan2(h.dy, h.dx)),
-      f: c100(h.knock * kb), ...(h.prop ? { t: kindCode(h.prop) } : {}), ...(h.crit ? { c: 1 as const } : {}), ...(soaked > 0 ? { g: Math.round(soaked) } : {}),
+      f: c100(h.knock * kb), ...(h.prop ? { t: kindCode(h.prop) } : {}), ...(h.crit ? { c: 1 as const } : {}), ...(soaked > 0 ? { g: Math.round(soaked) } : {}), ...(serious(how) ? { w: weaponCode(how as WeaponId) } : {}),
     });
     this.hooks.hurt(t, amount, by, h);
     if (t.hp <= 0) this.kill(t, { cause: h.cause, kind: h.kind, speed: h.knock * kb });

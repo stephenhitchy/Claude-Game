@@ -22,7 +22,7 @@ import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
 import { app, useApp } from '../store.ts';
 import { tip } from '../tips.ts';
-import { ClosingTime, OnAir } from './Fame.tsx';
+import { Gunner, ZeroHour } from './Fame.tsx';
 import { me, useFrame } from './frame.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
@@ -35,6 +35,7 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
   const out = useApp((s) => s.out);
   return (
     <main className={`hud${tv ? ' hud-tv' : ''}${out ? ` hud-out out-${out.scene}` : ''}`}>
+      {mayhem && !tv && !out && room.phase === 'playing' ? <Gunner /> : null}
       {tv ? null : <Touch mayhem={mayhem} />}
       <div className="middle">
         <Clock room={room} />
@@ -45,9 +46,8 @@ export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: b
       {/* The Corner fits on one screen, more or less. The Strip does not. */}
       {!tv && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
-      {mayhem && !tv && !out && room.phase === 'playing' ? <OnAir /> : null}
       {mayhem && !tv && !out ? <Alarm /> : null}
-      {mayhem && room.phase === 'playing' ? <ClosingTime room={room} /> : null}
+      {mayhem && room.phase === 'playing' ? <ZeroHour room={room} /> : null}
       {mayhem && !tv ? <Kit room={room} out={out !== null} /> : null}
       {out && !tv ? <Out room={room} card={out} /> : null}
       {board && room.phase === 'playing' ? <Board room={room} /> : null}
@@ -84,10 +84,10 @@ export const hudStruck = (e: Extract<RoundEvent, { k: 'hit' }>) => struck(e);
 let fed: (n: number) => void = () => {};
 export const hudFed = (n: number) => fed(n);
 export const hudTake = (id: WeaponId) => found(id);
-const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold it on them', draw: 'pull back, let go', slam: 'slam', punt: 'blow', piston: 'punch', balloons: 'tie on', eyes: 'stick on' };
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold to charge', draw: 'hold to draw', slam: 'slam', punt: 'launch', piston: 'punch', balloons: 'tie on', eyes: 'stick on' };
 
 /** And what the other button does. */
-const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'aim', suck: 'hold to pull' } as const;
+const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'aim', suck: 'hold to grab' } as const;
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
@@ -209,7 +209,7 @@ const SPELLS = [
   { id: 'big', name: 'Enormous', lasts: BIG.seconds, on: (o: OwlView) => !!o.big },
   { id: 'labelled', name: 'Return to sender', lasts: POST.worn, on: (o: OwlView) => !!o.labelled },
   { id: 'tagged', name: 'Labelled', lasts: POST.stuck, on: (o: OwlView) => !!o.tagged },
-  { id: 'unseen', name: 'Not here', lasts: LEGENDS.veil.lasts, on: (o: OwlView) => !!o.unseen },
+  { id: 'unseen', name: 'Unseen', lasts: LEGENDS.veil.lasts, on: (o: OwlView) => !!o.unseen },
   { id: 'floating', name: 'Going up', lasts: FLOAT.owl, on: (o: OwlView) => !!o.floating },
 ] as const;
 

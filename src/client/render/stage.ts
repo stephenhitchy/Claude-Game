@@ -1145,7 +1145,7 @@ export class Stage implements StageLike {
           break;
         case 'hit': {
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
-          fx.hit(e.m as Parameters<Effects['hit']>[0], x, y, z, e.d, e.a / 100, e.f / 100, colorHex(look(e.p).color), !!e.c, calm);
+          fx.hit(e.m as Parameters<Effects['hit']>[0], x, y, z, e.d, e.a / 100, e.f / 100, colorHex(look(e.p).color), !!e.c, calm, e.w !== undefined);
           this.animator(e.p).onHit(e.d, e.f / 100, e.m);
           // The camera feels what happens to you, and a little of the rest.
           const near = e.p === mine || e.by === mine;

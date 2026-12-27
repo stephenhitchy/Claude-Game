@@ -400,6 +400,9 @@ export type WeaponId = keyof typeof WEAPONS;
 /** Order is the wire format: append, never reorder without a protocol bump. */
 export const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 export const weapon = (id: WeaponId): WeaponSpec => WEAPONS[id];
+/** The fourteen that are not a joke (HALL_OF_FAME.md). Nothing says BONK when one of them lands. */
+const SERIOUS: ReadonlySet<string> = new Set(['maul', 'lance', 'comet', 'sniper', 'gunship', 'zerohour', 'bow', 'veil', 'magnum', 'graviton', 'aurum', 'aegis', 'piston', 'hive']);
+export const serious = (what: string | null | undefined): boolean => !!what && SERIOUS.has(what);
 /** Pointed at people, and not swung at them. It stays pointed where they are looking. */
 export const aimed = (id: string | null | undefined): boolean => !!id && ['shoot', 'charge', 'draw', 'punt'].includes(weapon(id as WeaponId).primary);
 export const weaponCode = (id: WeaponId | null | undefined): number => (id ? WEAPON_IDS.indexOf(id) + 1 : 0);

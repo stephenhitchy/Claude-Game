@@ -543,11 +543,11 @@ export class Fx {
       this.emit('shard', x + rand(-0.6, 0.6), y + rand(-0.3, 0.3), z + rand(-0.3, 0.4), { vx: Math.cos(b) * s, vy: Math.sin(b) * s, vz: rand(0, 3.5), g: 17, bounce: 0.25, life: rand(0.8, 1.8), size: rand(0.6, 1.5), color: '#ffffff' });
     }
   }
-  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, calm: boolean, near = true, you = false): void {
+  hit(kind: DamageKind, x: number, y: number, z: number, amount: number, a: number, force: number, color: string, calm: boolean, near = true, you = false, plain = false): void {
     const big = Math.min(1.4, 0.4 + amount / 60);
     this.feathers(x, y, z, color, Math.round((4 + amount * 0.34) * (calm ? 0.4 : 1)), a, force * 1.25);
     const h = z + 0.65;
-    if (amount >= 7 && kind !== 'burn' && kind !== 'blast') {
+    if (amount >= 7 && kind !== 'burn' && kind !== 'blast' && !plain) {
       // On the side it came from, where the contact was.
       const c = { clang: '#cfdcff', crack: '#ffc62e', vehicle: '#ffb01f', shock: '#5fc8ff', slap: '#ff86ae', crush: '#b68bff', wall: '#dbe3ff', object: '#ffd06a', bite: '#ffb27a', edge: '#dbe3ff' }[kind];
       // Beside you rather than on you, when it is you.

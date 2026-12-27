@@ -1,9 +1,11 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry,
-  type Scene, ShaderMaterial, SphereGeometry, Vector3,
+  type Scene, ShaderMaterial, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
 import { weapon, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { thingSpec } from '../../shared/sim/chaos/things.ts';
+import type { RoundEvent } from '../../shared/sim/round.ts';
 import type { ActEvent } from '../acts.ts';
 import type { ThingView } from '../net/things.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
@@ -15,10 +17,10 @@ const { cos, sin, hypot, min, max, atan2, PI } = Math;
 const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, 1);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-/** Bees in a swarm, and swarms anybody will ever draw at once. */
+/** Hornets in a swarm, and swarms anybody will ever draw at once. */
 const [EACH, MOST] = [26, 5];
 const LINES = 36;
-/** How high up the news is. */
+/** How high up the gunship is. */
 const HIGH = 7.5;
 
 interface Line {
@@ -28,14 +30,6 @@ interface Line {
   life: number;
   wide: number;
   k: number;
-}
-interface Flying {
-  mesh: Mesh;
-  from: Vector3;
-  to: Vector3;
-  t: number;
-  life: number;
-  spin: number;
 }
 interface Fist {
   root: Group;
@@ -81,14 +75,11 @@ function coil(): BufferGeometry {
 }
 const glow = (color: string, opacity = 1, side: typeof FrontSide | typeof DoubleSide | typeof BackSide = FrontSide) => new MeshBasicMaterial({ color, transparent: true, opacity, blending: AdditiveBlending, depthWrite: false, fog: false, side });
 
-/** Everything the Hall of Fame leaves in the air: tracers, beams, bees, a helicopter, and whatever is round people who have been drinking. */
+/** Everything the Hall of Fame leaves in the air: tracers, beams, lightning, hornets, a gunship, and the shield round whoever has one. */
 export class Fame {
   private readonly root = new Group();
   private readonly lines: Line[] = [];
   private at = 0;
-  private readonly flying: Flying[] = [];
-  private readonly corks: Mesh[] = [];
-  private readonly press: Mesh[] = [];
   private readonly aims = new Map<number, { core: Mesh; m: MeshBasicMaterial; dot: Mesh; t: number }>();
   private readonly fists = new Map<number, Fist>();
   private readonly bubbles = new Map<number, Bubble>();
@@ -106,8 +97,8 @@ export class Fame {
   private time = 0;
   private readonly tube = new CylinderGeometry(1, 1, 1, 7, 1, true);
   private readonly spring = coil();
-  private readonly steel = new MeshBasicMaterial({ color: '#b9c4ee' });
-  /** The night is nearly over: whose it is, and how long is left. */
+  private readonly steel = new MeshBasicMaterial({ color: '#8a90a8' });
+  /** Zero Hour: whose it is, and how long is left. */
   last: { slot: number; left: number } | null = null;
 
   constructor(scene: Scene, private readonly lib: Library, private readonly fx: Fx, private readonly toy: ToyMaterial) {
@@ -120,17 +111,6 @@ export class Fame {
       mesh.renderOrder = 6;
       root.add(mesh);
       this.lines.push({ mesh, m, t: 9, life: 1, wide: 1, k: 1 });
-    }
-    const cork = new CylinderGeometry(0.075, 0.06, 0.16, 8).rotateX(PI / 2);
-    const roll = new CylinderGeometry(0.11, 0.11, 0.52, 8);
-    const [brown, paper] = [new MeshBasicMaterial({ color: '#d9ab6d' }), new MeshBasicMaterial({ color: '#efeadb' })];
-    for (let i = 0; i < 10; i++) {
-      for (const [list, geo, mat] of [[this.corks, cork, brown], [this.press, roll, paper]] as const) {
-        const mesh = new Mesh(geo, mat);
-        mesh.visible = false;
-        root.add(mesh);
-        list.push(mesh);
-      }
     }
     const one = lib.props.get('bee') ?? new BoxGeometry(0.06, 0.06, 0.1);
     this.bees = new InstancedMesh(one, toy, EACH * MOST);
@@ -148,7 +128,7 @@ export class Fame {
       const k = max(0, 1 - at.getY(i) / 22) ** 1.6 * min(1, at.getY(i) / 1.5);
       return [k, k, k];
     }).flat(), 3));
-    const light = glow('#ffc857', 0.3, DoubleSide);
+    const light = glow('#ff3b2e', 0.3, DoubleSide);
     light.vertexColors = true;
     this.column = new Mesh(shaft, light);
     this.column.visible = false;
@@ -170,15 +150,25 @@ export class Fame {
     mesh.quaternion.setFromUnitVectors(UP, this.v.divideScalar(len));
     mesh.scale.set(wide, len, wide);
   }
-  private send(list: Mesh[], a: Vector3, b: Vector3, speed: number, spin = 0): void {
-    const mesh = list.find((q) => !q.visible);
-    if (!mesh) return;
-    mesh.visible = true;
-    mesh.position.copy(a);
-    mesh.quaternion.setFromUnitVectors(AHEAD, this.v.subVectors(b, a).normalize());
-    this.flying.push({ mesh, from: a.clone(), to: b.clone(), t: 0, life: max(0.02, a.distanceTo(b) / speed), spin });
+  /** A crooked line that was never there. */
+  private bolt(a: Vector3, b: Vector3, wide: number, color: string, life: number, k = 1): void {
+    const n = max(3, Math.round(a.distanceTo(b) / 0.55));
+    let from = a.clone();
+    for (let i = 1; i <= n; i++) {
+      const to = new Vector3().lerpVectors(a, b, i / n);
+      if (i < n) to.add(this.w.set(rand(-0.2, 0.2), rand(-0.12, 0.28), rand(-0.2, 0.2)));
+      this.line(from, to, wide * (1 - (0.6 * i) / n), color, life * rand(0.7, 1.1), k);
+      from = to;
+    }
   }
-
+  /** What comes out of the end of it: a flash, and what is left of the powder. */
+  private flash(at: Vector3, dx: number, dy: number, size: number, color: string): void {
+    const { fx } = this;
+    const tip = new Vector3(at.x + dx * size * 2.2, at.y, at.z + dy * size * 2.2);
+    this.line(at, tip, size * 0.62, color, 0.06);
+    this.line(at, new Vector3(at.x + dx * size, at.y, at.z + dy * size), size, '#fff6e0', 0.045);
+    fx.emit('flame', at.x, at.z, at.y, { vx: dx * 3, vy: dy * 3, vz: 0, g: 0, life: 0.07, size, grow: -1, color: '#fff3c0', to: color });
+  }
   hear(e: ActEvent, owl: OwlView | undefined, hands: Hands, mine: number, calm: boolean): void {
     const { fx } = this;
     const id = weaponFromCode(e.w) as WeaponId | null;
@@ -188,45 +178,50 @@ export class Fame {
     if (e.s === 'shot') {
       if (id === 'gunship') {
         const c = this.copters.get(e.p);
-        const high = c ? new Vector3(c.x + rand(-0.2, 0.2), to.y + HIGH - 0.6, c.y + rand(-0.2, 0.2)) : new Vector3(to.x, to.y + HIGH, to.z);
-        this.send(this.press, high, to, 46, 22);
-        this.line(high, to, 0.02, '#fff1c8', 0.12, 0.5);
+        const high = c ? new Vector3(c.x + rand(-0.25, 0.25), to.y + HIGH - 0.7, c.y + rand(-0.25, 0.25)) : new Vector3(to.x, to.y + HIGH, to.z);
+        this.line(high, to, 0.05, '#ff9a3a', 0.13);
+        this.line(high.clone().lerp(to, 0.45), to, 0.03, '#fff0c0', 0.09);
         fx.low = to.y;
-        fx.dust(to.x, to.z, calm ? 1 : 3);
-        if (!calm && Math.random() < 0.5) fx.papers(to.x, to.z, to.y + 0.1, 1);
-        fx.ring(to.x, to.z, 0.7, '#fff1c8', 0.2);
+        fx.dust(to.x, to.z, calm ? 1 : 5);
+        fx.sparks(to.x, to.z, to.y + 0.1, calm ? 2 : 6, '#ffb04a', 5);
+        fx.ring(to.x, to.z, 1.1, '#ffb04a', 0.2);
+        if (!calm) for (let i = 0; i < 2; i++) fx.flame(to.x + rand(-0.3, 0.3), to.z + rand(-0.3, 0.3), to.y + 0.1, 0.34);
+        fx.mark(to.x, to.z, 0.42, '#1a1420', 0.5);
+        fx.kick(0.1 * near);
         return;
       }
       // Out of the end of it, all at once.
       const [dx, dy] = [to.x - from.x, to.z - from.z];
       const d = hypot(dx, dy) || 1;
       if (id === 'magnum') {
-        this.send(this.corks, from, to, 62);
-        this.line(from, to, 0.035, '#fff3d0', 0.16, 0.7);
-        for (let i = 0; i < (calm ? 3 : 9); i++) fx.emit('drop', from.x, from.z, from.y, { vx: (dx / d) * rand(1, 7) + rand(-1.4, 1.4), vy: (dy / d) * rand(1, 7) + rand(-1.4, 1.4), vz: rand(0.4, 2.8), g: 13, bounce: 0, life: rand(0.25, 0.55), size: rand(0.05, 0.12), color: '#fff6dc' });
-        fx.kick(0.3 * near);
+        this.flash(from, dx / d, dy / d, 0.3, '#ffb04a');
+        this.line(from, to, 0.03, '#fff0c8', 0.14);
+        this.line(from, to, 0.075, '#ffb04a', 0.09, 0.45);
+        if (!calm) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#c9c4d8', 0.16);
+        fx.kick(0.38 * near);
       } else if (id === 'sniper') {
-        this.line(from, to, 0.028, '#bff0ff', 0.32);
-        this.line(from, to, 0.09, '#4fb8ff', 0.2, 0.35);
-        if (!calm && e.p !== mine) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#dfeaff', 0.2);
-        fx.kick(0.42 * near);
+        this.flash(from, dx / d, dy / d, 0.4, '#8fdcff');
+        this.line(from, to, 0.03, '#e8fbff', 0.5);
+        this.line(from, to, 0.1, '#4fb8ff', 0.28, 0.4);
+        if (!calm && e.p !== mine) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#c9d6ea', 0.2);
+        fx.kick(0.5 * near);
       } else {
-        // Staples. You see one in every so many, going past.
-        this.line(from.clone().lerp(to, rand(0.02, 0.35)), from.clone().lerp(to, rand(0.55, 1)), 0.02, '#ffe28a', 0.07);
-        fx.kick(0.05 * near);
+        this.flash(from, dx / d, dy / d, 0.17, '#ffcf4a');
+        this.line(from.clone().lerp(to, rand(0.02, 0.3)), from.clone().lerp(to, rand(0.6, 1)), 0.022, '#ffe28a', 0.07);
+        fx.kick(0.06 * near);
       }
-      fx.emit('flame', from.x, from.z, from.y, { vx: (dx / d) * 2, vy: (dy / d) * 2, vz: 0, g: 0, life: 0.07, size: id === 'aurum' ? 0.12 : 0.22, grow: -1, color: '#fff3c0', to: '#ffb03a' });
-      fx.sparks(to.x, to.z, to.y, id === 'aurum' ? 2 : calm ? 4 : 8, id === 'sniper' ? '#bff0ff' : '#ffe08a', id === 'aurum' ? 2.4 : 4);
+      fx.sparks(to.x, to.z, to.y, id === 'aurum' ? 3 : calm ? 4 : 10, id === 'sniper' ? '#bff0ff' : '#ffd08a', id === 'aurum' ? 3 : 5);
     } else if (e.s === 'beam') {
-      this.line(from, to, 0.16, '#ff2338', 0.6);
-      this.line(from, to, 0.07, '#ffd6da', 0.5);
-      this.line(from, to, 0.4, '#ff2338', 0.35, 0.3);
-      fx.kick(0.9 * near);
-      fx.sparks(to.x, to.z, to.y, calm ? 8 : 26, '#ff8a94', 7);
-      const n = calm ? 4 : 14;
+      this.line(from, to, 0.42, '#ff8a2a', 0.4, 0.3);
+      this.line(from, to, 0.17, '#ffb04a', 0.7);
+      this.line(from, to, 0.075, '#fffbe8', 0.55);
+      fx.kick(1 * near);
+      fx.sparks(to.x, to.z, to.y, calm ? 8 : 30, '#ffc46a', 8);
+      fx.ring(to.x, to.z, 1.6, '#ffc46a', 0.3, to.y);
+      const n = calm ? 4 : 18;
       for (let i = 0; i < n; i++) {
         this.w.lerpVectors(from, to, i / n);
-        fx.sparks(this.w.x, this.w.z, this.w.y, 1, '#ff6b7d', 2);
+        fx.sparks(this.w.x, this.w.z, this.w.y, 1, '#ffb04a', 2.4);
       }
     } else if (e.s === 'punch') {
       if (id === 'piston') {
@@ -242,9 +237,11 @@ export class Fame {
           this.fists.set(e.p, (f = { root, fist, coil: spring, t: 0, far }));
         }
         Object.assign(f, { t: 0, far: max(0.4, far) });
-        fx.kick(0.2 * near);
+        this.line(from, to, 0.16, '#ffb27a', 0.14, 0.4);
+        fx.sparks(to.x, to.z, to.y, calm ? 3 : 10, '#ff9a4a', 5);
+        fx.kick(0.28 * near);
       } else {
-        // A draught, with opinions.
+        // Nothing in it, so what goes is the air.
         const [dx, dy] = [to.x - from.x, to.z - from.z];
         const d = hypot(dx, dy) || 1;
         for (let i = 0; i < (calm ? 4 : 12); i++) {
@@ -253,6 +250,10 @@ export class Fame {
         }
         fx.kick(0.25 * near);
       }
+    } else if (e.s === 'fling') {
+      const [dx, dy] = [cos(owl?.aim ?? 0), sin(owl?.aim ?? 0)];
+      this.flash(from, dx, dy, 0.34, '#7fe0ff');
+      fx.kick(0.45 * near);
     } else if (e.s === 'suck') {
       for (let i = 0; i < (calm ? 1 : 3); i++) {
         const life = 0.28;
@@ -264,29 +265,62 @@ export class Fame {
       fx.low = to.y;
       fx.slam(to.x, to.z, 1.25, calm);
       fx.crack(to.x, to.z, 1.5, 6);
-      fx.ring(to.x, to.z, r, '#ffc857', 0.34);
-      fx.ring(to.x, to.z, r * 0.7, '#fff3d0', 0.26);
-      fx.pow(to.x, to.z, to.y + 0.3, 1.1, '#ffc857');
+      fx.ring(to.x, to.z, r, '#a98bff', 0.36);
+      fx.ring(to.x, to.z, r * 0.7, '#efe6ff', 0.26);
+      // The storm, let out for a moment.
+      const at = new Vector3(to.x, to.y + 0.12, to.z);
+      const n = calm ? 4 : 9;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * PI * 2 + rand(-0.25, 0.25);
+        const out = new Vector3(to.x + cos(a) * r * rand(0.75, 1.1), to.y + 0.1, to.z + sin(a) * r * rand(0.75, 1.1));
+        this.bolt(at, out, 0.05, i % 3 ? '#a98bff' : '#efe6ff', 0.32);
+      }
+      this.bolt(at, new Vector3(to.x + rand(-0.5, 0.5), to.y + 4.5, to.z + rand(-0.5, 0.5)), 0.07, '#d9ccff', 0.24);
+      fx.sparks(to.x, to.z, to.y + 0.3, calm ? 6 : 20, '#c9b4ff', 7);
       const d = owl ? hypot(owl.x - to.x, owl.y - to.z) : 0;
       fx.kick(e.p === mine ? 0.85 : max(0.1, 0.4 - d * 0.02));
     } else if (e.s === 'pop') {
-      if (owl) for (let i = 0; i < (calm ? 6 : 16); i++) fx.drops(owl.x, owl.y, owl.z + 0.7, 1, 4, '#d8b8ff');
+      if (owl) for (let i = 0; i < (calm ? 6 : 16); i++) fx.sparks(owl.x, owl.y, owl.z + rand(0.3, 1.1), 1, i % 2 ? '#8fe8ff' : '#ffffff', 5);
       const b = this.bubbles.get(e.p);
       if (b) b.k = 0;
     } else if (e.s === 'gulp' && owl) {
-      fx.sparks(owl.x, owl.y, owl.z + 0.6, calm ? 4 : 12, '#d8b8ff', 3);
+      {
+      fx.sparks(owl.x, owl.y, owl.z + 0.6, calm ? 4 : 14, '#8fe8ff', 3);
+      fx.ring(owl.x, owl.y, 1.2, '#8fe8ff', 0.4, owl.z + 0.7);
+    }
     } else if (e.s === 'vanish' && owl) {
-      for (let i = 0; i < (calm ? 5 : 14); i++) fx.smoke(owl.x, owl.y, owl.z + rand(0.2, 1), '#ffd3e8', 0.34);
+      for (let i = 0; i < (calm ? 5 : 14); i++) fx.smoke(owl.x, owl.y, owl.z + rand(0.2, 1), i % 2 ? '#8a7ad8' : '#d9ccff', 0.32);
     } else if (e.s === 'last') {
       this.last = null;
       const [x, y] = [e.x / 100, e.y / 100];
-      for (const [r, c, t] of [[34, '#fff3d0', 0.9], [24, '#ffc857', 1.1], [12, '#ff8a5c', 0.8]] as const) fx.ring(x, y, r, c, t, e.z / 100 + 0.4);
+      const z = e.z / 100;
+      for (const [r, c, t] of [[40, '#ffffff', 1.1], [32, '#ffc46a', 1.3], [22, '#ff6a2a', 1.5]] as const) fx.ring(x, y, r, c, t, z + 0.4);
+      fx.boom(x, y, 5.5, calm);
+      if (!calm) for (let i = 0; i < 10; i++) this.bolt(new Vector3(x, z + 0.5, y), new Vector3(x + rand(-9, 9), z + rand(3, 11), y + rand(-9, 9)), 0.12, i % 2 ? '#ffe0a8' : '#ff8a3a', 0.7);
+      this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 1.3, '#ffd9a0', 1.4, 0.8);
+      this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 0.5, '#ffffff', 1.1);
       fx.kick(calm ? 0.2 : 1);
     } else if (e.s === 'toll') {
-      if ((e.n ?? 0) >= LEGENDS.bell.lasts) fx.ring(e.x / 100, e.y / 100, 9, '#ffc857', 0.8, e.z / 100 + 0.8);
-      else fx.ring(e.x / 100, e.y / 100, 3, '#ffc857', 0.5, e.z / 100 + 0.8);
+      if ((e.n ?? 0) >= LEGENDS.bell.lasts) fx.ring(e.x / 100, e.y / 100, 12, '#ff3b3b', 1, e.z / 100 + 0.6);
+      else fx.ring(e.x / 100, e.y / 100, 3.5 + (10 - (e.n ?? 10)) * 0.35, '#ff3b3b', 0.55, e.z / 100 + 0.6);
       this.last = { slot: e.p, left: e.n ?? 0 };
     } else if (e.s === 'lapse' && id === 'zerohour') this.last = null;
+  }
+  /** One of them has got there. Sparks and light, off whoever it was. */
+  land(e: Extract<RoundEvent, { k: 'hit' }>, calm: boolean): void {
+    const { fx } = this;
+    const [x, y, z, a] = [e.x / 100, e.y / 100, e.z / 100 + 0.65, e.a / 100];
+    const color = SPARK[weaponFromCode(e.w!) ?? ''] ?? '#ffe0a8';
+    const n = calm ? 3 : Math.round(4 + min(16, e.d / 6));
+    for (let i = 0; i < n; i++) {
+      const b = a + rand(-0.7, 0.7);
+      const v = rand(3, 9);
+      fx.emit('spark', x, y, z, { vx: cos(b) * v, vy: sin(b) * v, vz: rand(0.5, 4), g: 12, bounce: 0.4, life: rand(0.2, 0.5), size: rand(0.04, 0.1), color: i % 4 ? color : '#ffffff' });
+    }
+    if (e.d < 20) return;
+    const side = new Vector3(x, z, y);
+    for (const s of [-1, 1]) this.line(new Vector3(x - sin(a) * 0.75 * s, z + 0.2 * s, y + cos(a) * 0.75 * s), side, 0.05, color, 0.12);
+    fx.ring(x, y, 0.75 + e.d / 120, color, 0.2, z);
   }
   /** Something round somebody has just been hit. */
   soak(slot: number): void {
@@ -303,16 +337,6 @@ export class Fame {
       l.mesh.visible = k > 0;
       l.m.opacity = max(0, k) * l.k;
       l.mesh.scale.x = l.mesh.scale.z = l.wide * (0.35 + 0.65 * max(0, k));
-    }
-    for (let i = this.flying.length - 1; i >= 0; i--) {
-      const f = this.flying[i]!;
-      f.t += dt;
-      const k = f.t / f.life;
-      f.mesh.position.lerpVectors(f.from, f.to, min(1, k));
-      if (f.spin) f.mesh.rotation.set(f.t * f.spin, 0, f.t * f.spin * 0.7);
-      if (k < 1) continue;
-      f.mesh.visible = false;
-      this.flying.splice(i, 1);
     }
     const seen = new Set<number>();
     for (const o of world.owls) {
@@ -345,9 +369,9 @@ export class Fame {
       if (a) this.unaim(o.slot, a);
     } else {
       if (!a) {
-        const m = glow('#ff2338', 0.5);
+        const m = glow('#ffb04a', 0.5);
         const core = new Mesh(this.tube, m);
-        const dot = new Mesh(new SphereGeometry(1, 10, 8), glow('#ff5a68', 0.9));
+        const dot = new Mesh(new SphereGeometry(1, 10, 8), glow('#ffd98a', 0.9));
         core.renderOrder = dot.renderOrder = 6;
         this.root.add(core, dot);
         this.aims.set(o.slot, (a = { core, m, dot, t: 0 }));
@@ -360,12 +384,12 @@ export class Fame {
       const end = new Vector3(from.x + c * d, from.y, from.z + s * d);
       const laser = o.weapon === 'lance';
       const k = laser ? min(1, a.t / weapon('lance').windup) : 0.25;
-      a.m.color.set(laser ? '#ff2338' : '#8fe8ff');
+      a.m.color.set(laser ? '#ffb04a' : '#8fe8ff');
       this.lay(a.core, from, end, laser ? 0.012 + 0.03 * k * k : 0.01);
       a.m.opacity = laser ? 0.35 + 0.55 * k + (k > 0.8 ? 0.15 * sin(this.time * 60) : 0) : 0.4;
       a.dot.position.copy(laser ? from : end);
       a.dot.scale.setScalar(laser ? 0.04 + 0.16 * k : 0.05);
-      (a.dot.material as MeshBasicMaterial).color.set(laser ? '#ff5a68' : '#8fe8ff');
+      (a.dot.material as MeshBasicMaterial).color.set(laser ? '#ffe9b8' : '#8fe8ff');
     }
     // Somebody is looking at somebody, and the sun, or a streetlight, is on the glass.
     const glint = !!o.aiming && o.weapon === 'sniper' && o.slot !== mine;
@@ -451,6 +475,7 @@ export class Fame {
 
   private things(dt: number, world: WorldView, mine: number, behind: boolean, calm: boolean): void {
     let [bees, pencils] = [0, 0];
+    const lit = new Set<number>();
     const copters = new Set<number>();
     const list = world.things ?? [];
     for (const t of list) {
@@ -464,15 +489,24 @@ export class Fame {
           this.w.setScalar(1.9);
           this.bees.setMatrixAt(bees++, this.m.compose(this.v, this.q, this.w));
         }
+      } else if (t.kind === 'comet' && t.fuse > 0) {
+        lit.add(t.id);
+        this.burn(t, calm);
       } else if (t.kind === 'arrow' && pencils < 40) this.pencil(t, pencils++);
       else if (t.kind === 'chopper') {
         copters.add(t.id);
         this.copter(dt, t, mine, behind, calm);
-      } else if ((t.mode ?? 0) > 0 && t.kind !== 'honker' && Math.random() < dt * 26) {
-        // Held up by nothing you can see, except that you can, a bit.
+      } else if ((t.mode ?? 0) > 0 && t.kind !== 'honker') {
+        lit.add(t.id);
+        this.hold(t);
+        if (Math.random() > dt * 26) continue;
         const o = world.owls.find((q) => q.slot === t.mode! - 1);
         if (o) this.fx.emit('puff', t.x + rand(-0.4, 0.4), t.y + rand(-0.4, 0.4), t.z + rand(0, 0.8), { vx: (o.x - t.x) * 2.4, vy: (o.y - t.y) * 2.4, vz: 0.2, g: 0, drag: 0, life: 0.3, size: rand(0.05, 0.11), grow: -0.7, color: '#8fe8ff' });
       }
+    }
+    for (const [id, h] of this.halos) if (!lit.has(id)) {
+      this.root.remove(h);
+      this.halos.delete(id);
     }
     this.bees.count = bees;
     this.pencils.count = pencils;
@@ -482,6 +516,49 @@ export class Fame {
       this.root.remove(c.root, c.beam, c.pool);
       this.copters.delete(id);
     }
+  }
+  /** Whatever is round a thing: rings, if gravity has hold of it, and light, if it is burning. */
+  private readonly halos = new Map<number, Group>();
+  private halo(id: number, make: () => Group): Group {
+    let h = this.halos.get(id);
+    if (!h) {
+      this.halos.set(id, (h = make()));
+      this.root.add(h);
+    }
+    return h;
+  }
+  private hold(t: ThingView): void {
+    const h = this.halo(t.id, () => {
+      const g = new Group();
+      for (let i = 0; i < 3; i++) {
+        const m = new Mesh(hoop, glow(i ? '#7fe0ff' : '#e8fbff', i ? 0.85 : 0.6, DoubleSide));
+        m.renderOrder = 6;
+        g.add(m);
+      }
+      return g;
+    });
+    const { radius, height } = thingSpec(t.kind);
+    const r = max(0.42, hypot(radius, height / 2) * 1.12);
+    h.position.set(t.x, t.z + height / 2, t.y);
+    h.scale.setScalar(r * (1 + 0.03 * sin(this.time * 9)));
+    h.children.forEach((c, i) => c.rotation.set(this.time * (1.6 + i * 0.7) + i * 2, this.time * (1.1 - i * 0.8) + i, 0));
+  }
+  private burn(t: ThingView, calm: boolean): void {
+    const h = this.halo(t.id, () => {
+      const g = new Group();
+      for (const [size, color, k] of [[0.3, '#fff0d0', 0.85], [0.62, '#ff8a3a', 0.35]] as const) {
+        const m = new Mesh(orb, glow(color, k));
+        m.scale.setScalar(size);
+        m.renderOrder = 6;
+        g.add(m);
+      }
+      return g;
+    });
+    // Faster and faster.
+    const beat = 0.75 + 0.35 * sin(this.time * (8 + 26 / max(0.25, t.fuse)));
+    h.position.set(t.x, t.z + 0.17, t.y);
+    h.scale.setScalar(calm ? 0.8 : beat);
+    if (!calm) for (let i = 0; i < 2; i++) this.fx.emit('flame', t.x + rand(-0.1, 0.1), t.y + rand(-0.1, 0.1), t.z + rand(0.1, 0.3), { vx: -t.vx * 0.12 + rand(-0.5, 0.5), vy: -t.vy * 0.12 + rand(-0.5, 0.5), vz: rand(0.4, 1.4), g: 0, drag: 0.6, life: rand(0.2, 0.42), size: rand(0.1, 0.2), grow: -0.6, color: '#ffd98a', to: '#ff5a1e' });
   }
   private readonly was = new Map<number, { x: number; y: number; z: number }>();
   private pencil(t: ThingView, i: number): void {
@@ -494,10 +571,10 @@ export class Fame {
     }
     this.was.set(t.id, { x: t.x, y: t.y, z: t.z });
     if (this.was.size > 80) this.was.clear();
-    // The point goes in. The rest of it stays out here.
+    // The head goes in. The rest of it stays out here.
     this.v.set(0, 0, -0.16).applyQuaternion(q).add(this.w.set(t.x, t.z, t.y));
     this.pencils.setMatrixAt(i, this.m.compose(this.v, q, this.one));
-    if (hypot(t.vx, t.vy) > 6 && Math.random() < 0.5) this.fx.wake(t.x, t.y, t.z);
+    if (was && hypot(t.vx, t.vy) > 6) this.line(new Vector3(was.x, was.z, was.y), new Vector3(t.x, t.z, t.y), 0.03, '#bfe4ff', 0.28, 0.8);
   }
   private copter(dt: number, t: ThingView, mine: number, behind: boolean, calm: boolean): void {
     let c = this.copters.get(t.id);
@@ -509,8 +586,8 @@ export class Fame {
       rotor.position.y = 0.72;
       root.add(body, rotor);
       root.scale.setScalar(1.25);
-      const beam = new Mesh(new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), glow('#fff1c8', 0.13, DoubleSide));
-      const pool = new Mesh(new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2), glow('#ffe08a', 0.8, DoubleSide));
+      const beam = new Mesh(new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), glow('#ffb04a', 0.05, DoubleSide));
+      const pool = new Mesh(new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2), glow('#ff5a3a', 0.85, DoubleSide));
       beam.renderOrder = pool.renderOrder = 5;
       this.root.add(root, beam, pool);
       this.copters.set(t.id, (c = { root, rotor, beam, pool, x: t.x, y: t.y, vx: 0, vy: 0, seen: 0 }));
@@ -551,7 +628,6 @@ export class Fame {
 
   clear(): void {
     for (const l of this.lines) l.mesh.visible = false;
-    for (const f of this.flying.splice(0)) f.mesh.visible = false;
     for (const [s, a] of this.aims) this.unaim(s, a);
     for (const [s, b] of this.bubbles) this.unwrap(s, b);
     for (const f of this.fists.values()) this.root.remove(f.root);
@@ -559,6 +635,8 @@ export class Fame {
     for (const g of this.glints.values()) g.visible = false;
     for (const c of this.copters.values()) this.root.remove(c.root, c.beam, c.pool);
     this.copters.clear();
+    for (const h of this.halos.values()) this.root.remove(h);
+    this.halos.clear();
     this.heading.clear();
     this.was.clear();
     this.last = null;
@@ -566,6 +644,10 @@ export class Fame {
   }
 }
 
+const hoop = new TorusGeometry(1, 0.016, 5, 40);
+const orb = new SphereGeometry(1, 14, 10);
+/** What each of them throws off when it lands. */
+const SPARK: Record<string, string> = { maul: '#b79cff', lance: '#ffc46a', comet: '#ff9a4a', sniper: '#bff0ff', gunship: '#ffb04a', zerohour: '#ffd9a0', bow: '#cfeaff', magnum: '#ffd08a', graviton: '#8fe8ff', aurum: '#ffe28a', piston: '#ff9a4a', hive: '#ffb52e' };
 /** Eight points, four of them long. */
 let shine: BufferGeometry | null = null;
 function star(): BufferGeometry {
@@ -581,19 +663,32 @@ function star(): BufferGeometry {
   shine.setAttribute('position', new Float32BufferAttribute(pos, 3));
   return shine;
 }
-/** Thin in the middle and thick round the edge, like every bubble, with a slow swirl because it is mostly sugar. */
+/** Six-sided plates, brightest at the edges, and all of them when it is hit. */
 const bubble = (): ShaderMaterial =>
   new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false,
-    uniforms: { uK: { value: 0.5 }, uT: { value: 0 }, uA: { value: new Color('#b98aff') }, uB: { value: new Color('#7fe9ff') } },
+    uniforms: { uK: { value: 0.5 }, uT: { value: 0 }, uA: { value: new Color('#2f8dff') }, uB: { value: new Color('#8ff2ff') } },
     vertexShader: 'varying vec3 vN; varying vec3 vE; varying vec3 vP; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vE = normalize(-p.xyz); vP = position; gl_Position = projectionMatrix * p; }',
     fragmentShader: `uniform float uK, uT; uniform vec3 uA, uB; varying vec3 vN; varying vec3 vE; varying vec3 vP;
+// How near the edge of a hexagon this is, 0 in the middle and 1 on the line.
+float hex(vec2 p) {
+  vec2 s = vec2(1.0, 1.7320508);
+  vec2 a = mod(p, s) - s * 0.5;
+  vec2 b = mod(p - s * 0.5, s) - s * 0.5;
+  vec2 g = abs(dot(a, a) < dot(b, b) ? a : b);
+  return max(g.x, dot(g, normalize(s))) * 2.0;
+}
 void main() {
   // An orthographic camera looks the same way everywhere.
   vec3 eye = isOrthographic ? vec3(0.0, 0.0, 1.0) : vE;
-  float edge = pow(1.0 - abs(dot(normalize(vN), eye)), 2.2);
-  float swirl = 0.5 + 0.5 * sin(vP.y * 5.0 + vP.x * 3.0 + uT * 1.6 + sin(vP.z * 4.0 + uT));
+  float edge = pow(1.0 - abs(dot(normalize(vN), eye)), 2.0);
+  vec3 n = abs(normalize(vP));
+  vec2 uv = n.y > n.x && n.y > n.z ? vP.xz : n.x > n.z ? vP.zy : vP.xy;
+  float cell = smoothstep(0.86, 0.98, hex(uv * 4.2));
+  float sweep = smoothstep(0.86, 1.0, sin(vP.y * 3.0 - uT * 2.4));
   float shine = smoothstep(0.965, 1.0, dot(normalize(vN), normalize(vec3(-0.45, 0.6, 0.66))));
-  gl_FragColor = vec4(mix(uA, uB, swirl), (edge * 0.95 + 0.05) * uK + shine * 0.7 * uK);
+  float k = edge * 0.85 + cell * (0.12 + edge * 0.6 + sweep * 0.35) + 0.04 + shine * 0.5;
+  gl_FragColor = vec4(mix(uA, uB, clamp(edge + cell * 0.6, 0.0, 1.0)), k * uK);
 }`,
   });
+

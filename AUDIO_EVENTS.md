@@ -91,44 +91,46 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 
 ### The Hall of Fame: all of these are stand-ins
 
-Fourteen new items, twenty-one new values of `s`. `w` says whose. Nothing of ChatGPT's is replaced: each of these had no sound at all, and now has a made one in `sfx.act(s, n, level, weapon)` until there is a recording. Nothing with a trigger plays the recorded swing any more.
+Fourteen items the owner asked for after famous ones in other games, and **they are not jokes**. He wants them to sound powerful and look good, and to feel like nothing else in the game. No boings, no kazoos. Everything else in After Hours can go on being silly.
+
+Twenty-one new values of `s`. `w` says whose. Nothing of ChatGPT's is replaced: each of these had no sound at all, and now has a made one in `sfx.act(s, n, level, weapon)` until there is a recording. Nothing with a trigger plays the recorded swing. A `hit` from one of them carries `w`, the weapon, so that it can have its own impact.
 
 | What happens | `s` | When, and how long | `n`, `o` | Now |
 | --- | --- | --- | --- | --- |
-| **The Magnum, The Birdwatcher, The Golden Stapler, a newspaper** (`w` = `magnum`, `birder`, `stapler`, `news`) | | | | |
-| It goes off | `shot` | Each shot. The stapler is nine a second, the papers six. `x, y, z` is **where it hit**. For the three with a trigger the sound is played from `swing`, so that your own is on the click | `n` direction × 100. `o` who it hit | stand-in |
+| **Midnight Magnum, Longwatch Rifle, Aurum Rifle, Nightjar Gunship** (`w` = `magnum`, `sniper`, `aurum`, `gunship`) | | | | |
+| It fires | `shot` | Each shot. The Aurum is nine a second, the gunship six. `x, y, z` is **where it hit**. For the three with a trigger the sound is played from `swing`, so that your own is on the click | `n` direction × 100. `o` who it hit | stand-in |
 | The scope comes up | `scope` | Once each time | | stand-in |
-| **Laser Pointer** (`w` = `pointer`) | | | | |
-| Somebody starts to make a point | `charge` | Once, 1.5 s before it goes off. **Everybody has to be able to hear this one.** `lapse` if they let go | `n` how long, s × 100 | stand-in |
+| **Sunlance** (`w` = `lance`) | | | | |
+| It starts to charge | `charge` | Once, 1.5 s before it goes off. **Everybody has to be able to hear this one.** `lapse` if they let go | `n` how long, s × 100 | stand-in |
 | It goes off | `beam` | Once. `x, y, z` is the far end | `n` direction × 100. `o` who it met first | stand-in |
-| **Coat Hanger Bow** (`w` = `bow`) | | | | |
-| It is pulled back | `draw` | Once. 0.85 s to all the way. `lapse` if they think better of it | `n` s × 100 | stand-in |
+| **Moonstring Bow** (`w` = `bow`) | | | | |
+| It is drawn | `draw` | Once. 0.85 s to a full draw. `lapse` if they think better of it | `n` s × 100 | stand-in |
 | It is let go | `loose` | Once | `n` how far back it was, 0 to 100 | stand-in |
-| It goes into a wall | not `act`: `clank`, of a `pencil` | | | stand-in |
-| **Sticky Bun** (`w` = `bun`) | | | | |
-| It is on something | `stuck` | On contact. It goes off 1.7 s later, as a `boom`. `lapse` if water takes it off. The stand-in ticks faster and faster | `n` s × 100 left. `o` who it is on | stand-in |
-| **Boxing Glove on a Spring, and an empty vacuum** (`w` = `glove`, `vacuum`) | | | | |
-| It goes out, or the draught does | `punch` | Once. Out in 0.07 s, back in half a second | `o` who it hit | stand-in |
-| **The Gavel** (`w` = `gavel`) | | | | |
-| It comes down | `slam` | 0.4 s after the click. **The biggest thing anybody can swing** | `n` how wide, tiles × 100 | stand-in |
-| **Reversible Vacuum** (`w` = `vacuum`) | | | | |
+| The arrow goes into a wall | not `act`: `clank`, of an `arrow` | | | stand-in |
+| **Comet Charge** (`w` = `comet`) | | | | |
+| It has stuck | `stuck` | On contact. It goes off 1.7 s later, as a `boom`. `lapse` if water takes it off. The stand-in ticks faster and faster | `n` s × 100 left. `o` who it is on | stand-in |
+| **Piston Fist, and an empty Graviton Caster** (`w` = `piston`, `graviton`) | | | | |
+| It goes out, or the pulse does | `punch` | Once. Out in 0.07 s, back in half a second | `o` who it hit | stand-in |
+| **Thunder Maul** (`w` = `maul`) | | | | |
+| It comes down | `slam` | 0.4 s after the click. **The biggest thing anybody can swing**, with a storm in it | `n` how wide, tiles × 100 | stand-in |
+| **Graviton Caster** (`w` = `graviton`) | | | | |
 | It is pulling at something | `suck` | Every 0.3 s for as long as it is | | stand-in |
 | It has it | `grip` | Once. It holds for as long as the button is down. `lapse` when it is dropped | | stand-in |
-| It lets it have it | `fling` | Once | `n` what, a place in `THINGS` | stand-in |
-| **Bubble Tea** (`w` = `tea`) | | | | |
-| It has gone down | `gulp` | 1.2 s after the button | `n` how much is round them now | stand-in |
-| The bubble goes | `pop` | On the hit that finishes it | | stand-in |
-| **Vanishing Cream** (`w` = `cream`) | | | | |
-| They are not there | `vanish` | Once | | stand-in |
-| They are | `seen` | 9 s later. Only they are told | | stand-in |
-| **Somebody's Beehive** (`w` = `hive`) | | | | |
-| It breaks | `swarm` | Once. 7.5 s of bees follow, and `lapse` when they go home | `n` s × 100 | stand-in |
+| It launches it | `fling` | Once | `n` what, a place in `THINGS` | stand-in |
+| **Aegis Flask** (`w` = `aegis`) | | | | |
+| The shield goes up | `gulp` | 1.2 s after the button | `n` how much is round them now | stand-in |
+| It breaks | `pop` | On the hit that finishes it | | stand-in |
+| **Veil Potion** (`w` = `veil`) | | | | |
+| They disappear | `vanish` | Once | | stand-in |
+| They are back | `seen` | 9 s later. Only they are told | | stand-in |
+| **Hornet Nest** (`w` = `hive`) | | | | |
+| It breaks | `swarm` | Once. 7.5 s of hornets follow, and `lapse` when they go | `n` s × 100 | stand-in |
 | One of them gets somebody | `sting` | Two or three a second at most. A `hit` of kind `bite` comes with it | `o` whom | stand-in |
-| **Breaking News** (`w` = `news`) | | | | |
-| The helicopter comes | `air` | Once. 9 s of it overhead, and `lapse` when it goes | `n` s × 100 | stand-in |
-| **Closing Time** (`w` = `lastcall`) | | | | |
-| The bell | `toll` | Once a second for ten seconds, everywhere, at full volume. `lapse` if somebody stops it | `n` seconds left, 10 to 1 | stand-in |
-| Time | `last` | Once | | stand-in |
+| **Nightjar Gunship** (`w` = `gunship`) | | | | |
+| It comes in | `air` | Once. 9 s of it overhead, and `lapse` when it goes | `n` s × 100 | stand-in |
+| **Zero Hour** (`w` = `zerohour`) | | | | |
+| The countdown | `toll` | Once a second for ten seconds, everywhere, at full volume. `lapse` if somebody stops it | `n` seconds left, 10 to 1 | stand-in |
+| Zero | `last` | Once | | stand-in |
 
 ## Audio 6
 

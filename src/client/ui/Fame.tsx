@@ -7,11 +7,11 @@ import { useApp } from '../store.ts';
 import { me, useFrame } from './frame.ts';
 
 let rung: (by: number, left: number) => void = () => {};
-/** The bell: whose it is, and how long everybody has. Nobody, if it has been stopped. */
+/** Zero Hour: whose it is, and how long everybody has. Nobody (-1) if it has been stopped, and -2 when it has not. */
 export const hudRung = (by: number, left: number) => rung(by, left);
 
-/** The view out of a helicopter, as it goes out. */
-export function OnAir() {
+/** Down the sights of a gunship. */
+export function Gunner() {
   const clock = useRef<HTMLElement | null>(null);
   const since = useRef(0);
   const [live, setLive] = useState(false);
@@ -27,12 +27,16 @@ export function OnAir() {
   });
   if (!live) return null;
   return (
-    <div className="live">
-      <strong className="on-air">Live</strong>
-      <div className="lower-third">
-        <strong>Papers delivered to local owls</strong>
+    <div className="gunner">
+      <i className="gun-corner a" />
+      <i className="gun-corner b" />
+      <i className="gun-corner c" />
+      <i className="gun-corner d" />
+      <i className="gun-cross" />
+      <div className="gunner-info">
+        <strong>Nightjar</strong>
         <span>
-          Move the light. <kbd>{prompt('attack', pad)}</kbd> drop them <kbd>{prompt('jump', pad)}</kbd> hang up
+          Move to aim <kbd>{prompt('attack', pad)}</kbd> fire <kbd>{prompt('jump', pad)}</kbd> leave
         </span>
         <i ref={clock} />
       </div>
@@ -40,13 +44,15 @@ export function OnAir() {
   );
 }
 
-/** Ten seconds, and whose fault it is. */
-export function ClosingTime({ room }: { room: RoomView }) {
+/** Ten seconds, and who to stop. */
+export function ZeroHour({ room }: { room: RoomView }) {
+  const [white, setWhite] = useState(0);
   const [bell, setBell] = useState<{ by: number; left: number } | null>(null);
   useEffect(() => {
     let over: ReturnType<typeof setTimeout>;
     rung = (by, left) => {
       clearTimeout(over);
+      if (by === -2) setWhite((n) => n + 1);
       setBell(by < 0 ? null : { by, left });
       // If nobody says otherwise, it has been dealt with.
       if (by >= 0) over = setTimeout(() => setBell(null), 1600);
@@ -56,16 +62,20 @@ export function ClosingTime({ room }: { room: RoomView }) {
       rung = () => {};
     };
   }, []);
-  if (!bell) return null;
+  const out = white ? <div key={white} className="whiteout" /> : null;
+  if (!bell) return out;
   const yours = bell.by === game.slot;
   const who = room.players.find((p) => p.slot === bell.by)?.name ?? 'Somebody';
   return (
-    <div className={`closing${yours ? ' closing-yours' : ''}${bell.left <= 3 ? ' closing-soon' : ''}`} role="status">
-      <strong key={bell.left}>{bell.left}</strong>
-      <p>
-        <em>Closing time</em>
-        <span>{yours ? 'Stay standing' : `${who} rang the bell. Stop them`}</span>
-      </p>
-    </div>
+    <>
+      {out}
+      <div className={`zero${yours ? ' zero-yours' : ''}${bell.left <= 3 ? ' zero-soon' : ''}`} role="status">
+        <strong key={bell.left}>{`0:${String(bell.left).padStart(2, '0')}`}</strong>
+        <p>
+          <em>Zero Hour</em>
+          <span>{yours ? 'Stay alive' : `Stop ${who}`}</span>
+        </p>
+      </div>
+    </>
   );
 }

@@ -1170,7 +1170,8 @@ export class Stage3 implements StageLike {
           const near = e.p === mine || e.by === mine;
           if (e.g) this.fame.soak(e.p);
           if (e.by === mine && e.p !== mine && aimed(at(mine)?.weapon)) overlay.sights.landed(!!e.c || e.d >= 90);
-          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine);
+          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine, e.w !== undefined);
+          if (e.w !== undefined) this.fame.land(e, calm);
           act(e.p)?.onHit(e.d, f, e.m, a);
           const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';
           if (swung && e.by >= 0 && e.by !== e.p) act(e.by)?.onConnect(f);
@@ -1180,7 +1181,9 @@ export class Stage3 implements StageLike {
           // Numbers are for the two people involved, and only when they count.
           if (near && !this.idle && e.by !== e.p) overlay.grudges.hit(e.p === mine ? e.by : e.p);
           if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
-          if (kind === 'crack' && f > 24 && (near || mine < 0)) {
+          if (e.w !== undefined) {
+            // A number says enough.
+          } else if (kind === 'crack' && f > 24 && (near || mine < 0)) {
             // Out of the park.
             overlay.say('HOME RUN', x, y, z + 1.4, '#ffd23f', 0.85);
             fx.ring(x, y, 2.6, '#fff1c9', 0.3, z + 0.8);

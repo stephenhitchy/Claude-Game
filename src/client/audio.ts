@@ -548,80 +548,106 @@ export const sfx = {
    */
   act: (s: ActId, n: number, k: number, id: WeaponId | null = null) => {
     switch (s) {
-      // The Hall of Fame (HALL_OF_FAME.md). Stand-ins as well, every one of them.
+      // The Hall of Fame (HALL_OF_FAME.md). Stand-ins as well, every one of them: heavy, and none of them a joke.
       case 'shot':
-        if (id === 'gunship') return every('papers', 90) ? hiss({ from: 1500, to: 260, len: 0.12, gain: 0.24 * k }) : undefined;
+        if (id === 'gunship') {
+          if (!every('cannon', 80)) return;
+          tone({ f: vary(105), to: 34, type: 'sine', len: 0.2, gain: 0.62 * k });
+          return hiss({ from: 2200, to: 180, len: 0.2, gain: 0.42 * k, type: 'lowpass' });
+        }
         if (id === 'aurum') {
-          if (!every('staple', 70)) return;
-          tone({ f: vary(1700), to: 700, type: 'square', len: 0.03, gain: 0.13 * k });
-          return hiss({ from: 3400, to: 900, len: 0.05, gain: 0.34 * k });
+          if (!every('rifle', 70)) return;
+          tone({ f: vary(230, 0.05), to: 70, type: 'triangle', len: 0.07, gain: 0.5 * k });
+          hiss({ from: 5200, to: 700, len: 0.07, gain: 0.5 * k, attack: 0.002 });
+          return hiss({ from: 900, to: 260, at: 0.03, len: 0.16, gain: 0.12 * k });
         }
         if (id === 'sniper') {
-          hiss({ from: 7000, to: 180, len: 0.3, gain: 0.95 * k, attack: 0.002 });
-          tone({ f: 170, to: 38, type: 'sine', len: 0.26, gain: 0.8 * k });
-          // It takes a while to come back from the other side of town.
-          return hiss({ from: 900, to: 160, at: 0.12, len: 0.9, gain: 0.16 * k, attack: 0.1 });
+          hiss({ from: 8000, to: 180, len: 0.34, gain: 1 * k, attack: 0.002 });
+          tone({ f: 170, to: 32, type: 'sine', len: 0.36, gain: 1 * k });
+          // It comes back from the far side of town, and then there is the bolt.
+          hiss({ from: 1000, to: 140, at: 0.12, len: 1.2, gain: 0.2 * k, attack: 0.1 });
+          return [0.5, 0.72].forEach((at, i) => tone({ f: 1500 - i * 380, to: 700, at, type: 'square', len: 0.03, gain: 0.09 * k }));
         }
-        tone({ f: vary(560), to: 85, type: 'sine', len: 0.12, gain: 0.85 * k });
-        hiss({ from: 3600, to: 400, len: 0.1, gain: 0.6 * k });
-        return hiss({ from: 7000, to: 4200, at: 0.05, len: 0.4, gain: 0.1 * k });
+        tone({ f: vary(210, 0.05), to: 36, type: 'sine', len: 0.26, gain: 1 * k });
+        hiss({ from: 6500, to: 260, len: 0.2, gain: 0.85 * k, attack: 0.002 });
+        return hiss({ from: 800, to: 160, at: 0.08, len: 0.6, gain: 0.16 * k, attack: 0.06 });
       case 'scope':
-        return every('scope', 200) ? tone({ f: 880, to: 1250, len: 0.05, gain: 0.07 * k }) : undefined;
+        return every('scope', 200) ? hiss({ from: 1600, to: 3200, len: 0.05, gain: 0.12 * k }) : undefined;
       case 'charge':
         // Five steps up, over as long as it takes.
-        return [0, 1, 2, 3, 4].forEach((i) => tone({ f: 220 * 1.5 ** i, to: 240 * 1.5 ** i, type: 'sawtooth', at: (i * n) / 500, len: 0.16, gain: (0.05 + i * 0.016) * k }));
+        tone({ f: 55, to: 110, type: 'sawtooth', len: n / 100, gain: 0.1 * k, attack: 0.2 });
+        return [0, 1, 2, 3, 4].forEach((i) => tone({ f: 165 * 1.5 ** i, to: 180 * 1.5 ** i, type: 'sawtooth', at: (i * n) / 500, len: n / 480, gain: (0.035 + i * 0.013) * k, attack: 0.05 }));
       case 'beam':
-        tone({ f: 1900, to: 90, type: 'sawtooth', len: 0.55, gain: 0.34 * k });
-        tone({ f: 95, to: 30, type: 'sine', len: 0.6, gain: 1 * k });
-        return hiss({ from: 5200, to: 300, len: 0.6, gain: 0.6 * k });
+        tone({ f: 1500, to: 70, type: 'sawtooth', len: 0.7, gain: 0.34 * k });
+        tone({ f: 90, to: 26, type: 'sine', len: 0.9, gain: 1.1 * k });
+        hiss({ from: 6000, to: 200, len: 0.8, gain: 0.7 * k });
+        return hiss({ from: 700, to: 90, at: 0.3, len: 1.1, gain: 0.25 * k, type: 'lowpass' });
       case 'draw':
-        return hiss({ from: 260, to: 900, len: Math.min(1, n / 100), gain: 0.12 * k, attack: 0.3 });
+        return hiss({ from: 220, to: 700, len: Math.min(1, n / 100), gain: 0.11 * k, attack: 0.3 });
       case 'loose':
-        tone({ f: 300 + n * 2, to: 150, type: 'triangle', len: 0.14, gain: (0.15 + n / 400) * k, vib: [38, 24] });
-        return hiss({ from: 2600, to: 900, len: 0.12, gain: 0.2 * k });
+        tone({ f: 170 + n * 0.8, to: 90, type: 'triangle', len: 0.2, gain: (0.2 + n / 350) * k });
+        return hiss({ from: 3200, to: 700, len: 0.2, gain: (0.12 + n / 700) * k });
       case 'stuck':
-        tone({ f: 190, to: 90, type: 'sine', len: 0.1, gain: 0.5 * k });
-        return [0.3, 0.62, 0.9, 1.12, 1.28, 1.4, 1.5, 1.58].forEach((at) => tone({ f: 1320, at, type: 'square', len: 0.04, gain: 0.09 * k }));
+        clang(vary(900, 0.05), 0.35 * k, 0.16);
+        hiss({ from: 2600, to: 5200, len: 1.5, gain: 0.09 * k, attack: 0.4 });
+        return [0.3, 0.62, 0.9, 1.12, 1.28, 1.4, 1.5, 1.58].forEach((at) => tone({ f: 1760, at, type: 'sine', len: 0.045, gain: 0.13 * k }));
       case 'punch':
-        if (id === 'graviton') return hiss({ from: 260, to: 2600, len: 0.34, gain: 0.7 * k });
-        tone({ f: 150, to: 640, type: 'sine', len: 0.34, gain: 0.45 * k, vib: [26, 60] });
-        return hiss({ from: 900, to: 2400, len: 0.09, gain: 0.35 * k });
+        if (id === 'graviton') {
+          tone({ f: 90, to: 300, type: 'sine', len: 0.22, gain: 0.5 * k });
+          return hiss({ from: 260, to: 2600, len: 0.34, gain: 0.6 * k });
+        }
+        hiss({ from: 3800, to: 600, len: 0.12, gain: 0.55 * k, attack: 0.002 });
+        clang(vary(240, 0.05), 0.5 * k, 0.3);
+        tone({ f: 130, to: 42, type: 'sine', len: 0.18, gain: 0.8 * k });
+        // Wound back in.
+        return hiss({ from: 700, to: 1900, at: 0.2, len: 0.34, gain: 0.14 * k });
       case 'slam':
-        tone({ f: 110, to: 28, type: 'sine', len: 0.5, gain: 1.1 * k });
-        tone({ f: 420, to: 160, type: 'triangle', len: 0.12, gain: 0.7 * k });
-        return hiss({ from: 1600, to: 90, len: 0.5, gain: 0.7 * k, type: 'lowpass' });
+        tone({ f: 100, to: 24, type: 'sine', len: 0.8, gain: 1.2 * k });
+        hiss({ from: 5200, to: 90, len: 0.28, gain: 0.8 * k, attack: 0.002 });
+        clang(130, 0.7 * k, 0.9);
+        // The storm goes on for a moment after the hammer has stopped.
+        hiss({ from: 420, to: 60, at: 0.15, len: 1.4, gain: 0.45 * k, type: 'lowpass', attack: 0.12 });
+        return [0.06, 0.14, 0.24].forEach((at) => hiss({ from: 7000, to: 2400, at, len: 0.05, gain: 0.32 * k, attack: 0.002 }));
       case 'suck':
-        return every('suck', 260) ? hiss({ from: 1900, to: 420, len: 0.32, gain: 0.26 * k, attack: 0.08 }) : undefined;
+        if (!every('suck', 260)) return;
+        tone({ f: 62, to: 92, type: 'sawtooth', len: 0.34, gain: 0.12 * k, attack: 0.08 });
+        return hiss({ from: 1500, to: 380, len: 0.32, gain: 0.16 * k, attack: 0.08 });
       case 'grip':
-        tone({ f: 120, to: 240, type: 'square', len: 0.12, gain: 0.2 * k });
-        return tone({ f: 92, type: 'sawtooth', at: 0.1, len: 0.5, gain: 0.07 * k, vib: [9, 8] });
+        tone({ f: 220, to: 70, type: 'sine', len: 0.22, gain: 0.55 * k });
+        return tone({ f: 74, type: 'sawtooth', at: 0.08, len: 0.7, gain: 0.1 * k, vib: [7, 5] });
       case 'fling':
-        hiss({ from: 300, to: 3200, len: 0.3, gain: 0.75 * k });
-        return tone({ f: 130, to: 420, type: 'triangle', len: 0.2, gain: 0.6 * k });
+        tone({ f: 70, to: 260, type: 'sine', len: 0.12, gain: 0.7 * k });
+        tone({ f: 260, to: 34, type: 'sine', at: 0.1, len: 0.34, gain: 0.9 * k });
+        return hiss({ from: 400, to: 4200, len: 0.3, gain: 0.7 * k });
       case 'gulp':
-        [0, 0.13].forEach((at) => tone({ f: 260, to: 520, at, type: 'sine', len: 0.1, gain: 0.3 * k }));
-        return tone({ f: 620, to: 1240, at: 0.3, type: 'sine', len: 0.4, gain: 0.16 * k });
+        [220, 330, 440, 660].forEach((f, i) => tone({ f, to: f * 1.02, at: i * 0.07, type: 'triangle', len: 0.42, gain: 0.13 * k, attack: 0.03 }));
+        return hiss({ from: 900, to: 5200, len: 0.45, gain: 0.14 * k, attack: 0.2 });
       case 'pop':
-        tone({ f: 900, to: 240, type: 'sine', len: 0.08, gain: 0.5 * k });
-        return [1700, 1300, 2100].forEach((f, i) => tone({ f, to: f * 0.7, at: 0.05 + i * 0.05, type: 'sine', len: 0.09, gain: 0.1 * k }));
+        hiss({ from: 8000, to: 1600, len: 0.26, gain: 0.7 * k, attack: 0.002 });
+        tone({ f: 520, to: 90, type: 'sawtooth', len: 0.3, gain: 0.22 * k });
+        return [3100, 2500, 3700, 2100].forEach((f, i) => tone({ f, at: 0.03 + i * 0.035, type: 'sine', len: 0.12, gain: 0.08 * k }));
       case 'vanish':
-        return [880, 1108, 1318, 1760].forEach((f, i) => tone({ f, at: i * 0.07, type: 'sine', len: 0.22, gain: (0.12 - i * 0.022) * k }));
+        tone({ f: 660, to: 110, type: 'sine', len: 0.7, gain: 0.2 * k, attack: 0.05 });
+        return hiss({ from: 5200, to: 300, len: 0.8, gain: 0.2 * k, attack: 0.08 });
       case 'seen':
-        return [1318, 988, 740].forEach((f, i) => tone({ f, at: i * 0.06, type: 'sine', len: 0.16, gain: 0.09 * k }));
+        return hiss({ from: 300, to: 4200, len: 0.4, gain: 0.18 * k, attack: 0.2 });
       case 'swarm':
-        return [184, 197, 211].forEach((f, i) => tone({ f, type: 'sawtooth', at: i * 0.05, len: 1.4, gain: 0.07 * k, attack: 0.2, vib: [13 + i * 3, 14] }));
+        hiss({ from: 2600, to: 400, len: 0.2, gain: 0.5 * k });
+        return [112, 119, 171].forEach((f, i) => tone({ f, type: 'sawtooth', at: i * 0.05, len: 1.7, gain: 0.09 * k, attack: 0.25, vib: [17 + i * 5, 11] }));
       case 'sting':
-        return tone({ f: 240, to: 330, type: 'sawtooth', len: 0.09, gain: 0.13 * k, vib: [30, 24] });
+        return tone({ f: 170, to: 260, type: 'sawtooth', len: 0.1, gain: 0.16 * k, vib: [34, 24] });
       case 'air':
-        // Somebody has told it to come lower.
-        return Array.from({ length: 16 }, (_, i) => hiss({ from: 260, to: 120, at: i * 0.085, len: 0.07, gain: Math.min(0.42, 0.08 + i * 0.03) * k, type: 'lowpass' }));
+        // Closer, and closer.
+        return Array.from({ length: 22 }, (_, i) => hiss({ from: 210, to: 90, at: i * 0.075, len: 0.065, gain: Math.min(0.55, 0.06 + i * 0.026) * k, type: 'lowpass' }));
       case 'toll':
-        clang(n <= 3 ? 620 : 520, 0.9 * k, 1.1);
-        return n >= 10 ? [0.28, 0.56].forEach((at) => tone({ f: 1040, at, type: 'triangle', len: 0.5, gain: 0.2 * k })) : undefined;
+        // Two notes and nothing friendly about either. Higher for the last three.
+        [n <= 3 ? 880 : 587, n <= 3 ? 880 : 440].forEach((f, i) => tone({ f, at: i * 0.17, type: 'square', len: 0.15, gain: 0.12 * k }));
+        tone({ f: 55, type: 'sine', len: 0.4, gain: 0.5 * k });
+        return n >= 10 ? tone({ f: 220, to: 660, type: 'sawtooth', at: 0.1, len: 0.8, gain: 0.12 * k, attack: 0.3 }) : undefined;
       case 'last':
-        tone({ f: 70, to: 22, type: 'sine', len: 1.6, gain: 1.2 * k });
-        hiss({ from: 3000, to: 50, len: 1.8, gain: 1 * k, type: 'lowpass', attack: 0.02 });
-        return clang(260, 1 * k, 2.4);
+        tone({ f: 64, to: 20, type: 'sine', len: 2.4, gain: 1.3 * k });
+        hiss({ from: 7000, to: 40, len: 2.6, gain: 1.1 * k, type: 'lowpass', attack: 0.01 });
+        return hiss({ from: 900, to: 60, at: 0.4, len: 2.6, gain: 0.5 * k, type: 'lowpass', attack: 0.3 });
       case 'open':
         hiss({ from: 500, to: 2600, len: 0.12, gain: 0.4 * k });
         return tone({ f: 210, to: 330, type: 'triangle', len: 0.1, gain: 0.3 * k });

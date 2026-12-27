@@ -36,9 +36,11 @@ const ribbon = (() => {
   g.setIndex(idx);
   return g;
 })();
-/** What a bow is strung with, if it is that sort of bow. */
-const cord = new CylinderGeometry(0.011, 0.011, 1, 5);
-const elastic = new MeshBasicMaterial({ color: '#e0482f' });
+/** How far in front of the grip the end of it is. */
+const REACH: Record<string, number> = { sniper: 1.24, lance: 0.94, magnum: 0.74, aurum: 0.76, graviton: 0.6, piston: 0.42 };
+/** What a bow is strung with, if it is this one: moonlight. */
+const cord = new CylinderGeometry(0.009, 0.009, 1, 5);
+const moonlight = new MeshBasicMaterial({ color: '#e4f3ff' });
 const trailMaterial = (color: string) => {
   const m = new MeshBasicMaterial({ color: new Color(color).lerp(new Color('#ffffff'), 0.62), transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
   const u = { uFrom: { value: 0 }, uTo: { value: 0 }, uIn: { value: 0.4 }, uOut: { value: 1 }, uTilt: { value: 0 } };
@@ -800,7 +802,7 @@ export class Actor {
   }
   private dt = 0;
   private level = 0;
-  private string: { up: Mesh; down: Mesh; pencil: Mesh } | null = null;
+  private string: { up: Mesh; down: Mesh; arrow: Mesh } | null = null;
   /** Something that is pointed. It stays where they are looking, and pushes back. */
   private point(w: { id: WeaponId; mesh: Mesh }, o: OwlView, aim: number): void {
     const { grip } = this.persona;
@@ -824,34 +826,34 @@ export class Actor {
     mesh.position.set(0, (id === 'bow' ? -0.28 : -0.2) * k, 0);
     if (id === 'bow') this.pull(mesh, o);
     this.model.updateMatrixWorld(true);
-    this.muzzle.set(0, id === 'bow' ? 0.28 : 0.35, id === 'sniper' ? 1.0 : 0.62).applyMatrix4(mesh.matrixWorld);
+    this.muzzle.set(0, id === 'bow' ? 0.28 : 0.35, REACH[id] ?? 0.62).applyMatrix4(mesh.matrixWorld);
     this.reach('R');
     this.reach('L');
   }
-  /** The elastic goes back as far as it has been pulled, and the pencil goes with it. */
+  /** The string goes back as far as it has been pulled, and the arrow goes with it. */
   private pull(mesh: Mesh, o: OwlView): void {
     if (!this.string || this.string.up.parent !== mesh) {
       const thread = (): Mesh => {
-        const m = new Mesh(cord, elastic);
+        const m = new Mesh(cord, moonlight);
         mesh.add(m);
         return m;
       };
-      const pencil = new Mesh(this.lib.props.get('arrow'), this.propToy);
-      mesh.add(pencil);
-      this.string = { up: thread(), down: thread(), pencil };
+      const arrow = new Mesh(this.lib.props.get('arrow'), this.propToy);
+      mesh.add(arrow);
+      this.string = { up: thread(), down: thread(), arrow };
     }
     const k = o.aiming ? Math.min(1, this.aiming / weapon('bow').windup) : 0;
     const eased = 1 - (1 - k) ** 2;
     const shake = k >= 1 ? (Math.random() - 0.5) * 0.012 : 0;
     const back = -0.05 - 0.46 * eased;
-    const { up, down, pencil } = this.string;
+    const { up, down, arrow } = this.string;
     for (const [m, y] of [[up, 0.455], [down, -0.455]] as const) {
       m.position.set(0, 0.28 + y / 2, back / 2);
       m.scale.set(1, Math.hypot(y, back), 1);
       m.rotation.x = Math.atan2(back, -y);
     }
-    pencil.visible = this.brain.recoil < 0.05;
-    pencil.position.set(shake, 0.28 + shake, back + 0.32);
+    arrow.visible = this.brain.recoil < 0.05;
+    arrow.position.set(shake, 0.28 + shake, back + 0.32);
   }
   private canopy = 0;
   private squeeze = 1;
@@ -970,15 +972,16 @@ export class Actor {
     const size = (id === 'zerohour' ? 0.95 : 0.8) * (o.giant ? 1.3 : 1);
     mesh.scale.setScalar(size * Math.min(1, k * 7 + 0.2, (1 - k) * 9 + 0.1));
     const lift = Math.min(1, k * 4);
-    const ring = id === 'zerohour' ? Math.sin(k * 34) * 0.5 * lift : 0;
-    const tip = id === 'aegis' ? 0.55 * Math.min(1, Math.max(0, k * 5 - 1)) : 0;
-    this.hand.position.set(-0.1 * (1 - lift), grip.y - 0.05 + 0.24 * lift + (id === 'veil' ? Math.sin(k * 26) * 0.05 : 0) + this.eased.lift, grip.r * (id === 'gunship' ? 0.62 : 0.8));
-    this.hand.rotation.set(-tip * 0.6, 0, ring, 'YXZ');
+    // A potion is drunk. The other two are held out in front, where both hands can get at them.
+    const drunk = id === 'aegis' || id === 'veil';
+    const tip = drunk ? 0.75 * Math.min(1, Math.max(0, k * 5 - 1)) : 0;
+    this.hand.position.set(-0.1 * (1 - lift), grip.y - (drunk ? 0.05 : 0.2) + 0.24 * lift + this.eased.lift, grip.r * (drunk ? 0.8 : 0.95));
+    this.hand.rotation.set(-tip * 0.6, drunk ? 0 : Math.PI, 0, 'YXZ');
     mesh.rotation.set(0, 0, 0);
     mesh.position.set(0, -0.1, 0);
     this.model.updateMatrixWorld(true);
     this.reach('R');
-    if (id !== 'gunship') this.reach('L');
+    this.reach('L');
   }
   private reach(side: 'L' | 'R'): void {
     const b = this.rig.get(`wing${side}`);

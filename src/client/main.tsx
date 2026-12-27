@@ -212,9 +212,10 @@ function react(e: RoundEvent, voiced = false, map?: string): void {
       break;
     case 'act':
       if (e.s === 'toll') hudRung(e.p, e.n ?? 0);
-      else if (e.s === 'last' || (e.s === 'lapse' && weaponFromCode(e.w) === 'zerohour')) {
+      else if (e.s === 'last') hudRung(isCalm() ? -1 : -2, 0);
+      else if (e.s === 'lapse' && weaponFromCode(e.w) === 'zerohour') {
         hudRung(-1, 0);
-        if (e.s === 'lapse') hudBanner('Closing time has been called off', 'odd');
+        hudBanner('Zero Hour stopped', 'gem');
       }
       break;
     case 'boom': {

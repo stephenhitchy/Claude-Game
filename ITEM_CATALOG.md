@@ -24,20 +24,20 @@ How things work is in WEAPONS.md. What makes a noise is in AUDIO_EVENTS.md. When
 | **Office Chair** | `chair` | Uncommon | Implemented |
 | **Return Label** | `label` | Rare | Implemented |
 | **Emotional Support Goose** | `goose` | Epic | Implemented |
-| **The Gavel** | `gavel` | Epic | Implemented |
-| **Laser Pointer** | `pointer` | Legendary | Implemented |
-| **Sticky Bun** | `bun` | Uncommon | Implemented |
-| **The Birdwatcher** | `birder` | Epic | Implemented |
-| **Breaking News** | `news` | Legendary | Implemented |
-| **Closing Time** | `lastcall` | Legendary | Implemented |
-| **Coat Hanger Bow** | `bow` | Common | Implemented |
-| **Vanishing Cream** | `cream` | Rare | Implemented |
-| **The Magnum** | `magnum` | Rare | Implemented |
-| **Reversible Vacuum** | `vacuum` | Rare | Implemented |
-| **The Golden Stapler** | `stapler` | Legendary | Implemented |
-| **Bubble Tea** | `tea` | Uncommon | Implemented |
-| **Boxing Glove on a Spring** | `glove` | Common | Implemented |
-| **Somebody's Beehive** | `hive` | Uncommon | Implemented |
+| **Thunder Maul** | `maul` | Epic | Implemented |
+| **Sunlance** | `lance` | Legendary | Implemented |
+| **Comet Charge** | `comet` | Uncommon | Implemented |
+| **Longwatch Rifle** | `sniper` | Epic | Implemented |
+| **Nightjar Gunship** | `gunship` | Legendary | Implemented |
+| **Zero Hour** | `zerohour` | Legendary | Implemented |
+| **Moonstring Bow** | `bow` | Common | Implemented |
+| **Veil Potion** | `veil` | Rare | Implemented |
+| **Midnight Magnum** | `magnum` | Rare | Implemented |
+| **Graviton Caster** | `graviton` | Rare | Implemented |
+| **Aurum Rifle** | `aurum` | Legendary | Implemented |
+| **Aegis Flask** | `aegis` | Uncommon | Implemented |
+| **Piston Fist** | `piston` | Common | Implemented |
+| **Hornet Nest** | `hive` | Uncommon | Implemented |
 | Industrial Banana Peel | `banana` (kept for it) | Common | Proposed |
 | Fire Extinguisher | `extinguisher` (kept for it) | Common | Proposed |
 | Bear Trap | `trap` (kept for it) | Uncommon | Proposed |
@@ -452,38 +452,38 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Audio now | **Recordings** (`detail-goose-*`). The 280 ms intake precedes the honk |
 | Left to do | More things to be against, whenever somebody thinks of one (`GRUDGES`) |
 
-## The Gavel (`gavel`)
+## Thunder Maul (`maul`)
 
-*Brings the room to order, and then out of the room. Whatever was flying at you is overruled. Swung in the air, it appeals to a higher court.*
+*A war hammer with a storm shut inside its head. It clears the ground around you, and turns back anything in the air.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Epic |
-| Primary | Up over the head and down in front. Everybody within three tiles leaves, whoever is right under it most of all. In the air it goes off under you, and you go up |
+| Primary | Up over the head and down in front. Everybody within three tiles is thrown, whoever is right under it hardest of all. In the air it goes off under you, and you go up |
 | Secondary | None |
 | Charges | 6 |
 | Damage | 64 |
 | Knockback | 21 along, 12 up. Outward from where it lands, less at the edge |
 | Cooldown | 0.85 s, after a wind-up of 0.4 s |
 | Mutations | giant |
-| With the world | Whatever was flying at you goes back the way you are facing: ducks, bottles, pencils, buns, cars. Knocks over lamps, breaks floors that can break, sets off drains |
-| With other items | Sends anything thrown back. Held in a chair, it sends the chair |
-| Counterplay | It takes nearly half a second to come down. Be in the air, or be somewhere else. |
-| Animations | The wind-up over the head, the slam, a crack in the road |
+| With the world | Whatever was flying at you goes back the way you are facing: ducks, bottles, arrows, charges, cars. Knocks over lamps, breaks floors that can break, sets off drains |
+| With other items | Turns back anything thrown. Used from a chair, it sends the chair |
+| Counterplay | It takes nearly half a second to land. Jump over the wave, or stay out of reach. |
+| Animations | The wind-up over the head, the slam, lightning along the ground, a crack in the road |
 | Audio events | `swing`, `act` `slam`, `hit` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Laser Pointer (`pointer`)
+## Sunlance (`lance`)
 
-*For presentations. Hold it on somebody for a second and a half and it makes its point, through them, through whoever is behind them, and through the car.*
+*A shoulder cannon that takes a second and a half to charge, and then burns through everything in front of it.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Legendary |
-| Primary | Hold it for a second and a half with a red line on them, and then it goes through them, whoever is behind them, and everything loose in between. Letting go early costs nothing |
+| Primary | Hold for a second and a half with a line of light on the target, and then it burns through them, whoever is behind them, and everything loose in between. Letting go early costs nothing |
 | Secondary | None |
 | Charges | 3 |
 | Damage | 190 |
@@ -492,21 +492,21 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Mutations | none |
 | With the world | Goes through people and things and stops at walls. Whatever it hits is burnt, broken or on its way |
 | With other items | An umbrella takes about half of it. Knocks ducks and bottles off course |
-| Counterplay | There is a red line on you and it hums. Move, or hit them before it finishes. |
+| Counterplay | A line of light marks the target while it charges. Break the line, or hit them first. |
 | Animations | Held level and shaking, the line getting brighter, the beam |
 | Audio events | `act` `charge`, `beam`, `lapse` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | The hum should stop when somebody lets go early. The stand-in does not |
 
-## Sticky Bun (`bun`)
+## Comet Charge (`comet`)
 
-*Extra icing. It stays on whatever it touches, and then it goes off. If that is you, somebody nearby would like to hear about it.*
+*Burns onto whatever it touches and goes with it. The blast follows in less than two seconds.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Uncommon |
-| Primary | Throws it. It stays on whoever or whatever it touches first, and goes off 1.7 seconds later |
+| Primary | Throws it. It sticks to whoever or whatever it touches first, and goes off 1.7 seconds later |
 | Secondary | None |
 | Charges | 3 |
 | Damage | 78. 55 more for whoever is wearing it |
@@ -514,114 +514,114 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Cooldown | 0.65 s, after a wind-up of 0.1 s |
 | Mutations | giant, triplets |
 | With the world | Sticks to people, cars, carts, lamps, walls and floors, and goes wherever they go |
-| With other items | Water takes it off. It rides on a cart, a chair or a goose until it does not. A bat, a pan, the gavel and the umbrella turn it round while it is in the air |
-| Counterplay | If it is on you, water takes it off. Or go and stand next to whoever threw it. |
-| Animations | The throw, the bun riding along and blinking |
+| With other items | Water takes it off. It rides on a cart, a chair or a goose until it does not. The bat, the pan, the maul and the umbrella turn it round while it is in the air |
+| Counterplay | If it is on you, get to water, or take it back to whoever threw it. |
+| Animations | The throw with fire behind it, and a pulse that gets faster |
 | Audio events | `toss`, `act` `stuck`, `lapse`, `boom` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings. The blast is a recording |
 | Left to do | Nothing |
 
-## The Birdwatcher (`birder`)
+## Longwatch Rifle (`sniper`)
 
-*For looking at owls from a long way away. One look at a time, and they feel every one. Through the scope it does not miss. You do.*
+*A bolt-action rifle with the reach of the whole map. Two clean hits through the scope end a fight.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Epic |
 | Primary | One very straight shot, through one owl and into the next. Then more than a second before another |
-| Secondary | Hold it to look through it: four times nearer from behind, and the camera leans down the street from above. A sixth of a second after it is up it is exact, and hits for 65% more. You walk slowly |
+| Secondary | Hold it for the scope: two and a half times closer from behind, and the camera leans down the street from above. A sixth of a second after it is up it is exact, and hits for 65% more. You walk slowly |
 | Charges | 5 |
 | Damage | 100. 165 through the scope. A third more for somebody in the air |
 | Knockback | 17 along, 6 up |
 | Cooldown | 1.25 s, after a wind-up of 0.03 s |
 | Mutations | none |
 | With the world | Stops at walls. Knocks loose things over from across the map. Aims itself at somebody on another floor |
-| With other items | An umbrella stops it. Knocks ducks, bottles and buns off course |
-| Counterplay | The lens flashes when it is up. Get close, where it is only a long stick. From close it is wide of the mark. |
-| Animations | Held up to the eye, the recoil, a flash on the lens that everybody else can see |
+| With other items | An umbrella stops it. Knocks ducks, bottles and charges off course |
+| Counterplay | The scope glints when it is up. Close the distance and it is at its worst. Without the scope it is not accurate. |
+| Animations | Held up to the eye, the recoil, a trail that hangs in the air, a glint on the lens that everybody else can see |
 | Audio events | `swing`, `act` `scope`, `shot`, `hit` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Breaking News (`news`)
+## Nightjar Gunship (`gunship`)
 
-*A helicopter, a crew, and nine seconds of tomorrow's papers, delivered. You stand there with the telephone and tell them where.*
+*Calls a gunship over the battlefield. You are on its cannon for nine seconds.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Legendary |
-| Primary | Q calls a helicopter. For nine seconds you stand where you are, WASD moves the light, and the click drops newspapers in it, six a second |
-| Secondary | Jump hangs up |
+| Primary | Q calls it. For nine seconds you stand where you are, moving aims its cannon, and holding the click fires, six rounds a second |
+| Secondary | Jump leaves it early |
 | Charges | 1 |
-| Damage | 25. Each paper. Less at the edge of the light |
+| Damage | 25. Each round. Less at the edge of the circle |
 | Knockback | 2.6 along, 2.4 up |
 | Cooldown | 1.2 s, after a wind-up of 0.7 s |
 | Mutations | none |
-| With the world | It works from above, so a floor over somebody's head keeps the papers off them. It can be sent anywhere on the map, indoors as well |
-| With other items | Papers knock loose things about, ducks included |
-| Counterplay | Get under something. Or find whoever is on the telephone, and hang up for them. Fourteen damage, or one good shove, and they drop the telephone. |
-| Animations | On the telephone, the helicopter, the light, the papers. The caller sees it from the side door |
+| With the world | It fires from above, so a floor over somebody's head keeps them safe. It can be sent anywhere on the map, indoors as well |
+| With other items | Knocks loose things about, ducks included |
+| Counterplay | Get under a roof. Or find whoever called it, and hit them. Fourteen damage, or one good shove, and whoever called it loses it. |
+| Animations | The handset, the gunship and its light, the cannon. The one who called it sees through its sights |
 | Audio events | `act` `air`, `shot`, `lapse`, `hit` (`object`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Closing Time (`lastcall`)
+## Zero Hour (`zerohour`)
 
-*Ring it, and stay standing for ten seconds. Then the night is over for everybody but you.*
+*Ten seconds after it is set off, nobody else is left standing.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Legendary |
-| Primary | Q rings it. Everybody sees who, with a column of light on them and a countdown. Ten seconds later it is over for everybody who is not them |
+| Primary | Q starts it. Everybody sees who, with a column of red light on them and a countdown. Ten seconds later everybody else is out |
 | Secondary | None |
 | Charges | 1 |
-| Damage | 420. More than anybody has. A full Bubble Tea and all of your health together survive it, just |
+| Damage | 420. More than anybody has. A full Aegis Flask and all of your health together survive it, just |
 | Knockback | 27 along, 17 up |
 | Cooldown | 1.2 s, after a wind-up of 0.9 s |
 | Mutations | none |
 | With the world | Throws every loose thing on the map outward. Once a round, and never in the first 45 seconds |
-| With other items | Nothing stops it but knocking out whoever rang it |
-| Counterplay | Ten seconds, and everybody can see who it was. Knock them out and it never happened. |
-| Animations | Ringing it, the light, the wave going out |
+| With other items | Nothing stops it but knocking out whoever started it |
+| Counterplay | Everybody can see who started it. Knock them out before zero and it stops. |
+| Animations | The case, the light, the wave going out |
 | Audio events | `act` `toll` (once a second), `lapse` (it was stopped), `last` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Coat Hanger Bow (`bow`)
+## Moonstring Bow (`bow`)
 
-*A coat hanger, an elastic band and a box of pencils. A little pull is a joke. All of it is not.*
+*A recurve bow with a string of cold light. The longer the draw, the harder and straighter it flies.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Common |
-| Primary | Hold to pull it back, let go to let go. All the way back is 0.85 seconds, and hurts and flies three and a half times as much as hardly at all |
+| Primary | Hold to draw, let go to loose. A full draw is 0.85 seconds, and hits and flies three and a half times as hard as hardly any |
 | Secondary | None |
 | Charges | 10 |
 | Damage | 66 |
 | Knockback | 13 along, 4.5 up |
 | Cooldown | 0.22 s, after a wind-up of 0.85 s |
 | Mutations | triplets |
-| With the world | Pencils drop a little on the way, stay in walls for a few seconds, and catch fire going through one |
-| With other items | Pencils are things: an umbrella sends them back, a bat and a pan turn them round, a vacuum catches them |
-| Counterplay | You can see it being pulled, and a pencil can be sidestepped, batted or sent back. |
-| Animations | The elastic going back, the pencil on it, the pencil in the wall |
+| With the world | Arrows drop a little on the way, stay in walls for a few seconds, and catch fire going through one |
+| With other items | Arrows are things: an umbrella sends them back, and so does the maul |
+| Counterplay | You can see the draw. Sidestep the arrow, or send it back. |
+| Animations | The string going back with the arrow on it, the streak of light, the arrow in the wall |
 | Audio events | `act` `draw`, `loose`, `lapse`, `clank` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Vanishing Cream (`cream`)
+## Veil Potion (`veil`)
 
-*Rub it in and you are gone. Your hat is not, and neither is whatever you are holding, but people do not always look up.*
+*Drink it and your body disappears. What you wear and what you carry do not.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Rare |
-| Primary | Q rubs it in. For nine seconds nobody else can see you, your name or your shadow. They can see your hat and whatever you are holding |
+| Primary | Q drinks it. For nine seconds nobody else can see your body, your name or your shadow. They can see your hat and whatever you are holding |
 | Secondary | None |
 | Charges | 1 |
 | Damage | 0 |
@@ -629,22 +629,22 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Cooldown | 1 s, after a wind-up of 0.45 s |
 | Mutations | none |
 | With the world | Dust and splashes still show |
-| With other items | Hitting somebody, being hit, or holding a trigger shows you for half a second. Bees and bots lose you too, unless they are right beside you |
-| Counterplay | Watch for a frying pan with nobody behind it. Footprints. Anything that hits them. |
-| Animations | Rubbing it in, fading out, the hat going about by itself |
+| With other items | Hitting somebody, being hit, or holding a trigger shows you for half a second. Hornets and bots lose you too, unless they are right beside you |
+| Counterplay | Watch for a weapon with nobody behind it, and for dust and splashes. |
+| Animations | Drinking it, fading out |
 | Audio events | `act` `vanish`, `seen` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## The Magnum (`magnum`)
+## Midnight Magnum (`magnum`)
 
-*Of champagne. Six corks, and each of them is the end of a conversation. It pushes back.*
+*Six rounds, and every one of them counts. It kicks like nothing else its size.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Rare |
-| Primary | One cork. It opens up if you go on without waiting, and it pushes you back |
+| Primary | One heavy round. It opens up if you go on without waiting, and it pushes you back |
 | Secondary | None |
 | Charges | 6 |
 | Damage | 56. A third more for somebody in the air |
@@ -653,84 +653,84 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Mutations | giant |
 | With the world | Breaks windows, bins, benches, lamps and car windows. Aims itself at somebody on another floor, or at whatever is lying there if there is nobody |
 | With other items | An umbrella stops it. Pushes a chair or a cart you are sitting in the other way |
-| Counterplay | There is a good half second between corks, and there are only six. |
-| Animations | The kick, the cork, the foam |
+| Counterplay | There is half a second between shots, and there are only six. |
+| Animations | The kick, the flash, the smoke |
 | Audio events | `swing`, `act` `shot`, `hit` (`crack`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Reversible Vacuum (`vacuum`)
+## Graviton Caster (`graviton`)
 
-*One switch has everything, and the other has had enough of it. Anything that is not nailed down, and some things that are.*
+*Bends gravity. Take hold of anything loose, keep it in front of you, and launch it.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Rare |
-| Primary | With something on the end of it: off it goes. With nothing: a draught that pushes people and things away |
+| Primary | With something held: launches it. With nothing: a pulse that pushes people and things away |
 | Secondary | Hold it at something loose and it comes to you and stays in front of you. Let go and it drops. Hold it at something planted for long enough and it comes up |
 | Charges | 10 |
-| Damage | 12. What it throws hurts as much as it weighs and as fast as it goes |
+| Damage | 12. What it launches hurts as much as it weighs and as fast as it goes |
 | Knockback | 15 along, 6 up |
 | Cooldown | 0.5 s, after a wind-up of 0.05 s |
 | Mutations | none |
 | With the world | Anything up to a street light in weight. Bins, benches, mailboxes, tires, cones, raccoons. Not cars |
-| With other items | Catches ducks, pans, buns, bottles and pencils out of the air, and gives them back. What it holds takes the hits for you |
-| Counterplay | What they are holding is in front of them, and only in front of them. Go round. What is held is only in front of them. |
-| Animations | The hose out in front, the stream, the thing hanging there turning |
+| With other items | Catches ducks, pans, charges and bottles out of the air, and gives them back. What it holds takes the hits for you |
+| Counterplay | What they are holding covers their front, and only their front. Flank them. What is held is only in front of them. |
+| Animations | The rings, the pull, the thing hanging there with light round it |
 | Audio events | `act` `suck`, `grip`, `fling`, `punch`, `lapse` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
-| Left to do | People cannot be picked up with it, only blown away. Being carried about would be the end of the joke |
+| Left to do | People cannot be picked up with it, only pushed. Being carried about with nothing to do about it would be a bad half minute |
 
-## The Golden Stapler (`stapler`)
+## Aurum Rifle (`aurum`)
 
-*Somebody got this for thirty years in accounts. Thirty-two staples, as fast as you can file them.*
+*Solid gold, fully automatic, and as accurate as whoever is holding it.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Legendary |
-| Primary | Hold it: nine or ten staples a second, wandering more the longer you go on |
-| Secondary | Hold it to keep them together. Half as near again, and you walk slowly |
+| Primary | Hold it: nine or ten rounds a second, wandering more the longer you go on |
+| Secondary | Hold it to steady it. Half as near again, and you walk slowly |
 | Charges | 32 |
 | Damage | 15 |
 | Knockback | 1.5 along, 0 up |
 | Cooldown | 0.11 s, after a wind-up of 0.01 s |
 | Mutations | none |
 | With the world | Breaks windows, bins, benches and lamps. Loose things are pushed about |
-| With other items | Knocks a bun or a bottle off course. An umbrella stops them, for as long as the umbrella lasts |
-| Counterplay | It wanders the longer they hold it. Break the line, and count to thirty-two. |
-| Animations | Rattling, the staples going past |
+| With other items | Knocks a charge or a bottle off course. An umbrella stops it, for as long as the umbrella lasts |
+| Counterplay | It climbs the longer they hold it down. Break the line of sight, and count to thirty-two. |
+| Animations | The recoil, the tracers, the flash |
 | Audio events | `swing`, `act` `scope`, `shot`, `hit` (`object`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Bubble Tea (`tea`)
+## Aegis Flask (`aegis`)
 
-*Large, with extra bubble. The bubble goes round the outside, and it goes before you do.*
+*Puts a shield round you that breaks before you do. Two draughts, and they add up.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Uncommon |
-| Primary | Q, and hold still for a second and a bit. 75 of shield round you, twice, and never more than 150 |
+| Primary | Q, and hold still for a second and a bit. 75 of shield, twice, and never more than 150 |
 | Secondary | None |
 | Charges | 2 |
 | Damage | 0 |
 | Knockback | None of its own |
 | Cooldown | 0.4 s, after a wind-up of 1.2 s |
 | Mutations | none |
-| With the world | None. It is a drink |
-| With other items | The bubble goes before your health does, and takes a quarter off the shove as well |
-| Counterplay | It takes a second and a bit to drink, and one good hit spills it. |
-| Animations | Drinking it, the bubble, the bubble going |
+| With the world | None |
+| With other items | The shield goes before your health does, and takes a quarter off the shove as well |
+| Counterplay | It takes over a second to drink. One good hit stops it. |
+| Animations | Drinking it, the plates closing round you, the plates breaking |
 | Audio events | `act` `gulp`, `pop` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
 
-## Boxing Glove on a Spring (`glove`)
+## Piston Fist (`piston`)
 
-*You press the button here and it happens over there. At a wall, it happens to you.*
+*A steel fist on a coiled spring. It hits something five metres away as if you were standing next to it.*
 
 |  |  |
 | --- | --- |
@@ -745,31 +745,31 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Mutations | giant |
 | With the world | At a wall or anything that will not move, you are the one who goes. That works at the ground under a jump, and across a gap |
 | With other items | Knocks thrown things out of the air. In a chair it moves the chair |
-| Counterplay | It goes out, and then it has to come all the way back. |
-| Animations | The spring going out, the glove, the spring coming back |
+| Counterplay | It goes out in a straight line, and it has to come all the way back. |
+| Animations | The spring going out, the fist, the spring coming back |
 | Audio events | `swing`, `act` `punch`, `hit` (`object`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
-| Left to do | He first saw it as a trap to leave lying about. This is it in your hand |
+| Left to do | A version to leave lying about as a trap was his first idea for it. This is the one in your hand |
 
-## Somebody's Beehive (`hive`)
+## Hornet Nest (`hive`)
 
-*They were asleep. They do not know who threw it, and they are not going to ask.*
+*Break it, and the swarm hunts whoever is closest.*
 
 |  |  |
 | --- | --- |
 | Status | Implemented |
 | Rarity | Uncommon |
-| Primary | Throws it. It breaks, and for seven and a half seconds there are bees, who go for whoever is nearest |
+| Primary | Throws it. It breaks, and for seven and a half seconds there is a swarm that goes for whoever is nearest |
 | Secondary | None |
 | Charges | 1 |
 | Damage | 12. 12 a sting, two or three a second while they have you |
 | Knockback | None of its own |
 | Cooldown | 0.8 s, after a wind-up of 0.14 s |
 | Mutations | giant, triplets |
-| With the world | Water and smoke finish them off quickly. They cannot go through people's floors any better than you can |
+| With the world | Water and smoke finish them off quickly |
 | With other items | A blast scatters them. They leave whoever threw them alone for the first second or so, and not after that |
-| Counterplay | Water. Or run past somebody slower. |
-| Animations | The throw, the hive in bits, the swarm |
+| Counterplay | Water and smoke drive them off. Or run past somebody else. |
+| Animations | The throw, the nest breaking, the swarm |
 | Audio events | `toss`, `act` `swarm`, `sting`, `lapse`, `hit` (`bite`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
 | Left to do | Nothing |
@@ -792,7 +792,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Green crosses | Walk over them | Health, not a weapon. 100, or all of it from the big one |
 | Care packages | Break them open | Some of what is switched on |
 
-Everything loose that can be knocked about, heaviest first (weight, then how much it takes to break): truck 60/never, statue 60/never, ore 60/never, flytrap 60/never, armor 60/never, dog 60/never, slots 50/never, speaker 50/never, dumpster 40/never, scaffold 40/150, cabinet 40/never, ticket 40/never, bell 40/never, lever 40/never, car 30/70, taxi 26/95, tree 24/64, lamp 20/48, hydrant 20/38, piano 18/50, vending 16/42, planter 14/80, post 14/34, newsstand 12/60, loo 12/55, fridge 11/60, sign 8/60, basket 7/80, bench 6/45, crate 5/12, rock 5/20, swivel 3.4/46, lid 3/never, barrel 3/6, plank 2.6/30, mailbox 2.2/46, window 2/8, honker 1.9/420, tire 1.8/never, table 1.6/20, pot 1.4/7, trash 1.3/22, toaster 1.1/9, pigeon 1/20, raccoon 0.9/24, boot 0.7/never, egg 0.6/never, cone 0.4/40, can 0.35/never, pencil 0.12/never, peel 0.1/never, bees 0.1/never.
+Everything loose that can be knocked about, heaviest first (weight, then how much it takes to break): truck 60/never, statue 60/never, ore 60/never, flytrap 60/never, armor 60/never, dog 60/never, slots 50/never, speaker 50/never, dumpster 40/never, scaffold 40/150, cabinet 40/never, ticket 40/never, bell 40/never, lever 40/never, car 30/70, taxi 26/95, tree 24/64, lamp 20/48, hydrant 20/38, piano 18/50, vending 16/42, planter 14/80, post 14/34, newsstand 12/60, loo 12/55, fridge 11/60, sign 8/60, basket 7/80, bench 6/45, crate 5/12, rock 5/20, swivel 3.4/46, lid 3/never, barrel 3/6, plank 2.6/30, mailbox 2.2/46, window 2/8, honker 1.9/420, tire 1.8/never, table 1.6/20, pot 1.4/7, trash 1.3/22, toaster 1.1/9, pigeon 1/20, raccoon 0.9/24, boot 0.7/never, egg 0.6/never, cone 0.4/40, can 0.35/never, arrow 0.12/never, peel 0.1/never, bees 0.1/never.
 
 # How things meet
 
@@ -823,8 +823,8 @@ He asked for "shared physical properties" and no pairs written by hand. This is 
 | Giant Magnet + vehicles |  | Waiting for the item |
 | Tornado + ducks |  | Waiting for the item |
 | Double Plunger + flying vehicles | Tie somebody to a car with balloons on it, or a cart. The helicopter and the airliner do not fly yet | Works, for what flies |
-| Reversible Vacuum + anything thrown | Caught in the air, and sent back | Works |
-| Sticky Bun + a cart, a chair or a goose | It goes where they go | Works |
+| Graviton Caster + anything thrown | Caught in the air, and sent back | Works |
+| Comet Charge + a cart, a chair or a goose | It goes where they go | Works |
 | Return Label + a thrown car | The car goes back over to whoever threw it, as a car | Works |
 
 # Proposed
