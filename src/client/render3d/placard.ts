@@ -35,8 +35,9 @@ function card(text: string, col: string): CanvasTexture {
 export class Placard {
   readonly sprite: Sprite;
   private said = '';
+  /** In front of everything. A warning that somebody is standing in front of is not one. */
   constructor(wide = 1.7) {
-    this.sprite = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+    this.sprite = new Sprite(new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
     this.sprite.scale.set(wide, (wide * H) / W, 1);
     this.sprite.renderOrder = 6;
     this.sprite.visible = false;

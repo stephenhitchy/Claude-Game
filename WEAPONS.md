@@ -94,7 +94,7 @@ had in it. If nobody is to blame it goes to the nearest other owl within 15 tile
 `goose.ts`. Fifteen seconds. Every 2.6 to 4.2 it is against something else, and only ever something there is some of: `GRUDGES` has fourteen, and adding one is a line. About one in eight is you, and now and then it is birds, which is everybody. It runs at 7.1, a little faster than people do, comes up floors after them,
 bites for 13 and honks for 5 with a push of 11 in front of it. A slap makes it sulk for 0.7 seconds and choose again, and one time in three it belongs to the slapper from then on. Sent at somebody, six times in seven it goes for them, and otherwise it has thought about it, and it is you.
 
-`npm run usage`, the same two rounds a map: 12.6 knock-outs a round with all sixteen, against 13.6 with thirteen.
+`npm run usage`, the same two rounds a map: 12.9 knock-outs a round with all sixteen, against 13.6 with thirteen.
 
 ## How often
 

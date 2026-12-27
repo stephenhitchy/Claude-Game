@@ -41,12 +41,11 @@ export const OFFICE_SCENES: Record<string, () => Staged> = {
     s.put(0, 10.4, 5.7); s.put(1, 6.4, 7.6); s.put(2, 16.4, 10.8); s.give(0, 'label');
   }, { 0: [wait(0.4, { aim: -1 }), press(alt, -1), wait(0.3, { aim: -1 }), face(1, 4)], 1: [wait(5)] }),
   /** It is here for you. It says so on the vest. */
-  support: on('corner', 4, (s) => {
-    s.put(0, 4, 7.4); s.put(1, 8.6, 6.8); s.put(2, 10.4, 9.2); s.put(3, 6.6, 10); s.give(0, 'goose'); s.give(1, 'pan');
+  support: on('corner', 3, (s) => {
+    s.put(0, 3.4, 9.7); s.put(1, 8.4, 9.4); s.put(2, 11.4, 10.4); s.give(0, 'goose'); s.give(1, 'pan');
   }, {
-    0: [wait(0.5, { aim: 0 }), press(attack, 0), run(6, 8, 1.6), wait(1.4), run(4.4, 8.8, 1), wait(9)],
-    1: [wait(1.6), run(12.8, 8.2, 1.6), run(8, 9.4, 1.6), run(12, 7, 1.6), wait(6)],
-    2: [wait(3), run(5, 9.6, 1.6), run(12, 9.6, 2), wait(6)],
-    3: [wait(2.4), run(10, 10.2, 1.5), wait(1), run(4, 10.2, 1.8), wait(6)],
-  }, { seed: 11 }),
+    0: [wait(0.6, { aim: 0 }), press(attack, 0), wait(1.2, { aim: 0 }), run(6.4, 9.8, 0.8), wait(9, { aim: 0 })],
+    1: [wait(1.9, { aim: Math.PI }), run(12.6, 9.4, 1.2), run(8, 9.6, 1.4), run(13, 9.8, 1.6), wait(6)],
+    2: [wait(3.2, { aim: Math.PI }), run(7.4, 10.4, 1.4), run(13, 10.4, 2), wait(6)],
+  }, { seed: 3 }),
 };
