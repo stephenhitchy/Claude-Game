@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/setup-and-quiet-hours` (PR 19), which has PR 16 and ChatGPT's PR 17 in it.
+Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/environment-audio` on PR 19 with the owl reactions from PR 18.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 3 and Audio 2
+
+Fifteen environment sounds cover impacts, falls ending on land or water, the Scrapyard tower and Quiet Hours. Sixteen owl sounds cover strong hits, knockouts, taunts and falls on the Crowd slider. See AUDIO_EVENTS.md for triggers. Check the mix on PC during an eight-player match and replay. Clips have been auditioned separately. Speaker latency remains unmeasured.
 
 ## Item audio
 

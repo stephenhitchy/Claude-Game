@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/setup-and-quiet-hours`**, which has everything from PR 16 (gameplay) and PR 17 (ChatGPT's item audio) in it.
+**`main` holds one README and nothing else. The game is on `feat/environment-audio`**, which carries the owl reactions from PR 18 onto PR 19 with new environment audio.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/setup-and-quiet-hours
+    git checkout feat/environment-audio
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -50,6 +50,7 @@ branches before it, so number 16 contains everything.
 | 17 | `feat/item-foley` | 16 | **ChatGPT's.** Twelve recorded item sounds, played from the events that show the picture |
 | 18 | `feat/owl-reactions` | 17 | **ChatGPT's**, newer: hit and knock-out voices for the eight owls. Not in 19 yet |
 | 19 | `feat/setup-and-quiet-hours` | 17 | 16 and 17 put together, and: the setup screen with a picture of every map, item switches, Quiet Hours |
+| Audio 3 | `feat/environment-audio` | 19 | Owl reactions from 18, destruction, machinery and landings |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
