@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion, RingGeometry,
-  type Scene, ShaderMaterial, SphereGeometry, TorusGeometry, Vector3,
+  AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Quaternion,
+  type Scene, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
 import { weapon, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
@@ -12,20 +12,21 @@ import type { OwlView, WorldView } from '../net/game.ts';
 import type { Fx } from './fx.ts';
 import type { Library } from './library.ts';
 import type { ToyMaterial } from './toy.ts';
+import { Fuse } from './fuse.ts';
 import { Muzzles } from './muzzle.ts';
+import { Nightjar } from './nightjar.ts';
 import { type Head, Storm } from './storm.ts';
 import { Sunbeam } from './sunbeam.ts';
+import { Hornets } from './swarm.ts';
+import { Wards } from './ward.ts';
 import type { Warp } from './warp.ts';
+import { Well } from './well.ts';
 
-const { cos, sin, hypot, min, max, atan2, PI } = Math;
+const { cos, sin, hypot, min, max, PI } = Math;
 const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, 1);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-/** Hornets in a swarm, and swarms anybody will ever draw at once. */
-const [EACH, MOST] = [26, 5];
-const LINES = 90;
-/** How high up the gunship is. */
-const HIGH = 7.5;
+const LINES = 140;
 
 interface Line {
   mesh: Mesh;
@@ -42,12 +43,6 @@ interface Fist {
   t: number;
   far: number;
 }
-interface Bubble {
-  mesh: Mesh;
-  m: ShaderMaterial;
-  k: number;
-  hit: number;
-}
 /** What it asks the stage about whoever is holding something. */
 export interface Hands {
   /** The end of what they are holding, in the picture. Null if they are not being drawn. */
@@ -58,6 +53,8 @@ export interface Hands {
   head(slot: number): Head | null;
   /** It is out on its spring, and drawn from here. */
   spring(slot: number, out: boolean): void;
+  /** How hard they are pulling at something: 0, or some, or 1 for having got it. */
+  pull(slot: number, k: number): void;
 }
 
 /** A spring one long, along Z, so that it can be any length. */
@@ -90,15 +87,11 @@ export class Fame {
   private at = 0;
   private readonly aims = new Map<number, { core: Mesh; m: MeshBasicMaterial; dot: Mesh; t: number }>();
   private readonly fists = new Map<number, Fist>();
-  private readonly bubbles = new Map<number, Bubble>();
   private readonly glints = new Map<number, Mesh>();
-  private readonly bees: InstancedMesh;
   private readonly pencils: InstancedMesh;
   private readonly heading = new Map<number, Quaternion>();
-  private readonly copters = new Map<number, { root: Group; rotor: Mesh; beam: Mesh; pool: Mesh; x: number; y: number; vx: number; vy: number; seen: number }>();
   private readonly column: Mesh;
   private readonly m = new Matrix4();
-  private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly w = new Vector3();
   private readonly one = new Vector3(1, 1, 1);
@@ -114,14 +107,29 @@ export class Fame {
   private readonly muzzles: Muzzles;
   private readonly sun: Sunbeam;
   private readonly storm: Storm;
+  private readonly hoops: Hoops;
+  private readonly well: Well;
+  private readonly hornets: Hornets;
+  private readonly wards: Wards;
+  private readonly fuse: Fuse;
+  private readonly nightjar: Nightjar;
+  /** Who has a Graviton Caster pulling at something, and for how much longer we believe it. */
+  private readonly pulls = new Map<number, number>();
   private world: WorldView | null = null;
-  constructor(scene: Scene, private readonly lib: Library, private readonly fx: Fx, private readonly toy: ToyMaterial, warp: Warp) {
+  constructor(scene: Scene, private readonly lib: Library, private readonly fx: Fx, private readonly toy: ToyMaterial, private readonly warp: Warp) {
     const { root } = this;
     scene.add(root);
     const bolt = this.bolt.bind(this);
     this.muzzles = new Muzzles(root, fx, warp);
     this.sun = new Sunbeam(root, fx, warp, bolt);
     this.storm = new Storm(root, fx, warp, bolt);
+    const line = this.line.bind(this);
+    this.hoops = new Hoops(root);
+    this.well = new Well(root, fx, warp, lib.props.get('rubble'), toy);
+    this.hornets = new Hornets(root, fx, lib.props.get('bee'), toy);
+    this.wards = new Wards(root, fx, warp);
+    this.fuse = new Fuse(root, fx, warp, line);
+    this.nightjar = new Nightjar(root, lib, fx, toy, warp, this.fuse, line);
     for (let i = 0; i < LINES; i++) {
       const m = glow('#ffffff', 0);
       const mesh = new Mesh(this.tube, m);
@@ -130,15 +138,11 @@ export class Fame {
       root.add(mesh);
       this.lines.push({ mesh, m, t: 9, life: 1, wide: 1, k: 1 });
     }
-    const one = lib.props.get('bee') ?? new BoxGeometry(0.06, 0.06, 0.1);
-    this.bees = new InstancedMesh(one, toy, EACH * MOST);
     this.pencils = new InstancedMesh(lib.props.get('arrow') ?? new BoxGeometry(0.06, 0.06, 0.6), toy, 40);
-    for (const i of [this.bees, this.pencils]) {
-      i.frustumCulled = false;
-      i.count = 0;
-      i.castShadow = true;
-      root.add(i);
-    }
+    this.pencils.frustumCulled = false;
+    this.pencils.count = 0;
+    this.pencils.castShadow = true;
+    root.add(this.pencils);
     // Brightest at the feet, and gone before it gets to the top.
     const shaft = new CylinderGeometry(0.62, 0.8, 22, 24, 12, true).translate(0, 11, 0);
     const at = shaft.attributes.position!;
@@ -186,20 +190,7 @@ export class Fame {
     const from = hands.muzzle(e.p)?.clone() ?? (owl ? new Vector3(owl.x, owl.z + 0.7, owl.y) : to.clone());
     const near = e.p === mine ? 1 : 0.3;
     if (e.s === 'shot') {
-      if (id === 'gunship') {
-        const c = this.copters.get(e.p);
-        const high = c ? new Vector3(c.x + rand(-0.25, 0.25), to.y + HIGH - 0.7, c.y + rand(-0.25, 0.25)) : new Vector3(to.x, to.y + HIGH, to.z);
-        this.line(high, to, 0.05, '#ff9a3a', 0.13);
-        this.line(high.clone().lerp(to, 0.45), to, 0.03, '#fff0c0', 0.09);
-        fx.low = to.y;
-        fx.dust(to.x, to.z, calm ? 1 : 5);
-        fx.sparks(to.x, to.z, to.y + 0.1, calm ? 2 : 6, '#ffb04a', 5);
-        fx.ring(to.x, to.z, 1.1, '#ffb04a', 0.2);
-        if (!calm) for (let i = 0; i < 2; i++) fx.flame(to.x + rand(-0.3, 0.3), to.z + rand(-0.3, 0.3), to.y + 0.1, 0.34);
-        fx.mark(to.x, to.z, 0.42, '#1a1420', 0.5);
-        fx.kick(0.1 * near);
-        return;
-      }
+      if (id === 'gunship') return this.nightjar.shot(e.p, to, e.p === mine);
       // Out of the end of it, all at once.
       const [dx, dy] = [to.x - from.x, to.z - from.z];
       const d = hypot(dx, dy) || 1;
@@ -215,6 +206,9 @@ export class Fame {
         this.line(from, to, 0.03, '#e8fbff', 0.5);
         this.line(from, to, 0.1, '#4fb8ff', 0.28, 0.4);
         this.struck(to, dir, '#bff0ff', calm ? 5 : 16);
+        // The air it went through, still turning, in rings that get wider the longer ago it was.
+        const far = from.distanceTo(to);
+        for (let i = 0; i < (calm ? 2 : min(7, Math.floor(far / 2.4))); i++) this.hoops.add(from.clone().addScaledVector(dir, 1.2 + i * 2.4), dir, 0.16 + i * 0.03, '#8fd8ff', 0.3 + i * 0.03);
         fx.kick(0.3 * near);
       } else {
         this.muzzles.casing(from, dir, 0.16);
@@ -238,46 +232,51 @@ export class Fame {
           this.root.add(root);
           this.fists.set(e.p, (f = { root, fist, coil: spring, t: 0, far }));
         }
-        Object.assign(f, { t: 0, far: max(0.4, far) });
+        Object.assign(f, { t: 0, far: max(0.4, far), jolt: 0 });
+        const dir = new Vector3(to.x - from.x, 0, to.z - from.z).normalize();
+        this.muzzles.fire(e.p, 'piston', from, dir, e.p === mine, calm);
         this.line(from, to, 0.16, '#ffb27a', 0.14, 0.4);
-        fx.sparks(to.x, to.z, to.y, calm ? 3 : 10, '#ff9a4a', 5);
+        // Rings of air it went through the middle of, and what it drove out of the back.
+        for (let i = 0; i < (calm ? 1 : 3); i++) this.hoops.add(from.clone().addScaledVector(dir, far * (0.3 + i * 0.3)), dir, 0.3 + i * 0.09, '#ffd2a0', 0.2 + i * 0.05);
+        if (!calm) for (let i = 0; i < 7; i++) {
+          const s = i % 2 ? 1 : -1;
+          fx.puffAt(from.x - dir.x * 0.5, from.z - dir.z * 0.5, from.y + 0.1, -dir.x * rand(1.5, 4) - dir.z * s * rand(0.6, 2.2), -dir.z * rand(1.5, 4) + dir.x * s * rand(0.6, 2.2), rand(0, 0.8), rand(0.08, 0.2), rand(0.3, 0.6));
+        }
+        this.spiked(to, dir, '#ffb27a', calm ? 4 : 8, 0.75);
+        this.struck(to, dir, '#ff9a4a', calm ? 3 : 9);
+        this.warp.push(to.x, to.z, to.y, 1.7, 0.55, 0.22);
+        fx.flares.flash(to.x, to.z, to.y, '#ffb27a', 0.9, 5, 0.1);
         fx.kick(0.28 * near);
       } else {
         // Nothing in it, so what goes is the air.
-        const [dx, dy] = [to.x - from.x, to.z - from.z];
-        const d = hypot(dx, dy) || 1;
-        for (let i = 0; i < (calm ? 4 : 12); i++) {
-          const s = rand(-0.45, 0.45);
-          fx.emit('puff', from.x, from.z, from.y + rand(-0.2, 0.2), { vx: (dx / d - (dy / d) * s) * rand(5, 9), vy: (dy / d + (dx / d) * s) * rand(5, 9), vz: rand(-0.4, 0.9), g: 0, drag: 3.2, life: rand(0.22, 0.42), size: rand(0.1, 0.24), grow: 1.4, color: '#dff4ff' });
-        }
+        const dir = new Vector3(to.x - from.x, 0, to.z - from.z).normalize();
+        this.well.release(e.p, from, dir, false, e.p === mine, calm);
         fx.kick(0.25 * near);
       }
     } else if (e.s === 'fling') {
       this.sent.set(e.p, this.time);
       const [dx, dy] = [cos(owl?.aim ?? 0), sin(owl?.aim ?? 0)];
-      this.muzzles.fire(e.p, 'graviton', from, new Vector3(dx, 0, dy), e.p === mine, calm);
+      const dir = new Vector3(dx, 0, dy);
+      this.muzzles.fire(e.p, 'graviton', from, dir, e.p === mine, calm);
+      this.well.release(e.p, from, dir, true, e.p === mine, calm);
+      this.pulls.delete(e.p);
       fx.kick(0.45 * near);
-    } else if (e.s === 'suck') {
-      for (let i = 0; i < (calm ? 1 : 3); i++) {
-        const life = 0.28;
-        const [x, y, z] = [to.x + rand(-0.4, 0.4), to.z + rand(-0.4, 0.4), to.y + rand(0, 0.6)];
-        fx.emit('puff', x, y, z, { vx: (from.x - x) / life, vy: (from.z - y) / life, vz: (from.y - z) / life, g: 0, drag: 0, life, size: rand(0.05, 0.13), grow: -0.7, color: '#bfeaff' });
-      }
+    } else if (e.s === 'suck') this.pulls.set(e.p, 0.45);
+    else if (e.s === 'grip') {
+      this.pulls.set(e.p, 0.2);
+      this.well.catch(to, 0.6, calm);
+      fx.kick(0.2 * near);
     } else if (e.s === 'slam') {
       const r = (e.n ?? 300) / 100;
       this.storm.slam(to.x, to.z, to.y, r, owl?.aim ?? 0, e.p === mine, calm);
       const d = owl ? hypot(owl.x - to.x, owl.y - to.z) : 0;
       fx.kick(e.p === mine ? 0.5 : max(0.1, 0.4 - d * 0.02));
     } else if (e.s === 'pop') {
-      if (owl) for (let i = 0; i < (calm ? 6 : 16); i++) fx.sparks(owl.x, owl.y, owl.z + rand(0.3, 1.1), 1, i % 2 ? '#8fe8ff' : '#ffffff', 5);
-      const b = this.bubbles.get(e.p);
-      if (b) b.k = 0;
-    } else if (e.s === 'gulp' && owl) {
-      {
-      fx.sparks(owl.x, owl.y, owl.z + 0.6, calm ? 4 : 14, '#8fe8ff', 3);
-      fx.ring(owl.x, owl.y, 1.2, '#8fe8ff', 0.4, owl.z + 0.7);
-    }
-    } else if (e.s === 'vanish' && owl) {
+      if (owl) this.wards.shatter(e.p, owl.x, owl.y, owl.z, calm);
+    } else if (e.s === 'gulp' && owl) this.wards.raise(e.p, owl.x, owl.y, owl.z, calm);
+    else if (e.s === 'swarm') this.hornets.burst(to.x, to.z, to.y, calm);
+    else if (e.s === 'sting') this.hornets.sting(to.x, to.z, to.y, null);
+    else if (e.s === 'vanish' && owl) {
       for (let i = 0; i < (calm ? 5 : 14); i++) fx.smoke(owl.x, owl.y, owl.z + rand(0.2, 1), i % 2 ? '#8a7ad8' : '#d9ccff', 0.32);
     } else if (e.s === 'last') {
       this.last = null;
@@ -307,9 +306,23 @@ export class Fame {
     for (let i = 0; i < n / 3; i++) fx.emit('chunk', at.x, at.z, at.y, { vx: -dir.x * rand(1, 4) + rand(-2, 2), vy: -dir.z * rand(1, 4) + rand(-2, 2), vz: rand(1, 4), g: 18, bounce: 0.35, life: rand(0.8, 1.6), size: rand(0.12, 0.3), color: '#8f88b8' });
     for (let i = 0; i < 3; i++) fx.puffAt(at.x, at.z, at.y, -dir.x * rand(0.6, 2) + rand(-0.6, 0.6), -dir.z * rand(0.6, 2) + rand(-0.6, 0.6), rand(0.1, 0.8), rand(0.08, 0.17), rand(0.3, 0.6));
   }
+  /** Light going out sideways from a blow, in the plane of it: what a hit looks like for two frames. */
+  private spiked(at: Vector3, dir: Vector3, color: string, n: number, far: number): void {
+    const side = new Vector3(-dir.z, 0, dir.x);
+    const up = new Vector3().crossVectors(side, dir);
+    const turn = rand(0, 6.28);
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i / n) * PI * 2;
+      const r = far * (i % 2 ? 0.55 : 1) * rand(0.8, 1.2);
+      const [c, s] = [cos(a), sin(a)];
+      const go = (k: number) => at.clone().addScaledVector(side, c * k).addScaledVector(up, s * k).addScaledVector(dir, -0.12 * k);
+      this.line(go(r * 0.22), go(r), i % 2 ? 0.02 : 0.036, i % 2 ? color : '#ffffff', rand(0.07, 0.12));
+    }
+  }
   /** One of them has got there. Sparks and light, off whoever it was. */
   land(e: Extract<RoundEvent, { k: 'hit' }>, calm: boolean): void {
     const { fx } = this;
+    const id = weaponFromCode(e.w!);
     const [x, y, z, a] = [e.x / 100, e.y / 100, e.z / 100 + 0.65, e.a / 100];
     const color = SPARK[weaponFromCode(e.w!) ?? ''] ?? '#ffe0a8';
     const n = calm ? 3 : Math.round(4 + min(16, e.d / 6));
@@ -318,15 +331,36 @@ export class Fame {
       const v = rand(3, 9);
       fx.emit('spark', x, y, z, { vx: cos(b) * v, vy: sin(b) * v, vz: rand(0.5, 4), g: 12, bounce: 0.4, life: rand(0.2, 0.5), size: rand(0.04, 0.1), color: i % 4 ? color : '#ffffff' });
     }
+    if (id === 'hive') return;
     if (e.d < 20) return;
-    const side = new Vector3(x, z, y);
-    for (const s of [-1, 1]) this.line(new Vector3(x - sin(a) * 0.75 * s, z + 0.2 * s, y + cos(a) * 0.75 * s), side, 0.05, color, 0.12);
-    fx.ring(x, y, 0.75 + e.d / 120, color, 0.2, z);
+    const [at, dir] = [new Vector3(x, z, y), new Vector3(cos(a), 0, sin(a))];
+    const big = min(1.4, 0.55 + e.d / 160);
+    this.spiked(at, dir, color, calm ? 4 : e.c ? 12 : 8, big);
+    this.hoops.add(at, dir, 0.45 + e.d / 220, color, 0.2);
+    if (id === 'sniper' || id === 'magnum') {
+      // Out of the far side of them.
+      for (let i = 0; i < (calm ? 2 : 6); i++) {
+        const [b, v] = [a + rand(-0.22, 0.22), rand(7, 15)];
+        fx.emit('spark', x + cos(a) * 0.25, y + sin(a) * 0.25, z, { vx: cos(b) * v, vy: sin(b) * v, vz: rand(-0.6, 1.8), g: 6, drag: 2.5, life: rand(0.16, 0.34), size: rand(0.03, 0.06), color: '#ffffff', to: color });
+      }
+      if (id === 'sniper') this.line(at, at.clone().addScaledVector(dir, 2.6), 0.05, '#dff6ff', 0.16);
+    } else if (id === 'bow' && !calm) for (let i = 0; i < 7; i++) {
+      // Splinters. An arrow only does it once.
+      const [b, v] = [a + PI + rand(-1, 1), rand(1, 3.6)];
+      fx.emit('chunk', x, y, z, { vx: cos(b) * v, vy: sin(b) * v, vz: rand(1, 4), g: 15, bounce: 0.3, life: rand(0.5, 1.1), size: rand(0.08, 0.17), color: i % 2 ? '#bfe4ff' : '#8d6a4a' });
+    }
   }
   /** Something round somebody has just been hit. */
-  soak(slot: number): void {
-    const b = this.bubbles.get(slot);
-    if (b) b.hit = 1;
+  soak(slot: number, a: number, d: number, calm: boolean): void {
+    this.wards.hit(slot, a, d, calm);
+  }
+  /** Something has blown up, and it was one of these. */
+  bang(kind: string, x: number, y: number, z: number, r: number, calm: boolean): void {
+    if (kind === 'comet') this.fuse.burst(x, y, z, r, calm);
+  }
+  /** How the floor of a gunship is lying, if that is where they are. */
+  lean(slot: number, yaw: number): { roll: number; dip: number } | null {
+    return this.nightjar.lean(slot, yaw);
   }
 
   update(dt: number, world: WorldView, hands: Hands, mine: number, behind: boolean, calm: boolean): void {
@@ -345,8 +379,8 @@ export class Fame {
       if (o.dead > 0) continue;
       seen.add(o.slot);
       this.sights(dt, o, world, hands, mine, behind);
-      this.guard(dt, o);
       this.punch(dt, o, hands);
+      this.gravity(dt, o, world, hands, mine, calm);
       const head = o.weapon === 'maul' && !o.unseen ? hands.head(o.slot) : null;
       if (head) this.storm.hold(o.slot, head, dt, calm);
     }
@@ -356,9 +390,14 @@ export class Fame {
     this.storm.step(dt, calm);
     for (const [slot, a] of this.aims) if (!seen.has(slot)) this.unaim(slot, a);
     for (const [slot, g] of this.glints) if (!seen.has(slot)) g.visible = false;
-    for (const [slot, b] of this.bubbles) if (!seen.has(slot)) this.unwrap(slot, b);
     for (const [slot, f] of this.fists) if (!seen.has(slot)) this.unspring(slot, f, hands);
-    this.things(dt, world, mine, behind, calm);
+    this.hoops.step(dt);
+    this.wards.step(dt, world.owls, calm);
+    this.hornets.step(dt, world.things ?? [], world.owls, calm);
+    this.nightjar.step(dt, world.things ?? [], mine, behind, calm);
+    this.things(dt, world, calm);
+    this.well.step(dt, calm);
+    this.fuse.end(dt, calm, world.floorAt);
     const ringer = this.last && world.owls.find((o) => o.slot === this.last!.slot && o.dead <= 0);
     const tolling = world.owls.find((o) => o.tolling && o.dead <= 0) ?? ringer;
     this.column.visible = !!tolling;
@@ -423,6 +462,7 @@ export class Fame {
   /** Flat things face whoever is looking. The stage says which way that is. */
   face(q: Quaternion): void {
     for (const g of this.glints.values()) g.quaternion.copy(q);
+    this.well.face(q);
   }
   private unaim(slot: number, a: { core: Mesh; m: MeshBasicMaterial; dot: Mesh }): void {
     this.root.remove(a.core, a.dot);
@@ -432,34 +472,24 @@ export class Fame {
     this.aims.delete(slot);
   }
 
-  private guard(dt: number, o: OwlView): void {
-    const has = (o.guard ?? 0) > 0 && !o.unseen;
-    let b = this.bubbles.get(o.slot);
-    if (!has) {
-      if (b) this.unwrap(o.slot, b);
-      return;
+  /** What the Graviton Caster in somebody's hands is doing to everything in front of it. */
+  private gravity(dt: number, o: OwlView, world: WorldView, hands: Hands, mine: number, calm: boolean): void {
+    const left = (this.pulls.get(o.slot) ?? 0) - dt;
+    if (o.weapon !== 'graviton') {
+      this.pulls.delete(o.slot);
+      return hands.pull(o.slot, 0);
     }
-    if (!b) {
-      const m = bubble();
-      const mesh = new Mesh(new SphereGeometry(1, 28, 18), m);
-      mesh.renderOrder = 5;
-      this.root.add(mesh);
-      this.bubbles.set(o.slot, (b = { mesh, m, k: 0, hit: 0 }));
-    }
-    b.k += (1 - b.k) * min(1, dt * 9);
-    b.hit = max(0, b.hit - dt * 4);
-    const wobble = 1 + 0.02 * sin(this.time * 5 + o.slot) + b.hit * 0.09 * sin(this.time * 40);
-    const size = 0.86 * b.k * (o.big ? 1.7 : 1);
-    b.mesh.position.set(o.x, o.z + 0.68 * (o.big ? 1.7 : 1), o.y);
-    b.mesh.scale.set(size * wobble, size * 1.06 / wobble, size * wobble);
-    b.m.uniforms.uK!.value = 0.34 + 0.5 * min(1, (o.guard ?? 0) / LEGENDS.aegis.most) + b.hit * 0.8;
-    b.m.uniforms.uT!.value = this.time;
-  }
-  private unwrap(slot: number, b: Bubble): void {
-    this.root.remove(b.mesh);
-    b.mesh.geometry.dispose();
-    b.m.dispose();
-    this.bubbles.delete(slot);
+    const t = world.things?.find((q) => q.mode === o.slot + 1 && q.kind !== 'chopper' && q.kind !== 'honker');
+    if (left > 0) this.pulls.set(o.slot, left);
+    else this.pulls.delete(o.slot);
+    const on = !!t || left > 0;
+    hands.pull(o.slot, t ? 1 : on ? 0.7 : 0);
+    const at = on ? hands.muzzle(o.slot) : null;
+    if (!at) return;
+    const spec = t && thingSpec(t.kind);
+    const size = spec ? max(0.32, hypot(spec.radius, spec.height / 2)) : 0;
+    this.v.set(cos(o.aim), 0, sin(o.aim));
+    this.well.pull(o.slot, at, this.v.clone(), t ? new Vector3(t.x, t.z + spec!.height / 2, t.y) : null, size, dt, o.slot === mine, o.ground ?? 0, calm);
   }
 
   /** Out at once, and back in its own time. */
@@ -476,9 +506,14 @@ export class Fame {
     f.root.position.copy(from);
     f.root.rotation.y = PI / 2 - o.aim;
     f.coil.position.z = -0.25;
-    f.coil.scale.set(1, 1, far + 0.2);
+    f.coil.scale.z = far + 0.2;
     f.fist.position.set(0, f.t > out + stay ? 0.06 * sin(f.t * 40) * k : 0, far);
-    f.fist.scale.setScalar(1.05 + (f.t < out + stay ? 0.5 : 0.2 * k));
+    f.fist.rotation.z = f.t > out + stay ? 0.5 * sin(f.t * 23) * k : 0;
+    // Flat, for as long as it is against something.
+    const squash = f.t > out && f.t < out + stay ? 0.72 : 1;
+    const big = 1.05 + (f.t < out + stay ? 0.5 : 0.2 * k);
+    f.fist.scale.set(big / squash ** 0.5, big / squash ** 0.5, big * squash);
+    f.coil.scale.x = f.coil.scale.y = f.t > out + stay ? 1 + 0.12 * sin(f.t * 60) * k : 1;
   }
   private unspring(slot: number, f: Fist, hands: Hands): void {
     hands.spring(slot, false);
@@ -486,92 +521,17 @@ export class Fame {
     this.fists.delete(slot);
   }
 
-  private things(dt: number, world: WorldView, mine: number, behind: boolean, calm: boolean): void {
-    let [bees, pencils] = [0, 0];
-    const lit = new Set<number>();
-    const copters = new Set<number>();
+  private things(dt: number, world: WorldView, calm: boolean): void {
+    let pencils = 0;
+    this.fuse.begin(dt);
     const list = world.things ?? [];
     for (const t of list) {
-      if (t.kind === 'bees') {
-        for (let i = 0; i < EACH && bees < EACH * MOST; i++) {
-          const a = this.time * (4 + (i % 5)) * (i % 2 ? 1 : -1) + i * 2.4;
-          const b = this.time * (3 + (i % 3)) + i * 1.7;
-          const r = 0.18 + 0.42 * (((i * 7) % EACH) / EACH) * (0.8 + 0.3 * sin(this.time * 2 + i));
-          this.v.set(t.x + cos(a) * r - t.vx * 0.02 * (i % 6), t.z + sin(b) * 0.38, t.y + sin(a) * r - t.vy * 0.02 * (i % 6));
-          this.q.setFromAxisAngle(UP, -a + (i % 2 ? 0 : PI));
-          this.w.setScalar(1.9);
-          this.bees.setMatrixAt(bees++, this.m.compose(this.v, this.q, this.w));
-        }
-      } else if (t.kind === 'comet' && t.fuse > 0) {
-        lit.add(t.id);
-        this.burn(t, calm);
-      } else if (t.kind === 'arrow' && pencils < 40) this.pencil(t, pencils++);
-      else if (t.kind === 'chopper') {
-        copters.add(t.id);
-        this.copter(dt, t, mine, behind, calm);
-      } else if ((t.mode ?? 0) > 0 && t.kind !== 'honker') {
-        lit.add(t.id);
-        this.hold(t);
-        if (Math.random() > dt * 26) continue;
-        const o = world.owls.find((q) => q.slot === t.mode! - 1);
-        if (o) this.fx.emit('puff', t.x + rand(-0.4, 0.4), t.y + rand(-0.4, 0.4), t.z + rand(0, 0.8), { vx: (o.x - t.x) * 2.4, vy: (o.y - t.y) * 2.4, vz: 0.2, g: 0, drag: 0, life: 0.3, size: rand(0.05, 0.11), grow: -0.7, color: '#8fe8ff' });
-      }
+      if (t.kind === 'comet' && t.fuse > 0) this.fuse.burn(t, dt, calm);
+      else if (t.kind === 'arrow' && pencils < 40) this.pencil(t, pencils++);
     }
-    for (const [id, h] of this.halos) if (!lit.has(id)) {
-      this.root.remove(h);
-      this.halos.delete(id);
-    }
-    this.bees.count = bees;
     this.pencils.count = pencils;
-    this.bees.instanceMatrix.needsUpdate = this.pencils.instanceMatrix.needsUpdate = true;
+    this.pencils.instanceMatrix.needsUpdate = true;
     if (this.heading.size > 60) for (const id of this.heading.keys()) if (!list.some((t) => t.id === id)) this.heading.delete(id);
-    for (const [id, c] of this.copters) if (!copters.has(id)) {
-      this.root.remove(c.root, c.beam, c.pool);
-      this.copters.delete(id);
-    }
-  }
-  /** Whatever is round a thing: rings, if gravity has hold of it, and light, if it is burning. */
-  private readonly halos = new Map<number, Group>();
-  private halo(id: number, make: () => Group): Group {
-    let h = this.halos.get(id);
-    if (!h) {
-      this.halos.set(id, (h = make()));
-      this.root.add(h);
-    }
-    return h;
-  }
-  private hold(t: ThingView): void {
-    const h = this.halo(t.id, () => {
-      const g = new Group();
-      for (let i = 0; i < 3; i++) {
-        const m = new Mesh(hoop, glow(i ? '#7fe0ff' : '#e8fbff', i ? 0.85 : 0.6, DoubleSide));
-        m.renderOrder = 6;
-        g.add(m);
-      }
-      return g;
-    });
-    const { radius, height } = thingSpec(t.kind);
-    const r = max(0.42, hypot(radius, height / 2) * 1.12);
-    h.position.set(t.x, t.z + height / 2, t.y);
-    h.scale.setScalar(r * (1 + 0.03 * sin(this.time * 9)));
-    h.children.forEach((c, i) => c.rotation.set(this.time * (1.6 + i * 0.7) + i * 2, this.time * (1.1 - i * 0.8) + i, 0));
-  }
-  private burn(t: ThingView, calm: boolean): void {
-    const h = this.halo(t.id, () => {
-      const g = new Group();
-      for (const [size, color, k] of [[0.3, '#fff0d0', 0.85], [0.62, '#ff8a3a', 0.35]] as const) {
-        const m = new Mesh(orb, glow(color, k));
-        m.scale.setScalar(size);
-        m.renderOrder = 6;
-        g.add(m);
-      }
-      return g;
-    });
-    // Faster and faster.
-    const beat = 0.75 + 0.35 * sin(this.time * (8 + 26 / max(0.25, t.fuse)));
-    h.position.set(t.x, t.z + 0.17, t.y);
-    h.scale.setScalar(calm ? 0.8 : beat);
-    if (!calm) for (let i = 0; i < 2; i++) this.fx.emit('flame', t.x + rand(-0.1, 0.1), t.y + rand(-0.1, 0.1), t.z + rand(0.1, 0.3), { vx: -t.vx * 0.12 + rand(-0.5, 0.5), vy: -t.vy * 0.12 + rand(-0.5, 0.5), vz: rand(0.4, 1.4), g: 0, drag: 0.6, life: rand(0.2, 0.42), size: rand(0.1, 0.2), grow: -0.6, color: '#ffd98a', to: '#ff5a1e' });
   }
   private readonly was = new Map<number, { x: number; y: number; z: number }>();
   private pencil(t: ThingView, i: number): void {
@@ -589,79 +549,60 @@ export class Fame {
     this.pencils.setMatrixAt(i, this.m.compose(this.v, q, this.one));
     if (was && hypot(t.vx, t.vy) > 6) this.line(new Vector3(was.x, was.z, was.y), new Vector3(t.x, t.z, t.y), 0.03, '#bfe4ff', 0.28, 0.8);
   }
-  private copter(dt: number, t: ThingView, mine: number, behind: boolean, calm: boolean): void {
-    let c = this.copters.get(t.id);
-    if (!c) {
-      const root = new Group();
-      const body = new Mesh(this.lib.props.get('chopper'), this.toy);
-      const rotor = new Mesh(this.lib.props.get('rotor'), this.toy);
-      body.castShadow = rotor.castShadow = true;
-      rotor.position.y = 0.72;
-      root.add(body, rotor);
-      root.scale.setScalar(1.25);
-      const beam = new Mesh(new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), glow('#ffb04a', 0.05, DoubleSide));
-      const pool = new Mesh(new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2), glow('#ff5a3a', 0.85, DoubleSide));
-      beam.renderOrder = pool.renderOrder = 5;
-      this.root.add(root, beam, pool);
-      this.copters.set(t.id, (c = { root, rotor, beam, pool, x: t.x, y: t.y, vx: 0, vy: 0, seen: 0 }));
-      root.position.set(t.x - 14, 14, t.y - 14);
-    }
-    c.seen += dt;
-    const [px, py] = [c.x, c.y];
-    [c.x, c.y] = [t.x, t.y];
-    const e = 1 - Math.exp(-dt * 6);
-    c.vx += ((c.x - px) / max(dt, 1e-3) - c.vx) * e;
-    c.vy += ((c.y - py) / max(dt, 1e-3) - c.vy) * e;
-    // It arrives from somewhere else, and then it does not quite keep up.
-    const k = 1 - Math.exp(-dt * (c.seen < 0.8 ? 4 : 9));
-    c.root.position.x += (t.x - c.root.position.x) * k;
-    c.root.position.z += (t.y - c.root.position.z) * k;
-    c.root.position.y += (t.z + HIGH + 0.15 * sin(this.time * 2.2) - c.root.position.y) * k;
-    const yaw = hypot(c.vx, c.vy) > 1 ? atan2(c.vx, c.vy) : c.root.rotation.y;
-    c.root.rotation.y += Math.atan2(sin(yaw - c.root.rotation.y), cos(yaw - c.root.rotation.y)) * min(1, dt * 3);
-    c.root.rotation.x = min(0.4, hypot(c.vx, c.vy) * 0.035);
-    c.rotor.rotation.y += dt * 34;
-    // Your own is what you are sitting in.
-    const own = (t.mode ?? 0) - 1 === mine && behind;
-    c.root.visible = !own;
-    this.v.set(c.root.position.x, c.root.position.y - 0.7, c.root.position.z).sub(this.w.set(t.x, t.z, t.y));
-    const len = max(0.1, this.v.length());
-    c.beam.position.set(t.x, t.z, t.y);
-    c.beam.quaternion.setFromUnitVectors(UP, this.v.divideScalar(len));
-    c.beam.scale.set(1, len / HIGH, 1);
-    c.beam.visible = !own;
-    c.pool.position.set(t.x, t.z + 0.05, t.y);
-    c.pool.rotation.y = this.time;
-    if (!calm && Math.random() < dt * 20) {
-      const a = rand(0, 6.28);
-      this.fx.low = t.z;
-      this.fx.dust(t.x + cos(a) * 1.2, t.y + sin(a) * 1.2, 1);
-    }
-  }
-
   clear(): void {
     for (const l of this.lines) l.mesh.visible = false;
     this.muzzles.clear();
     this.sun.clear();
     this.storm.clear();
     for (const [s, a] of this.aims) this.unaim(s, a);
-    for (const [s, b] of this.bubbles) this.unwrap(s, b);
     for (const f of this.fists.values()) this.root.remove(f.root);
     this.fists.clear();
     for (const g of this.glints.values()) g.visible = false;
-    for (const c of this.copters.values()) this.root.remove(c.root, c.beam, c.pool);
-    this.copters.clear();
-    for (const h of this.halos.values()) this.root.remove(h);
-    this.halos.clear();
+    for (const q of [this.well, this.hornets, this.wards, this.fuse, this.nightjar, this.hoops]) q.clear();
+    this.pulls.clear();
     this.heading.clear();
     this.was.clear();
     this.last = null;
-    this.bees.count = this.pencils.count = 0;
+    this.pencils.count = 0;
   }
 }
 
-const hoop = new TorusGeometry(1, 0.016, 5, 40);
-const orb = new SphereGeometry(1, 14, 10);
+/** Rings of air, square on to whatever went through them. */
+class Hoops {
+  private readonly all: Array<{ mesh: Mesh; m: MeshBasicMaterial; t: number; life: number; r: number }> = [];
+  private at = 0;
+  constructor(root: Group) {
+    const geo = new TorusGeometry(1, 0.045, 5, 30);
+    for (let i = 0; i < 18; i++) {
+      const m = glow('#ffffff', 0);
+      const mesh = new Mesh(geo, m);
+      mesh.visible = false;
+      mesh.renderOrder = 6;
+      root.add(mesh);
+      this.all.push({ mesh, m, t: 9, life: 1, r: 1 });
+    }
+  }
+  add(at: Vector3, dir: Vector3, r: number, color: string, life: number): void {
+    const h = this.all[this.at++ % this.all.length]!;
+    Object.assign(h, { t: 0, life, r });
+    h.mesh.position.copy(at);
+    h.mesh.quaternion.setFromUnitVectors(AHEAD, dir);
+    h.m.color.set(color);
+    h.mesh.visible = true;
+  }
+  step(dt: number): void {
+    for (const h of this.all) {
+      if (!h.mesh.visible) continue;
+      const k = (h.t += dt) / h.life;
+      h.mesh.visible = k < 1;
+      h.mesh.scale.set(...([1, 1].map(() => h.r * (0.35 + 0.95 * (1 - (1 - min(1, k)) ** 2.4))) as [number, number]), 1);
+      h.m.opacity = max(0, 1 - k) ** 1.5 * 0.7;
+    }
+  }
+  clear(): void {
+    for (const h of this.all) h.mesh.visible = false;
+  }
+}
 /** What each of them throws off when it lands. */
 const SPARK: Record<string, string> = { maul: '#b79cff', lance: '#ffc46a', comet: '#ff9a4a', sniper: '#bff0ff', gunship: '#ffb04a', zerohour: '#ffd9a0', bow: '#cfeaff', magnum: '#ffd08a', graviton: '#8fe8ff', aurum: '#ffe28a', piston: '#ff9a4a', hive: '#ffb52e' };
 /** Eight points, four of them long. */
@@ -679,32 +620,3 @@ function star(): BufferGeometry {
   shine.setAttribute('position', new Float32BufferAttribute(pos, 3));
   return shine;
 }
-/** Six-sided plates, brightest at the edges, and all of them when it is hit. */
-const bubble = (): ShaderMaterial =>
-  new ShaderMaterial({
-    transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false,
-    uniforms: { uK: { value: 0.5 }, uT: { value: 0 }, uA: { value: new Color('#2f8dff') }, uB: { value: new Color('#8ff2ff') } },
-    vertexShader: 'varying vec3 vN; varying vec3 vE; varying vec3 vP; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vE = normalize(-p.xyz); vP = position; gl_Position = projectionMatrix * p; }',
-    fragmentShader: `uniform float uK, uT; uniform vec3 uA, uB; varying vec3 vN; varying vec3 vE; varying vec3 vP;
-// How near the edge of a hexagon this is, 0 in the middle and 1 on the line.
-float hex(vec2 p) {
-  vec2 s = vec2(1.0, 1.7320508);
-  vec2 a = mod(p, s) - s * 0.5;
-  vec2 b = mod(p - s * 0.5, s) - s * 0.5;
-  vec2 g = abs(dot(a, a) < dot(b, b) ? a : b);
-  return max(g.x, dot(g, normalize(s))) * 2.0;
-}
-void main() {
-  // An orthographic camera looks the same way everywhere.
-  vec3 eye = isOrthographic ? vec3(0.0, 0.0, 1.0) : vE;
-  float edge = pow(1.0 - abs(dot(normalize(vN), eye)), 2.0);
-  vec3 n = abs(normalize(vP));
-  vec2 uv = n.y > n.x && n.y > n.z ? vP.xz : n.x > n.z ? vP.zy : vP.xy;
-  float cell = smoothstep(0.86, 0.98, hex(uv * 4.2));
-  float sweep = smoothstep(0.86, 1.0, sin(vP.y * 3.0 - uT * 2.4));
-  float shine = smoothstep(0.965, 1.0, dot(normalize(vN), normalize(vec3(-0.45, 0.6, 0.66))));
-  float k = edge * 0.85 + cell * (0.12 + edge * 0.6 + sweep * 0.35) + 0.04 + shine * 0.5;
-  gl_FragColor = vec4(mix(uA, uB, clamp(edge + cell * 0.6, 0.0, 1.0)), k * uK);
-}`,
-  });
-

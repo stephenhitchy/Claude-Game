@@ -5,9 +5,11 @@ import type { Mood } from '../render/owl.ts';
 import { Actor, FACES } from './actor.ts';
 import { FAREWELLS } from './farewells.ts';
 import type { Fx } from './fx.ts';
+import { KNOCKOUTS } from './knockouts.ts';
 import type { Library } from './library.ts';
 import type { Motion } from './personas.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
+import { type Ground, NOWHERE } from './tumble.ts';
 
 /**
  * Deaths, performed by the actual character on the spot where it happened.
@@ -38,6 +40,10 @@ export interface Scene3 {
   z: number;
   /** Height at the moment of death. */
   z0: number;
+  /** What there is to land on, and to hit. */
+  ground: Ground;
+  /** Where loose limbs come to rest. */
+  floor: number;
   seed: number;
   calm: boolean;
   /** Things to do once, by name. */
@@ -524,6 +530,7 @@ export const FILMS3: Record<string, Film3> = {
     },
   },
   ...FAREWELLS,
+  ...Object.fromEntries(Object.entries(KNOCKOUTS).map(([id, f]) => [`ko-${id}`, f])),
 };
 /** Who would rather go their own way, and instead of what. */
 const SIGNATURE: Record<BirdId, { film: string; for: readonly string[] }> = {
@@ -536,7 +543,9 @@ const SIGNATURE: Record<BirdId, { film: string; for: readonly string[] }> = {
   win98: { film: 'shutdown', for: ['timber', 'soul', 'corkscrew', 'deflate'] },
   pablo: { film: 'resigned', for: ['timber', 'splat', 'soul', 'accordion'] },
 };
-export function filmFor(anim: string, bird: BirdId, seed: number): string {
+/** `what` did it. The serious ones have a way of their own, whoever it happened to. */
+export function filmFor(anim: string, bird: BirdId, seed: number, what = ''): string {
+  if (what in KNOCKOUTS) return `ko-${what}`;
   const own = SIGNATURE[bird];
   if (own.for.includes(anim) && seed % 3 !== 0) return own.film;
   return FILMS3[anim] ? anim : 'timber';
@@ -581,7 +590,7 @@ export class Demise {
   private readonly s: Scene3;
   private readonly own: ToyMaterial;
 
-  constructor(o: { lib: Library; look: Look; prop: ToyMaterial; fx: Fx; parent: Object3D; film: string; x: number; y: number; z: number; dx: number; dy: number; yaw: number; seed: number; calm: boolean; glass: Scene3['glass'] }) {
+  constructor(o: { lib: Library; look: Look; prop: ToyMaterial; fx: Fx; parent: Object3D; film: string; x: number; y: number; z: number; dx: number; dy: number; yaw: number; seed: number; calm: boolean; glass: Scene3['glass']; ground?: Ground }) {
     this.film = FILMS3[o.film]!;
     this.actor = new Actor(o.lib, o.look, o.seed, o.prop);
     this.own = toyMaterial({ rim: 0.4 });
@@ -592,7 +601,7 @@ export class Demise {
     o.parent.add(actor.root);
     const mood: Motion = { t: 0, dt: 0, state: 'idle', age: 0, mood: 'normal', run: 0, step: 0, push: 0, side: 0, swing: 0, ouch: 0, leading: false, act: '', actT: 0, actK: 0, calm: o.calm };
     this.s = {
-      t: 0, dt: 0, a: actor, fx: o.fx, lib: o.lib, prop: o.prop, dx: o.dx, dy: o.dy, x: o.x, y: o.y, z: o.z, z0: o.z, seed: o.seed, calm: o.calm, glass: o.glass,
+      t: 0, dt: 0, a: actor, fx: o.fx, lib: o.lib, prop: o.prop, dx: o.dx, dy: o.dy, x: o.x, y: o.y, z: o.z, z0: o.z, ground: o.ground ?? NOWHERE, floor: 0.03, seed: o.seed, calm: o.calm, glass: o.glass,
       once: (name, fn) => {
         if (this.done.has(name)) return;
         this.done.add(name);
@@ -662,7 +671,7 @@ export class Demise {
     actor.rig.settle(dt, 18);
     actor.root.position.set(s.x, s.z, s.y);
     // Limbs only fall as far as the street when there is a street under them.
-    actor.limp.step(dt, actor.rig.loose, s.z < -0.2 ? -99 : 0.03);
+    actor.limp.step(dt, actor.rig.loose, s.z < -0.2 ? -99 : s.floor);
     return true;
   }
   private at = new Vector3(1e9, 0, 0);

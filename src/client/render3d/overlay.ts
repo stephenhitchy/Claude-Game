@@ -300,8 +300,9 @@ export class Overlay {
     this.wasDead = me.dead > 0;
     // Nobody loses sight of somebody they are standing behind. The pin is for overhead, and for danger.
     if (mine && (!lens.eye || this.fear > 0.05 || peril(world, mine, o.blast))) this.pin(dt, lens, mine, head, world, o);
-    if (mine && lens.eye && mine.dead <= 0 && o.playing && !mine.calling) {
-      if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
+    if (mine && lens.eye && mine.dead <= 0 && o.playing) {
+      if (mine.calling) this.sights.above(c, lens.w, lens.h, dt, mine, world, lens);
+      else if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
       else this.cross(lens, o.calm);
     }
     this.sting.t += dt;

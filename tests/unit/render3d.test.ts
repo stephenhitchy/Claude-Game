@@ -9,7 +9,6 @@ import type { ThingView } from '../../src/client/net/things.ts';
 import { Actor } from '../../src/client/render3d/actor.ts';
 import { chop } from '../../src/client/render3d/chop.ts';
 import { Demise, FILMS3, filmFor } from '../../src/client/render3d/demise.ts';
-import type { Fx } from '../../src/client/render3d/fx.ts';
 import { type Library, skinOf } from '../../src/client/render3d/library.ts';
 import { MERGE, Tally, warnings } from '../../src/client/render3d/overlay.ts';
 import { PERSONAS } from '../../src/client/render3d/personas.ts';
@@ -25,6 +24,7 @@ import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { SHOW_IDS } from '../../src/shared/sim/chaos/shows.ts';
 import { THING_KINDS, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import type { ShowRow } from '../../src/shared/sim/round.ts';
+import { noEffects } from '../helpers/fx.ts';
 import { library, overlap, silhouette } from '../helpers/models.ts';
 
 /** Every bone the animation code relies on. ASSET_PIPELINE.md repeats this list for artists. */
@@ -66,7 +66,7 @@ describe('3D models', () => {
   });
   test('all five big events can be drawn on every map, from the warning to the last feather, and leave nothing behind', () => {
     const scene = new Scene();
-    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const fx = noEffects();
     const show = new Spectacle(scene, lib, fx);
     const lit = () => scene.children.filter((o) => o.visible && o.type !== 'PointLight').length;
     for (const map of Object.values(MAPS)) for (const [i, id] of SHOW_IDS.entries()) {
@@ -230,7 +230,7 @@ describe('3D animation', () => {
     // Signs are painted on a canvas, which Node does not have.
     const pen = new Proxy({}, { get: () => () => {}, set: () => true });
     Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => pen }) } });
-    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const fx = noEffects();
     for (const film of Object.keys(FILMS3)) for (const bird of BIRD_IDS) for (const calm of [false, true]) {
       const parent = new Group();
       const d = new Demise({ lib, look: { bird, color: 'rose', hat: 'none' }, prop, fx, parent, film, x: 5, y: 5, z: 0, dx: 0.6, dy: 0.8, yaw: 1, seed: 4, calm, glass: () => ({ x: 0, y: 0, z: 9, k: 2, w: 12, h: 9 }) });
@@ -246,7 +246,7 @@ describe('3D animation', () => {
     delete (globalThis as { document?: unknown }).document;
   });
   test('two eyes can outlive the rest of the owl, hang in the air, and then notice', () => {
-    const fx = new Proxy({}, { get: () => () => {} }) as Fx;
+    const fx = noEffects();
     const d = new Demise({ lib, look: { bird: 'mochi', color: 'rose', hat: 'none' }, prop, fx, parent: new Group(), film: 'blinkers', x: 5, y: 5, z: 0, dx: 1, dy: 0, yaw: 1, seed: 1, calm: false, glass: () => ({ x: 0, y: 0, z: 9, k: 2, w: 12, h: 9 }) });
     const [eye, lid] = ['eyeL', 'lidL'].map((n) => d.actor.root.getObjectByName(n)!);
     for (let i = 0; i < 30; i++) d.step(1 / 30);

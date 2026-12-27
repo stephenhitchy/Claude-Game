@@ -83,3 +83,9 @@ export const FAME_SCENES: Record<string, () => Staged> = {
     s.put(0, 3.4, 7.7); s.put(1, 9, 7.7); s.put(2, 10.6, 8.8); s.put(3, 12.6, 7.2); s.give(0, 'hive');
   }, { 0: [wait(0.4, { aim: 0 }), press(attack, 0), wait(8, { aim: 0 })], 1: [wait(1.4), run(15, 8, 1.6), run(7, 9.6, 2.4), run(14, 10.4, 2)], 2: [wait(1.6), run(14, 10, 1.2), run(8, 10.4, 2), run(3, 9, 2)], 3: [wait(1.8), run(16, 9.4, 1.5), run(10, 7, 2)] }),
 };
+/** The same again, with nobody but the first of them in any condition to survive it: what each one does to whoever it finishes. */
+export const OUT_SCENES: Record<string, () => Staged> = Object.fromEntries(Object.entries(FAME_SCENES).map(([id, make]) => [`out-${id}`, () => {
+  const s = make();
+  for (const f of s.street.w.fighters.values()) if (f.slot) f.hp = 6;
+  return s;
+}]));

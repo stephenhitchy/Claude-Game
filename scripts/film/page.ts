@@ -27,7 +27,7 @@ import { type Clarity, clarity } from './clarity.ts';
 import { STAGED } from './staged.ts';
 import { gaze } from '../../src/client/gaze.ts';
 import { MEET_SCENES } from './meet.ts';
-import { FAME_SCENES } from './fame.ts';
+import { FAME_SCENES, OUT_SCENES } from './fame.ts';
 import { OFFICE_SCENES } from './office.ts';
 import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
@@ -126,7 +126,7 @@ async function open(shot: Shot): Promise<unknown> {
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
   hire(birds);
-  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (FAME_SCENES[arg] ?? MEET_SCENES[arg] ?? OFFICE_SCENES[arg] ?? ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
+  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (FAME_SCENES[arg] ?? OUT_SCENES[arg] ?? MEET_SCENES[arg] ?? OFFICE_SCENES[arg] ?? ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
   if (recipe) shot = { ...shot, map: recipe.street.w.map.id };
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? (slot === 0 && shot.star ? { color: 'tomato', hat: 'none', bird: shot.star as Look['bird'] } : undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };

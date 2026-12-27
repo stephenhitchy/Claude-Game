@@ -455,12 +455,12 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 
 /* Down the sights of a gunship. No colour up there, and nothing to hide behind. */
 .gunner { position: absolute; inset: 0; pointer-events: none; backdrop-filter: grayscale(1) contrast(1.35) brightness(1.12); background: repeating-linear-gradient(rgba(10, 14, 24, .13) 0 1px, transparent 1px 3px), radial-gradient(circle, transparent 52%, rgba(6, 9, 18, .72)); }
+.gunner-warm { backdrop-filter: none; }
 .gun-corner { position: absolute; width: 58px; height: 58px; border: solid #eef3ff; border-width: 4px 0 0 4px; }
 .gun-corner.a { left: 17%; top: 17%; }
 .gun-corner.b { right: 17%; top: 17%; transform: rotate(90deg); }
 .gun-corner.c { right: 17%; bottom: 17%; transform: rotate(180deg); }
 .gun-corner.d { left: 17%; bottom: 17%; transform: rotate(-90deg); }
-.gun-cross { position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px; border: 2px solid rgba(238, 243, 255, .8); background: linear-gradient(#eef3ff, #eef3ff) 50% 0 / 2px 40% no-repeat, linear-gradient(#eef3ff, #eef3ff) 50% 100% / 2px 40% no-repeat, linear-gradient(#eef3ff, #eef3ff) 0 50% / 40% 2px no-repeat, linear-gradient(#eef3ff, #eef3ff) 100% 50% / 40% 2px no-repeat; }
 .gunner-info { position: absolute; right: var(--right); bottom: var(--bottom); padding: 10px 16px 15px; text-align: right; background: rgba(8, 11, 22, .82); color: #eef3ff; }
 .gunner-info strong { display: block; font: 400 26px/1.1 var(--display); }
 .gunner-info span { font-size: 14px; font-weight: 600; }
@@ -643,8 +643,7 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
   .gunner-info strong { font-size: 18px; }
   .gunner-info span { font-size: 12px; }
   .gun-corner { width: 34px; height: 34px; }
-  .gun-cross { width: 84px; height: 84px; margin: -42px; }
-  .hp i { width: calc(100% * var(--hpn, 1)); }
+    .hp i { width: calc(100% * var(--hpn, 1)); }
   .spells { position: absolute; left: 0; bottom: 100%; margin: 0 0 3px; }
   .spells li { width: 120px; }
   .gain { bottom: 32px; font-size: 26px; }
