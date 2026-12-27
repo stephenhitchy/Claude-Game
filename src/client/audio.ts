@@ -1,3 +1,5 @@
+import { PowerAudio } from './powerAudio.ts';
+import { gaze } from './gaze.ts';
 import { detailCue, DetailAudio } from './detailAudio.ts';
 import { actionPitch, standby, standbyCue } from './standbyAudio.ts';
 import { Crossing, MapSound, hazardCue, hazardMix, toolCue, toolMix } from './mapAudio.ts';
@@ -25,6 +27,7 @@ let cast: OwlAudio | undefined;
 export function playCast(...args: Parameters<OwlAudio['play']>) {
   return cast?.play(...args);
 }
+let power: PowerAudio | undefined;
 let street: SampleBank<keyof typeof impacts> | undefined;
 let machines: SampleBank<keyof typeof machinery> | undefined;
 let menus: SampleBank<keyof typeof menuMix> | undefined;
@@ -56,7 +59,11 @@ export function unlock(): void {
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
-    locationAudio = new MapSound(ctx, bus.fx!, bus.crowd!);
+    const ambience = ctx.createGain();
+    ambience.connect(bus.fx!);
+    locationAudio = new MapSound(ctx, ambience, bus.crowd!);
+    power = new PowerAudio(ctx, bus.fx!, ambience);
+    void power.load();
     hazards = new SampleBank(ctx, bus.fx!, hazardMix, 5);
     tools = new SampleBank(ctx, bus.fx!, toolMix, 5);
     void locationAudio.load();
@@ -221,11 +228,14 @@ export function movementAudio() {
       track = tracked?.id === 'desert' ? tracked.layout.find(p => p.look === 'cart' && p.path?.loop)?.path : undefined;
     }
     if (rail.update(map === 'desert' ? track : undefined, world.tick, src.take)) hazards?.play('map-train');
-    const focus = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
-      ? src.room?.players.find(p => p.id === src.you)?.slot : undefined;
-    const owl = focus === undefined ? undefined : world.owls.find(o => o.slot === focus);
+    const player = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
+      ? src.room?.players.find(p => p.id === src.you) : undefined;
+    const owl = player && world.owls.find(o => o.slot === player.slot);
+    power?.frame(world.owls, src.camera === 'behind' && !src.film ? gaze.yaw : -Math.PI*.75,
+      [src.scene,src.take,src.room?.phase,!!src.film].join('/'));
     steps.frame(owl, src.take, play);
-    details?.frame(live || src.film ? map : undefined, live, src.take, owl, world);
+    const ground = src.scene === 'lobby' ? 'lobby' : live || src.film ? map : undefined;
+    details?.frame(ground, live, src.take, owl, world, player?.look.bird);
   };
 }
 
@@ -806,6 +816,10 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
 /** Out of a pocket. What it does, it says for itself. */
 const SIPPED: ReadonlySet<string> = new Set(['aegis', 'veil', 'gunship', 'zerohour']);
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
+  if (power?.play(e, me, all)) {
+    if (e.k === 'act' && (e.s === 'slam' || e.s === 'beam' || e.s === 'last') && (e.p === me || e.o === me)) rumble(.5,140);
+    return;
+  }
   const pickup = pickupCue(e, me, all);
   if (pickup) {
     const score = e.k === 'grab' && pickup === 'feel-coin' ? scoreOf(e.p) : 0;
