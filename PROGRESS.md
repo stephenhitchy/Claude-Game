@@ -5,9 +5,12 @@ Last updated 27 December 2026. **Phase 2.0: the Hall of Fame.** Branch `feat/pha
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
+## Hall of Fame audio
+Branch `feat/hall-power-audio` includes PR 28 walking sounds and 33 power cues. Try a sustained Aurum burst next to a charging Sunlance. Check close and distant shots in both camera modes, interrupted charges, replay transitions and mix on speakers and headphones.
+
 ## The Hall of Fame
 
-Fourteen items after famous ones in other games, serious on purpose: [HALL_OF_FAME.md](HALL_OF_FAME.md). Rules, models, effects, icons, computer players, a crosshair, a scope, the gunship's own view, a shield bar and a countdown are in. **Every sound for them is a stand-in** until ChatGPT records some (AUDIO_EVENTS.md). Never tried by people, on a real graphics card, or over a real connection.
+Fourteen items after famous ones in other games, serious on purpose: [HALL_OF_FAME.md](HALL_OF_FAME.md). Rules, models, effects, icons, computer players, a crosshair, a scope, the gunship's own view, a shield bar and a countdown are in. The audio branch includes the original Hall of Fame sounds (AUDIO_EVENTS.md). Never tried by people, on a real graphics card, or over a real connection.
 
 ## Prop hits
 

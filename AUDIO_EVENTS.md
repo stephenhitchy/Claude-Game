@@ -35,6 +35,8 @@ All of these go through `playEvent` in `audio.ts`. `gig` events have an `id`, a 
 
 Both renderers call movementAudio with the displayed world. Footwork tracks jump, dash, flap and touchdown on the local or replay owl. Ground height is relative to the supporting floor. Existing heavy slam effects remain. See src/client/feedbackAudio.ts for gains and retrigger intervals.
 
+A stride triggers the surface and one quiet character layer together for the local or replay owl. Walking in the lobby uses the same code. Mochi squeaks, Greg shuffles, Two Guys double-taps, Big Tony stomps with a chain jingle, Vex swishes, Kevin flops unevenly, Windows 98 clicks and Pablo rustles. Switch looks to change the next stride. Wet surfaces and giant stomps reduce the character layer. A missing character sample leaves the ground at full level.
+
 ## Audio 5 — map ambience and interactive hazards
 
 All 13 maps have a repeating MP3 on FX. Only the current map decodes. The two Gate 13 announcements use Crowd during live play. They alternate after five seconds and every 43 seconds thereafter. Replays never start announcements.
@@ -89,48 +91,48 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 | It bites | `nip` | On contact, every 0.85 s at most. A `hit` of kind `bite` follows for an owl | `o` whom, if it is a whom | detail-goose-bite |
 | It goes home | `leave` | 1.1 s of flying off | | detail-goose-leave |
 
-### The Hall of Fame: all of these are stand-ins
+### The Hall of Fame — power cues
 
 Fourteen items the owner asked for after famous ones in other games, and **they are not jokes**. He wants them to sound powerful and look good, and to feel like nothing else in the game. No boings, no kazoos. Everything else in After Hours can go on being silly.
 
-Twenty-one new values of `s`. `w` says whose. Nothing of ChatGPT's is replaced: each of these had no sound at all, and now has a made one in `sfx.act(s, n, level, weapon)` until there is a recording. Nothing with a trigger plays the recorded swing. A `hit` from one of them carries `w`, the weapon, so that it can have its own impact.
+The `power-*.wav` files play through powerAudio.ts before the old fallbacks. Firearms use swing once, gunship fire uses shot. Confirmed hits use strike, pierce, burn or critical according to w and c. Major events lower map ambience briefly. Audio positions use the listener and event or actor position at trigger time. Rotor and swarm loop until lapse or their duration limit. Same-owner overlaps share cancellation because lapse has no unique projectile ID.
 
 | What happens | `s` | When, and how long | `n`, `o` | Now |
 | --- | --- | --- | --- | --- |
 | **Midnight Magnum, Longwatch Rifle, Aurum Rifle, Nightjar Gunship** (`w` = `magnum`, `sniper`, `aurum`, `gunship`) | | | | |
-| It fires | `shot` | Each shot. The Aurum is nine a second, the gunship six. `x, y, z` is **where it hit**. For the three with a trigger the sound is played from `swing`, so that your own is on the click | `n` direction × 100. `o` who it hit | stand-in |
-| The scope comes up | `scope` | Once each time | | stand-in |
+| It fires | `shot` | Each shot. The Aurum is nine a second, the gunship six. `x, y, z` is **where it hit**. For the three with a trigger the sound is played from `swing`, so that your own is on the click | `n` direction × 100. `o` who it hit | magnum/sniper/aurum/gunship |
+| The scope comes up | `scope` | Once each time | | scope |
 | **Sunlance** (`w` = `lance`) | | | | |
-| It starts to charge | `charge` | Once, 1.5 s before it goes off. **Everybody has to be able to hear this one.** `lapse` if they let go | `n` how long, s × 100 | stand-in |
-| It goes off | `beam` | Once. `x, y, z` is the far end | `n` direction × 100. `o` who it met first | stand-in |
+| It starts to charge | `charge` | Once, 1.5 s before it goes off. **Everybody has to be able to hear this one.** `lapse` if they let go | `n` how long, s × 100 | charge |
+| It goes off | `beam` | Once. `x, y, z` is the far end | `n` direction × 100. `o` who it met first | beam |
 | **Moonstring Bow** (`w` = `bow`) | | | | |
-| It is drawn | `draw` | Once. 0.85 s to a full draw. `lapse` if they think better of it | `n` s × 100 | stand-in |
-| It is let go | `loose` | Once | `n` how far back it was, 0 to 100 | stand-in |
-| The arrow goes into a wall | not `act`: `clank`, of an `arrow` | | | stand-in |
+| It is drawn | `draw` | Once. 0.85 s to a full draw. `lapse` if they think better of it | `n` s × 100 | draw |
+| It is let go | `loose` | Once | `n` how far back it was, 0 to 100 | loose |
+| The arrow goes into a wall | not `act`: `clank`, of an `arrow` | | | arrow |
 | **Comet Charge** (`w` = `comet`) | | | | |
-| It has stuck | `stuck` | On contact. It goes off 1.7 s later, as a `boom`. `lapse` if water takes it off. The stand-in ticks faster and faster | `n` s × 100 left. `o` who it is on | stand-in |
+| It has stuck | `stuck` | On contact. It goes off 1.7 s later, as a `boom`. `lapse` if water takes it off. The fuse ticks faster and faster | `n` s × 100 left. `o` who it is on | fuse+blast |
 | **Piston Fist, and an empty Graviton Caster** (`w` = `piston`, `graviton`) | | | | |
-| It goes out, or the pulse does | `punch` | Once. Out in 0.07 s, back in half a second | `o` who it hit | stand-in |
+| It goes out, or the pulse does | `punch` | Once. Out in 0.07 s, back in half a second | `o` who it hit | piston/pulse |
 | **Thunder Maul** (`w` = `maul`) | | | | |
-| It comes down | `slam` | 0.4 s after the click. **The biggest thing anybody can swing**, with a storm in it | `n` how wide, tiles × 100 | stand-in |
+| It comes down | `slam` | 0.4 s after the click. **The biggest thing anybody can swing**, with a storm in it | `n` how wide, tiles × 100 | slam |
 | **Graviton Caster** (`w` = `graviton`) | | | | |
-| It is pulling at something | `suck` | Every 0.3 s for as long as it is | | stand-in |
-| It has it | `grip` | Once. It holds for as long as the button is down. `lapse` when it is dropped | | stand-in |
-| It launches it | `fling` | Once | `n` what, a place in `THINGS` | stand-in |
+| It is pulling at something | `suck` | Every 0.3 s for as long as it is | | pull |
+| It has it | `grip` | Once. It holds for as long as the button is down. `lapse` when it is dropped | | grip |
+| It launches it | `fling` | Once | `n` what, a place in `THINGS` | fling |
 | **Aegis Flask** (`w` = `aegis`) | | | | |
-| The shield goes up | `gulp` | 1.2 s after the button | `n` how much is round them now | stand-in |
-| It breaks | `pop` | On the hit that finishes it | | stand-in |
+| The shield goes up | `gulp` | 1.2 s after the button | `n` how much is round them now | shield |
+| It breaks | `pop` | On the hit that finishes it | | shatter |
 | **Veil Potion** (`w` = `veil`) | | | | |
-| They disappear | `vanish` | Once | | stand-in |
-| They are back | `seen` | 9 s later. Only they are told | | stand-in |
+| They disappear | `vanish` | Once | | vanish |
+| They are back | `seen` | 9 s later. Only they are told | | seen |
 | **Hornet Nest** (`w` = `hive`) | | | | |
-| It breaks | `swarm` | Once. 7.5 s of hornets follow, and `lapse` when they go | `n` s × 100 | stand-in |
-| One of them gets somebody | `sting` | Two or three a second at most. A `hit` of kind `bite` comes with it | `o` whom | stand-in |
+| It breaks | `swarm` | Once. 7.5 s of hornets follow, and `lapse` when they go | `n` s × 100 | swarm |
+| One of them gets somebody | `sting` | Two or three a second at most. A `hit` of kind `bite` comes with it | `o` whom | sting |
 | **Nightjar Gunship** (`w` = `gunship`) | | | | |
-| It comes in | `air` | Once. 9 s of it overhead, and `lapse` when it goes | `n` s × 100 | stand-in |
+| It comes in | `air` | Once. 9 s of it overhead, and `lapse` when it goes | `n` s × 100 | rotor |
 | **Zero Hour** (`w` = `zerohour`) | | | | |
-| The countdown | `toll` | Once a second for ten seconds, everywhere, at full volume. `lapse` if somebody stops it | `n` seconds left, 10 to 1 | stand-in |
-| Zero | `last` | Once | | stand-in |
+| The countdown | `toll` | Once a second for ten seconds, everywhere, at full volume. `lapse` if somebody stops it | `n` seconds left, 10 to 1 | toll |
+| Zero | `last` | Once | | zero |
 
 ## Audio 6
 
