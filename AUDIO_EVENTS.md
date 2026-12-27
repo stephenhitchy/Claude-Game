@@ -79,12 +79,12 @@ They travel in the snapshots, so **replays have them too**. What a blow sounds l
 | On yourself | `sign` | On the click | `n` how long it lasts, s × 100 | detail-label-stick |
 | On somebody or something else | `tag` | On the click. On a thing, it leaves 0.8 s later | `n` s × 100. `o` who, if it is a who | detail-label-stick |
 | **It goes back** | `return` | On contact. The sender gets it 0.2 to 0.6 s later, as a `hit` | `n` damage in it. `o` who it is going to, nobody if there is nobody | detail-label-return |
-| A thing leaves | `post` | As it takes off. 0.85 s or more in the air, and then whatever it hits | `n` what, a place in `THINGS`. `o` who to | **Placeholder: a car being posted** |
+| A thing leaves | `post` | As it takes off. at least 0.42 s in the air below mass 3, otherwise at least 0.85 s, and then whatever it hits | `n` what, a place in `THINGS`. `o` who to | detail-label-post |
 | It wears off, or you were the sender | `lapse` | Once | `o` you, if you were the sender | detail-label-expire |
 | **Emotional Support Goose** (`w` = `goose`) | | | | |
 | It is let out | `arrive` | On the click. Once, even when there are three | | detail-goose-arrive |
 | It has a new sign on | `mind` | Every 2.6 to 4.2 s for 15 s | `n` a place in `GRUDGES` (`goose.ts`). 12 is YOU. `o` who, if it is one person | detail-goose-rethink |
-| It breathes in | `breath` | 0.32 s before the honk, which is the warning | `o` at whom | **Placeholder**, very quiet |
+| It breathes in | `breath` | 0.32 s before the honk, which is the warning | `o` at whom | detail-goose-breath |
 | It honks | `honk` | As the push lands. Every 3.4 s at most for each goose | | detail-goose-honk |
 | It bites | `nip` | On contact, every 0.85 s at most. A `hit` of kind `bite` follows for an owl | `o` whom, if it is a whom | detail-goose-bite |
 | It goes home | `leave` | 1.1 s of flying off | | detail-goose-leave |
@@ -97,8 +97,7 @@ Both renderers present the same focused pose. Ground steps use distance, left/ri
 
 ### The chair, the goose and the label are connected
 
-All sixteen recordings that were in `audio/standby` are in the game, unchanged, on the acts their table asked for: `src/client/standbyAudio.ts`, by weapon (`chair`, `goose`, `label`) and then by act, so that a chair never plays a cart. Gains were copied from `toolMix` and **nobody has listened to the mix**.
-Yours to change. Left for a real sound: `post` (label) and `breath` (goose).
+The original sixteen recordings plus two new ones are routed by weapon and act in `src/client/standbyAudio.ts`. Breath lasts 280 ms. The honk still waits for its own event. A label launches light objects at 1.39× and heavy ones at 0.72×. Impacts follow actual contacts. Spin pitch follows angular speed. A broken swivel and a departing honker reuse the crash and exit clips. The mix was auditioned against the game music offline. Check crowded live gameplay next.
 
 ## In the menus
 
@@ -109,3 +108,9 @@ These are not round events. `sfx` in `audio.ts` has a name for each, so that a s
 | `sfx.page()` | Another page of the setup screen |
 | `sfx.pick()` | A map is picked |
 | `sfx.toggle(on)` | An item, or anything else with a switch, goes on or off |
+
+## Props striking owls
+
+A direct loose prop collision passes its kind to the accepted hit event as optional `t` (the same index as clank). Old object hits without it play a short bonk. The impact starts on damage, never on throw. An umbrella deflection makes its own sound. Replay and live play use the same handler.
+
+Eight short recordings cover tin, heavier metal, wood, rubber, soft objects, splats, heavy solids and a fallback bonk. Vehicle and piano impacts reuse their existing recordings. Weapon hits such as pan clang and bat crack keep their own cues. Stronger hits lower pitch and raise volume. Two reserved voices keep the focused player's impacts audible if debris fills the other four. The Crowd slider still handles owl reactions.

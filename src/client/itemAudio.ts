@@ -37,6 +37,9 @@ export class SampleBank<Key extends string> {
   private readonly fixed: boolean;
   private readonly buffers = new Map<Key, AudioBuffer>();
   private readonly next = new Map<Key, number>();
+  // A focused victim can still hear the impact when remote debris uses every normal voice.
+  private readonly focusedNext = new Map<Key, number>();
+  private focusedVoices = 0;
   private voices = 0;
   private readonly ctx: AudioContext;
   private readonly out: AudioNode;
@@ -63,12 +66,13 @@ export class SampleBank<Key extends string> {
   }
 
   // true includes intentionally suppressed duplicates. Never queue late audio during decoding.
-  play(id: Key, level = 1, pitch = 1): boolean {
+  play(id: Key, level = 1, pitch = 1, focused = false): boolean {
     const b = this.buffers.get(id);
     const ctx = this.ctx;
     if (!b || ctx.state !== 'running') return false;
     const now = ctx.currentTime;
-    if (this.voices >= this.limit || now < (this.next.get(id) ?? 0)) return true;
+    const full = focused ? this.focusedVoices >= 2 : this.voices >= this.limit;
+    if (full || now < (this.focusedNext.get(id) ?? 0) || (!focused && now < (this.next.get(id) ?? 0))) return true;
     const [volume, gap] = this.levels[id];
     const source = ctx.createBufferSource();
     source.buffer = b;
@@ -79,11 +83,14 @@ export class SampleBank<Key extends string> {
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
-      this.voices--;
+      if (focused) this.focusedVoices--;
+      else this.voices--;
     };
     source.start(now);
-    this.voices++;
-    this.next.set(id, now + gap);
+    if (focused) this.focusedVoices++;
+    else this.voices++;
+    const cooldown = focused ? this.focusedNext : this.next;
+    cooldown.set(id, now + gap);
     return true;
   }
 }

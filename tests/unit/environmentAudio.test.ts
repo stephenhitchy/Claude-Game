@@ -61,3 +61,20 @@ test('the five walls make one sound and the books rise half a second later at fi
   bank.play('env-book');
   assert.deepEqual(starts, [[0, 1], [0.5, 1]]);
 });
+
+test('a local impact gets through a full remote bank, then suppresses duplicates', async () => {
+  let count = 0;
+  const ctx = {
+    currentTime: 0, state: 'running', decodeAudioData: () => ({}),
+    createGain: () => ({ gain: {}, connect() {} }),
+    createBufferSource: () => ({
+      playbackRate: {}, connect: (g: AudioNode) => g, start() { count++; },
+    }),
+  };
+  const bank = new SampleBank(ctx as unknown as AudioContext, {} as AudioNode, impacts, 1);
+  await bank.load({'hit-can':'AAAA'});
+  bank.play('hit-can');
+  bank.play('hit-can',1,1,true);
+  bank.play('hit-can',1,1,true);
+  assert.equal(count,2);
+});

@@ -212,8 +212,8 @@ export const BUILT: Record<WeaponId, Built> = {
     counter: 'It works once.',
     animations: 'Putting it on, the label on front and back, the stamp, things leaving',
     audio: '`act` `sign`, `tag`, `return`, `post`, `lapse`',
-    now: '**Recordings** (`detail-label-*`). A thing taking off (`post`) is a placeholder',
-    left: 'A sound for a car leaving by post',
+    now: '**Recordings** (`detail-label-*`). Launch pitch follows the mass of the object',
+    left: 'Check light and heavy launches in a full room',
   },
   goose: {
     status: 'Implemented',
@@ -227,7 +227,7 @@ export const BUILT: Record<WeaponId, Built> = {
     counter: 'One slap in three and it likes the slapper better.',
     animations: 'Waddle, run with the neck out, flap, honk, bite, going home',
     audio: '`act` `arrive`, `mind`, `breath`, `honk`, `nip`, `leave`; `hit` (`bite`)',
-    now: '**Recordings** (`detail-goose-*`). The breath in is a placeholder, and very quiet',
+    now: '**Recordings** (`detail-goose-*`). The 280 ms intake precedes the honk',
     left: 'More things to be against, whenever somebody thinks of one (`GRUDGES`)',
   },
 };
