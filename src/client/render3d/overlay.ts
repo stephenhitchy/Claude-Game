@@ -179,7 +179,9 @@ export class Overlay {
   /** Not a word from anything for this long, and none of what was already up. */
   hold(seconds: number, wipe = true): void {
     this.still = Math.max(this.still, seconds);
+    // Including anything that was said on the same frame.
     if (wipe) this.shouts.length = 0;
+    else this.shouts.splice(0, this.shouts.length, ...this.shouts.filter((s) => s.t > 0.05));
   }
   shout(kind: DamageKind, x: number, y: number, z: number, big: number): void {
     if (this.still > 0 || (this.hush > 0 && big < 1.5) || this.shouts.length > 2) return;

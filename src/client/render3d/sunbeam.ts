@@ -236,11 +236,11 @@ export class Sunbeam {
       }
       // Too big for a moment, then only as big as it needs to be, then a hot wire with gaps in it.
       const { t } = r;
-      const swell = t < 0.05 ? 0.55 + t * 9 : 1 + 0.35 * max(0, 1 - (t - 0.05) / 0.12);
-      const shut = smooth(part(t, 0.12, 0.42));
-      const tail = part(t, 0.42, LASTS);
-      const core = (0.11 * swell * (1 - shut) + 0.017 * shut) * (1 - 0.6 * tail);
-      const wide = (0.4 * swell * (1 - shut) + 0.05 * shut) * (1 - 0.5 * tail);
+      const swell = t < 0.05 ? 0.7 + t * 14 : 1 + 0.4 * max(0, 1 - (t - 0.05) / 0.16);
+      const shut = smooth(part(t, 0.2, 0.52));
+      const tail = part(t, 0.52, LASTS);
+      const core = (0.19 * swell * (1 - shut) + 0.017 * shut) * (1 - 0.6 * tail);
+      const wide = (0.6 * swell * (1 - shut) + 0.05 * shut) * (1 - 0.5 * tail);
       r.core.scale.set(core, r.long, core);
       r.sheath.scale.set(wide, r.long, wide);
       for (const [m, k] of [[r.core, 2.6 - 1.5 * shut], [r.sheath, 1.5 - 0.75 * shut]] as const) {
