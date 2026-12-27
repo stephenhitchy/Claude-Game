@@ -6,6 +6,7 @@ which branch is newest. Then [PROGRESS.md](PROGRESS.md) for the current state an
 ## Permission, set by the owner
 
 - **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a pull request is fine.
+- **Maps are made one at a time, one phase at a time.** Stop after each phase and wait for him (MAP_DESIGN_STANDARDS.md, DEAD_LETTER_PROGRESS.md). Never delete an old one.
 - **No racing and no other new mode** until he has approved all of Phase 1.95. One checkpoint at a time, then stop and show him.
 - **Custom audio belongs to ChatGPT.** Keep its recordings, cue map, playback and build step as they are, and never replace one with a synthesized sound. New moments go in [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
 - **Do not change how far the bat sends people**, or anything else HANDOFF.md lists as approved.
@@ -22,6 +23,7 @@ will see. The short version of the rest:
   waits for it and phone tests are optional.
 - **Be random and funny.** He gives creative freedom and wants it used: things that interact in ways nobody expects,
   rare weapons often, everything that knocks people about over the top.
+- **Places are serious; owls are not.** Believable, worn, lit like somewhere real (ART_DIRECTION.md, first half). The next two lines are from before that and are about what happens, not how it looks.
 - **Every map is a place of its own**: its own shape, a different number of levels, rooms and walls that divide it, and
   as many tricks no other map has as it can hold (MAPS.md).
 - **Comedy is the point, not a coat of paint.** Every mode, including the

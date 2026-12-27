@@ -1,6 +1,10 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
+Last updated 27 December 2026.
+
+**Maps: Dead Letter, Phase A is finished and waiting for the owner** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). A design and nothing else. Do not start Phase B, or another map, without his word.
+
+**Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
@@ -57,6 +61,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
+0. **His answer about Dead Letter.** Then Phase B and only that. It comes before the map work in 3 below, which he has replaced.
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**
 3. **The Penthouse**, the third flagship ([MAP_QUALITY.md](MAP_QUALITY.md)). The Scrapyard and Quiet Hours have had their first pass, and he is happy with the first.

@@ -384,6 +384,16 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **123. Three of them take your controls, and you can always take them back.** The gunship ends if you jump, are hit for 14, or are knocked over. The bow and the Sunlance slow you down and cost nothing to let go of.
 
+## Dead Letter, Phase A (27 December 2026)
+
+**124. A layout is measured before it is built.** `scripts/study` asks the game's own walking, walls, camera and computer players about a floor plan that is only data. It found that the supplied kit's upstairs walls were not there and that its best weapon was one nobody would fetch, before anybody drew anything. It cannot say what is fun.
+
+**125. The best weapon goes at the bottom.** Height is already an advantage. Paying people to stand on it as well is how a map gets one good place. DEAD_LETTER.md.
+
+**126. Asked for, not decided: textures and stored light.** Everything here is painted on to shapes (20, 21), and that cannot do worn concrete seen from four tiles away. Dead Letter's first finished corner (Phase D) would need both. The owner decides before then.
+
+**127. The computer players' numbers did not choose the layout.** They were the same for the kit and for the recommendation. It was chosen for how long walks are, what one place can cover, where people fall, and that each side is different. Written down so that nobody later says that the bots preferred it.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

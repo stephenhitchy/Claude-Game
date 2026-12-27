@@ -181,3 +181,30 @@ These are not round events. `sfx` in `audio.ts` has a name for each, so that a s
 A direct loose prop collision passes its kind to the accepted hit event as optional `t` (the same index as clank). Old object hits without it play a short bonk. The impact starts on damage, never on throw. An umbrella deflection makes its own sound. Replay and live play use the same handler.
 
 Eight short recordings cover tin, heavier metal, wood, rubber, soft objects, splats, heavy solids and a fallback bonk. Vehicle and piano impacts reuse their existing recordings. Weapon hits such as pan clang and bat crack keep their own cues. Stronger hits lower pitch and raise volume. Two reserved voices keep the focused player's impacts audible if debris fills the other four. The Crowd slider still handles owl reactions.
+
+## Planned for Dead Letter. None of this exists yet
+
+For ChatGPT to read ahead, and to say what is missing. The map is a design (DEAD_LETTER.md), and no code sends any of these. Names may change when they are built, and this table changes with them. **Every existing recording stays.**
+
+Each would be a `gig` event with a place `x, y, z` in hundredths of a tile. `v` is how fast, tiles a second x 100, and `f` how hard, the same way. `m` is what it is made of, from the materials in ART_DIRECTION.md. Things that run on the clock are not sent: the client works them out, so they need a loop and not an event.
+
+| What happens | Event | When, and how long | Carries |
+| --- | --- | --- | --- |
+| The sorter runs | none, a loop by distance | Always. 3.4 tiles a second | Where the nearest belt is |
+| Somebody pulls its lever | `sorter`, 0 | The warning, 1 s | Who |
+| It stops, and starts the other way | `sorter`, 1 | 6 s | |
+| It goes back | `sorter`, 2 | | |
+| The scanner sees a parcel, or an owl | `scan`, 0 or 1 | As it goes in | 1 is an owl |
+| Glass cracks, and breaks | `glass`, 3, then 1 | On contact | `f` |
+| The load on the crane is let go | `load`, 0 | The chain, 0.85 s | Who |
+| It lands | `load`, 1 | | `f`, `m` of what is under it |
+| The truck: beeping, doors, gone | `truck`, 0, 1, 2 | 4 s, then 3 s of leaving | `v` |
+| Somebody is taken out by the overflow line | `fx`, `over`, as now | | Who |
+| Knocked out by the building | `kill`, as now, with `what` `load`, `truck` or `edge` | | Who did it |
+| Walking | none | Each step | `m`: concrete, steel, belt, wet asphalt, grating |
+| Indoors and out | none, a mix | The 24th tile south is the wall: rain and thunder outside, on the roof inside | 0 to 1 |
+| Upstairs in Control | none, a mix | Behind glass until a window breaks | 0 to 1 |
+| Lightning | `storm`, 0 | Rarely, the same for everybody | How long until the thunder |
+| An empty platform is about to fill | none | The last 3 s | Which |
+
+**What it should feel like**: big, old, still running. The hum tells you where the hall is from anywhere. Heavy things sound heavy. Nothing here is a joke; the owls are.
