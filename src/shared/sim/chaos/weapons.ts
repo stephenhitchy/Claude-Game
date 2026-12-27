@@ -307,7 +307,7 @@ export const WEAPONS = {
     counterplay: 'Get under something. Or find whoever is on the telephone, and hang up for them.',
     rarity: 'legendary', category: 'standard', slot: 'item', primary: 'press', secondary: null,
     damage: 25, thrown: 0, kind: 'object', knockback: 2.6, lift: 2.4, stun: 0.05, shove: 12,
-    range: 1.15, arc: 0, windup: 0.7, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 6, muts: [], modes: ['mayhem'],
+    range: 1.35, arc: 0, windup: 0.7, cooldown: 1.2, charges: 1, throwSpeed: 0, weight: 6, muts: [], modes: ['mayhem'],
   },
   lastcall: {
     id: 'lastcall', name: 'Closing Time', a: 'the closing time bell',
@@ -381,7 +381,7 @@ export const WEAPONS = {
     hint: 'Click. It reaches a long way. Hit a wall with it and you are the one who leaves.',
     counterplay: 'It goes out, and then it has to come all the way back.',
     rarity: 'common', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
-    damage: 24, thrown: 0, kind: 'object', knockback: 18.5, lift: 6.5, stun: 0.4, shove: 30,
+    damage: 24, thrown: 0, kind: 'object', knockback: 16, lift: 6.5, stun: 0.4, shove: 30,
     range: 5.6, arc: 0, windup: 0.13, cooldown: 0.85, charges: 8, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
     gun: { spread: 0, fat: 0.24, kick: 0.5, loud: 1.5 },
   },
@@ -391,7 +391,7 @@ export const WEAPONS = {
     hint: 'Throw it, and then leave.',
     counterplay: 'Water. Or run past somebody slower.',
     rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'lob', secondary: null,
-    damage: 9, thrown: 0, kind: 'bite', knockback: 0, lift: 0, stun: 0, shove: 8,
+    damage: 12, thrown: 0, kind: 'bite', knockback: 0, lift: 0, stun: 0, shove: 8,
     range: 11, arc: 0, windup: 0.14, cooldown: 0.8, charges: 1, throwSpeed: 13, weight: 8, muts: ['giant', 'triplets'], modes: ['mayhem'],
   },
 } as const satisfies Record<string, WeaponSpec>;

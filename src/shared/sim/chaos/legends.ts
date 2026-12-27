@@ -16,9 +16,9 @@ export const LEGENDS = {
   cream: { lasts: 9, slips: 0.55 },
   gavel: { ahead: 1.1, jump: 12.5, high: 1.7 },
   /** Bees: how long, how fast (people run at 5.4), how often, how far they see, and how long they remember who threw them. */
-  bees: { lasts: 7.5, speed: 6.3, turns: 0.13, rest: 0.42, near: 0.75, sees: 11, spares: 1.3 },
+  bees: { lasts: 7.5, speed: 6.3, turns: 0.13, rest: 0.38, near: 0.75, sees: 11, spares: 1.3 },
   /** The helicopter: how long, how fast it can look elsewhere, how often, how wide, and how far off. */
-  news: { lasts: 9, speed: 11, every: 5, wide: 0.75, r: 1.15, reach: 26, takes: 14 },
+  news: { lasts: 9, speed: 11, every: 5, wide: 0.75, r: 1.35, reach: 26, takes: 14 },
   /** Last orders. */
   bell: { lasts: 10, power: 420, knock: 27, lift: 17, not: 40 },
 } as const;
@@ -300,7 +300,7 @@ export class Legends {
       const [dx, dy] = [o.body.x - x, o.body.y - y];
       const q = hypot(dx, dy);
       if (q > news.r || abs(o.body.z - z) > 1.2) continue;
-      world.hurt(o, { amount: w.damage * (1 - 0.35 * (q / news.r)), kind: w.kind, cause: world.note('hit', 'news', NOBODY, act, 'owl', o.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `e${world.tick}` });
+      world.hurt(o, { amount: w.damage * (1 - 0.3 * (q / news.r)), kind: w.kind, cause: world.note('hit', 'news', NOBODY, act, 'owl', o.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `e${world.tick}` });
     }
     for (const q of [...world.things.values()]) {
       if (q === t || q.held >= 0 || q.pad >= 0 || q.broken || q.kind === 'bees' || q.kind === 'chopper' || (q.spec.slab && q.spec.hp === Infinity) || !world.near(q, x, y, 0.5) || abs(q.z + (q.spec.slab ? tallOf(q) : 0) - z) > 1.6) continue;
