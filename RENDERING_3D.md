@@ -20,6 +20,7 @@ pointing?" and "which way is up?".
 | `personas.ts`, `cast/` | What makes Greg move like Greg. `cast/` has one file per newer character |
 | `stunts.ts`, `limp.ts` | Slips, flights, landings, swings, and limbs with weight. See ANIMATION.md |
 | `demise.ts`, `farewells.ts` | Deaths. See ANIMATION.md |
+| `knockouts.ts`, `tumble.ts` | Deaths by the serious weapons: a thrown body. See WEAPON_FEEL.md |
 | `street.ts` | Props, loot, hazards, lamps, taxi warnings |
 | `fx.ts` | Pooled particles, stars, rings, cracks, scorch marks, explosions, one flash light |
 | `blaze.ts` | Fire that turns into smoke, and dust: one instanced draw call, own shader |

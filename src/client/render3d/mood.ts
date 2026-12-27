@@ -242,11 +242,11 @@ export class Mood {
 /** The last thing that happens to every pixel: deeper corners, cooler shadows, warmer lights. */
 export const GRADE = {
   name: 'Grade',
-  uniforms: { tDiffuse: { value: null }, uFlash: { value: 0 }, uFocus: { value: 0 }, uTint: { value: new Color('#fff2d6') }, uWave: { value: Array.from({ length: WAVES }, () => new Vector4()) }, uHaze: { value: new Vector4() }, uHeat: { value: new Vector2() }, uWide: { value: 1.78 }, uTime: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uFlash: { value: 0 }, uFocus: { value: 0 }, uTint: { value: new Color('#fff2d6') }, uWave: { value: Array.from({ length: WAVES }, () => new Vector4()) }, uHaze: { value: new Vector4() }, uHeat: { value: new Vector2() }, uWide: { value: 1.78 }, uTime: { value: 0 }, uWarm: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse;
-uniform float uFlash, uFocus, uWide, uTime;
+uniform float uFlash, uFocus, uWide, uTime, uWarm;
 uniform vec3 uTint;
 uniform vec4 uWave[${WAVES}];
 uniform vec4 uHaze;
@@ -283,6 +283,15 @@ void main() {
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.14);
   c += mix(vec3(0.006, -0.004, 0.030), vec3(0.03, 0.016, -0.02), smoothstep(0.12, 0.85, l));
   c *= 1.0 - dot(d, d) * 0.4;
+  if (uWarm > 0.0) {
+    // What is warm is white, and everything else is a cold grey street. The glass is not very good, and neither is the line.
+    float grit = fract(sin(dot(floor(vUv * vec2(640.0 * uWide, 640.0)) + floor(uTime * 24.0) * 7.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    float cold = pow(clamp(l, 0.0, 1.0), 0.85) * 0.5 + 0.05;
+    float hot = smoothstep(0.74, 0.97, l);
+    float rows = 0.965 + 0.035 * sin(vUv.y * 900.0);
+    float k = (cold + hot * 0.62 + grit * 0.055) * rows * (1.0 - dot(d, d) * 0.9);
+    c = mix(c, vec3(0.93, 0.98, 1.0) * k, uWarm);
+  }
   gl_FragColor = vec4(mix(c, uTint, uFlash), 1.0);
 }`,
 };

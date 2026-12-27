@@ -1,5 +1,7 @@
 # Weapons
 
+**What becomes of each one: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).** This page is how they work today.
+
 A weapon is one entry in `src/shared/sim/chaos/weapons.ts`, one drawing and one model.
 What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 **Everything about every item, including the ones that are only ideas, is in ITEM_CATALOG.md.** `npm run catalog` makes it.

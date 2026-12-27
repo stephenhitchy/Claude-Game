@@ -27,6 +27,16 @@ export const PIECES: Partial<Record<WeaponId, readonly Piece[]>> = {
     { name: 'mouth', pivot: [0, 0.378, 0.86], is: (b) => b.z0 > 0.78 },
   ],
   maul: [{ name: 'core', pivot: [0, 0.82, 0], is: (b) => b.y0 > 0.6 && b.z0 > -0.18 && b.z1 < 0.18 && b.x1 - b.x0 > 0.2 }],
+  graviton: [
+    // The arms, either side of what they do not touch, and the two hoops they hold up between them.
+    { name: 'left', pivot: [0.08, 0.35, 0.13], is: (b) => b.x0 > 0.03 && b.z0 > 0.05 && b.z1 > 0.4 },
+    { name: 'right', pivot: [-0.08, 0.35, 0.13], is: (b) => b.x1 < -0.03 && b.z0 > 0.05 && b.z1 > 0.4 },
+    { name: 'inner', pivot: [0, 0.355, 0.42], is: (b) => b.z0 > 0.38 && b.z1 < 0.46 && b.x1 - b.x0 > 0.3 },
+    { name: 'outer', pivot: [0, 0.355, 0.52], is: (b) => b.z0 > 0.48 && b.z1 < 0.56 && b.x1 - b.x0 > 0.2 },
+    { name: 'core', pivot: [0, 0.355, 0.44], is: (b) => b.z0 > 0.34 && b.z1 < 0.54 && b.x1 - b.x0 < 0.2 && b.y0 > 0.25 && b.x0 < 0 && b.x1 > 0 },
+  ],
+  // The half that goes. The rest of it stays on their hand.
+  piston: [{ name: 'fist', pivot: [0, 0.34, 0.42], is: (b) => b.z0 > 0.315 }],
   sniper: [{ name: 'bolt', pivot: [0, 0.345, -0.1], is: (b) => b.x0 > 0.02 && b.z1 < 0.02 && b.y1 < 0.4 }],
 };
 const boxed = (b: Box3) => ({ x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z });
@@ -132,17 +142,23 @@ export class Built extends Group {
       this.add(m);
     }
   }
+  /** There, or somewhere else for the moment. */
+  show(name: string, on: boolean): void {
+    const h = this.part.get(name);
+    if (h) h.visible = on;
+  }
   private vent: MeshBasicMaterial | null = null;
   /** Something in there is hot, and it shows: 0 to 1, and past that it is white. */
   heat(k: number): void {
     this.vent?.color.copy(COOL).lerp(HOT, Math.min(1, k)).multiplyScalar(0.12 + k * 1.9);
   }
   /** Turned this far, and slid this far, from where it was made. */
-  set(name: string, rx = 0, ry = 0, rz = 0, dx = 0, dy = 0, dz = 0): void {
+  set(name: string, rx = 0, ry = 0, rz = 0, dx = 0, dy = 0, dz = 0): this {
     const h = this.part.get(name);
-    if (!h) return;
+    if (!h) return this;
     h.rotation.set(rx, ry, rz);
     const home = h.userData.home as Vector3;
     h.position.set(home.x + dx, home.y + dy, home.z + dz);
+    return this;
   }
 }

@@ -34,6 +34,9 @@ interface Total {
   y: number;
   z: number;
   bump: number;
+  /** A critical was in it. And it was the end of them. */
+  big?: boolean;
+  out?: boolean;
 }
 interface Shout {
   text: string;
@@ -59,14 +62,20 @@ interface Warning {
 /** Keeps the running totals. Separate from the drawing so it can be tested. */
 export class Tally {
   readonly totals: Total[] = [];
-  add(slot: number, mine: boolean, amount: number, x: number, y: number, z: number): void {
+  /** `big` is a critical. Once one of them has been, all of it was. */
+  add(slot: number, mine: boolean, amount: number, x: number, y: number, z: number, big = false): void {
     const t = this.totals.find((q) => q.slot === slot && q.mine === mine && q.t < MERGE);
     if (t) {
-      Object.assign(t, { amount: t.amount + amount, t: 0.08, x, y, z, bump: 1 });
+      Object.assign(t, { amount: t.amount + amount, t: 0.08, x, y, z, bump: big ? 1.6 : 1, big: t.big || big });
       return;
     }
-    this.totals.push({ slot, mine, amount, t: 0, life: 0.95, x, y, z, bump: 1 });
+    this.totals.push({ slot, mine, amount, t: 0, life: 0.95, x, y, z, bump: big ? 1.6 : 1, big, out: false });
     if (this.totals.length > 6) this.totals.shift();
+  }
+  /** That was the last of them. It is the number that gets remembered. */
+  finish(slot: number): void {
+    const t = this.totals.find((q) => q.slot === slot && !q.mine);
+    if (t) Object.assign(t, { out: true, t: 0, life: 1.35, bump: 1.8 });
   }
   step(dt: number): void {
     for (let i = this.totals.length - 1; i >= 0; i--) {
@@ -273,14 +282,36 @@ export class Overlay {
       const at = lens.project(from.x, from.y, from.z + 0.95);
       let y = at.y - (t.t / t.life) * k * 0.4;
       const x = at.x + (t.mine ? -0.8 : 0.72) * k;
-      const size = Math.max(19, Math.min(46, k * (0.2 + Math.min(0.2, t.amount / 260)))) * (1 + t.bump * 0.28);
+      const size = Math.max(19, Math.min(46, k * (0.2 + Math.min(0.2, t.amount / 260)))) * (t.big ? 1.28 : 1) * (t.out ? 1.12 : 1) * (1 + t.bump * 0.28);
       const box = () => ({ x: x - size * 0.6, y: y - size * 0.45, w: size * 1.2, h: size * 0.9 });
       for (let i = 0; i < 2 && !shelf.free(box()); i++) y -= size * 0.95;
       if (!shelf.take(box()) && !t.mine) continue;
       shown++;
       c.globalAlpha = Math.min(1, (t.life - t.t) * 4);
       c.font = `${size}px Anton, Impact, sans-serif`;
-      this.text(String(t.amount), x, y, size, t.mine ? '#ff6b7d' : '#ffffff', INK);
+      if (t.mine || (!t.big && !t.out)) {
+        this.text(String(t.amount), x, y, size, t.mine ? '#ff6b7d' : '#ffffff', INK);
+        continue;
+      }
+      // Not a bigger number so much as a different one: gold and leaning over for a good one, and struck out when it was the last.
+      c.save();
+      c.translate(x, y);
+      c.rotate(o.calm ? 0 : -0.09 + 0.05 * t.bump);
+      const wide = c.measureText(String(t.amount)).width / 2;
+      if (t.out) {
+        const go = Math.min(1, t.t / 0.12);
+        for (const [thick, color] of [[0.34, INK], [0.17, '#ff4b3a']] as const) {
+          c.lineCap = 'round';
+          c.lineWidth = size * thick;
+          c.strokeStyle = color;
+          c.beginPath();
+          c.moveTo(-wide - size * 0.34, size * 0.2);
+          c.lineTo(-wide - size * 0.34 + (wide * 2 + size * 0.68) * go, size * (0.2 - 0.34 * go));
+          c.stroke();
+        }
+      }
+      this.text(String(t.amount), 0, 0, size, t.big ? '#ffd23f' : '#ffffff', INK);
+      c.restore();
     }
     c.globalAlpha = 1;
 
@@ -300,8 +331,9 @@ export class Overlay {
     this.wasDead = me.dead > 0;
     // Nobody loses sight of somebody they are standing behind. The pin is for overhead, and for danger.
     if (mine && (!lens.eye || this.fear > 0.05 || peril(world, mine, o.blast))) this.pin(dt, lens, mine, head, world, o);
-    if (mine && lens.eye && mine.dead <= 0 && o.playing && !mine.calling) {
-      if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
+    if (mine && lens.eye && mine.dead <= 0 && o.playing) {
+      if (mine.calling) this.sights.above(c, lens.w, lens.h, dt, mine, world, lens);
+      else if (Sights.wanted(mine)) this.sights.draw(c, lens.w, lens.h, dt, mine, world, o.room);
       else this.cross(lens, o.calm);
     }
     this.sting.t += dt;

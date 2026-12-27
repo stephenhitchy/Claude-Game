@@ -1,22 +1,24 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
+Last updated 27 December 2026. **Phase 2.2: every famous weapon to the new standard, and a knock-out for each.** Finished, and paused for the maps. Branch `feat/phase-2.2-more-feel`, on top of `feat/phase-2.1-weapon-feel`. State: [WEAPON_FEEL.md](WEAPON_FEEL.md). **What becomes of every item from here: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).**
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
-## Weapon feel, first milestone
+## Weapon feel
 
 What was built, what is next and how to try it: [WEAPON_FEEL.md](WEAPON_FEEL.md). A fight in the range on The Corner, everybody a computer player, every weapon in turn, 22 seconds each. **Counted, not timed**: there was no graphics card, so these say how much is asked of one and not how fast one does it.
 
-| Owls | Draw calls, usual (most) | Triangles | Loose bits, most | Smoke, most of 170 | Marks |
+| Owls | Draw calls, usual (most) | Triangles | Loose bits, most | Smoke, most of 170 | Before this milestone |
 | --- | --- | --- | --- | --- | --- |
-| 2 | 200 (234) | 609k | 95 | 36 | 0 |
-| 4 | 203 (219) | 661k | 276 | 57 | 3 |
-| 8 | 257 (276) | 829k | 304 | 83 | 3 |
-| 12 | 284 (315) | 960k | 295 | 58 | 5 |
+| 2 | 200 (231) | 592k | 225 | 105 | 200 draws, 609k |
+| 4 | 212 (247) | 694k | 180 | 49 | 203, 661k |
+| 8 | 230 (254) | 810k | 356 | 166 | 257, 829k |
+| 12 | 256 (294) | 868k | 386 | 67 | 284, 960k |
 
-Nobody has played this on a real PC, with other people, or over a real connection, and nobody has listened to it by ear. A room still holds eight.
+About the same as before, give or take which weapons were up. Eight owls can now fill the smoke, after which the oldest goes.
+
+Checked: 832 unit tests, 42 with a real server, 27 in a real browser. **Nobody has played this on a real PC, with other people, or over a real connection.** A room still holds eight.
 
 ## Hall of Fame audio
 Branch `feat/hall-power-audio` includes PR 28 walking sounds and 33 power cues. Try a sustained Aurum burst next to a charging Sunlance. Check close and distant shots in both camera modes, interrupted charges, replay transitions and mix on speakers and headphones.

@@ -5,13 +5,15 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The newest work is on `feat/phase-2.1-weapon-feel`**, built on ChatGPT's `feat/hall-power-audio`, so it has all of the audio up to there. It is part way through a long brief: read [WEAPON_FEEL.md](WEAPON_FEEL.md) next. Check branch names on GitHub because parallel work can change PR numbering.
+**`main` holds one README and nothing else. The newest work is on `feat/phase-2.2-more-feel`**, built on `feat/phase-2.1-weapon-feel`, which is built on ChatGPT's `feat/hall-power-audio`, so it has all of the audio up to there. It is part way through a long brief: read [WEAPON_FEEL.md](WEAPON_FEEL.md) next. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/phase-2.1-weapon-feel
+    git checkout feat/phase-2.2-more-feel
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
+
+**Items have a new direction** (27 December 2026): [WEAPON_ROSTER.md](WEAPON_ROSTER.md) says what is kept, redesigned, retired and cancelled. **It is a plan. Do not build any of it yet:** the maps come first, starting with Dead Letter on `feat/map-01-dead-letter` (pull request 32).
 
 Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no other new
 mode until he approves all of Phase 1.95; one checkpoint at a time, then stop and show him.**
@@ -60,7 +62,8 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 28 | `feat/owl-footsteps` | 27 + initial Hall of Fame | Eight owl footstep accents |
 | 30 | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
 | 29 | `feat/hall-power-audio` | Hall of Fame + footsteps | **ChatGPT's**: power cues, priority and stereo |
-| Newest | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
+| 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
+| 33 | `feat/phase-2.2-more-feel` | 31 | The other famous weapons to the same standard, and a different knock-out for each |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
