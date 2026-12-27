@@ -102,23 +102,26 @@ export class Sights {
       c.arc(x, y, r + out * u, 0, PI * 2);
       c.stroke();
     }
+    // Dark on a pale edge, so that it can be seen against the pavement and against the night.
     c.lineCap = 'butt';
-    c.strokeStyle = INK;
-    c.beginPath();
-    c.lineWidth = 2.6 * u;
-    for (let i = 0; i < 4; i++) {
-      const [cx, cy] = [cos((i * PI) / 2), sin((i * PI) / 2)];
-      c.moveTo(x + cx * 13 * u, y + cy * 13 * u);
-      c.lineTo(x + cx * r, y + cy * r);
-      // Notches, for telling people how far away it was.
-      for (let j = 1; j < 5; j++) {
-        const d = r * 0.16 * j;
-        const n = (j % 2 ? 5 : 9) * u;
-        c.moveTo(x + cx * d - cy * n, y + cy * d + cx * n);
-        c.lineTo(x + cx * d + cy * n, y + cy * d - cx * n);
+    for (const [width, color] of [[5, 'rgba(236, 240, 255, 0.5)'], [2.4, INK]] as const) {
+      c.strokeStyle = color;
+      c.lineWidth = width * u;
+      c.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const [cx, cy] = [cos((i * PI) / 2), sin((i * PI) / 2)];
+        c.moveTo(x + cx * 13 * u, y + cy * 13 * u);
+        c.lineTo(x + cx * r, y + cy * r);
+        // Notches, for telling people how far away it was.
+        for (let j = 1; j < 5; j++) {
+          const d = r * 0.16 * j;
+          const n = (j % 2 ? 5 : 9) * u;
+          c.moveTo(x + cx * d - cy * n, y + cy * d + cx * n);
+          c.lineTo(x + cx * d + cy * n, y + cy * d - cx * n);
+        }
       }
+      c.stroke();
     }
-    c.stroke();
     c.fillStyle = '#ff3b4e';
     c.beginPath();
     c.arc(x, y, 3.2 * u, 0, PI * 2);

@@ -87,7 +87,7 @@ export const hudTake = (id: WeaponId) => found(id);
 const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold it on them', draw: 'pull back, let go', slam: 'slam', punt: 'blow', glove: 'punch', balloons: 'tie on', eyes: 'stick on' };
 
 /** And what the other button does. */
-const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'look through it', suck: 'hold to pull' } as const;
+const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'aim', suck: 'hold to pull' } as const;
 
 function useNews(room: RoomView) {
   const [banner, setBanner] = useState<{ id: number; text: string; tone: Tone } | null>(null);
