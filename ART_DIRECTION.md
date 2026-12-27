@@ -39,6 +39,8 @@ The old look is "too childish, toy-like and generically colorful". **"The enviro
 
 *Lighting studies, 27 December 2026. **Not the game and not a promise.** The recommended layout as plain boxes, with our real owls, from the real camera behind you, drawn by a separate program that takes minutes for each picture. They are here to agree on light, color and dirt. The boxes are not the art.*
 
+Made by `scripts/study/light/shot.sh`. Later, the same program could work out the light to store with a real model.
+
 ### Color
 
 | | Hex | For |

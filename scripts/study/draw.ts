@@ -105,12 +105,12 @@ function section(axis: 'x' | 'y', cut: number, label: string, notes: ReadonlyArr
   o += rect(-0.2, top - 12.3, axis === 'x' ? 24.1 : 34.1, top - 12, '#c4d0d6') + rect(-0.3, top - 12.3, 0, top, '#c4d0d6');
   // An owl is 1.1 tall to the rules and up to 2 to look at. The camera is 4.3 behind it.
   for (const [x, z] of owls) o += `<ellipse cx="${x}" cy="${y(z + 0.85)}" rx=".42" ry=".85" fill="${INK}"/><rect x="${n(x - 0.4)}" y="${y(z + 1.1)}" width=".8" height="1.1" fill="none" stroke="${RED}" stroke-width=".09"/>`;
-  for (const [z, t] of [[0, 'Yard 0'], [F, 'Floor 1'], [M, 'Upstairs 4.6'], [C, 'Crane 6.7']] as const) o += `<path d="M${long + 0.2} ${y(z)}h.7" stroke="${DIM}" stroke-width=".07"/>` + text(long + 1.1, top - z, t, 0.72, DIM, 'style="text-anchor:start"');
-  for (const [x, z, t, s = 0.78] of notes) o += text(x, top - z, t, s, INK, halo);
-  return page(long + 6.6, top + 3.2, o, label, -1, -1);
+  for (const [z, t] of [[0, 'Yard 0'], [F, 'Floor 1'], [M, 'Upstairs 4.6'], [C, 'Crane 6.7']] as const) o += `<path d="M${long + 0.2} ${y(z)}h.7" stroke="${DIM}" stroke-width=".07"/>` + text(long + 1.1, top - z, t, 0.95, DIM, 'style="text-anchor:start"');
+  for (const [x, z, t, s = 1.12] of notes) o += text(x, top - z, t, s, INK, halo);
+  return page(long + 7.8, top + 3.2, o, label, -1, -1);
 }
-writeFileSync(`${to}/section-ns.svg`, section('x', 17.5, 'Section from north to south through the middle', [[2.6, 6.5, 'Control'], [3.6, 2.9, 'Hand sorting'], [11.5, 4.7, 'Scanner'], [14.7, 9.2, 'Sorting hall'], [14.8, -0.7, 'The Well'], [20.6, -0.7, 'South trench'], [26.6, -0.7, 'Yard'], [17.3, 6.6, 'Crane'], [26.4, 4, 'Rain']], [[5.4, M], [13.6, 0], [15, C], [21.8, 0], [26.6, 0]]));
-writeFileSync(`${to}/section-ew.svg`, section('y', 14.8, 'Section from west to east through the middle', [[3, 10.4, 'Workshop'], [17.5, 9.4, 'Sorting hall'], [30.6, 10.4, 'Plant'], [17.5, -0.7, 'The Well'], [6, -0.7, 'Workshop pit'], [6, 5.4, 'West gallery', 0.7], [26.8, 5.4, 'East gallery', 0.7], [13.4, 7.3, 'Crane']], [[4.6, 0], [14.6, 0], [11.5, S], [20.4, C], [30, F]]));
+writeFileSync(`${to}/section-ns.svg`, section('x', 17.5, 'Section from north to south through the middle', [[2.6, 6.5, 'Control'], [3.6, 2.9, 'Hand sorting'], [11.5, 4.7, 'Scanner'], [14.7, 9.2, 'Sorting hall'], [14.6, -0.8, 'The Well'], [20.8, -0.8, 'South trench'], [26.8, -0.8, 'Yard'], [17.3, 6.6, 'Crane'], [26.6, 5, 'Rain']], [[5.4, M], [13.6, 0], [15, C], [21.8, 0], [26.6, 0]]));
+writeFileSync(`${to}/section-ew.svg`, section('y', 14.8, 'Section from west to east through the middle', [[3, 10.4, 'Workshop'], [17.5, 9.4, 'Sorting hall'], [30.6, 10.4, 'Plant'], [17.5, -0.8, 'The Well'], [6.4, -0.8, 'Workshop pit'], [6, 5.4, 'West gallery', 0.9], [26.8, 5.4, 'East gallery', 0.9], [13.4, 7.3, 'Crane']], [[4.6, 0], [14.6, 0], [11.5, S], [20.4, C], [30, F]]));
 
 /* ---------- small ones, to compare ---------- */
 function thumb(s: Study): string {
