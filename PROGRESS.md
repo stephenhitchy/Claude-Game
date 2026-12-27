@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest audio branch `feat/prop-hit-audio` includes PR 26 and the audio changes from PR 25.
+Last updated 27 December 2026. **Phase 1.99: the chair, the label and the goose.** Newest audio branch `feat/owl-footsteps` includes the Hall of Fame work through def29f1 and audio through PR 27.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Owl footsteps
+
+198 embedded recordings. Switch owls in the lobby and walk the same route to compare. Check the mix on a PC during a crowded match, especially the balance between costume noise, wet steps and incoming hits.
 
 ## Prop hits
 

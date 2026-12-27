@@ -35,6 +35,8 @@ All of these go through `playEvent` in `audio.ts`. `gig` events have an `id`, a 
 
 Both renderers call movementAudio with the displayed world. Footwork tracks jump, dash, flap and touchdown on the local or replay owl. Ground height is relative to the supporting floor. Existing heavy slam effects remain. See src/client/feedbackAudio.ts for gains and retrigger intervals.
 
+A stride triggers the surface and one quiet character layer together for the local or replay owl. Walking in the lobby uses the same code. Mochi squeaks, Greg shuffles, Two Guys double-taps, Big Tony stomps with a chain jingle, Vex swishes, Kevin flops unevenly, Windows 98 clicks and Pablo rustles. Switch looks to change the next stride. Wet surfaces and giant stomps reduce the character layer. A missing character sample leaves the ground at full level.
+
 ## Audio 5 — map ambience and interactive hazards
 
 All 13 maps have a repeating MP3 on FX. Only the current map decodes. The two Gate 13 announcements use Crowd during live play. They alternate after five seconds and every 43 seconds thereafter. Replays never start announcements.

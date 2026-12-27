@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The latest audio is on `feat/prop-hit-audio`**, based on PR 26 and including the sound changes from PR 25. Check branch names on GitHub because parallel work can change PR numbering.
+**`main` holds one README and nothing else. The latest audio is on `feat/owl-footsteps`**, based on `feat/phase-2.0-hall-of-fame` with the prop hits from PR 27. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/prop-hit-audio
+    git checkout feat/owl-footsteps
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -56,6 +56,7 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 24 | `feat/after-dark-audio` | 23 | **ChatGPT's**, Audio 6: movement, distant sounds, street interactions, and the recordings for the three below |
 | Gameplay | `feat/phase-1.99-chair-label-goose` | 24 | The Office Chair, the Return Label, the Emotional Support Goose |
 | Audio | `feat/post-and-honk` | Gameplay | Goose inhale, weight-dependent launch and chair tuning |
+| Owl footsteps | `feat/owl-footsteps` | `feat/phase-2.0-hall-of-fame` | Eight distinct walking sounds |
 | Impact audio | `feat/prop-hit-audio` | PR 26 | Includes the changes from PR 25 and material-specific prop hits |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
