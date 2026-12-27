@@ -1484,7 +1484,7 @@ export class Stage3 implements StageLike {
           break;
         case 'kill':
           this.die(e, look(e.p), e.p === mine, calm, world);
-          if (e.by === mine && e.p !== mine) overlay.tally.finish(e.p);
+          if ((e.by === mine || mine === -2) && e.p !== mine) overlay.tally.finish(e.p);
           if (e.by === mine && e.p !== mine) this.stop((e.what in FEEL ? FEEL[e.what as WeaponId] : PLAIN).pause.out, calm, mine);
           break;
         default:
