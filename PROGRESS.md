@@ -1,9 +1,13 @@
 # Progress
 
-Last updated 26 December 2026. **Phase 1.96: movement, weapons, and a camera behind you.** Newest branch: `feat/setup-and-quiet-hours` (PR 19), which has PR 16 and ChatGPT's PR 17 in it.
+Last updated 26 December 2026. **Phase 1.98: things meet things.** Newest branch: `feat/phase-1.98-things-meet-things` (PR 20), which has PR 19 and ChatGPT's PR 17 and 18 in it.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
+
+## Audio 2 — Owl reactions
+
+Each owl has a short hit and a longer knockout cue. Mochi uses ceramic bells. Hard hits, knockouts, going over an edge and taunts trigger reactions on the Crowd channel. The game and replays use the same events and the on-screen roster. Auditioned the clips and checked scheduling with a mock clock. Still check actual latency, loudness against weapons and replay timing in a crowded PC match.
 
 ## Item audio
 

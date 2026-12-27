@@ -8,6 +8,7 @@
 | App icons `public/icon-*.png` | Rendered from this project's owl | Original |
 | 3D models `public/models/*.glb` | Sculpted in code (`scripts/models`) | Original |
 | Item one-shots in `src/client/foley/*.wav` | OpenAI Sound generated for After Hours, edited to mono 24 kHz PCM, 26 Dec 2026 | Original generated assets, no third-party samples |
+| Owl reactions in `src/client/foley/*-hurt.wav` and `*-out.wav` | OpenAI Sound effects layered, retimed and edited for After Hours, mono 24 kHz PCM, 26 Dec 2026 | Original generated sounds, including the computer chirp. No OS samples |
 | Other effects | Synthesised in code (`src/client/audio.ts`) | Original |
 | Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |

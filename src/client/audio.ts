@@ -1,3 +1,4 @@
+import { OwlAudio } from './owlAudio.ts';
 import { ItemAudio, itemCue } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
@@ -13,6 +14,10 @@ import { app } from './store.ts';
  */
 type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
+let cast: OwlAudio | undefined;
+export function playCast(...args: Parameters<OwlAudio['play']>) {
+  return cast?.play(...args);
+}
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -33,6 +38,8 @@ export function unlock(): void {
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
+    cast = new OwlAudio(ctx, bus.crowd!);
+    void cast.load();
     applyVolume();
     app.subscribe(applyVolume);
   }
@@ -469,11 +476,11 @@ export const sfx = {
   },
 
   /** Each death film gets its own closing note. */
-  death: (anim: string, mine: boolean) => {
+  death: (anim: string, mine: boolean, voiced = false) => {
     const k = mine ? 1 : 0.6;
     switch (anim) {
       case 'horizon':
-        scream(0.9, 0.17 * k);
+        if (!voiced) scream(0.9, 0.17 * k);
         tone({ f: 1500, to: 320, type: 'sine', at: 0.15, len: 1.05, gain: 0.13 * k });
         tone({ f: 3100, type: 'sine', at: 1.27, len: 0.5, gain: 0.16 * k, attack: 0.002 });
         break;
@@ -511,7 +518,7 @@ export const sfx = {
         [523, 659, 784, 988].forEach((f, i) => tone({ f, type: 'sine', at: 0.4 + i * 0.13, len: 0.9, gain: 0.08 * k, vib: [5, 7], attack: 0.1 }));
         break;
       default:
-        scream(0.45, 0.13 * k);
+        if (!voiced) scream(0.45, 0.13 * k);
     }
   },
 
@@ -556,7 +563,7 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
   } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
 }
 
-export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
+export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false): void {
   const cue = itemCue(e);
   const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
   const sampled = cue && items?.play(cue, involved ? 1 : 0.58);
@@ -633,7 +640,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
         sfx.bottom(e.p === me || all);
         break;
       }
-      sfx.death(e.anim, e.p === me || all);
+      sfx.death(e.anim, e.p === me || all, voiced);
       if (e.p === me && e.by === me) sfx.sad();
       else if (e.n >= 4) sfx.laugh();
       else if (e.f > 1500) sfx.gasp();

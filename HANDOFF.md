@@ -5,10 +5,10 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The game is on `feat/setup-and-quiet-hours`**, which has everything from PR 16 (gameplay) and PR 17 (ChatGPT's item audio) in it.
+**`main` holds one README and nothing else. The game is on `feat/phase-1.98-things-meet-things`**, which has everything from PR 16 and 19 (gameplay) and PR 17 and 18 (ChatGPT's audio) in it.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/setup-and-quiet-hours
+    git checkout feat/phase-1.98-things-meet-things
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.

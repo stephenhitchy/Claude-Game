@@ -340,6 +340,8 @@ somewhere else. `gives: { on: 'fallen' }` is ground that is not there until some
 
 **103. Ship the short item sounds with the game.** The browser build and the portable HTML embed the same twelve WAVs. Decode once at audio unlock. If a buffer is missing, keep the existing synth path. Reconsider separate streaming when the pack grows. Events drive both the flash and the sound, including in replays. A thrown grenade only plays its disco sting when the floor appears.
 
+**104. Give the cast its own space on the Crowd channel.** Embed two short sounds per owl alongside the item bank. Reuse them at different speeds for taunts and falls. Let a knockout win over a hit in the same packet. Allow two remote voices and reserve a third for the focus player. Revisit after an eight-player listening test if distant voices drown out nearby movement or a particular taunt wears thin.
+
 **105. Pictures of the maps are taken, not drawn live.** Thirteen maps are 2 MB each to look round. A picture is 60 KB, and it is a real round by the real renderer (`npm run previews`), so it cannot promise anything the map does not have. They are in the
 repository. **Take a new one when a map changes.**
 
