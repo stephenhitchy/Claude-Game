@@ -858,10 +858,10 @@ export class ChaosWorld {
       t.mut = f.hand.mut === 'giant' ? 'giant' : 'none';
       t.graceSlot = f.slot;
       t.grace = 0.3;
-      if (w.id === 'bun' || w.id === 'hive') {
-        t.fuse = w.id === 'bun' ? 6 : 0;
+      if (w.id === 'comet' || w.id === 'hive') {
+        t.fuse = w.id === 'comet' ? 6 : 0;
         t.flight = 6;
-        t.vz = this.guns.slope(f, a, 16) * v + (w.id === 'bun' ? 2.6 : 3.4);
+        t.vz = this.guns.slope(f, a, 16) * v + (w.id === 'comet' ? 2.6 : 3.4);
       } else if (w.id === 'soda') {
         t.rocket = 3;
         t.flight = 0.3;
@@ -980,7 +980,7 @@ export class ChaosWorld {
     if (soaked > 0) {
       t.guard -= soaked;
       h = { ...h, knock: h.knock * 0.72, lift: h.lift * 0.8, stun: h.stun * 0.6 };
-      if (t.guard <= 0) this.guns.tell('pop', t, t.body, undefined, undefined, 'tea');
+      if (t.guard <= 0) this.guns.tell('pop', t, t.body, undefined, undefined, 'aegis');
     }
     if (t.unseen > 0) t.glimpse = Math.max(t.glimpse, 0.55);
 
@@ -1460,9 +1460,9 @@ export class ChaosWorld {
     }
     if (t.fixed || t.kind === 'van' || t.held >= 0 || t.pad >= 0) return;
     if (t.hover >= 0) return this.grip.hover(t);
-    if (t.kind === 'pencil' || ((t.kind === 'bun' || t.kind === 'hive') && t.graceSlot >= 0 && (t.fuse > 0 || t.flight > 0))) {
+    if (t.kind === 'arrow' || ((t.kind === 'comet' || t.kind === 'hive') && t.graceSlot >= 0 && (t.fuse > 0 || t.flight > 0))) {
       this.guns.fly(t);
-      if (t.kind !== 'pencil' || !this.things.has(t.id) || t.flight > 0) return;
+      if (t.kind !== 'arrow' || !this.things.has(t.id) || t.flight > 0) return;
       if ((t.ttl -= DT) <= 0) this.remove(t);
       return;
     }
@@ -2060,7 +2060,7 @@ export class ChaosWorld {
       this.remove(t);
       return;
     }
-    if (t.kind === 'bun') return this.guns.bang(t);
+    if (t.kind === 'comet') return this.guns.bang(t);
     if (t.kind === 'disco') {
       this.tricks.party(t.x, t.y, weapon('disco').range * (t.mut === 'giant' ? 1.35 : 1), t.cause, t.floor);
       this.remove(t);

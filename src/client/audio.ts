@@ -550,13 +550,13 @@ export const sfx = {
     switch (s) {
       // The Hall of Fame (HALL_OF_FAME.md). Stand-ins as well, every one of them.
       case 'shot':
-        if (id === 'news') return every('papers', 90) ? hiss({ from: 1500, to: 260, len: 0.12, gain: 0.24 * k }) : undefined;
-        if (id === 'stapler') {
+        if (id === 'gunship') return every('papers', 90) ? hiss({ from: 1500, to: 260, len: 0.12, gain: 0.24 * k }) : undefined;
+        if (id === 'aurum') {
           if (!every('staple', 70)) return;
           tone({ f: vary(1700), to: 700, type: 'square', len: 0.03, gain: 0.13 * k });
           return hiss({ from: 3400, to: 900, len: 0.05, gain: 0.34 * k });
         }
-        if (id === 'birder') {
+        if (id === 'sniper') {
           hiss({ from: 7000, to: 180, len: 0.3, gain: 0.95 * k, attack: 0.002 });
           tone({ f: 170, to: 38, type: 'sine', len: 0.26, gain: 0.8 * k });
           // It takes a while to come back from the other side of town.
@@ -583,7 +583,7 @@ export const sfx = {
         tone({ f: 190, to: 90, type: 'sine', len: 0.1, gain: 0.5 * k });
         return [0.3, 0.62, 0.9, 1.12, 1.28, 1.4, 1.5, 1.58].forEach((at) => tone({ f: 1320, at, type: 'square', len: 0.04, gain: 0.09 * k }));
       case 'punch':
-        if (id === 'vacuum') return hiss({ from: 260, to: 2600, len: 0.34, gain: 0.7 * k });
+        if (id === 'graviton') return hiss({ from: 260, to: 2600, len: 0.34, gain: 0.7 * k });
         tone({ f: 150, to: 640, type: 'sine', len: 0.34, gain: 0.45 * k, vib: [26, 60] });
         return hiss({ from: 900, to: 2400, len: 0.09, gain: 0.35 * k });
       case 'slam':
@@ -778,7 +778,7 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
 }
 
 /** Out of a pocket. What it does, it says for itself. */
-const SIPPED: ReadonlySet<string> = new Set(['tea', 'cream', 'news', 'lastcall']);
+const SIPPED: ReadonlySet<string> = new Set(['aegis', 'veil', 'gunship', 'zerohour']);
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
   const pickup = pickupCue(e, me, all);
   if (pickup) {
@@ -790,7 +790,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
   if (e.k === 'swing') {
     const id = weaponFromCode(e.w);
     if (id && (aimed(id) || SIPPED.has(id))) {
-      if (weapon(id).primary === 'shoot' && id !== 'glove') sfx.act('shot', 0, all || e.p === me ? 1 : 0.5, id);
+      if (weapon(id).primary === 'shoot' && id !== 'piston') sfx.act('shot', 0, all || e.p === me ? 1 : 0.5, id);
       return;
     }
   }
@@ -911,7 +911,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     }
     case 'act': {
-      if (e.s === 'shot' && weaponFromCode(e.w) !== 'news') break;
+      if (e.s === 'shot' && weaponFromCode(e.w) !== 'gunship') break;
       const k = involved || e.o === me ? 1 : 0.45;
       // The same bottle, with the same recording. This time somebody is still attached to it.
       if (e.s === 'cling' && items?.play('soda', k)) break;

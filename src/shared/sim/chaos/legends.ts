@@ -11,14 +11,14 @@ const DT = TICK_DT;
 
 export const LEGENDS = {
   /** What a glass puts on you, and the most you can wear. */
-  tea: { each: 75, most: 150 },
+  aegis: { each: 75, most: 150 },
   /** Seconds of not being there, and of being there again after doing something about it. */
-  cream: { lasts: 9, slips: 0.55 },
-  gavel: { ahead: 1.1, jump: 12.5, high: 1.7 },
+  veil: { lasts: 9, slips: 0.55 },
+  maul: { ahead: 1.1, jump: 12.5, high: 1.7 },
   /** Bees: how long, how fast (people run at 5.4), how often, how far they see, and how long they remember who threw them. */
   bees: { lasts: 7.5, speed: 6.3, turns: 0.13, rest: 0.38, near: 0.75, sees: 11, spares: 1.3 },
   /** The helicopter: how long, how fast it can look elsewhere, how often, how wide, and how far off. */
-  news: { lasts: 9, speed: 11, every: 5, wide: 0.75, r: 1.35, reach: 26, takes: 14 },
+  gunship: { lasts: 9, speed: 11, every: 5, wide: 0.75, r: 1.35, reach: 26, takes: 14 },
   /** Last orders. */
   bell: { lasts: 10 },
 } as const;
@@ -48,21 +48,21 @@ export class Legends {
   /** Q, for the ones that go in a pocket. False if it is not one of these. */
   use(f: Fighter, id: WeaponId): boolean {
     const { world } = this;
-    if (id === 'tea') {
-      f.guard = min(LEGENDS.tea.most, f.guard + LEGENDS.tea.each * (f.item?.mut === 'giant' ? 2 : 1));
-      f.decision = 'having a little something first';
+    if (id === 'aegis') {
+      f.guard = min(LEGENDS.aegis.most, f.guard + LEGENDS.aegis.each * (f.item?.mut === 'giant' ? 2 : 1));
+      f.decision = 'drinking a shield';
       this.tell('gulp', id, f.slot, f.body, round(f.guard));
-    } else if (id === 'cream') {
-      f.unseen = LEGENDS.cream.lasts;
+    } else if (id === 'veil') {
+      f.unseen = LEGENDS.veil.lasts;
       f.glimpse = 0;
-      f.decision = 'not being there';
+      f.decision = 'going unseen';
       this.tell('vanish', id, f.slot, f.body);
-    } else if (id === 'news') this.call(f);
-    else if (id === 'lastcall') {
+    } else if (id === 'gunship') this.call(f);
+    else if (id === 'zerohour') {
       if (this.last) return true;
-      this.last = { by: f.slot, left: LEGENDS.bell.lasts, cause: world.note('press', 'lastcall', f.slot, NOBODY) };
+      this.last = { by: f.slot, left: LEGENDS.bell.lasts, cause: world.note('press', 'zerohour', f.slot, NOBODY) };
       this.rung = true;
-      f.decision = 'calling time';
+      f.decision = 'starting the countdown';
       this.tell('toll', id, f.slot, f.body, LEGENDS.bell.lasts);
     } else return false;
     return true;
@@ -74,8 +74,8 @@ export class Legends {
       if (f.unseen > 0) {
         f.unseen = max(0, f.unseen - DT);
         f.glimpse = max(0, f.glimpse - DT);
-        if (f.swing || f.draw > 0) f.glimpse = LEGENDS.cream.slips;
-        if (f.unseen <= 0) this.tell('seen', 'cream', f.slot, f.body);
+        if (f.swing || f.draw > 0) f.glimpse = LEGENDS.veil.slips;
+        if (f.unseen <= 0) this.tell('seen', 'veil', f.slot, f.body);
       }
     }
     const { last } = this;
@@ -84,13 +84,13 @@ export class Legends {
     if (!by || by.dead > 0 || by.away) {
       // Somebody has talked them out of it.
       this.last = null;
-      if (by) this.tell('lapse', 'lastcall', last.by, by.body);
+      if (by) this.tell('lapse', 'zerohour', last.by, by.body);
       return;
     }
     const was = ceil(last.left);
     last.left -= DT;
     if (last.left > 0) {
-      if (ceil(last.left) !== was) this.tell('toll', 'lastcall', last.by, by.body, ceil(last.left));
+      if (ceil(last.left) !== was) this.tell('toll', 'zerohour', last.by, by.body, ceil(last.left));
       return;
     }
     this.last = null;
@@ -99,13 +99,13 @@ export class Legends {
   /** Time, ladies and gentlemen. */
   private time(by: Fighter, cause: number): void {
     const { world } = this;
-    const w = weapon('lastcall');
-    this.tell('last', 'lastcall', by.slot, by.body);
+    const w = weapon('zerohour');
+    this.tell('last', 'zerohour', by.slot, by.body);
     world.block.noise(by.body.x, by.body.y, 9, cause);
     for (const f of world.living()) {
       if (f === by) continue;
       const [dx, dy] = [f.body.x - by.body.x, f.body.y - by.body.y];
-      world.hurt(f, { amount: w.damage, kind: 'blast', cause: world.note('blast', 'lastcall', NOBODY, cause, 'owl', f.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `n${world.tick}` });
+      world.hurt(f, { amount: w.damage, kind: 'blast', cause: world.note('blast', 'zerohour', NOBODY, cause, 'owl', f.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `n${world.tick}` });
     }
     for (const t of [...world.things.values()]) {
       if (t.held >= 0 || t.pad >= 0 || t.fixed || t.hover >= 0) continue;
@@ -113,28 +113,28 @@ export class Legends {
       const d = hypot(dx, dy) || 1;
       if (t.drive) world.derail(t, cause, dx / d, dy / d);
       const v = 26 / sqrt(max(1, t.spec.mass));
-      Object.assign(t, { vx: (dx / d) * v, vy: (dy / d) * v, vz: 8 / sqrt(max(1, t.spec.mass)), cause: world.note('blast', 'lastcall', NOBODY, cause, t.kind), dirty: true });
+      Object.assign(t, { vx: (dx / d) * v, vy: (dy / d) * v, vz: 8 / sqrt(max(1, t.spec.mass)), cause: world.note('blast', 'zerohour', NOBODY, cause, t.kind), dirty: true });
     }
   }
 
-  /* ---------- the gavel ---------- */
+  /* ---------- the maul ---------- */
 
   /** ORDER. */
   slam(f: Fighter, w: WeaponSpec): void {
     const { world } = this;
-    const { gavel } = LEGENDS;
+    const { maul } = LEGENDS;
     const big = f.hand?.mut === 'giant' ? 1.3 : 1;
     const r = w.range * big;
     const act = world.note('swing', w.id, f.slot, NOBODY);
     const up = height(f.body) > 0.3;
     // In the air it goes off under you, and that is a way up.
-    const ahead = up ? 0.3 : gavel.ahead;
+    const ahead = up ? 0.3 : maul.ahead;
     const [x, y] = [f.body.x + cos(f.aim) * ahead, f.body.y + sin(f.aim) * ahead];
     f.stats.swings++;
-    f.decision = 'bringing the court to order';
+    f.decision = 'slamming a thunder maul';
     let did = false;
     for (const o of world.living()) {
-      if (o === f || abs(o.body.z - f.body.z) > gavel.high || !world.reaches(f, o.body)) continue;
+      if (o === f || abs(o.body.z - f.body.z) > maul.high || !world.reaches(f, o.body)) continue;
       const [dx, dy] = [o.body.x - x, o.body.y - y];
       const d = hypot(dx, dy);
       if (d > r + 0.4) continue;
@@ -152,7 +152,7 @@ export class Legends {
       const k = max(0.35, 1 - 0.5 * (d / r));
       if (t.fixed && t.spec.slab && t.spec.hp === Infinity) continue;
       // Whatever was on its way here is on its way back.
-      const flying = !t.fixed && (t.flight > 0 || t.z > t.floor + 0.35 || t.kind === 'pencil' || t.kind === 'bun');
+      const flying = !t.fixed && (t.flight > 0 || t.z > t.floor + 0.35 || t.kind === 'arrow' || t.kind === 'comet');
       if (flying) world.guns.unstick(t);
       did = world.guns.knock(t, 52 * k * big, w.shove * k, flying ? f.aim : a, act, w.id, f) || did;
       if (!t.fixed && world.things.has(t.id)) t.vz = max(t.vz, (7 * k) / sqrt(max(1, t.spec.mass * 0.6)));
@@ -160,9 +160,9 @@ export class Legends {
     world.machines.swiped(f, w.range * 0.7, w.damage, act, false);
     world.machines.banged(x, y, f.body.z, r, act, 60);
     if (f.body.z < 1) world.block.jolt(x, y, r * 0.55, act);
-    this.tell('slam', 'gavel', f.slot, { x, y, z: f.body.z }, round(r * 100));
+    this.tell('slam', 'maul', f.slot, { x, y, z: f.body.z }, round(r * 100));
     if (f.aboard >= 0) world.rides.recoil(f, f.aim, 20);
-    else if (up) f.body.vz = max(f.body.vz, gavel.jump);
+    else if (up) f.body.vz = max(f.body.vz, maul.jump);
     if (did) f.stats.hits++;
     if (did || up) world.useUp(f);
   }
@@ -244,18 +244,18 @@ export class Legends {
   private call(f: Fighter): void {
     const { world } = this;
     this.hang(f);
-    const t = world.spawn('chopper', f.body.x + cos(f.aim) * 4, f.body.y + sin(f.aim) * 4, 0, world.note('press', 'news', f.slot, NOBODY));
+    const t = world.spawn('chopper', f.body.x + cos(f.aim) * 4, f.body.y + sin(f.aim) * 4, 0, world.note('press', 'gunship', f.slot, NOBODY));
     if (!t) return;
     t.master = f.slot;
-    this.air.set(f.slot, { left: LEGENDS.news.lasts, cool: 0.8, thing: t.id, hp: f.hp + f.guard });
+    this.air.set(f.slot, { left: LEGENDS.gunship.lasts, cool: 0.8, thing: t.id, hp: f.hp + f.guard });
     f.air = t.id;
-    f.decision = 'reporting live';
-    this.tell('air', 'news', f.slot, f.body, round(LEGENDS.news.lasts * 100));
+    f.decision = 'flying a gunship';
+    this.tell('air', 'gunship', f.slot, f.body, round(LEGENDS.gunship.lasts * 100));
   }
   /** Somebody on the telephone to a helicopter. They stand there, and it does the rest. True while it does. */
   report(f: Fighter, input: Input): boolean {
     const { world } = this;
-    const { news } = LEGENDS;
+    const { gunship: news } = LEGENDS;
     if (f.air < 0) return false;
     const s = this.air.get(f.slot);
     const t = s && world.things.get(s.thing);
@@ -287,24 +287,24 @@ export class Legends {
   /** Extra. Extra. */
   private edition(f: Fighter, t: Thing): void {
     const { world } = this;
-    const { news } = LEGENDS;
-    const w = weapon('news');
+    const { gunship: news } = LEGENDS;
+    const w = weapon('gunship');
     const a = world.rng() * 7;
     const d = sqrt(world.rng()) * news.wide;
     const [x, y] = [t.x + cos(a) * d, t.y + sin(a) * d];
     // From above, so a roof over your head is a roof over your head.
     const z = world.floorAt(x, y);
-    const act = world.note('throw', 'news', NOBODY, t.cause);
-    this.tell('shot', 'news', f.slot, { x, y, z });
+    const act = world.note('throw', 'gunship', NOBODY, t.cause);
+    this.tell('shot', 'gunship', f.slot, { x, y, z });
     for (const o of world.living()) {
       const [dx, dy] = [o.body.x - x, o.body.y - y];
       const q = hypot(dx, dy);
       if (q > news.r || abs(o.body.z - z) > 1.2) continue;
-      world.hurt(o, { amount: w.damage * (1 - 0.3 * (q / news.r)), kind: w.kind, cause: world.note('hit', 'news', NOBODY, act, 'owl', o.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `e${world.tick}` });
+      world.hurt(o, { amount: w.damage * (1 - 0.3 * (q / news.r)), kind: w.kind, cause: world.note('hit', 'gunship', NOBODY, act, 'owl', o.slot), dx: dx || 0.01, dy, knock: w.knockback, lift: w.lift, stun: w.stun, key: `e${world.tick}` });
     }
     for (const q of [...world.things.values()]) {
       if (q === t || q.held >= 0 || q.pad >= 0 || q.broken || q.kind === 'bees' || q.kind === 'chopper' || (q.spec.slab && q.spec.hp === Infinity) || !world.near(q, x, y, 0.5) || abs(q.z + (q.spec.slab ? tallOf(q) : 0) - z) > 1.6) continue;
-      world.guns.knock(q, w.damage, w.shove, Math.atan2(q.y - y, q.x - x), act, 'news');
+      world.guns.knock(q, w.damage, w.shove, Math.atan2(q.y - y, q.x - x), act, 'gunship');
     }
   }
   hang(f: Fighter): void {
@@ -314,7 +314,7 @@ export class Legends {
     f.air = -1;
     const t = this.world.things.get(s.thing);
     if (t) this.world.remove(t);
-    this.tell('lapse', 'news', f.slot, f.body);
+    this.tell('lapse', 'gunship', f.slot, f.body);
   }
 
   tell(s: ActId, id: WeaponId, p: number, at: { x: number; y: number; z: number }, n?: number, o?: number): void {

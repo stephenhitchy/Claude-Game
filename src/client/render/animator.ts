@@ -51,7 +51,7 @@ type Idle = 'look' | 'preen' | 'yawn' | 'tap' | 'hat' | 'stretch' | 'nod';
 const IDLES: readonly Idle[] = ['look', 'preen', 'yawn', 'tap', 'hat', 'stretch', 'nod'];
 
 /** Out of a pocket, and seen to be. */
-const SIPS: ReadonlySet<string> = new Set(['tea', 'cream', 'news', 'lastcall']);
+const SIPS: ReadonlySet<string> = new Set(['aegis', 'veil', 'gunship', 'zerohour']);
 /**
  * Turns what an owl is doing into a pose. One per owl, kept for the whole
  * round, because follow-through needs a memory: hats lag behind heads,

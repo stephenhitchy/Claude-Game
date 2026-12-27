@@ -22,9 +22,9 @@ const real = (o: ConstructorParameters<typeof Street>[0] = {}) => new Street({ r
 describe('a lot of health', () => {
   test('no single swing, shot or shove takes more than a third of it', () => {
     // Except for the two that say so first: a second and a half of red line, and ten seconds of bell. Both are legendary.
-    const warned = new Set(['pointer', 'lastcall']);
+    const warned = new Set(['lance', 'zerohour']);
     for (const w of Object.values(WEAPONS)) assert.ok((w.damage ?? 0) <= HEALTH / 3 || (warned.has(w.id) && w.rarity === 'legendary'), `${w.name} does ${w.damage}`);
-    assert.ok(weapon('pointer').windup >= 1.5 && weapon('pointer').damage < HEALTH && LEGENDS.bell.lasts >= 10);
+    assert.ok(weapon('lance').windup >= 1.5 && weapon('lance').damage < HEALTH && LEGENDS.bell.lasts >= 10);
   });
   test('a knock-out lasts ten seconds, and then you have all of it back', () => {
     const s = real();

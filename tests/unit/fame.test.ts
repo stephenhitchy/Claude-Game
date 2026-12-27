@@ -67,9 +67,9 @@ describe('things that shoot', () => {
     assert.ok(s.owl(1).hp < 300);
   });
   test('the birdwatcher: a look through it is worth waiting for', () => {
-    const quick = duel('birder', 12);
+    const quick = duel('sniper', 12);
     quick.click(0, RIGHT, 'attack', 0.2);
-    const s = duel('birder', 12);
+    const s = duel('sniper', 12);
     hold(s, 0.3, alt);
     assert.ok(s.m.snapshot(false).q![0]![8] & STATUS.aiming, 'and everybody can see the lens');
     hold(s, 0.2, alt | attack);
@@ -78,19 +78,19 @@ describe('things that shoot', () => {
     assert.equal(acts(s, 'shot').length, 1, 'one at a time');
     const slow = bare(1);
     slow.put(0, 3, 7);
-    slow.give(0, 'birder');
+    slow.give(0, 'sniper');
     hold(slow, 1, alt, RIGHT, { x: 1 });
     assert.ok(slow.owl(0).body.x < 3 + 3.4, 'and slowly');
   });
   test('through the first one and into the second', () => {
-    const s = duel('birder', 8, 3);
+    const s = duel('sniper', 8, 3);
     s.put(2, 14, 7, 100);
     hold(s, 0.3, alt);
     hold(s, 0.2, alt | attack);
     assert.ok(s.owl(1).hp < 200 && s.owl(2).hp < 200);
   });
   test('the golden stapler: held down, thirty-two, and nobody is stuck to the spot by it', () => {
-    const s = duel('stapler', 6);
+    const s = duel('aurum', 6);
     hold(s, 1, attack | alt);
     const hits = s.of('hit').filter((e) => e.p === 1).length;
     assert.ok(hits >= 5, `${hits}`);
@@ -100,7 +100,7 @@ describe('things that shoot', () => {
     assert.equal(s.owl(0).hand, null);
   });
   test('the laser pointer: a second and a half of warning, and then everything that way', () => {
-    const s = duel('pointer', 6, 3);
+    const s = duel('lance', 6, 3);
     s.put(2, 14, 7, 100);
     const cone = add(s, 'cone', 11, 7);
     hold(s, 1.2, attack);
@@ -112,7 +112,7 @@ describe('things that shoot', () => {
     assert.equal(acts(s, 'beam').length, 1);
     hold(s, 1, attack);
     assert.equal(acts(s, 'beam').length, 1, 'not by itself again');
-    const off = duel('pointer', 6);
+    const off = duel('lance', 6);
     hold(off, 1, attack);
     hold(off, 1, 0);
     assert.equal(off.owl(1).hp, 300);
@@ -134,7 +134,7 @@ describe('things that shoot', () => {
     add(s, 'truck', 10, 7, true);
     hold(s, 0.95, attack);
     hold(s, 0.7, 0);
-    const p = thing(s, 'pencil')!;
+    const p = thing(s, 'arrow')!;
     assert.ok(p && p.vx === 0 && Math.abs(p.x - 7.9) < 0.4, `it stays in the wall, at ${p?.x}`);
   });
   test('a pencil through a fire is on fire', () => {
@@ -145,15 +145,15 @@ describe('things that shoot', () => {
     assert.ok(s.w.zones.filter((z) => z.kind === 'fire').length > 1);
   });
   test('the glove: over there, and against a wall, over here', () => {
-    const s = duel('glove', 4.6);
+    const s = duel('piston', 4.6);
     s.click(0, RIGHT, 'attack', 0.25);
     assert.ok(s.owl(1).hp < 300 && s.owl(1).body.vx > 10, `${s.owl(1).body.vx}`);
-    const w = duel('glove', 12);
+    const w = duel('piston', 12);
     w.put(0, 9, 7);
     add(w, 'truck', 12.6, 7, true);
     w.click(0, RIGHT, 'attack', 0.25);
     assert.ok(w.owl(0).body.vx < -4 && w.owl(0).body.z > 0.2, `${w.owl(0).body.vx}`);
-    const far = duel('glove', 7.5);
+    const far = duel('piston', 7.5);
     far.click(0, RIGHT, 'attack', 0.25);
     assert.equal(far.owl(1).hp, 300, 'not that far');
   });
@@ -175,31 +175,31 @@ describe('what is in the way', () => {
   test('an umbrella stops a cork, and half of a laser', () => {
     const lost = (id: WeaponId, s = duel(id, 4)) => {
       s.give(1, 'umbrella');
-      s.run(2, (i) => ({ 0: { aim: RIGHT, buttons: i > 5 && (id === 'pointer' || i < 8) ? attack : 0 }, 1: { aim: LEFT, buttons: alt } }));
+      s.run(2, (i) => ({ 0: { aim: RIGHT, buttons: i > 5 && (id === 'lance' || i < 8) ? attack : 0 }, 1: { aim: LEFT, buttons: alt } }));
       return 300 - s.owl(1).hp;
     };
     assert.equal(lost('magnum'), 0);
-    const [beam, bare] = [lost('pointer'), weapon('pointer').damage];
+    const [beam, bare] = [lost('lance'), weapon('lance').damage];
     assert.ok(beam > bare * 0.35 && beam < bare * 0.65, `${beam} of ${bare}`);
   });
 });
 
 describe('things in the hand', () => {
   test('the gavel: everybody near leaves, what was coming goes back, and in the air it is a way up', () => {
-    const s = duel('gavel', 2, 3);
+    const s = duel('maul', 2, 3);
     s.put(2, 3, 9.2, 100);
     s.click(0, RIGHT, 'attack', 0.9);
     for (const i of [1, 2]) assert.ok(s.owl(i).hp < 270 && Math.hypot(s.owl(i).body.x - 3, s.owl(i).body.y - 7) > 5, `${i}: ${s.owl(i).hp}`);
-    const q = duel('gavel', 8);
+    const q = duel('maul', 8);
     q.run(0.5, (i) => ({ 0: { aim: RIGHT, buttons: i < 2 ? attack : 0 }, 1: {} }));
     const pan = q.w.spawn('pan', 5, 7, 0.6, q.w.note('throw', 'pan', 1, -1))!;
     Object.assign(pan, { vx: -12, flight: 0.8, graceSlot: 1, grace: 0.3 });
     q.owl(0).cool = 0;
-    q.w.legends.slam(q.owl(0), weapon('gavel'));
+    q.w.legends.slam(q.owl(0), weapon('maul'));
     assert.ok(pan.vx > 8, `${pan.vx}`);
     const up = bare(1);
     up.put(0, 8, 7);
-    up.give(0, 'gavel');
+    up.give(0, 'maul');
     let top = 0;
     up.run(1.3, (i) => {
       top = Math.max(top, up.owl(0).body.z);
@@ -208,26 +208,26 @@ describe('things in the hand', () => {
     assert.ok(top > 2.8, `up to ${top}`);
   });
   test('a sticky bun stays, goes with them, and goes off', () => {
-    const s = duel('bun', 5, 3);
+    const s = duel('comet', 5, 3);
     s.put(2, 8, 2, 100);
     s.click(0, RIGHT, 'attack', 0.6);
     const stuck = acts(s, 'stuck');
     assert.equal(stuck[0]!.o, 1);
     assert.equal(s.owl(1).hp, 300, 'not yet');
     s.run(1, () => ({ 1: { x: 0, y: -1 } }));
-    const t = thing(s, 'bun')!;
+    const t = thing(s, 'comet')!;
     assert.ok(Math.hypot(t.x - s.owl(1).body.x, t.y - s.owl(1).body.y) < 0.6);
     s.run(1.2);
     assert.ok(s.owl(1).hp < 190 && s.owl(1).hp > 100, `${s.owl(1).hp}`);
     assert.ok(s.owl(2).hp < 300, 'and whoever they ran to');
   });
   test('on a wall it is a mine, and water takes it off', () => {
-    const s = duel('bun', 5);
+    const s = duel('comet', 5);
     s.put(1, 3, 2);
     add(s, 'truck', 8, 7, true);
     s.click(0, RIGHT, 'attack', 0.8);
-    assert.ok(Math.abs(thing(s, 'bun')!.x - 5.9) < 0.4);
-    const w = duel('bun', 5);
+    assert.ok(Math.abs(thing(s, 'comet')!.x - 5.9) < 0.4);
+    const w = duel('comet', 5);
     w.click(0, RIGHT, 'attack', 0.6);
     w.w.addZone('puddle', 8, 7, 2, 9, -1);
     w.run(2);
@@ -235,7 +235,7 @@ describe('things in the hand', () => {
     assert.ok(acts(w, 'lapse').length);
   });
   test('the vacuum: it comes, it floats, and it goes', () => {
-    const s = duel('vacuum', 11);
+    const s = duel('graviton', 11);
     const b = add(s, 'mailbox', 8, 7, false);
     hold(s, 1, alt);
     assert.equal(b.hover, 0);
@@ -248,7 +248,7 @@ describe('things in the hand', () => {
     assert.equal(s.owl(1).recent.has(0), true);
   });
   test('it catches what was thrown at it, pulls up what is planted, and hides whoever is behind it', () => {
-    const s = duel('vacuum', 8);
+    const s = duel('graviton', 8);
     s.give(1, 'duck');
     s.run(1, (i) => ({ 0: { aim: RIGHT, buttons: alt }, 1: { aim: LEFT, buttons: i < 2 ? attack : 0 } }));
     const duck = thing(s, 'duck')!;
@@ -256,7 +256,7 @@ describe('things in the hand', () => {
     hold(s, 0.2, 0);
     hold(s, 0.1, attack);
     assert.ok(duck.vx > 15);
-    const l = duel('vacuum', 9);
+    const l = duel('graviton', 9);
     const lamp = add(l, 'lamp', 6, 7, true);
     hold(l, 1.6, alt);
     assert.equal(lamp.hover, 0);
@@ -265,7 +265,7 @@ describe('things in the hand', () => {
     assert.equal(l.owl(0).hp, 300);
   });
   test('with nothing in it, it is a draught', () => {
-    const s = duel('vacuum', 2);
+    const s = duel('graviton', 2);
     s.click(0, RIGHT, 'attack', 0.2);
     assert.ok(s.owl(1).body.vx > 8);
   });
@@ -297,7 +297,7 @@ describe('things in a pocket', () => {
     return s;
   };
   test('bubble tea goes before you do, and one good hit spills it', () => {
-    const s = pocket('tea', 1.2);
+    const s = pocket('aegis', 1.2);
     s.click(0, RIGHT, 'item', 1.8);
     assert.equal(s.owl(0).guard, 75);
     s.click(0, RIGHT, 'item', 2);
@@ -311,14 +311,14 @@ describe('things in a pocket', () => {
     assert.ok(s.owl(0).hp < 260 && s.owl(0).guard === 0);
     s.run(0.1);
     assert.equal(acts(s, 'pop').length, 1);
-    const q = pocket('tea', 1.2);
+    const q = pocket('aegis', 1.2);
     q.give(1, 'bat');
     q.run(1.5, (i) => ({ 0: { buttons: i < 2 ? item : 0 }, 1: { aim: LEFT, buttons: i < 2 ? attack : 0 } }));
     assert.equal(q.owl(0).guard, 0);
     assert.ok(q.owl(0).item, 'spilled, and still there to try again');
   });
   test('vanishing cream: gone, until you do something', () => {
-    const s = pocket('cream', 1.2);
+    const s = pocket('veil', 1.2);
     s.click(0, RIGHT, 'item', 0.8);
     const unseen = () => (s.m.snapshot(false).q![0]![8] & STATUS.unseen) !== 0;
     assert.ok(unseen());
@@ -331,7 +331,7 @@ describe('things in a pocket', () => {
     assert.ok(acts(s, 'seen').length);
   });
   test('breaking news: you stand there and it comes down over there, but not through a roof', () => {
-    const s = pocket('news', 9);
+    const s = pocket('gunship', 9);
     s.click(0, RIGHT, 'item', 0.9);
     assert.ok(s.owl(0).air >= 0);
     s.run(0.7, () => ({ 0: { x: 1, y: 0, buttons: 0 } }));
@@ -343,14 +343,14 @@ describe('things in a pocket', () => {
     s.run(8);
     assert.equal(s.owl(0).air, -1);
     assert.equal(thing(s, 'chopper'), undefined);
-    const q = pocket('news', 9);
+    const q = pocket('gunship', 9);
     q.click(0, RIGHT, 'item', 0.9);
     q.w.hurt(q.owl(0), { amount: 40, kind: 'object', cause: -1, dx: 1, dy: 0, knock: 1, lift: 0, stun: 0, key: 'z' });
     q.run(0.1);
     assert.equal(q.owl(0).air, -1, 'somebody has hung up for them');
   });
   test('last call: ten seconds, and then everybody. Unless somebody says something', () => {
-    const s = pocket('lastcall', 6, 4);
+    const s = pocket('zerohour', 6, 4);
     s.put(2, 14, 3, 100);
     s.put(3, 16, 10, 100);
     s.click(0, RIGHT, 'item', 1.2);
@@ -361,12 +361,12 @@ describe('things in a pocket', () => {
     for (const i of [1, 2, 3]) assert.ok(s.kill(i), `${i}`);
     assert.ok(s.owl(0).hp === 300 && s.kill(1)!.by === 0);
     assert.equal(acts(s, 'toll').length, LEGENDS.bell.lasts);
-    const q = pocket('lastcall');
+    const q = pocket('zerohour');
     q.click(0, RIGHT, 'item', 3);
     q.w.hurt(q.owl(0), { amount: 999, kind: 'object', cause: q.w.note('swing', 'bat', 1, -1), dx: 1, dy: 0, knock: 1, lift: 0, stun: 0, key: 'z' });
     q.run(9);
     assert.equal(q.owl(1).hp, 300);
-    const u = pocket('lastcall');
+    const u = pocket('zerohour');
     u.give(1, 'umbrella');
     u.click(0, RIGHT, 'item', 0.95);
     u.run(9.6, () => ({ 1: { aim: LEFT, buttons: alt } }));
@@ -375,7 +375,7 @@ describe('things in a pocket', () => {
 });
 
 test('eight people pressing everything with all fourteen of them, on every map', () => {
-  const ids = Object.keys(THINGS).slice(Object.keys(THINGS).indexOf('gavel'), Object.keys(THINGS).indexOf('pencil')) as WeaponId[];
+  const ids = Object.keys(THINGS).slice(Object.keys(THINGS).indexOf('maul'), Object.keys(THINGS).indexOf('arrow')) as WeaponId[];
   assert.equal(ids.length, 14);
   for (const map of MAP_IDS) {
     const s = new Street({ map, slots: [0, 1, 2, 3, 4, 5, 6, 7], seed: 9 });

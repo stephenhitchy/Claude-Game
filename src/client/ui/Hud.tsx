@@ -84,7 +84,7 @@ export const hudStruck = (e: Extract<RoundEvent, { k: 'hit' }>) => struck(e);
 let fed: (n: number) => void = () => {};
 export const hudFed = (n: number) => fed(n);
 export const hudTake = (id: WeaponId) => found(id);
-const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold it on them', draw: 'pull back, let go', slam: 'slam', punt: 'blow', glove: 'punch', balloons: 'tie on', eyes: 'stick on' };
+const VERB: Record<string, string> = { swing: 'swing', lob: 'throw', tether: 'tie', blare: 'sing', ride: 'get in', roll: 'send it', sign: 'put it on you', free: 'let it out', shoot: 'fire', charge: 'hold it on them', draw: 'pull back, let go', slam: 'slam', punt: 'blow', piston: 'punch', balloons: 'tie on', eyes: 'stick on' };
 
 /** And what the other button does. */
 const OTHERWISE = { waddle: 'set down', throw: 'throw', pump: 'climb, hold for water', shelter: 'hold up', self: 'go up', cling: 'hold on', shove: 'send it', sit: 'sit down', address: 'on somebody else', sic: 'at somebody', scope: 'aim', suck: 'hold to pull' } as const;
@@ -209,7 +209,7 @@ const SPELLS = [
   { id: 'big', name: 'Enormous', lasts: BIG.seconds, on: (o: OwlView) => !!o.big },
   { id: 'labelled', name: 'Return to sender', lasts: POST.worn, on: (o: OwlView) => !!o.labelled },
   { id: 'tagged', name: 'Labelled', lasts: POST.stuck, on: (o: OwlView) => !!o.tagged },
-  { id: 'unseen', name: 'Not here', lasts: LEGENDS.cream.lasts, on: (o: OwlView) => !!o.unseen },
+  { id: 'unseen', name: 'Not here', lasts: LEGENDS.veil.lasts, on: (o: OwlView) => !!o.unseen },
   { id: 'floating', name: 'Going up', lasts: FLOAT.owl, on: (o: OwlView) => !!o.floating },
 ] as const;
 
@@ -273,7 +273,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
     const round = Math.ceil(o.guard ?? 0);
     if (guard.current && round !== lastGuard.current) {
       const g = guard.current;
-      g.style.setProperty('--gn', (round / LEGENDS.tea.most).toFixed(3));
+      g.style.setProperty('--gn', (round / LEGENDS.aegis.most).toFixed(3));
       g.lastElementChild!.textContent = String(round);
       g.classList.remove('soak');
       void g.offsetWidth;

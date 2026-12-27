@@ -23,7 +23,7 @@ export function OnAir() {
       since.current = performance.now();
       setLive(on);
     }
-    if (on) clock.current?.style.setProperty('--left', Math.max(0, 1 - (performance.now() - since.current) / 1000 / LEGENDS.news.lasts).toFixed(3));
+    if (on) clock.current?.style.setProperty('--left', Math.max(0, 1 - (performance.now() - since.current) / 1000 / LEGENDS.gunship.lasts).toFixed(3));
   });
   if (!live) return null;
   return (

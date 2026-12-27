@@ -40,9 +40,9 @@ import { Vip } from './vip.ts';
 const TALL = new Set<ThingKind>(['tree', 'fountain', 'truck', 'newsstand', 'vending', 'lamp', 'sign', 'dumpster', 'fridge', 'loo']);
 const SIGNS = ['PIZZA', 'SING', 'ROOMS'];
 /** Weapons with a handle. They lie down on the road, and swing. The rest stand up. */
-export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic', 'umbrella', 'gavel']);
+export const LONG: ReadonlySet<string> = new Set(['pan', 'bat', 'plunger', 'mic', 'umbrella', 'maul']);
 /** Drawn by whoever knows what they are (fame.ts). */
-const ELSEWHERE: ReadonlySet<string> = new Set(['pencil', 'bees', 'chopper']);
+const ELSEWHERE: ReadonlySet<string> = new Set(['arrow', 'bees', 'chopper']);
 const CART = 1.36;
 /** The same, for somewhere to sit. */
 const CHAIR = 1.3;

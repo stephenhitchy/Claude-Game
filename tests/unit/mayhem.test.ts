@@ -428,7 +428,7 @@ describe('comedy', () => {
   });
   test('the wire format of weapons is append-only', () => {
     assert.deepEqual(WEAPON_IDS, ['wing', 'pan', 'bat', 'duck', 'button', 'plunger', 'soda', 'mic', 'disco', 'balloons', 'eyes', 'drink', 'umbrella', 'trolley', 'chair', 'label', 'goose',
-      'gavel', 'pointer', 'bun', 'birder', 'news', 'lastcall', 'bow', 'cream', 'magnum', 'vacuum', 'stapler', 'tea', 'glove', 'hive']);
+      'maul', 'lance', 'comet', 'sniper', 'gunship', 'zerohour', 'bow', 'veil', 'magnum', 'graviton', 'aurum', 'aegis', 'piston', 'hive']);
   });
 });
 

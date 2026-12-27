@@ -121,7 +121,7 @@ describe('floors and what they do, over a bad connection', () => {
       assert.ok(Math.abs(top(theirs) - top(truth)) < 0.35 && Math.abs(top(mine) - top(truth)) < 0.5, `as high: ${top(truth).toFixed(2)}, ${top(mine).toFixed(2)}, ${top(theirs).toFixed(2)}`);
     });
   }
-  for (const [name, seconds] of [['hook', 3.4], ['drift', 4.6], ['shopping', 5], ['airmail', 6], ['raft', 6], ['fizz', 4], ['meeting', 4], ['birder', 4], ['stapler', 4], ['bow', 4], ['pointer', 4], ['news', 6], ['gavel', 4], ['glove', 3], ['vacuum', 4], ['magnum', 4], ['cream', 4], ['solo', 4.5], ['refused', 4]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
+  for (const [name, seconds] of [['hook', 3.4], ['drift', 4.6], ['shopping', 5], ['airmail', 6], ['raft', 6], ['fizz', 4], ['meeting', 4], ['sniper', 4], ['aurum', 4], ['bow', 4], ['lance', 4], ['gunship', 6], ['maul', 4], ['piston', 3], ['graviton', 4], ['magnum', 4], ['veil', 4], ['solo', 4.5], ['refused', 4]] as const) for (const [delay, jitter] of [[20, 10], [110, 60]] as const) {
     test(`${name}, ${delay}ms away: whatever has hold of you, everybody agrees where you are`, () => {
       const { mine, theirs, truth } = online(name, seconds, { delay, jitter });
       const end = truth.at(-1)!;

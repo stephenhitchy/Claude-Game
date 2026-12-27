@@ -134,7 +134,7 @@ export class Fame {
     }
     const one = lib.props.get('bee') ?? new BoxGeometry(0.06, 0.06, 0.1);
     this.bees = new InstancedMesh(one, toy, EACH * MOST);
-    this.pencils = new InstancedMesh(lib.props.get('pencil') ?? new BoxGeometry(0.06, 0.06, 0.6), toy, 40);
+    this.pencils = new InstancedMesh(lib.props.get('arrow') ?? new BoxGeometry(0.06, 0.06, 0.6), toy, 40);
     for (const i of [this.bees, this.pencils]) {
       i.frustumCulled = false;
       i.count = 0;
@@ -186,7 +186,7 @@ export class Fame {
     const from = hands.muzzle(e.p)?.clone() ?? (owl ? new Vector3(owl.x, owl.z + 0.7, owl.y) : to.clone());
     const near = e.p === mine ? 1 : 0.3;
     if (e.s === 'shot') {
-      if (id === 'news') {
+      if (id === 'gunship') {
         const c = this.copters.get(e.p);
         const high = c ? new Vector3(c.x + rand(-0.2, 0.2), to.y + HIGH - 0.6, c.y + rand(-0.2, 0.2)) : new Vector3(to.x, to.y + HIGH, to.z);
         this.send(this.press, high, to, 46, 22);
@@ -205,7 +205,7 @@ export class Fame {
         this.line(from, to, 0.035, '#fff3d0', 0.16, 0.7);
         for (let i = 0; i < (calm ? 3 : 9); i++) fx.emit('drop', from.x, from.z, from.y, { vx: (dx / d) * rand(1, 7) + rand(-1.4, 1.4), vy: (dy / d) * rand(1, 7) + rand(-1.4, 1.4), vz: rand(0.4, 2.8), g: 13, bounce: 0, life: rand(0.25, 0.55), size: rand(0.05, 0.12), color: '#fff6dc' });
         fx.kick(0.3 * near);
-      } else if (id === 'birder') {
+      } else if (id === 'sniper') {
         this.line(from, to, 0.028, '#bff0ff', 0.32);
         this.line(from, to, 0.09, '#4fb8ff', 0.2, 0.35);
         if (!calm && e.p !== mine) for (let i = 0; i < 4; i++) fx.smoke(from.x, from.z, from.y, '#dfeaff', 0.2);
@@ -215,8 +215,8 @@ export class Fame {
         this.line(from.clone().lerp(to, rand(0.02, 0.35)), from.clone().lerp(to, rand(0.55, 1)), 0.02, '#ffe28a', 0.07);
         fx.kick(0.05 * near);
       }
-      fx.emit('flame', from.x, from.z, from.y, { vx: (dx / d) * 2, vy: (dy / d) * 2, vz: 0, g: 0, life: 0.07, size: id === 'stapler' ? 0.12 : 0.22, grow: -1, color: '#fff3c0', to: '#ffb03a' });
-      fx.sparks(to.x, to.z, to.y, id === 'stapler' ? 2 : calm ? 4 : 8, id === 'birder' ? '#bff0ff' : '#ffe08a', id === 'stapler' ? 2.4 : 4);
+      fx.emit('flame', from.x, from.z, from.y, { vx: (dx / d) * 2, vy: (dy / d) * 2, vz: 0, g: 0, life: 0.07, size: id === 'aurum' ? 0.12 : 0.22, grow: -1, color: '#fff3c0', to: '#ffb03a' });
+      fx.sparks(to.x, to.z, to.y, id === 'aurum' ? 2 : calm ? 4 : 8, id === 'sniper' ? '#bff0ff' : '#ffe08a', id === 'aurum' ? 2.4 : 4);
     } else if (e.s === 'beam') {
       this.line(from, to, 0.16, '#ff2338', 0.6);
       this.line(from, to, 0.07, '#ffd6da', 0.5);
@@ -229,12 +229,12 @@ export class Fame {
         fx.sparks(this.w.x, this.w.z, this.w.y, 1, '#ff6b7d', 2);
       }
     } else if (e.s === 'punch') {
-      if (id === 'glove') {
+      if (id === 'piston') {
         const far = hypot(to.x - from.x, to.z - from.z);
         let f = this.fists.get(e.p);
         if (!f) {
           const root = new Group();
-          const fist = new Mesh(this.lib.props.get('glove_fist'), this.toy);
+          const fist = new Mesh(this.lib.props.get('piston_fist'), this.toy);
           fist.castShadow = true;
           const spring = new Mesh(this.spring, this.steel);
           root.add(fist, spring);
@@ -286,7 +286,7 @@ export class Fame {
       if ((e.n ?? 0) >= LEGENDS.bell.lasts) fx.ring(e.x / 100, e.y / 100, 9, '#ffc857', 0.8, e.z / 100 + 0.8);
       else fx.ring(e.x / 100, e.y / 100, 3, '#ffc857', 0.5, e.z / 100 + 0.8);
       this.last = { slot: e.p, left: e.n ?? 0 };
-    } else if (e.s === 'lapse' && id === 'lastcall') this.last = null;
+    } else if (e.s === 'lapse' && id === 'zerohour') this.last = null;
   }
   /** Something round somebody has just been hit. */
   soak(slot: number): void {
@@ -339,7 +339,7 @@ export class Fame {
 
   /** Where it is pointed, for the ones that say so first. */
   private sights(dt: number, o: OwlView, world: WorldView, hands: Hands, mine: number, behind: boolean): void {
-    const on = !!o.aiming && (o.weapon === 'pointer' || (o.weapon === 'birder' && o.slot === mine && !behind));
+    const on = !!o.aiming && (o.weapon === 'lance' || (o.weapon === 'sniper' && o.slot === mine && !behind));
     let a = this.aims.get(o.slot);
     if (!on) {
       if (a) this.unaim(o.slot, a);
@@ -358,8 +358,8 @@ export class Fame {
       let d = 0.6;
       for (; d < 34; d += 0.3) if (world.solidAt?.(from.x + c * d, from.z + s * d, from.y)) break;
       const end = new Vector3(from.x + c * d, from.y, from.z + s * d);
-      const laser = o.weapon === 'pointer';
-      const k = laser ? min(1, a.t / weapon('pointer').windup) : 0.25;
+      const laser = o.weapon === 'lance';
+      const k = laser ? min(1, a.t / weapon('lance').windup) : 0.25;
       a.m.color.set(laser ? '#ff2338' : '#8fe8ff');
       this.lay(a.core, from, end, laser ? 0.012 + 0.03 * k * k : 0.01);
       a.m.opacity = laser ? 0.35 + 0.55 * k + (k > 0.8 ? 0.15 * sin(this.time * 60) : 0) : 0.4;
@@ -368,7 +368,7 @@ export class Fame {
       (a.dot.material as MeshBasicMaterial).color.set(laser ? '#ff5a68' : '#8fe8ff');
     }
     // Somebody is looking at somebody, and the sun, or a streetlight, is on the glass.
-    const glint = !!o.aiming && o.weapon === 'birder' && o.slot !== mine;
+    const glint = !!o.aiming && o.weapon === 'sniper' && o.slot !== mine;
     let g = this.glints.get(o.slot);
     if (glint && !g) {
       g = new Mesh(star(), glow('#dff8ff', 0.95, DoubleSide));
@@ -415,7 +415,7 @@ export class Fame {
     const size = 0.86 * b.k * (o.big ? 1.7 : 1);
     b.mesh.position.set(o.x, o.z + 0.68 * (o.big ? 1.7 : 1), o.y);
     b.mesh.scale.set(size * wobble, size * 1.06 / wobble, size * wobble);
-    b.m.uniforms.uK!.value = 0.34 + 0.5 * min(1, (o.guard ?? 0) / LEGENDS.tea.most) + b.hit * 0.8;
+    b.m.uniforms.uK!.value = 0.34 + 0.5 * min(1, (o.guard ?? 0) / LEGENDS.aegis.most) + b.hit * 0.8;
     b.m.uniforms.uT!.value = this.time;
   }
   private unwrap(slot: number, b: Bubble): void {
@@ -433,7 +433,7 @@ export class Fame {
     const [out, stay, back] = [0.07, 0.09, 0.42];
     const k = f.t < out ? f.t / out : f.t < out + stay ? 1 : 1 - (f.t - out - stay) / back;
     const from = hands.muzzle(o.slot);
-    if (k <= 0 || !from || o.weapon !== 'glove') return this.unspring(o.slot, f, hands);
+    if (k <= 0 || !from || o.weapon !== 'piston') return this.unspring(o.slot, f, hands);
     hands.spring(o.slot, true);
     const far = max(0.05, f.far * (f.t < out + stay ? k : k * k));
     f.root.position.copy(from);
@@ -464,7 +464,7 @@ export class Fame {
           this.w.setScalar(1.9);
           this.bees.setMatrixAt(bees++, this.m.compose(this.v, this.q, this.w));
         }
-      } else if (t.kind === 'pencil' && pencils < 40) this.pencil(t, pencils++);
+      } else if (t.kind === 'arrow' && pencils < 40) this.pencil(t, pencils++);
       else if (t.kind === 'chopper') {
         copters.add(t.id);
         this.copter(dt, t, mine, behind, calm);
@@ -509,8 +509,8 @@ export class Fame {
       rotor.position.y = 0.72;
       root.add(body, rotor);
       root.scale.setScalar(1.25);
-      const beam = new Mesh(new ConeGeometry(LEGENDS.news.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), glow('#fff1c8', 0.13, DoubleSide));
-      const pool = new Mesh(new RingGeometry(LEGENDS.news.r * 0.93, LEGENDS.news.r * 1.05, 40).rotateX(-PI / 2), glow('#ffe08a', 0.8, DoubleSide));
+      const beam = new Mesh(new ConeGeometry(LEGENDS.gunship.r * 1.05, HIGH, 26, 1, true).translate(0, HIGH / 2, 0), glow('#fff1c8', 0.13, DoubleSide));
+      const pool = new Mesh(new RingGeometry(LEGENDS.gunship.r * 0.93, LEGENDS.gunship.r * 1.05, 40).rotateX(-PI / 2), glow('#ffe08a', 0.8, DoubleSide));
       beam.renderOrder = pool.renderOrder = 5;
       this.root.add(root, beam, pool);
       this.copters.set(t.id, (c = { root, rotor, beam, pool, x: t.x, y: t.y, vx: 0, vy: 0, seen: 0 }));

@@ -56,7 +56,7 @@ const PARTS = {
     dot(c, '#ff3b4e', 0.72, -0.07, 0.2, true, 0.18);
     dot(c, '#ff5d6c', 0.6, -0.17, 0.09, true, 0.07);
   },
-  pencil(c: Ctx) {
+  arrow(c: Ctx) {
     box(c, '#ff8ab8', -0.16, -0.035, 0.08, 0.07, 0.01);
     box(c, '#ffc83a', -0.09, -0.035, 0.62, 0.07, 0);
     poly(c, '#f2cf9b', [0.53, -0.035], [0.66, 0], [0.53, 0.035]);
@@ -66,14 +66,14 @@ const PARTS = {
 };
 /** The Hall of Fame, flat. Pointing right from the grip, like the rest of them. */
 export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number) => void>> = {
-  gavel(c) {
+  maul(c) {
     box(c, '#9a5528', -0.16, -0.045, 0.98, 0.09, 0.04);
     box(c, '#8a4520', 0.66, -0.36, 0.34, 0.72, 0.07);
     for (const y of [-0.29, 0.21]) box(c, '#ffc857', 0.645, y, 0.37, 0.08, 0.02);
     box(c, '#ffc857', 0.645, -0.04, 0.37, 0.08, 0.02);
     curve(c, '#ff3f5f', 0.05, [0.12, 0.04], [0.16, 0.2], [0.12, 0.3]);
   },
-  pointer(c) {
+  lance(c) {
     grip(c, '#2b2f55');
     box(c, '#2f6bff', -0.26, -0.17, 1.16, 0.27, 0.07);
     box(c, '#c9d2f2', 0.5, -0.18, 0.08, 0.29, 0.02);
@@ -81,7 +81,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     dot(c, '#ff2f4a', 0.68, -0.2, 0.07, true, 0.045);
     curve(c, '#c9d2f2', 0.045, [-0.18, -0.19], [-0.12, -0.27], [0.3, -0.25]);
   },
-  bun(c) {
+  comet(c) {
     c.translate(0.34, 0.06);
     dot(c, '#e8a95c', 0, 0.06, 0.34, true, 0.25);
     c.strokeStyle = '#8a4a20';
@@ -103,7 +103,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     dot(c, '#ff2338', 0, -0.26, 0.085);
     curve(c, '#2a7a3a', 0.035, [0.02, -0.34], [0.08, -0.43]);
   },
-  birder(c) {
+  sniper(c) {
     grip(c, '#6b4a2e');
     box(c, INK, -0.36, -0.1, 0.13, 0.17, 0.04);
     box(c, '#ffc857', -0.24, -0.07, 0.36, 0.11, 0.02);
@@ -112,7 +112,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     dot(c, '#8fe8ff', 1.04, -0.015, 0.045, true, 0.13);
     box(c, '#d8402c', 0.2, 0.08, 0.17, 0.12, 0.01);
   },
-  news(c) {
+  gunship(c) {
     c.translate(0.34, 0.08);
     curve(c, INK, 0.075, [0.14, -0.3], [0.17, -0.62]);
     curve(c, '#c9d2f2', 0.035, [0.14, -0.3], [0.17, -0.62]);
@@ -127,7 +127,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     c.fillStyle = INK;
     for (let i = 0; i < 9; i++) c.fillRect(-0.13 + (i % 3) * 0.1, 0 + Math.floor(i / 3) * 0.1, 0.065, 0.065);
   },
-  lastcall(c, t) {
+  zerohour(c, t) {
     c.translate(0.34, 0);
     box(c, '#8a4520', -0.1, -0.48, 0.2, 0.14, 0.03);
     c.rotate(sin(t * 3) * 0.06);
@@ -151,9 +151,9 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     curve(c, '#c9d2f2', 0.06, ...wire);
     curve(c, INK, 0.1, [0.32, 0], [0.42, 0], [0.5, -0.05], [0.49, -0.14], [0.42, -0.16]);
     curve(c, '#c9d2f2', 0.05, [0.32, 0], [0.42, 0], [0.5, -0.05], [0.49, -0.14], [0.42, -0.16]);
-    if (charges > 0) PARTS.pencil(c);
+    if (charges > 0) PARTS.arrow(c);
   },
-  cream(c) {
+  veil(c) {
     c.translate(0.34, 0.08);
     c.save();
     c.rotate(0.5);
@@ -191,7 +191,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     box(c, '#ffc857', 0.56, -0.1, 0.24, 0.16, 0.02);
     if (charges > 0) box(c, '#e0b47a', 0.79, -0.095, 0.13, 0.15, 0.05);
   },
-  vacuum(c) {
+  graviton(c) {
     dot(c, '#6a55c8', -0.16, 0.12, 0.17);
     grip(c, '#23233a');
     box(c, '#ffb14a', -0.34, -0.2, 0.46, 0.34, 0.12);
@@ -202,7 +202,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     poly(c, '#ff7a2a', [0.56, -0.1], [0.8, -0.27], [0.86, -0.27], [0.86, 0.22], [0.8, 0.22], [0.56, 0.05]);
     dot(c, '#23233a', 0.87, -0.025, 0.045, true, 0.22);
   },
-  stapler(c, _t, charges) {
+  aurum(c, _t, charges) {
     grip(c, '#5a2a1a');
     box(c, '#ffe08a', 0.3, 0.0, 0.14, charges > 0 ? 0.32 : 0.12, 0.02);
     box(c, '#eeb93a', -0.26, -0.05, 1.12, 0.09, 0.03);
@@ -211,7 +211,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     dot(c, '#eeb93a', -0.24, -0.11, 0.07);
     box(c, INK, 0.8, -0.16, 0.08, 0.14, 0.02);
   },
-  tea(c) {
+  aegis(c) {
     c.translate(0.34, 0.08);
     curve(c, INK, 0.13, [0.03, -0.3], [0.12, -0.66]);
     curve(c, '#ff5d98', 0.075, [0.03, -0.3], [0.12, -0.66]);
@@ -233,7 +233,7 @@ export const FLAT: Partial<Record<WeaponId, (c: Ctx, t: number, charges: number)
     c.fillRect(-0.09, -0.06, 0.045, 0.07);
     c.fillRect(0.05, -0.06, 0.045, 0.07);
   },
-  glove(c) {
+  piston(c) {
     grip(c, '#23233a');
     box(c, '#ffd23f', -0.18, -0.24, 0.36, 0.34, 0.05);
     dot(c, '#ff2f4a', -0.02, -0.26, 0.08, true, 0.045);
@@ -282,18 +282,18 @@ export class FlatFame {
   hear(e: ActEvent, o: OwlView | undefined, fx: Effects): void {
     const id = weaponFromCode(e.w);
     const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
-    const from: P = id === 'news' ? [isoX(x, y), isoY(x, y, z + 7)] : o ? [isoX(o.x, o.y), isoY(o.x, o.y, o.z + 0.65)] : [isoX(x, y), isoY(x, y, z)];
+    const from: P = id === 'gunship' ? [isoX(x, y), isoY(x, y, z + 7)] : o ? [isoX(o.x, o.y), isoY(o.x, o.y, o.z + 0.65)] : [isoX(x, y), isoY(x, y, z)];
     const to: P = [isoX(x, y), isoY(x, y, z)];
     const add = (wide: number, color: string, life: number) => this.traces.push({ a: from, b: to, t: 0, life, wide, color });
     if (e.s === 'shot') {
-      add(id === 'stapler' ? 0.045 : 0.07, { magnum: '#fff3d0', birder: '#bff0ff', stapler: '#ffe28a', news: '#fff1c8' }[id as string] ?? '#ffffff', id === 'birder' ? 0.3 : 0.12);
+      add(id === 'aurum' ? 0.045 : 0.07, { magnum: '#fff3d0', sniper: '#bff0ff', aurum: '#ffe28a', gunship: '#fff1c8' }[id as string] ?? '#ffffff', id === 'sniper' ? 0.3 : 0.12);
       fx.spark(x, y, z, '#ffe08a');
-      if (id === 'news') fx.dust(x, y);
+      if (id === 'gunship') fx.dust(x, y);
     } else if (e.s === 'beam') {
       add(0.42, 'rgba(255, 35, 56, 0.75)', 0.55);
       add(0.16, '#ffd6da', 0.45);
       fx.kick(0.6);
-    } else if (e.s === 'punch' && id === 'glove') this.fists.set(e.p, { t: 0, far: hypot(x - (o?.x ?? x), y - (o?.y ?? y)) });
+    } else if (e.s === 'punch' && id === 'piston') this.fists.set(e.p, { t: 0, far: hypot(x - (o?.x ?? x), y - (o?.y ?? y)) });
     else if (e.s === 'punch') for (let i = 0; i < 5; i++) fx.smoke(x, y, 0.4, '#dff4ff');
     else if (e.s === 'slam') {
       fx.shockwave(x, y, (e.n ?? 300) / 100, '#ffc857');
@@ -326,11 +326,11 @@ export class FlatFame {
       const [x, y] = [isoX(o.x, o.y), isoY(o.x, o.y, o.z)];
       const until = o.aiming ? (this.aims.get(o.slot) ?? 0) + dt : 0;
       this.aims.set(o.slot, until);
-      if (o.aiming && (o.weapon === 'pointer' || (o.weapon === 'birder' && o.slot === mine))) {
-        const k = o.weapon === 'pointer' ? min(1, until / weapon('pointer').windup) : 0.3;
+      if (o.aiming && (o.weapon === 'lance' || (o.weapon === 'sniper' && o.slot === mine))) {
+        const k = o.weapon === 'lance' ? min(1, until / weapon('lance').windup) : 0.3;
         const d = 26;
         c.globalAlpha = 0.35 + 0.6 * k;
-        curve(c, o.weapon === 'pointer' ? '#ff2338' : '#8fe8ff', 0.03 + 0.07 * k * k, [x, y - 0.65 * Z], [isoX(o.x + cos(o.aim) * d, o.y + sin(o.aim) * d), isoY(o.x + cos(o.aim) * d, o.y + sin(o.aim) * d, o.z + 0.65)]);
+        curve(c, o.weapon === 'lance' ? '#ff2338' : '#8fe8ff', 0.03 + 0.07 * k * k, [x, y - 0.65 * Z], [isoX(o.x + cos(o.aim) * d, o.y + sin(o.aim) * d), isoY(o.x + cos(o.aim) * d, o.y + sin(o.aim) * d, o.z + 0.65)]);
         c.globalAlpha = 1;
       }
       const f = this.fists.get(o.slot);
@@ -358,7 +358,7 @@ export class FlatFame {
         const r = 0.95 * (o.big ? 1.45 : 1);
         const g = c.createRadialGradient(x, y - 0.75, r * 0.5, x, y - 0.75, r);
         g.addColorStop(0, 'rgba(185, 138, 255, 0.04)');
-        g.addColorStop(1, `rgba(185, 138, 255, ${0.3 + 0.4 * min(1, (o.guard ?? 0) / LEGENDS.tea.most)})`);
+        g.addColorStop(1, `rgba(185, 138, 255, ${0.3 + 0.4 * min(1, (o.guard ?? 0) / LEGENDS.aegis.most)})`);
         c.fillStyle = g;
         c.beginPath();
         c.ellipse(x, y - 0.75, r, r * 1.05, 0, 0, TAU);
@@ -377,22 +377,22 @@ export class FlatFame {
   }
   /** The three that are not on any shelf. True if it was one of them. */
   thing(c: Ctx, t: ThingView): boolean {
-    if (t.kind !== 'pencil' && t.kind !== 'bees' && t.kind !== 'chopper') return false;
+    if (t.kind !== 'arrow' && t.kind !== 'bees' && t.kind !== 'chopper') return false;
     c.save();
     const [x, y] = [isoX(t.x, t.y), isoY(t.x, t.y, t.z)];
     pen(c, 0.035);
-    if (t.kind === 'pencil') {
+    if (t.kind === 'arrow') {
       const [vx, vy] = hypot(t.vx, t.vy) > 0.5 ? [t.vx, t.vy] : [cos(t.a), sin(t.a)];
       c.translate(x, y);
       c.rotate(atan2(isoY(vx, vy) - isoY(0, 0), isoX(vx, vy) - isoX(0, 0)));
       c.translate(-0.5, 0);
-      PARTS.pencil(c);
+      PARTS.arrow(c);
     } else if (t.kind === 'bees') {
       c.translate(x, y);
       bees(c, 20, this.t, 0.6, 0.085);
     } else {
       const top = y - 7 * Z;
-      const r = LEGENDS.news.r;
+      const r = LEGENDS.gunship.r;
       const g = c.createLinearGradient(0, top, 0, y);
       g.addColorStop(0, 'rgba(255, 241, 200, 0.45)');
       g.addColorStop(1, 'rgba(255, 241, 200, 0.12)');

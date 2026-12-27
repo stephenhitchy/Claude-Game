@@ -761,7 +761,7 @@ export class Stage implements StageLike {
         if (!t.broken) items.push({ key: t.x + t.y, draw: () => new Pen(c).box('#ff9a3d', t.x - 0.08, t.y - 0.08, 0, 0.16, 0.16, spec.height) });
         continue;
       }
-      if (t.kind === 'pencil' || t.kind === 'bees' || t.kind === 'chopper') {
+      if (t.kind === 'arrow' || t.kind === 'bees' || t.kind === 'chopper') {
         items.push({ key: t.kind === 'chopper' ? 9e5 : this.depth(t.x, t.y, t.z, 0.5), draw: () => void this.fame.thing(c, t) });
         continue;
       }

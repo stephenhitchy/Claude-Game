@@ -20,22 +20,22 @@ const keep = (buttons: number, aim: number, s: number): Step => (_me, t) => (t >
 export const FAME_SCENES: Record<string, () => Staged> = {
   /** Three people are asked to be quiet. */
   gavel: on('corner', 4, (s) => {
-    s.put(0, 4, 7.6); s.put(1, 8.6, 7); s.put(2, 9.2, 8.4); s.put(3, 8, 8.9); s.give(0, 'gavel');
+    s.put(0, 4, 7.6); s.put(1, 8.6, 7); s.put(2, 9.2, 8.4); s.put(3, 8, 8.9); s.give(0, 'maul');
   }, { 0: [wait(0.5, { aim: 0 }), run(7, 7.8, 0.75), press(attack, 0), wait(3, { aim: 0 })] }),
   /** It takes a second and a half to make a point. */
   pointer: on('corner', 3, (s) => {
-    s.put(0, 3, 7.6); s.put(1, 9.5, 7.7); s.put(2, 13, 7.5); s.give(0, 'pointer');
+    s.put(0, 3, 7.6); s.put(1, 9.5, 7.7); s.put(2, 13, 7.5); s.give(0, 'lance');
   }, { 0: [wait(0.5, { aim: 0 }), hold(attack, 1, 1.9), wait(3, { aim: 0 })] }),
   /** Somebody has something on them. */
   bun: on('corner', 3, (s) => {
-    s.put(0, 3.4, 7.6); s.put(1, 8, 7.6); s.put(2, 12, 8.6); s.give(0, 'bun');
+    s.put(0, 3.4, 7.6); s.put(1, 8, 7.6); s.put(2, 12, 8.6); s.give(0, 'comet');
   }, { 0: [wait(0.5, { aim: 0 }), press(attack, 0), wait(4, { aim: 0 })], 1: [wait(1.4, { aim: PI }), run(11.6, 8.5, 1.4), wait(4)] }),
   birder: on('corner', 3, (s) => {
-    s.put(0, 1.8, 7.6); s.put(1, 15.4, 8.2); s.put(2, 12, 10.6); s.give(0, 'birder');
+    s.put(0, 1.8, 7.6); s.put(1, 15.4, 8.2); s.put(2, 12, 10.6); s.give(0, 'sniper');
   }, { 0: [wait(0.6, { aim: 0.05 }), hold(alt, 1, 1.1), hold(alt | attack, 1, 0.1), hold(alt, 1, 0.8), wait(2, { aim: 0.05 })] }),
   news: on('corner', 4, (s) => {
     s.put(0, 2.2, 10.8); s.put(1, 9.2, 7.6); s.put(2, 10.8, 8.4); s.put(3, 13.4, 7.4);
-    s.owl(0).item = { id: 'news', charges: 1, mut: 'none' };
+    s.owl(0).item = { id: 'gunship', charges: 1, mut: 'none' };
   }, {
     0: [wait(0.4, { aim: -0.4 }), press(item, -0.4), wait(0.9, { aim: -0.4 }), (_me, t, w) => {
       if (t > 7) return null;
@@ -51,7 +51,7 @@ export const FAME_SCENES: Record<string, () => Staged> = {
   /** Ten seconds is a long time to be popular. */
   bell: on('corner', 4, (s) => {
     s.put(0, 5, 7.8); s.put(1, 9.4, 7.4); s.put(2, 10.6, 9); s.put(3, 13.4, 7.8);
-    s.owl(0).item = { id: 'lastcall', charges: 1, mut: 'none' };
+    s.owl(0).item = { id: 'zerohour', charges: 1, mut: 'none' };
   }, { 0: [wait(0.3, { aim: 0 }), press(item, 0), wait(12, { aim: 0 })] }),
   bow: on('corner', 3, (s) => {
     s.put(0, 2.8, 7.6); s.put(1, 9.5, 7.7); s.put(2, 13, 9.4); s.give(0, 'bow');
@@ -59,25 +59,25 @@ export const FAME_SCENES: Record<string, () => Staged> = {
   /** A frying pan is coming. There is nobody with it. */
   cream: on('corner', 2, (s) => {
     s.put(0, 3, 7.8); s.put(1, 9.4, 7.8); s.give(0, 'pan');
-    s.owl(0).item = { id: 'cream', charges: 1, mut: 'none' };
+    s.owl(0).item = { id: 'veil', charges: 1, mut: 'none' };
   }, { 0: [wait(0.4, { aim: 0 }), press(item, 0), wait(1, { aim: 0 }), run(8.4, 7.8, 1.15), press(attack, 0), wait(3, { aim: 0 })] }),
   magnum: on('corner', 3, (s) => {
     s.put(0, 3.2, 7.6); s.put(1, 8.4, 7.6); s.put(2, 11.6, 9); s.give(0, 'magnum');
   }, { 0: [wait(0.5, { aim: 0 }), hold(attack, 1, 0.1), face(1, 0.62), hold(attack, 1, 0.1), face(1, 0.62), hold(attack, 2, 0.1), face(2, 0.62), hold(attack, 2, 0.1), face(2, 3)] }),
   /** Yours. No, yours. */
   vacuum: on('corner', 3, (s) => {
-    s.put(0, 4, 7.7); s.put(1, 12.4, 7.7); s.put(2, 14.4, 9.6); s.give(0, 'vacuum'); s.w.spawn('trash', 7.6, 7.7, 0, -1);
+    s.put(0, 4, 7.7); s.put(1, 12.4, 7.7); s.put(2, 14.4, 9.6); s.give(0, 'graviton'); s.w.spawn('trash', 7.6, 7.7, 0, -1);
   }, { 0: [wait(0.5, { aim: 0 }), keep(alt, 0, 1.6), keep(alt | attack, 0, 0.1), wait(3, { aim: 0 })] }),
   stapler: on('corner', 3, (s) => {
-    s.put(0, 3.2, 7.6); s.put(1, 9, 7.7); s.put(2, 12.6, 9); s.give(0, 'stapler');
+    s.put(0, 3.2, 7.6); s.put(1, 9, 7.7); s.put(2, 12.6, 9); s.give(0, 'aurum');
   }, { 0: [wait(0.5, { aim: 0 }), hold(attack | alt, 1, 1.7), hold(attack | alt, 2, 1.6), face(2, 2)], 1: [wait(0.8), run(9.4, 9.4, 0.8), run(9.2, 6.6, 1.2)] }),
   tea: on('corner', 2, (s) => {
     s.put(0, 6, 7.8); s.put(1, 9.6, 7.8); s.give(1, 'pan');
-    s.owl(0).item = { id: 'tea', charges: 2, mut: 'none' };
+    s.owl(0).item = { id: 'aegis', charges: 2, mut: 'none' };
   }, { 0: [wait(0.3, { aim: 0 }), press(item, 0), wait(6, { aim: 0 })], 1: [wait(2.1, { aim: PI }), run(7.1, 7.8, 0.6), press(attack, PI), wait(3, { aim: PI })] }),
   /** Over there. And then, at a wall, over here. */
   glove: on('corner', 3, (s) => {
-    s.put(0, 5, 7.7); s.put(1, 9.4, 7.7); s.put(2, 14, 9.6); s.give(0, 'glove');
+    s.put(0, 5, 7.7); s.put(1, 9.4, 7.7); s.put(2, 14, 9.6); s.give(0, 'piston');
   }, { 0: [wait(0.5, { aim: 0 }), press(attack, 0), wait(3, { aim: 0 })] }),
   hive: on('corner', 4, (s) => {
     s.put(0, 3.4, 7.7); s.put(1, 9, 7.7); s.put(2, 10.6, 8.8); s.put(3, 12.6, 7.2); s.give(0, 'hive');

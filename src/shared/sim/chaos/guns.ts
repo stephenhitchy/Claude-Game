@@ -15,9 +15,9 @@ export const GUNS = {
   muzzle: 0.72, chest: 0.66,
   /** How far off a floor somebody has to be before it is pointed at them, and how far to the side they may be for that. */
   tilt: 0.45, wide: 0.075,
-  /** Fast enough to be a surprise, for a pencil that was hardly drawn and for one that was. */
-  pencil: { slow: 11, fast: 29, gravity: 0.34, stays: 6, most: 14, weak: 0.28 },
-  bun: { sticks: 1.7, gravity: 0.7, near: 0.62, extra: 55 },
+  /** Fast enough to be a surprise, for a arrow that was hardly drawn and for one that was. */
+  arrow: { slow: 11, fast: 29, gravity: 0.34, stays: 6, most: 14, weak: 0.28 },
+  comet: { sticks: 1.7, gravity: 0.7, near: 0.62, extra: 55 },
   hive: { gravity: 0.8 },
   /** Bloom goes with time, not with hits. */
   calms: 0.42,
@@ -99,7 +99,7 @@ export class Guns {
       if (d >= 0) out.push({ d, ...at(d), owl: f });
     }
     for (const t of world.things.values()) {
-      if (t.id === r.thing || t.held >= 0 || t.pad >= 0 || t.fixed || t.broken || t.kind === 'bees' || t.kind === 'pencil' || (t.spec.weapon && t.fuse <= 0 && t.flight <= 0 && t.hover < 0)) continue;
+      if (t.id === r.thing || t.held >= 0 || t.pad >= 0 || t.fixed || t.broken || t.kind === 'bees' || t.kind === 'arrow' || (t.spec.weapon && t.fuse <= 0 && t.flight <= 0 && t.hover < 0)) continue;
       const d = along(t.x, t.y, t.z, tallOf(t), t.spec.radius);
       if (d >= 0) out.push({ d, ...at(d), thing: t });
     }
@@ -130,7 +130,7 @@ export class Guns {
     for (const o of world.living()) if (o !== f) offer(o.body.x, o.body.y, o.body.z + GUNS.chest, 0.75);
     // Nobody that way. Then whatever is: a duck, for preference, before it gets here.
     if (best === Infinity) for (const t of world.things.values()) {
-      if (t.fixed || t.broken || t.held >= 0 || t.pad >= 0 || t.id === f.aboard || t.kind === 'bees' || t.kind === 'chopper' || t.kind === 'pencil' || (t.spec.weapon && t.fuse <= 0 && t.flight <= 0)) continue;
+      if (t.fixed || t.broken || t.held >= 0 || t.pad >= 0 || t.id === f.aboard || t.kind === 'bees' || t.kind === 'chopper' || t.kind === 'arrow' || (t.spec.weapon && t.fuse <= 0 && t.flight <= 0)) continue;
       const up = t.z > t.floor + 0.6;
       offer(t.x, t.y, t.z + tallOf(t) / 2, up ? 0.7 : t.spec.radius + 0.12, up ? 0 : 1);
     }
@@ -204,7 +204,7 @@ export class Guns {
     const spread = steady ? (gun.steady ?? 0) + f.bloom * (gun.bloom ?? 0) * 0.4 : gun.spread + f.bloom * (gun.bloom ?? 0);
     const a = f.aim + (world.rng() + world.rng() - 1) * spread;
     f.stats.swings++;
-    f.decision = `pointing ${w.a} at people`;
+    f.decision = `firing ${w.a}`;
     const act = world.note('throw', w.id, f.slot, NOBODY);
     const hits = this.cast(this.ray(f, a, w.range, gun.fat));
     let through = gun.pierce ?? 0;
@@ -235,7 +235,7 @@ export class Guns {
     const a = f.aim;
     const act = world.note('throw', w.id, f.slot, NOBODY);
     f.stats.swings++;
-    f.decision = 'giving a presentation';
+    f.decision = 'firing a sunlance';
     const hits = this.cast(this.ray(f, a, w.range, w.gun!.fat));
     let end = { x: f.body.x + cos(a) * w.range, y: f.body.y + sin(a) * w.range, z: f.body.z + GUNS.muzzle };
     let landed = false;
@@ -255,22 +255,22 @@ export class Guns {
   }
   private loose(f: Fighter, w: WeaponSpec, k: number): void {
     const { world } = this;
-    const { pencil } = GUNS;
+    const { arrow } = GUNS;
     const n = f.hand?.mut === 'triplets' ? 3 : 1;
     f.stats.swings++;
-    f.decision = 'being Cupid about it';
-    const old = [...world.things.values()].filter((t) => t.kind === 'pencil');
-    for (const t of old.slice(0, max(0, old.length + n - pencil.most))) world.remove(t);
+    f.decision = 'drawing a bow';
+    const old = [...world.things.values()].filter((t) => t.kind === 'arrow');
+    for (const t of old.slice(0, max(0, old.length + n - arrow.most))) world.remove(t);
     for (let i = 0; i < n; i++) {
       const a = f.aim + (i - (n - 1) / 2) * 0.16;
-      const v = (pencil.slow + (pencil.fast - pencil.slow) * k * k) * world.chaos.projectileSpeed;
+      const v = (arrow.slow + (arrow.fast - arrow.slow) * k * k) * world.chaos.projectileSpeed;
       const range = 22;
-      const t = world.spawn('pencil', f.body.x + cos(a) * 0.4, f.body.y + sin(a) * 0.4, f.body.z + GUNS.muzzle, world.note('throw', w.id, f.slot, NOBODY));
+      const t = world.spawn('arrow', f.body.x + cos(a) * 0.4, f.body.y + sin(a) * 0.4, f.body.z + GUNS.muzzle, world.note('throw', w.id, f.slot, NOBODY));
       if (!t) return;
       const up = this.slope(f, a, range);
       // Held up a little, for how far it has to go. Short draws drop short, and that is what they are for.
       const near = this.nearest(f, a, range);
-      const lob = 0.5 * world.gravity * pencil.gravity * ((near ?? 7) / v);
+      const lob = 0.5 * world.gravity * arrow.gravity * ((near ?? 7) / v);
       Object.assign(t, { a, vx: cos(a) * v, vy: sin(a) * v, vz: up * v + min(5, lob), grace: 0.25, graceSlot: f.slot, scorch: k, flight: 3 });
     }
     this.tell('loose', f, f.body, round(k * 100));
@@ -310,7 +310,7 @@ export class Guns {
     const cause = world.note('hit', by, NOBODY, act, t.kind);
     if (t.alive > 0 && f) t.master = f.slot;
     if (t.spec.alarm) world.block.offend(t, cause);
-    if (t.kind === 'duck' || t.kind === 'bun') t.fuse = min(t.fuse || 0.05, 0.05);
+    if (t.kind === 'duck' || t.kind === 'comet') t.fuse = min(t.fuse || 0.05, 0.05);
     if (t.spec.onBreak === 'glass' || t.placed?.look === 'glass') world.punish(t, 99, cause);
     else if (t.fixed) world.punish(t, dmg * 0.8, cause);
     else {
@@ -340,15 +340,15 @@ export class Guns {
     t.dirty = true;
     const g = this.glue.get(t.id);
     if (g) return this.hold(t, g);
-    if (t.kind === 'pencil' && t.flight <= 0) return;
+    if (t.kind === 'arrow' && t.flight <= 0) return;
     t.grace = max(0, t.grace - DT);
-    const fall = t.kind === 'pencil' ? GUNS.pencil.gravity : t.kind === 'bun' ? GUNS.bun.gravity : GUNS.hive.gravity;
+    const fall = t.kind === 'arrow' ? GUNS.arrow.gravity : t.kind === 'comet' ? GUNS.comet.gravity : GUNS.hive.gravity;
     t.vz -= world.gravity * fall * DT;
     const v = hypot(t.vx, t.vy);
     const far = max(0.02, v * DT);
-    // Through a fire on the way is a different sort of pencil.
-    if (t.kind === 'pencil' && t.burn <= 0 && world.zones.some((z) => z.kind === 'fire' && abs(z.z - t.z) < 1.3 && hypot(z.x - t.x, z.y - t.y) < z.r)) t.burn = 9;
-    const hit = this.cast({ x: t.x, y: t.y, z: t.z, a: atan2(t.vy, t.vx), up: t.vz * DT / far, range: far + 0.16, fat: t.kind === 'pencil' ? 0.06 : 0.16, skip: t.grace > 0 ? t.graceSlot : NOBODY, thing: t.id })[0];
+    // Through a fire on the way is a different sort of arrow.
+    if (t.kind === 'arrow' && t.burn <= 0 && world.zones.some((z) => z.kind === 'fire' && abs(z.z - t.z) < 1.3 && hypot(z.x - t.x, z.y - t.y) < z.r)) t.burn = 9;
+    const hit = this.cast({ x: t.x, y: t.y, z: t.z, a: atan2(t.vy, t.vx), up: t.vz * DT / far, range: far + 0.16, fat: t.kind === 'arrow' ? 0.06 : 0.16, skip: t.grace > 0 ? t.graceSlot : NOBODY, thing: t.id })[0];
     if (!hit) {
       t.x += t.vx * DT;
       t.y += t.vy * DT;
@@ -358,16 +358,16 @@ export class Guns {
       return;
     }
     Object.assign(t, { x: hit.x, y: hit.y, z: max(0.02, hit.z) });
-    if (t.kind === 'pencil') return this.prick(t, hit);
+    if (t.kind === 'arrow') return this.prick(t, hit);
     if (t.kind === 'hive') return world.legends.burst(t);
-    // The bun. It is sticky.
+    // The charge. It sticks.
     const owl = hit.owl;
     if (owl && owl.shelter > 0 && world.brolly.sends(owl, t)) return;
     const on = owl ? owl.body : hit.thing && !hit.thing.fixed ? hit.thing : null;
     this.glue.set(t.id, { owl: owl?.slot ?? NOBODY, thing: hit.thing && !hit.thing.fixed ? hit.thing.id : -1, dx: on ? (t.x - on.x) * 0.8 : 0, dy: on ? (t.y - on.y) * 0.8 : 0, dz: on ? max(0.35, min(1, t.z - on.z)) : 0 });
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, flight: 0, fuse: GUNS.bun.sticks });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, flight: 0, fuse: GUNS.comet.sticks });
     if (owl) world.causes.incident(t.cause)?.hurt.add(owl.slot);
-    this.tell('stuck', null, t, round(GUNS.bun.sticks * 100), owl?.slot, 'bun', t.graceSlot);
+    this.tell('stuck', null, t, round(GUNS.comet.sticks * 100), owl?.slot, 'comet', t.graceSlot);
   }
   private hold(t: Thing, g: Glue): void {
     const { world } = this;
@@ -383,7 +383,7 @@ export class Guns {
     if (on !== t) Object.assign(t, { x: on.x + g.dx, y: on.y + g.dy, z: on.z + g.dz });
     // Icing. It comes off in water.
     if (world.zones.some((z) => (z.kind === 'puddle' || z.kind === 'geyser') && abs(z.z - on.z) < 0.6 && hypot(z.x - on.x, z.y - on.y) < z.r)) {
-      this.tell('lapse', null, t, undefined, f?.slot, 'bun', t.graceSlot);
+      this.tell('lapse', null, t, undefined, f?.slot, 'comet', t.graceSlot);
       this.glue.delete(t.id);
       world.remove(t);
     }
@@ -393,18 +393,18 @@ export class Guns {
     const { world } = this;
     const g = this.glue.get(t.id);
     const big = t.mut === 'giant' ? 1.3 : 1;
-    const w = weapon('bun');
+    const w = weapon('comet');
     const f = g && g.owl >= 0 ? world.fighters.get(g.owl) : undefined;
     this.glue.delete(t.id);
-    if (f && world.active(f)) world.hurt(f, { amount: GUNS.bun.extra * big, kind: 'blast', cause: world.note('blast', 'bun', NOBODY, t.cause, 'owl', f.slot), dx: cos(f.aim), dy: sin(f.aim), knock: 3, lift: 3, stun: 0, key: `b${t.id}` });
-    world.addBlast(t.x, t.y, w.range * big, w.damage * big, t.cause, 'bun', t.z);
+    if (f && world.active(f)) world.hurt(f, { amount: GUNS.comet.extra * big, kind: 'blast', cause: world.note('blast', 'comet', NOBODY, t.cause, 'owl', f.slot), dx: cos(f.aim), dy: sin(f.aim), knock: 3, lift: 3, stun: 0, key: `b${t.id}` });
+    world.addBlast(t.x, t.y, w.range * big, w.damage * big, t.cause, 'comet', t.z);
     world.remove(t);
   }
   private prick(t: Thing, hit: Hit): void {
     const { world } = this;
-    const { pencil } = GUNS;
+    const { arrow } = GUNS;
     const w = weapon('bow');
-    const k = pencil.weak + (1 - pencil.weak) * t.scorch * t.scorch;
+    const k = arrow.weak + (1 - arrow.weak) * t.scorch * t.scorch;
     const a = atan2(t.vy, t.vx);
     const by = world.fighters.get(t.graceSlot);
     if (hit.owl) {
@@ -422,8 +422,8 @@ export class Guns {
     }
     if (t.burn > 0) world.addZone('fire', t.x - cos(a) * 0.4, t.y - sin(a) * 0.4, 0.7, 3.5, t.cause, t.z);
     // Into the wall, and there it stays, looking pleased.
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, flight: 0, ttl: pencil.stays, a });
-    world.emit({ k: 'clank', t: kindCode('pencil'), x: round(t.x * 100), y: round(t.y * 100), z: round(t.z * 100), f: 700 });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, flight: 0, ttl: arrow.stays, a });
+    world.emit({ k: 'clank', t: kindCode('arrow'), x: round(t.x * 100), y: round(t.y * 100), z: round(t.z * 100), f: 700 });
   }
   /** Let go of, by whoever or whatever it was on. */
   unstick(t: Thing): void {

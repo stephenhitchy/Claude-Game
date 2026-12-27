@@ -28,11 +28,11 @@ export class Grip {
   /** True while it is doing something with the buttons. */
   work(f: Fighter, buttons: number, pressed: number): boolean {
     const { world } = this;
-    if (f.hand?.id !== 'vacuum') {
+    if (f.hand?.id !== 'graviton') {
       this.drop(f);
       return false;
     }
-    const w = weapon('vacuum') as WeaponSpec;
+    const w = weapon('graviton') as WeaponSpec;
     const t = f.grip >= 0 ? world.things.get(f.grip) : undefined;
     if (f.grip >= 0 && (!t || t.hover !== f.slot || t.held >= 0 || t.broken)) this.drop(f);
     else if (t) {
@@ -47,26 +47,26 @@ export class Grip {
     f.safe = 0;
     const q = this.find(f);
     if (!q) return false;
-    f.decision = `hoovering up ${q.spec.a}`;
+    f.decision = `pulling in ${q.spec.a}`;
     if (q.fixed) {
       const for_ = (this.tug.get(f.slot) ?? 0) + DT;
       this.tug.set(f.slot, for_);
       if (for_ < GRIP.roots) return true;
-      world.tricks.uproot(q, world.note('swing', 'vacuum', f.slot, NOBODY));
+      world.tricks.uproot(q, world.note('swing', 'graviton', f.slot, NOBODY));
       if (!world.things.has(q.id) || q.fixed) return true;
     }
-    if (q.drive) world.derail(q, world.note('swing', 'vacuum', f.slot, NOBODY));
+    if (q.drive) world.derail(q, world.note('swing', 'graviton', f.slot, NOBODY));
     const [dx, dy, dz] = [f.body.x - q.x, f.body.y - q.y, f.body.z + GRIP.up - q.z];
     const d = hypot(dx, dy) || 0.01;
     if (d < GRIP.ahead + q.spec.radius + 0.7) {
       f.grip = q.id;
-      Object.assign(q, { hover: f.slot, flight: 0, float: 0, legs: 0, rocket: 0, dirty: true, grace: 0.3, graceSlot: f.slot, cause: world.note('swing', 'vacuum', f.slot, q.cause, q.kind) });
+      Object.assign(q, { hover: f.slot, flight: 0, float: 0, legs: 0, rocket: 0, dirty: true, grace: 0.3, graceSlot: f.slot, cause: world.note('swing', 'graviton', f.slot, q.cause, q.kind) });
       world.guns.unstick(q);
       this.tell('grip', f, q);
       return true;
     }
     const v = GRIP.pull / (1 + q.spec.mass * 0.05);
-    Object.assign(q, { vx: (dx / d) * v, vy: (dy / d) * v, vz: max(1.4, min(9, dz * 4 + 1.2)), flight: 0, graceSlot: f.slot, grace: 0.25, dirty: true, cause: world.note('swing', 'vacuum', f.slot, NOBODY, q.kind) });
+    Object.assign(q, { vx: (dx / d) * v, vy: (dy / d) * v, vz: max(1.4, min(9, dz * 4 + 1.2)), flight: 0, graceSlot: f.slot, grace: 0.25, dirty: true, cause: world.note('swing', 'graviton', f.slot, NOBODY, q.kind) });
     if (world.tick % 9 === 0) this.tell('suck', f, q);
     return true;
   }
@@ -75,7 +75,7 @@ export class Grip {
     const { world } = this;
     let [best, near]: [Thing | null, number] = [null, Infinity];
     for (const t of world.things.values()) {
-      if (t.held >= 0 || t.pad >= 0 || t.broken || t.hover >= 0 || t.id === f.aboard || t.spec.mass > GRIP.holds || t.spec.slab || t.spec.machine || t.kind === 'bees' || t.kind === 'pencil' || t.kind === 'bouncer') continue;
+      if (t.held >= 0 || t.pad >= 0 || t.broken || t.hover >= 0 || t.id === f.aboard || t.spec.mass > GRIP.holds || t.spec.slab || t.spec.machine || t.kind === 'bees' || t.kind === 'arrow' || t.kind === 'bouncer') continue;
       if (t.spec.weapon && t.fuse <= 0 && t.flight <= 0) continue;
       const [dx, dy] = [t.x - f.body.x, t.y - f.body.y];
       const d = hypot(dx, dy);
@@ -92,7 +92,7 @@ export class Grip {
   hover(t: Thing): void {
     const { world } = this;
     const f = world.fighters.get(t.hover);
-    if (!f || !world.active(f) || f.grip !== t.id || f.hand?.id !== 'vacuum') {
+    if (!f || !world.active(f) || f.grip !== t.id || f.hand?.id !== 'graviton') {
       if (f?.grip === t.id) f.grip = -1;
       t.hover = -1;
       return;
@@ -116,7 +116,7 @@ export class Grip {
     f.cool = w.cooldown;
     f.safe = 0;
     f.stats.swings++;
-    f.decision = `returning ${t.spec.a}`;
+    f.decision = `launching ${t.spec.a}`;
     const v = max(GRIP.least, GRIP.out - t.spec.mass * GRIP.heavy) * world.chaos.projectileSpeed;
     const up = world.guns.slope(f, f.aim, 18);
     Object.assign(t, {
@@ -163,6 +163,6 @@ export class Grip {
     if (t?.hover === f.slot) Object.assign(t, { hover: -1, vx: cos(f.aim) * 1.5, vy: sin(f.aim) * 1.5, vz: 1, dirty: true });
   }
   private tell(s: ActId, f: Fighter, at: { x: number; y: number; z: number }, n?: number): void {
-    this.world.emit({ k: 'act', s, w: weaponCode('vacuum'), p: f.slot, x: round(at.x * 100), y: round(at.y * 100), z: round(at.z * 100), ...(n === undefined ? {} : { n }) });
+    this.world.emit({ k: 'act', s, w: weaponCode('graviton'), p: f.slot, x: round(at.x * 100), y: round(at.y * 100), z: round(at.z * 100), ...(n === undefined ? {} : { n }) });
   }
 }

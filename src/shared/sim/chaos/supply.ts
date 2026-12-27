@@ -83,10 +83,10 @@ export class Supply {
   get choices(): WeaponId[] {
     const all = WEAPON_IDS.filter((id) => weapon(id).weight > 0 && this.allows(id) && (this.world.chaos.weirdness > 0 || weapon(id).category === 'standard'));
     // The bell: not early, not twice, and not two of them. Unless there is nothing else on, and then somebody asked for it.
-    if (!all.includes('lastcall') || all.length === 1) return all;
+    if (!all.includes('zerohour') || all.length === 1) return all;
     const { legends, tick, things, fighters } = this.world;
-    const had = legends.rung || tick <= LATE || [...things.values()].some((t) => t.kind === 'lastcall') || [...fighters.values()].some((f) => f.item?.id === 'lastcall');
-    return had ? all.filter((id) => id !== 'lastcall') : all;
+    const had = legends.rung || tick <= LATE || [...things.values()].some((t) => t.kind === 'zerohour') || [...fighters.values()].some((f) => f.item?.id === 'zerohour');
+    return had ? all.filter((id) => id !== 'zerohour') : all;
   }
   get about(): number {
     return this.pads.reduce((n, p) => n + (p.thing >= 0 ? 1 : 0), 0);

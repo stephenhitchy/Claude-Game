@@ -230,7 +230,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Recordings** (`detail-goose-*`). The 280 ms intake precedes the honk',
     left: 'More things to be against, whenever somebody thinks of one (`GRUDGES`)',
   },
-  gavel: {
+  maul: {
     status: 'Implemented',
     primary: 'Up over the head and down in front. Everybody within three tiles leaves, whoever is right under it most of all. In the air it goes off under you, and you go up',
     secondary: 'None',
@@ -242,7 +242,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  pointer: {
+  lance: {
     status: 'Implemented',
     primary: 'Hold it for a second and a half with a red line on them, and then it goes through them, whoever is behind them, and everything loose in between. Letting go early costs nothing',
     secondary: 'None',
@@ -253,7 +253,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'The hum should stop when somebody lets go early. The stand-in does not',
   },
-  bun: {
+  comet: {
     status: 'Implemented',
     primary: 'Throws it. It stays on whoever or whatever it touches first, and goes off 1.7 seconds later',
     secondary: 'None',
@@ -265,7 +265,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings. The blast is a recording',
     left: 'Nothing',
   },
-  birder: {
+  sniper: {
     status: 'Implemented',
     primary: 'One very straight shot, through one owl and into the next. Then more than a second before another',
     secondary: 'Hold it to look through it: four times nearer from behind, and the camera leans down the street from above. A sixth of a second after it is up it is exact, and hits for 65% more. You walk slowly',
@@ -278,7 +278,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  news: {
+  gunship: {
     status: 'Implemented',
     primary: 'Q calls a helicopter. For nine seconds you stand where you are, WASD moves the light, and the click drops newspapers in it, six a second',
     secondary: 'Jump hangs up',
@@ -291,7 +291,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  lastcall: {
+  zerohour: {
     status: 'Implemented',
     primary: 'Q rings it. Everybody sees who, with a column of light on them and a countdown. Ten seconds later it is over for everybody who is not them',
     secondary: 'None',
@@ -314,7 +314,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  cream: {
+  veil: {
     status: 'Implemented',
     primary: 'Q rubs it in. For nine seconds nobody else can see you, your name or your shadow. They can see your hat and whatever you are holding',
     secondary: 'None',
@@ -337,7 +337,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  vacuum: {
+  graviton: {
     status: 'Implemented',
     primary: 'With something on the end of it: off it goes. With nothing: a draught that pushes people and things away',
     secondary: 'Hold it at something loose and it comes to you and stays in front of you. Let go and it drops. Hold it at something planted for long enough and it comes up',
@@ -350,7 +350,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'People cannot be picked up with it, only blown away. Being carried about would be the end of the joke',
   },
-  stapler: {
+  aurum: {
     status: 'Implemented',
     primary: 'Hold it: nine or ten staples a second, wandering more the longer you go on',
     secondary: 'Hold it to keep them together. Half as near again, and you walk slowly',
@@ -361,7 +361,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  tea: {
+  aegis: {
     status: 'Implemented',
     primary: 'Q, and hold still for a second and a bit. 75 of shield round you, twice, and never more than 150',
     secondary: 'None',
@@ -372,7 +372,7 @@ export const BUILT: Record<WeaponId, Built> = {
     now: '**Stand-ins** in `sfx.act`. Waiting for recordings',
     left: 'Nothing',
   },
-  glove: {
+  piston: {
     status: 'Implemented',
     primary: 'It goes five and a half tiles, hits whatever is there, and comes back',
     secondary: 'None',

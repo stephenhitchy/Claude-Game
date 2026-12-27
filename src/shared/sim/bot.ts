@@ -217,7 +217,7 @@ export class Bot {
         seen = matters;
         near = d;
         // Lead the target, badly.
-        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (aimed(w) ? this.sway() * (w === 'birder' ? 1.7 : 1) : (this.random() - 0.5) * 0.35 * this.tipsy);
+        aim = Math.atan2(dy + (r[4] / 100) * d * 0.05, dx + (r[3] / 100) * d * 0.05) + (aimed(w) ? this.sway() * (w === 'sniper' ? 1.7 : 1) : (this.random() - 0.5) * 0.35 * this.tipsy);
       }
     }
     let buttons = 0;
@@ -305,19 +305,19 @@ export class Bot {
     };
     const { random } = this;
     if (w === 'bow' && near > 2 && near < 15) return start(14 + random() * 16, attack, 0, 0.8, 8);
-    if (w === 'pointer' && near > 2 && near < 22) return start(weapon('pointer').windup * 30 + 6, attack, 0, 0.35, 40);
-    if (w === 'birder' && near > 3.5 && near < 26) return start(13 + random() * 12, alt, alt | attack, 0.2, 36);
-    if (w === 'stapler' && near < 13) return start(14 + random() * 26, near > 4 ? attack | alt : attack, 0, 0.7, 14);
+    if (w === 'lance' && near > 2 && near < 22) return start(weapon('lance').windup * 30 + 6, attack, 0, 0.35, 40);
+    if (w === 'sniper' && near > 3.5 && near < 26) return start(13 + random() * 12, alt, alt | attack, 0.2, 36);
+    if (w === 'aurum' && near < 13) return start(14 + random() * 26, near > 4 ? attack | alt : attack, 0, 0.7, 14);
     // Whatever is lying about between them, and then not.
-    if (w === 'vacuum' && near > 2.6 && near < 10 && random() < 0.3) return start(16 + random() * 22, alt, attack, 0.6, 12);
+    if (w === 'graviton' && near > 2.6 && near < 10 && random() < 0.3) return start(16 + random() * 22, alt, attack, 0.6, 12);
     return false;
   }
   /** Is now the time? Some of these are only going to happen once. */
   private wise(id: WeaponId | null, guard: number, near: number): boolean {
-    if (id === 'tea') return guard < 80 && near > 2.5;
-    if (id === 'news') return near > 5 && near < 30;
-    if (id === 'lastcall') return near > 4;
-    if (id === 'cream') return near > 3 && near < 14;
+    if (id === 'aegis') return guard < 80 && near > 2.5;
+    if (id === 'gunship') return near > 5 && near < 30;
+    if (id === 'zerohour') return near > 4;
+    if (id === 'veil') return near > 3 && near < 14;
     return true;
   }
   /** On the telephone. The light goes to whoever is nearest to it. */
@@ -355,15 +355,15 @@ export class Bot {
         return near < 4.4;
       case 'magnum':
         return near < 13;
-      case 'glove':
+      case 'piston':
         return near < 5.2;
-      case 'gavel':
+      case 'maul':
         return near < 2.9;
-      case 'bun':
+      case 'comet':
         return near > 2 && near < 9;
       case 'hive':
         return near > 3.5 && near < 10;
-      case 'vacuum':
+      case 'graviton':
         return near < 2.5;
       case 'eyes':
         return near < 9 && this.random() < 0.12;
@@ -375,9 +375,9 @@ export class Bot {
       case 'label':
       case 'goose':
       case 'bow':
-      case 'pointer':
-      case 'birder':
-      case 'stapler':
+      case 'lance':
+      case 'sniper':
+      case 'aurum':
         return false;
       default:
         return near < 1.7;

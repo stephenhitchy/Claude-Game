@@ -806,7 +806,7 @@ export class Actor {
     const { grip } = this.persona;
     const { mesh, id } = w;
     this.sweep.visible = false;
-    const up = !!o.aiming && id !== 'pointer' ? 1 : 0;
+    const up = !!o.aiming && id !== 'lance' ? 1 : 0;
     this.level += (up - this.level) * 0.25;
     const back = this.brain.recoil;
     const k = 0.98 * grip.size * (o.giant ? 1.5 : 1);
@@ -824,7 +824,7 @@ export class Actor {
     mesh.position.set(0, (id === 'bow' ? -0.28 : -0.2) * k, 0);
     if (id === 'bow') this.pull(mesh, o);
     this.model.updateMatrixWorld(true);
-    this.muzzle.set(0, id === 'bow' ? 0.28 : 0.35, id === 'birder' ? 1.0 : 0.62).applyMatrix4(mesh.matrixWorld);
+    this.muzzle.set(0, id === 'bow' ? 0.28 : 0.35, id === 'sniper' ? 1.0 : 0.62).applyMatrix4(mesh.matrixWorld);
     this.reach('R');
     this.reach('L');
   }
@@ -836,7 +836,7 @@ export class Actor {
         mesh.add(m);
         return m;
       };
-      const pencil = new Mesh(this.lib.props.get('pencil'), this.propToy);
+      const pencil = new Mesh(this.lib.props.get('arrow'), this.propToy);
       mesh.add(pencil);
       this.string = { up: thread(), down: thread(), pencil };
     }
@@ -858,12 +858,12 @@ export class Actor {
   private arm(o: OwlView, pose: { swing?: number; weapon?: WeaponId | null }, busy: boolean, strike: Strike | null): void {
     const sip = this.brain.sip;
     const id = sip ? sip.id : (pose.weapon ?? null);
-    const up = (!!o.sheltered && id === 'umbrella') || (this.sprung && id === 'glove');
+    const up = (!!o.sheltered && id === 'umbrella') || (this.sprung && id === 'piston');
     this.aiming = o.aiming ? this.aiming + this.dt : 0;
     if ((this.weapon?.id ?? null) !== id || (this.weapon && this.weapon.up !== up)) {
       if (this.weapon) this.hand.remove(this.weapon.mesh);
       this.weapon = null;
-      const geo = id && id !== 'wing' ? this.lib.props.get(id === 'bow' ? 'bow_bare' : up ? (id === 'glove' ? 'glove_box' : 'umbrella_open') : id) : undefined;
+      const geo = id && id !== 'wing' ? this.lib.props.get(id === 'bow' ? 'bow_bare' : up ? (id === 'piston' ? 'piston_box' : 'umbrella_open') : id) : undefined;
       if (geo) {
         const mesh = new Mesh(geo, this.propToy);
         mesh.castShadow = true;
@@ -910,7 +910,7 @@ export class Actor {
     this.hand.visible = !!this.weapon;
     if (this.weapon && sip) return this.sipping(this.weapon, sip.t / sip.of, o);
     if (this.weapon && aimed(id)) return this.point(this.weapon, o, aim);
-    if (this.weapon && id === 'gavel') return this.order(this.weapon, o, aim, strike);
+    if (this.weapon && id === 'maul') return this.order(this.weapon, o, aim, strike);
     if (this.weapon && (up || id === 'trolley' || id === 'chair')) return this.brace(this.weapon, o, aim, up);
     const r = grip.r * (live ? 1.05 : 0.9);
     const out = Math.cos(steep);
@@ -967,18 +967,18 @@ export class Actor {
     const { grip } = this.persona;
     const { mesh, id } = w;
     this.sweep.visible = false;
-    const size = (id === 'lastcall' ? 0.95 : 0.8) * (o.giant ? 1.3 : 1);
+    const size = (id === 'zerohour' ? 0.95 : 0.8) * (o.giant ? 1.3 : 1);
     mesh.scale.setScalar(size * Math.min(1, k * 7 + 0.2, (1 - k) * 9 + 0.1));
     const lift = Math.min(1, k * 4);
-    const ring = id === 'lastcall' ? Math.sin(k * 34) * 0.5 * lift : 0;
-    const tip = id === 'tea' ? 0.55 * Math.min(1, Math.max(0, k * 5 - 1)) : 0;
-    this.hand.position.set(-0.1 * (1 - lift), grip.y - 0.05 + 0.24 * lift + (id === 'cream' ? Math.sin(k * 26) * 0.05 : 0) + this.eased.lift, grip.r * (id === 'news' ? 0.62 : 0.8));
+    const ring = id === 'zerohour' ? Math.sin(k * 34) * 0.5 * lift : 0;
+    const tip = id === 'aegis' ? 0.55 * Math.min(1, Math.max(0, k * 5 - 1)) : 0;
+    this.hand.position.set(-0.1 * (1 - lift), grip.y - 0.05 + 0.24 * lift + (id === 'veil' ? Math.sin(k * 26) * 0.05 : 0) + this.eased.lift, grip.r * (id === 'gunship' ? 0.62 : 0.8));
     this.hand.rotation.set(-tip * 0.6, 0, ring, 'YXZ');
     mesh.rotation.set(0, 0, 0);
     mesh.position.set(0, -0.1, 0);
     this.model.updateMatrixWorld(true);
     this.reach('R');
-    if (id !== 'news') this.reach('L');
+    if (id !== 'gunship') this.reach('L');
   }
   private reach(side: 'L' | 'R'): void {
     const b = this.rig.get(`wing${side}`);
