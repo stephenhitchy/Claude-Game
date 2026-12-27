@@ -20,9 +20,12 @@ interface Gltf {
 }
 const contents = (b: Buffer): Gltf => JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as Gltf;
 
+/** A greybox has no art to check. It joins the others when it has. */
+const DONE = MAP_IDS.filter((id) => !MAPS[id].greybox);
+
 describe('the finished maps', () => {
   test('look straight down on any sculpted floor and it is where your feet would be', () => {
-    for (const id of MAP_IDS) for (const p of MAPS[id].layout) {
+    for (const id of DONE) for (const p of MAPS[id].layout) {
       // A hole is a place where there is no drawing.
       if (!p.size || p.pit) continue;
       // The helicopter and the tops of poles are their own business. So are doors, unless they are in the floor.
@@ -45,7 +48,7 @@ describe('the finished maps', () => {
     }
   });
   test('every piece that moves has art of its own, the right size, and the files match the maps', () => {
-    for (const id of MAP_IDS) {
+    for (const id of DONE) {
       const g = contents(file(id));
       const names = g.nodes.map((n) => n.name);
       for (const part of id === 'corner' || id === 'strip' ? ['floors'] : ['ground', 'floors']) assert.ok(names.includes(`${id}_${part}`), `${id} has no ${part}`);
@@ -67,7 +70,7 @@ describe('the finished maps', () => {
     }
   });
   test('whatever only lives in some places has come with them', () => {
-    for (const id of MAP_IDS) {
+    for (const id of DONE) {
       const names = contents(file(id)).nodes.map((n) => n.name);
       const { layout, gigs } = MAPS[id];
       const has = (name: string, why: string) => assert.ok(names.includes(`${id}_prop_${name}`), `${id} has no ${why}: npm run models -- ${id}`);
@@ -82,7 +85,7 @@ describe('the finished maps', () => {
     }
   });
   test('and none of them is a long wait', () => {
-    for (const id of MAP_IDS) {
+    for (const id of DONE) {
       const b = file(id);
       const mb = brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length / 1e6;
       const g = contents(b);

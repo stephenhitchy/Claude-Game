@@ -1,4 +1,5 @@
 import { AdditiveBlending, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RingGeometry, type Scene, Shape, ShapeGeometry, Vector3 } from 'three';
+import { LOAD_SIZE } from '../../shared/sim/chaos/cargo.ts';
 import type { WorldView } from '../net/game.ts';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { type GigEvent, marks, nowMap, vents } from '../gigs.ts';
@@ -164,7 +165,13 @@ export class Rigs {
     const claw = world.things?.find((t) => t.kind === 'claw');
     const ball = world.things?.find((t) => t.kind === 'ball');
     const lights = world.things?.find((t) => t.kind === 'chandelier');
-    this.cable.visible = !!claw || !!lights;
+    const load = world.things?.find((t) => t.kind === 'load');
+    this.cable.visible = !!claw || !!lights || !!load;
+    if (load) {
+      const top = load.z + LOAD_SIZE.h;
+      this.cable.position.set(load.x, (top + 12.9) / 2, load.y);
+      this.cable.scale.y = 12.9 - top;
+    }
     if (lights) {
       // The chain is part of it as far as anybody can see. This is the rest.
       this.cable.position.set(lights.x, lights.z + 8.4, lights.y);
@@ -196,6 +203,11 @@ export class Rigs {
     }
     const drop = map?.gigs?.chandelier;
     if (lights && drop && lights.a > 0.5) for (const r of [drop.r, drop.r * 0.62, drop.r * 0.26]) this.ring.setMatrixAt(n++, this.m.makeScale(r + (calm ? 0 : 0.05 * sin(this.time * 20)), 1, r).setPosition(lights.x, 0.05, lights.y));
+    // Under the load, for as long as the brake is squealing and until it lands.
+    if (load && (load.mode === 1 || load.mode === 2)) {
+      const floor = world.floorAt?.(load.x, load.y, load.z) ?? 0;
+      for (const r of [1.9, 1.2, 0.5]) this.ring.setMatrixAt(n++, this.m.makeScale(r + (calm ? 0 : 0.06 * sin(this.time * 20)), 1, r * 0.8).setPosition(load.x, floor + 0.05, load.y));
+    }
     this.show(this.ring, n);
 
     n = 0;

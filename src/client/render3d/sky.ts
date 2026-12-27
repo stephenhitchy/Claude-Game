@@ -33,6 +33,8 @@ const EDGES: Partial<Record<MapId, { edge: Edge; night: string; moon: boolean }>
   // There is no outside down there.
   mine: { edge: 'rock', night: '#3a2f38', moon: false },
   // Nor in here, that anybody has found: `roof.ts` puts a wall in front of all of it.
+  // Nothing out there yet.
+  deadletter: { edge: 'none', night: '#4a7a66', moon: false },
   casino: { edge: 'none', night: '#8a3a6a', moon: false },
 };
 /** Nearest first, and darkest: how many, how far, how high, how wide, and what colour. */

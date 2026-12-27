@@ -36,6 +36,7 @@ interface Way {
 interface Shortcuts {
   passages?: ReadonlyArray<{ at: Point; to: Point; behind?: string }>;
   rides?: readonly Ride[];
+  lifts?: ReadonlyArray<{ at: Point; to: Point }>;
 }
 /** Where to go next, and whether to jump to get there. */
 export interface Step {
@@ -113,11 +114,16 @@ export class Nav {
 
   /** Portraits, chimneys and vines, for people who have been here before. */
   private shortcuts(): void {
-    const { passages = [], rides = [] } = this.size.gigs ?? {};
+    const { passages = [], rides = [], lifts = [] } = this.size.gigs ?? {};
     const near = (p: Point, r: number, up: number) => this.spots.flatMap((s, i) => (Math.hypot(s[0] - p[0], s[1] - p[1]) < r && s[2] - p[2] < 0.6 && p[2] - s[2] < up ? [i] : []));
     for (const p of passages) {
       const to = p.behind ? -1 : this.nearest(...p.to);
       if (to >= 0) for (const a of near(p.at, 0.9, 0.6)) if (a !== to) this.ways[a]!.push({ to, cost: 1.5, jump: false, via: p.at });
+    }
+    // Four seconds, give or take, and most of that is waiting. Worth it if the stairs are a long way round.
+    for (const l of lifts) {
+      const to = this.nearest(...l.to);
+      if (to >= 0) for (const a of near(l.at, 1.9, 0.6)) if (a !== to) this.ways[a]!.push({ to, cost: 17, jump: false, via: l.at });
     }
     for (const r of rides) for (const [a, b] of r.once ? [[r.a, r.b]] : [[r.a, r.b], [r.b, r.a]]) {
       const far = Math.hypot(b![0] - a![0], b![1] - a![1]) || 1;
@@ -166,7 +172,8 @@ export class Nav {
         if (Math.abs(up) <= STEP * (di && dj ? 1.4 : 1) || (Math.abs(up) < d * 0.8 && this.slopes(p, q))) {
           add(b, d + Math.max(0, up) * 0.5, false);
           level = true;
-        } else if (up < 0) add(b, d + 0.3, false);
+        // Down, if down is what is next to here, and not the floor below the one that carries on.
+        } else if (up < 0) (footing(this.about(q[0], q[1]), q[0], q[1], z + 0.05, 0).z < q[2] + STEP) && add(b, d + 0.3, false);
         else if (up <= most) add(b, d + HOP, true);
       }
       if (!level) edge = true;

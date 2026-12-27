@@ -19,12 +19,13 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
   const winners = r.rows.filter((x) => r.winners.includes(x.id));
   const solo = r.rows.length === 1;
   const { mode, map } = room.settings;
-  const next = mode === 'mayhem' && map === 'auto' ? MAPS[chooseMap(map, room.players.filter((p) => p.online).length, room.round)].name : null;
-  const loot = (n: number) => `${n} Hoot Loot`;
+  const next = mode !== 'classic' && map === 'auto' ? MAPS[chooseMap(map, room.players.filter((p) => p.online).length, room.round)].name : null;
+  const ffa = r.mode === 'ffa';
+  const loot = (n: number) => (ffa ? plural(n, 'elimination') : `${n} Hoot Loot`);
   const headline = !winners.length
-    ? 'Nobody got any loot'
+    ? ffa ? 'Nobody got anybody' : 'Nobody got any loot'
     : solo
-      ? `You held ${loot(winners[0]!.score)}`
+      ? ffa ? loot(winners[0]!.score) : `You held ${loot(winners[0]!.score)}`
       : winners.length > 1
         ? `${joinNames(winners.map((w) => w.name))} tie`
         : `${winners[0]!.name} wins`;
@@ -47,6 +48,7 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
               <Owl look={x.look} size={36} happy={r.winners.includes(x.id)} />
               <span className="who">
                 {x.name}
+                {ffa ? <small>{`${plural(x.deaths ?? 0, 'death')}, ${plural(x.assists ?? 0, 'assist')}, best run ${x.streak ?? 0}${(x.accuracy ?? -1) >= 0 ? `, ${x.accuracy}% on target` : ''}`}</small> : null}
                 {r.mode === 'mayhem' ? <small>{`${plural(x.kills ?? 0, 'knockout')}, ${plural(x.deaths ?? 0, 'death')}, ${money(x.property ?? 0)} broken`}</small> : null}
                 {x.bonus ? <small className="won">{r.highlights.filter((h) => h.slot === x.slot).map((h) => TITLES[h.id]).join(', ')}</small> : null}
               </span>
@@ -68,10 +70,10 @@ export function Results({ room, tv }: { room: RoomView; tv: boolean }) {
         ) : null}
         <div className="total">
           <p>
-            <span>Total Hoot Loot</span>
-            <strong>{total}</strong>
+            <span>{ffa ? 'By way of the building' : 'Total Hoot Loot'}</span>
+            <strong>{ffa ? r.rows.reduce((n, x) => n + (x.world ?? 0), 0) : total}</strong>
           </p>
-          {r.mode === 'mayhem' ? (
+          {r.mode !== 'classic' ? (
             <>
               <p>
                 <span>Deaths, all temporary</span>

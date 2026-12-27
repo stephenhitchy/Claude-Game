@@ -4,6 +4,7 @@ import type { ModeId, RoomView } from '../../shared/protocol.ts';
 import { chooseMap, goodWith, MAP_IDS, MAPS, type MapChoice, type MapId } from '../../shared/sim/chaos/maps.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
+import { LIMITS_FFA, MINUTES_FFA } from '../../shared/sim/ffa/rules.ts';
 import { SUPPLY, SUPPLY_IDS } from '../../shared/sim/chaos/supply.ts';
 import { RARITIES, RARITY, weapon, WEAPON_IDS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { sfx } from '../audio.ts';
@@ -30,7 +31,7 @@ export function itemsOn(room: RoomView): number {
 /** Everything the host decides, in one place, with pictures. Everybody else can look, and see it change. */
 export function Setup({ room, isHost, tab, onTab, onClose }: { room: RoomView; isHost: boolean; tab: SetupTab; onTab: (t: SetupTab) => void; onClose: () => void }) {
   const host = room.players.find((p) => p.id === room.hostId)?.name ?? 'The host';
-  const mayhem = room.settings.mode === 'mayhem';
+  const mayhem = room.settings.mode !== 'classic';
   return (
     <Dialog
       title={isHost ? 'Set up the night' : 'Tonight'} wide onClose={onClose}
@@ -199,13 +200,15 @@ function Items({ room, isHost }: { room: RoomView; isHost: boolean }) {
 /* ---------- how ---------- */
 
 const MODES: ReadonlyArray<{ id: ModeId; name: string; hint: string }> = [
-  { id: 'mayhem', name: 'Mayhem', hint: 'Items, knock-outs and property damage' },
+  { id: 'ffa', name: 'Free-for-all', hint: 'Everybody for themselves. Most eliminations wins' },
+  { id: 'mayhem', name: 'Mayhem', hint: 'Items, knock-outs and a street full of loot' },
   { id: 'classic', name: 'Classic', hint: 'Just loot, dashing and the taxi' },
 ];
 
 function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
   const s = room.settings;
-  const mayhem = s.mode === 'mayhem';
+  const mayhem = s.mode !== 'classic';
+  const ffa = s.mode === 'ffa';
   return (
     <>
       <div className="modes" role="radiogroup" aria-label="Game">
@@ -216,10 +219,23 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
           </button>
         ))}
       </div>
+      {ffa ? (
+        <>
+          <div className="setup-choice">
+            <Choice label="First to" value={s.limit} disabled={!isHost} onPick={(limit) => net.settings({ limit })} options={LIMITS_FFA.map((id) => ({ id, name: String(id) }))} />
+            <p>One point for an elimination, however it was arranged. One off for doing it to yourself.</p>
+          </div>
+          <div className="setup-choice">
+            <Choice label="At most" value={s.match} disabled={!isHost} onPick={(match) => net.settings({ match })} options={MINUTES_FFA.map((id) => ({ id, name: clock(id) }))} />
+            <p>Whoever has the most by then. If that is two people, they settle it.</p>
+          </div>
+        </>
+      ) : (
       <div className="setup-choice">
         <Choice label="Round length" value={s.roundSeconds} disabled={!isHost} onPick={(roundSeconds) => net.settings({ roundSeconds })} options={ROUND_SECONDS.map((id) => ({ id, name: clock(id) }))} />
         <p>Hold the most Hoot Loot when time runs out.</p>
       </div>
+      )}
       {mayhem ? (
         <>
           <div className="setup-choice">

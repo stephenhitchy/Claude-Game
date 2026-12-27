@@ -7,6 +7,7 @@ import { INK, isoX, isoY, type Pen, shade, Z } from './iso.ts';
  */
 const EDGE = '#fff1c9';
 const LOOKS: Record<string, readonly [side: string, top: string]> = {
+  grey: ['#747c84', '#8b9298'],
   office: ['#c4654f', '#8d86b4'],
   container: ['#3f9f8c', '#6fc4b2'],
   bridge: ['#5d6796', '#8791c4'],

@@ -154,8 +154,9 @@ test('auto picks by how many came, and goes somewhere else every round', () => {
     assert.equal(new Set(night).size, 10, night.join());
     assert.ok([10, 11, 12, 13].some((r) => chooseMap('auto', n, r) === night[0]), 'and round again');
   }
-  // Between them, everywhere gets a turn.
-  assert.equal(new Set([2, 4, 8].flatMap((n) => Array.from({ length: 13 }, (_, r) => r).map((r) => chooseMap('auto', n, r)))).size, MAP_IDS.length);
+  // Between them, everywhere gets a turn. Except a greybox, which has to be asked for.
+  const nights = new Set([2, 4, 8].flatMap((n) => Array.from({ length: 13 }, (_, r) => r).map((r) => chooseMap('auto', n, r))));
+  assert.deepEqual([...nights].sort(), MAP_IDS.filter((id) => !MAPS[id].greybox).sort());
 });
 
 describe('The Roost District, upstairs', () => {

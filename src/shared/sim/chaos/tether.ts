@@ -7,7 +7,7 @@ import { ANCHOR_KINDS, SNAP_WHYS, type RopeEnd, type RopeRow } from '../round.ts
 import { NOBODY } from './causes.ts';
 import { BALL_ID, CHANDELIER_ID, CLAW_ID } from './gigs.ts';
 import { DOG_ID, MAGNET_ID } from './scrap.ts';
-import { along, footprint, ROOTED } from './things.ts';
+import { carried, footprint, ROOTED } from './things.ts';
 import { weapon, weaponCode, type WeaponSpec } from './weapons.ts';
 import { BOULDER_ID, SPINNER, spun } from './works.ts';
 import { tallOf, type ChaosWorld, type Fighter, type Thing } from './world.ts';
@@ -359,7 +359,7 @@ export class Tethers {
     }
     for (const [i, p] of world.map.layout.entries()) {
       if (!p.path) continue;
-      const m = along(p.path, world.tick);
+      const m = carried(p.path, world.tick, world.line);
       const s = footprint({ ...p, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z });
       if (outside(s, x, y) < 0.08 && z >= bottomOf(s) - 0.1 && z <= topOf(s, x, y) + 0.15) return { kind: 'floor', id: i, x: x - p.x - m.x, y: y - p.y - m.y, z: z - (p.z ?? 0) - m.z };
     }
@@ -414,7 +414,7 @@ export class Tethers {
       }
       case 'floor': {
         const p = world.map.layout[a.id]!;
-        const m = along(p.path!, world.tick);
+        const m = carried(p.path!, world.tick, world.line);
         return { x: p.x + m.x + a.x, y: p.y + m.y + a.y, z: (p.z ?? 0) + m.z + a.z };
       }
       case 'arm': {
@@ -502,7 +502,7 @@ export class Tethers {
     }
     for (const [i, p] of world.map.layout.entries()) {
       if (!p.path && !p.turns) continue;
-      const m = p.path ? along(p.path, world.tick) : { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+      const m = p.path ? carried(p.path, world.tick, world.line) : { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
       const q = footprint({ ...p, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z });
       const [x, y] = this.edge(q, q.kind === 'rect' ? { x: q.x + q.w / 2, y: q.y + q.d / 2 } : q, a);
       const z = topOf(q, x, y);
@@ -529,7 +529,7 @@ export class Tethers {
   private speed(a: Anchor): number {
     const { world } = this;
     if (a.kind === 'floor') {
-      const m = along(world.map.layout[a.id]!.path!, world.tick);
+      const m = carried(world.map.layout[a.id]!.path!, world.tick, world.line);
       return hypot(m.vx, m.vy, m.vz);
     }
     const t = a.kind === 'thing' ? world.things.get(a.id) : undefined;

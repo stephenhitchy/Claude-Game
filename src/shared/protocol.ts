@@ -6,10 +6,11 @@ import { HUMOR_IDS, type HumorId } from './sim/chaos/humor.ts';
 import { SUPPLY_IDS, type SupplyId } from './sim/chaos/supply.ts';
 import { WEAPON_IDS, type WeaponId } from './sim/chaos/weapons.ts';
 import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
+import { type KillLimit, LIMITS_FFA, type MatchSeconds, MINUTES_FFA } from './sim/ffa/rules.ts';
 import type { Certificate, Highlight, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
 /** What a room can play. Rules for each live in `src/server/modes.ts`. */
-export const MODE_IDS = ['mayhem', 'classic'] as const;
+export const MODE_IDS = ['ffa', 'mayhem', 'classic'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
 
 /* ---------- client to server: every message is validated on arrival ---------- */
@@ -42,6 +43,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
     map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(), flap: z.boolean().optional(), supply: z.enum(SUPPLY_IDS).optional(),
     off: z.array(z.enum(WEAPON_IDS as [WeaponId, ...WeaponId[]])).max(WEAPON_IDS.length).optional(),
+    limit: z.literal([...LIMITS_FFA]).optional(), match: z.literal([...MINUTES_FFA]).optional(),
   }),
   /** How many of the regulars the host would like. */
   z.strictObject({ t: z.literal('regulars'), n: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
@@ -101,7 +103,7 @@ export interface RoundResults {
 export interface RoomSettings {
   roundSeconds: RoundSeconds;
   mode: ModeId;
-  /** Mayhem only. */
+  /** Not in Classic. */
   map: MapChoice;
   chaos: ChaosId;
   tweaks: Partial<ChaosSettings>;
@@ -112,6 +114,9 @@ export interface RoomSettings {
   supply: SupplyId;
   /** Items that are switched off. What is not in here is on, and so is whatever is added after this was written. */
   off: WeaponId[];
+  /** Free-for-all only: first to this many, and the longest it can go on, in seconds. */
+  limit: KillLimit;
+  match: MatchSeconds;
 }
 export interface RoomView {
   code: string;

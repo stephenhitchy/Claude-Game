@@ -27,17 +27,17 @@ export class Bot {
   private lastY = 0;
   private detour = 0;
   /** Standing in a ring on purpose, not stuck. */
-  private holding = false;
+  protected holding = false;
   /** In the air on the way to somewhere, and whether the button was down last tick. */
-  private leap: Step | null = null;
+  protected leap: Step | null = null;
   private sprung = false;
   constructor(
-    private readonly slot: number,
-    private readonly random: () => number = Math.random,
+    protected readonly slot: number,
+    protected readonly random: () => number = Math.random,
     /** Limits which loot interests this bot, e.g. to keep the demo on screen. */
     private readonly likes: (x: number, y: number) => boolean = () => true,
     /** 1 is as sharp as it gets. More is slower between swings and worse at aiming. */
-    private readonly tipsy = 1,
+    protected readonly tipsy = 1,
   ) {}
 
   /** `gear` is where weapons are lying, in tiles. Only Mayhem has any. `ways` is how to get about, on a street with stairs, and `toys` is what there is to pull on it. */
@@ -87,7 +87,7 @@ export class Bot {
   }
 
   /** Legs. Jump when the way there says so, and hold on to the wings until it is underfoot. */
-  private spring(snap: RoundSnapshot, ways: Nav | null): number {
+  protected spring(snap: RoundSnapshot, ways: Nav | null): number {
     const me = snap.p.find((r) => r[0] === this.slot);
     const my = snap.q!.find((r) => r[0] === this.slot);
     let press = false;
@@ -110,16 +110,16 @@ export class Bot {
     this.sprung = press;
     return press ? BUTTON.jump : 0;
   }
-  private want: Step | null = null;
+  protected want: Step | null = null;
   /** The last place that was definitely a floor. */
   private firm: [number, number] | null = null;
   /** Where the food was, last anybody mentioned it. */
-  private menu: readonly SnackRow[] = [];
+  protected menu: readonly SnackRow[] = [];
   /** The best it has ever felt. Not a constant: rooms made for testing hand out less. */
-  private most = 1;
+  protected most = 1;
 
   /** A handle it has decided to pull, and how long before it thinks better of it. */
-  private whim: { toy: Toy; left: number } | null = null;
+  protected whim: { toy: Toy; left: number } | null = null;
   /** Every so often, whatever is nearest that looks as if it might do something. Nobody has ever been able to leave one alone. */
   private fancy(x: number, y: number, z: number, dt: number, toys: readonly Toy[]): Toy | null {
     if (this.whim && (this.whim.left -= dt) <= 0) this.whim = null;
@@ -131,7 +131,7 @@ export class Bot {
     return this.whim?.toy ?? null;
   }
   /** Within reach of it. Everybody hits it, including the ones who have read the sign. */
-  private meddle(input: Input, snap: RoundSnapshot): Input {
+  protected meddle(input: Input, snap: RoundSnapshot): Input {
     const toy = this.whim?.toy;
     const me = snap.p.find((r) => r[0] === this.slot);
     const my = snap.q!.find((r) => r[0] === this.slot);
@@ -161,7 +161,7 @@ export class Bot {
     return [Math.max(x - VAN.w / 2, Math.min(me[1] / 100, x + VAN.w / 2)), Math.max(y - VAN.d / 2, Math.min(me[2] / 100, y + VAN.d / 2))];
   }
 
-  private cool = 0;
+  protected cool = 0;
   /** Ticks left on the handle of a plunger. */
   private pumping = 0;
   /** In something with wheels. Point it at somebody, and get out before it finds the end of the street. Most of the time. */
@@ -192,7 +192,7 @@ export class Bot {
   /** Ticks left of holding an umbrella up. */
   private hiding = 0;
   /** Swing at whoever is close, throw ducks at whoever is not. */
-  private fight(input: Input, snap: RoundSnapshot): Input {
+  protected fight(input: Input, snap: RoundSnapshot): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     const my = snap.q!.find((r) => r[0] === this.slot);
     if (!me || !my || my[9] > 0) return { x: 0, y: 0, dash: false };
@@ -321,7 +321,7 @@ export class Bot {
     return true;
   }
   /** On the telephone. The light goes to whoever is nearest to it. */
-  private report(input: Input, snap: RoundSnapshot): Input {
+  protected report(input: Input, snap: RoundSnapshot): Input {
     for (const t of snap.o ?? []) if (THING_KINDS[t[1]] === 'chopper' && t[6] >> 10 === this.slot + 1) this.light = [t[2] / 100, t[3] / 100, t[4] / 100];
     const { light } = this;
     if (!light) return { ...input, x: 0, y: 0, dash: false, buttons: 0 };
@@ -337,7 +337,7 @@ export class Bot {
     const k = Math.min(1, best * 0.45) / (best || 1) / this.tipsy;
     return { ...input, x: dx * k, y: dy * k, dash: false, buttons: best < 1.7 ? BUTTON.attack : 0 };
   }
-  private light: [number, number, number] | null = null;
+  protected light: [number, number, number] | null = null;
   /** People who have got under something. It can be all day about that. */
   private readonly under = new Set<number>();
 
@@ -384,7 +384,7 @@ export class Bot {
     }
   }
 
-  private forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[], ways: Nav | null, toys: readonly Toy[]): Input {
+  protected forage(snap: RoundSnapshot, loot: NonNullable<RoundSnapshot['l']>, dt: number, gear: readonly Lying[], ways: Nav | null, toys: readonly Toy[]): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
     if (!me) return { x: 0, y: 0, dash: false };
     const [mx, my2] = [me[1] / 100, me[2] / 100];
@@ -473,7 +473,15 @@ export class Bot {
         dash = true;
       }
     }
+    return this.walk(snap, dt, [tx, ty, tz], dash, ways);
+  }
 
+  /** Legs, and only legs: one step nearer to there, without falling down anything on the way. */
+  protected walk(snap: RoundSnapshot, dt: number, [tx, ty, tz]: readonly [number, number, number], dash: boolean, ways: Nav | null): Input {
+    const me = snap.p.find((r) => r[0] === this.slot)!;
+    const [mx, my2] = [me[1] / 100, me[2] / 100];
+    const my = snap.q?.find((r) => r[0] === this.slot);
+    const mz = (my?.[1] ?? 0) / 100;
     this.want = null;
     if (ways && this.leap && my && my[2] !== 0) [tx, ty] = [this.leap.x, this.leap.y];
     else if (ways && !this.holding) {

@@ -19,11 +19,12 @@ import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { GRAVITY, makeBody, NO_INPUT, stepBody } from '../../src/shared/sim/movement.ts';
 import { Nav } from '../../src/shared/sim/nav.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
+import { ROOMS } from '../ffa/rooms.ts';
 import { roomAt, type Study } from './types.ts';
 
 const [which = 'kit', ...rest] = process.argv.slice(2);
 const old = (MAPS as Record<string, StreetMap>)[which];
-const study: Study = old ? { map: old, rooms: [] } : ((await import(`./${which}.ts`)) as { study: Study }).study;
+const study: Study = old ? { map: old, rooms: [...(ROOMS[which] ?? [])] as unknown as Study['rooms'] } : ((await import(`./${which}.ts`)) as { study: Study }).study;
 const map = study.map as unknown as StreetMap;
 // With no drains at all the game stops with an error the first time something goes down one (oddities.ts). The kit has none.
 if (!old && !map.holes.length) Object.assign(map, { holes: [map.spawns[8]!, map.spawns[9]!] });

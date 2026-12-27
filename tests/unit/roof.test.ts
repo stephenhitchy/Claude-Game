@@ -13,7 +13,7 @@ test('an outline goes all the way round, joins what meets, and knows which way i
 });
 
 test('the ceilings: one piece each, nothing broken in them, and nobody bumps a head', () => {
-  assert.deepEqual(MAP_IDS.filter(roofed).sort(), ['airport', 'casino', 'desert', 'manor', 'mine']);
+  assert.deepEqual(MAP_IDS.filter(roofed).sort(), ['airport', 'casino', 'deadletter', 'desert', 'manor', 'mine']);
   for (const id of MAP_IDS) {
     const map = MAPS[id];
     const m = raise(id, map.w, map.d);

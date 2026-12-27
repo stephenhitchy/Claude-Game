@@ -5,11 +5,11 @@ import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/
 import type { Solid } from '../../shared/sim/arena.ts';
 import { PAD } from '../../shared/sim/chaos/pads.ts';
 import { pew } from '../../shared/sim/chaos/rides.ts';
-import { movers, thingSpec } from '../../shared/sim/chaos/things.ts';
+import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { opaque, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
 import { beneath, BUTTON, CLASSIC_ENV, CLING, fizzed, fizzWay, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { CHEST, type Pull } from '../../shared/sim/rope.ts';
-import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow } from '../../shared/sim/round.ts';
+import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow, type MatchRow, type StatRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
@@ -234,6 +234,9 @@ export class GameClient {
   private showAt = 0;
   /** [slot, eliminations, deaths] */
   tallies: Array<[number, number, number]> = [];
+  /** Free-for-all: what it takes to win, and everybody's numbers. */
+  match: MatchRow | null = null;
+  stats: StatRow[] = [];
   readonly things = new ThingStore();
   /** Which street this is. The room says so before the first look at it. */
   map: StreetMap = MAPS.corner;
@@ -289,6 +292,8 @@ export class GameClient {
     this.food = [];
     this.pads = this.padsOf = [];
     this.tallies = [];
+    this.match = null;
+    this.stats = [];
     this.queue = [];
     this.mayhem = false;
     this.env = CLASSIC_ENV;
@@ -330,7 +335,10 @@ export class GameClient {
       if (s.f) [this.food, this.foodAt] = [s.f, s.n];
       if (s.pd) [this.pads, this.padsAt, this.padsOf] = [s.pd, s.n, waits(s.pd, this.pads, this.padsOf)];
       if (s.kd) this.tallies = s.kd;
-      if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full);
+      if (s.ln) this.things.line = { shift: s.ln[0], at: s.ln[1], dir: s.ln[2] < 0 ? -1 : 1 };
+      if (s.m) this.match = s.m;
+      if (s.st) this.stats = s.st;
+      if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full, s.k);
       this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, flap: !s.nf, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
     }
 
@@ -418,7 +426,7 @@ export class GameClient {
     this.env.brolly = code === BROLLY_CODE;
     this.env.steady = weapon(weaponFromCode(code) ?? 'wing').steady;
     if (!this.map.tall) return { ...this.env, tick, ...(pulls ? { pulls } : {}) };
-    return { ...this.env, tick, ...(pulls ? { pulls } : {}), solids: [...this.things.solids, ...movers(this.map.layout, tick)] };
+    return { ...this.env, tick, ...(pulls ? { pulls } : {}), solids: [...this.things.solids, ...this.things.moving(tick)] };
   }
 
   /** One tick of your own feet, or of whatever you are holding on to. */
@@ -546,7 +554,7 @@ export class GameClient {
   private floors: readonly Solid[] = [];
   /** Tell every owl what it is standing on, and keep the ones on moving floors on them. */
   private ground(owls: OwlView[], then: number, now: number): void {
-    const [was, is] = this.map.tall ? [movers(this.map.layout, then), movers(this.map.layout, now)] : [[], []];
+    const [was, is] = this.map.tall ? [this.things.moving(then), this.things.moving(now)] : [[], []];
     this.floors = this.map.tall ? [...this.things.solids, ...is] : this.things.solids;
     stand(owls, was.length ? [...this.things.solids, ...was] : this.things.solids, this.slot, this.map);
     if (was.length && then !== now) for (const o of owls) if (o.slot !== this.slot) ride(o, was, is);

@@ -51,7 +51,7 @@ export class Night {
   private readonly up = new Vector3();
   private readonly at = new Vector3();
 
-  constructor(scene: Scene, renderer: WebGLRenderer, quality: ShadowQuality) {
+  constructor(private readonly scene: Scene, renderer: WebGLRenderer, quality: ShadowQuality) {
     scene.environment = nightSky(renderer);
     scene.environmentIntensity = 0.5;
     scene.add(this.moon, this.moon.target, this.fill);
@@ -61,11 +61,16 @@ export class Night {
   private readonly is = { moon: 2.5, fill: 1.2 };
   /** Somebody is standing in front of it. 1 is nobody. */
   dim = 1;
-  /** The colours they are, whatever anybody has done to them since. */
-  reset(): void {
+  /** How much more there is in the shadows than there would be at night. */
+  private lift = 1;
+  /** The colours they are, whatever anybody has done to them since. `plain` is work light: for a greybox, where the shapes are what there is to look at. */
+  reset(plain = false): void {
     this.dim = 1;
-    this.moon.color.set('#c3cfff');
-    this.fill.color.set('#8d8ce8');
+    this.lift = plain ? 2.1 : 1;
+    this.moon.color.set(plain ? '#f4efe4' : '#c3cfff');
+    this.fill.color.set(plain ? '#b4c0cc' : '#8d8ce8');
+    this.fill.groundColor.set(plain ? '#5a5f66' : '#4a2f5e');
+    this.scene.environmentIntensity = plain ? 0.16 : 0.5;
   }
   /** The moon picks up the slack when the street lamps go. `out` is how many are broken. */
   dusk(out: number, dt: number): void {
@@ -73,7 +78,7 @@ export class Night {
     this.is.moon += (2.5 + Math.min(5, out) * 0.2 - this.is.moon) * k;
     this.is.fill += (1.2 + Math.min(5, out) * 0.17 - this.is.fill) * k;
     this.moon.intensity = this.is.moon * this.dim;
-    this.fill.intensity = this.is.fill * this.dim;
+    this.fill.intensity = this.is.fill * this.dim * this.lift;
   }
   setShadows(renderer: WebGLRenderer, quality: ShadowQuality): void {
     renderer.shadowMap.enabled = quality !== 'off';

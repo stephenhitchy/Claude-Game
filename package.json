@@ -37,7 +37,9 @@
     "catalog": "tsx scripts/catalog.ts",
     "arms": "tsx scripts/arms.ts",
     "jump": "tsx scripts/jump.ts",
-    "reach": "tsx scripts/reach.ts"
+    "reach": "tsx scripts/reach.ts",
+    "ffa": "tsx scripts/ffa/bench.ts",
+    "arrivals": "tsx scripts/ffa/arrivals.ts"
   },
   "dependencies": {
     "express": "5.3.0",

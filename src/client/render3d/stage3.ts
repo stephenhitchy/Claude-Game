@@ -376,7 +376,7 @@ export class Stage3 implements StageLike {
     }
     // In a room, the rest of the city could be needed at any moment.
     // Ahead of time, but only for a room that could end up there.
-    if (src.room && this.time > 3 && src.room.settings.mode === 'mayhem') for (const id of [src.room.map, chooseMap(src.room.settings.map, src.room.players.length + 1, src.room.round)]) {
+    if (src.room && this.time > 3 && src.room.settings.mode !== 'classic') for (const id of [src.room.map, chooseMap(src.room.settings.map, src.room.players.length + 1, src.room.round)]) {
       if (MAPS[id]?.strip) this.street.fetch();
       this.street.scout(id);
     }
@@ -562,10 +562,10 @@ export class Stage3 implements StageLike {
     if (this.pass) this.pass.camera = this.camera;
     const fog = this.scene.fog as Fog;
     [fog.near, fog.far] = eye ? [26, 120] : [72, 118];
-    fog.color.set(eye ? '#2b2768' : '#1d1f4a');
+    fog.color.set(this.map.greybox ? '#252c34' : eye ? '#2b2768' : '#1d1f4a');
     this.roof.update(!!eye, this.map);
     this.sky.update(!!eye, eye?.x ?? 0, eye?.y ?? 0, eye?.z ?? 0, this.map.id);
-    this.night.reset();
+    this.night.reset(this.map.greybox);
     this.renderer.toneMappingExposure = this.exposure * this.doom.paint(fog, this.sky.dye, this.night, !!src.gentle || src.calm);
     if (eye) sitAt(-eye.yaw - Math.PI / 2, eye.pitch);
     else sitAt(Math.PI / 4, ELEVATION);

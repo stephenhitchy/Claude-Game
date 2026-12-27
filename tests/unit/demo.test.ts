@@ -223,3 +223,39 @@ describe('what each street does that no other street does, one thing at a time',
     for (const p of hit) assert.ok(s.over(p) || s.of('hit').some((h) => h.p === p), `nobody hit ${p}`);
   });
 });
+
+describe('Dead Letter, one thing at a time', () => {
+  const at = (w: ChaosWorld, slot: number) => w.fighters.get(slot)!.body;
+  test('the load comes down on whoever went for the good one, and it was whoever hit the lever', () => {
+    const s = play('load', 6);
+    assert.deepEqual(s.of('gig').map((e) => `${e.id}${e.s}`), ['lever0', 'load0', 'load1']);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0 && h.m === 'crush' && h.d === 130));
+    assert.ok(s.of('hit').every((h) => h.p === 1), 'and on nobody who was only watching');
+  });
+  test('the belts take somebody one way and then the other', () => {
+    let far = 0;
+    const s = play('sorter', 5, (w) => (far = Math.max(far, at(w, 1).x)));
+    assert.ok(far > 22, 'east, to begin with');
+    assert.ok(s.owl(1).body.y < 12.4, 'and then back the way they came');
+  });
+  test('from the lockers to the crane without touching the stairs, and down on top of it all', () => {
+    const stops = new Set<string>();
+    const s = play('lockers', 13, (w) => {
+      const b = at(w, 0);
+      if (!aloft(b)) stops.add(b.floor.toFixed(1));
+    });
+    for (const z of ['1.9', '3.8', '5.5', '7.6', '0.9']) assert.ok(stops.has(z), `never stood at ${z}: ${[...stops].join()}`);
+    assert.ok(s.of('hit').every((h) => h.d < 5), 'and none of it hurts');
+  });
+  test('the lift comes up behind whoever is at the window', () => {
+    let top = 0;
+    const s = play('freight', 9, (w) => (top = Math.max(top, at(w, 0).z)));
+    assert.ok(top > 5.45);
+    assert.ok(s.of('hit').some((h) => h.p === 1 && h.by === 0) && s.of('gig').some((e) => e.id === 'glass' && e.s === 1), 'through it');
+    assert.ok(s.owl(1).body.z < 3, 'and down there somewhere');
+  });
+  test('the gap in the fence', () => {
+    const s = play('fence', 6);
+    assert.ok(s.over(1) && s.kill(1)?.by === 0);
+  });
+});

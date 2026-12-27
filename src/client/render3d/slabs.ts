@@ -69,9 +69,11 @@ function word(m: Maker, text: string, x: number, y: number, w: number, h: number
   })));
 }
 /** Paint goes all over these, and only down the sides of the rest. */
-const TINTED = new Set(['container', 'float', 'awning', 'board', 'mushroom', 'cart', 'bed']);
+const TINTED = new Set(['grey', 'container', 'float', 'awning', 'board', 'mushroom', 'cart', 'bed']);
 /** The colours of a kind of floor, before anybody paints it. */
 const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: string; finish: Finish }> = {
+  // A greybox. It is not a style.
+  grey: { side: '#747c84', top: '#8b9298', finish: [0.92, 0, 0] },
   office: { side: '#d8705a', top: '#8d86b4', finish: MATT },
   container: { side: '#3f9f8c', top: '#6fc4b2', finish: STEEL },
   bridge: { side: '#5d6796', top: '#8791c4', finish: STEEL },
@@ -401,7 +403,7 @@ export function slab(p: Placed): Shape {
   const side = paint(p.paint ?? base.side);
   const dark = paint(p.paint ?? base.side, 0.55);
   const dyed = p.paint && TINTED.has(look);
-  const top = paint(dyed ? p.paint! : base.top, dyed ? 1.35 : 1);
+  const top = paint(dyed ? p.paint! : base.top, dyed ? (look === 'grey' ? 1.12 : 1.35) : 1);
   const f = base.finish;
 
   if (p.slope) {

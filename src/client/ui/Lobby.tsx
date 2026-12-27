@@ -201,7 +201,7 @@ function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
 /** What is on tonight, in one glance and with a picture. All of it opens the page where it is decided. */
 function Tonight({ room, isHost, onOpen }: { room: RoomView; isHost: boolean; onOpen: (t: SetupTab) => void }) {
   const s = room.settings;
-  const mayhem = s.mode === 'mayhem';
+  const mayhem = s.mode !== 'classic';
   const id = nextMap(room);
   const n = itemsOn(room);
   return (
@@ -221,7 +221,7 @@ function Tonight({ room, isHost, onOpen }: { room: RoomView; isHost: boolean; on
         </button>
         <button type="button" onClick={() => (sfx.tap(), onOpen('rules'))}>
           <small>House rules</small>
-          <strong>{`${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
+          <strong>{s.mode === 'ffa' ? `Free-for-all, first to ${s.limit}` : `${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
         </button>
       </div>
     </div>

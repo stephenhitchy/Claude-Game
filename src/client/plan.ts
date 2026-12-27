@@ -105,6 +105,16 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
     ],
     sign: { text: 'HOOTEL', x: 9.9, y: -0.4, z: 4.7, w: 8.4, h: 1.9, color: '#ff5fa8' },
   },
+  // Walls to stop at, and nothing on them. A greybox.
+  deadletter: {
+    past: 'dark',
+    skin: { color: '#2b3138', down: 9 },
+    patches: [{ x0: 0, y0: 0, x1: 34, y1: 29, color: '#5a6168' }],
+    backdrops: [
+      { x: -0.6, y: -0.6, w: 34.6, d: 0.6, h: 12.9, color: '#59636c', rows: 0 }, { x: -0.6, y: 0, w: 0.6, d: 24, h: 12.9, color: '#525c65', rows: 0 },
+      { x: -0.6, y: 24, w: 0.6, d: 5, h: 3.5, color: '#4b545c', rows: 0 },
+    ],
+  },
   canal: {
     past: 'water',
     skin: { color: '#7d5148', down: 2.6 },

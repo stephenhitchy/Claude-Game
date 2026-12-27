@@ -15,6 +15,27 @@ const { PI } = Math;
 const over = (x: number, y: number, near = 0.7): Step => (me) => (Math.hypot(x - me.body.x, y - me.body.y) < near && me.body.vz <= 0 && me.body.z < 1.3 ? null : { ...(Math.hypot(x - me.body.x, y - me.body.y) < 0.25 ? {} : towards(me, x, y)), buttons: me.body.vz > 2 || me.body.z < 1.6 ? jump : 0 });
 
 export const TRICK_SCENES: Record<string, () => Staged> = {
+  /* Dead Letter, which is a greybox: the shapes and the rules are real, and nothing else is. */
+  /** Somebody has gone down for the good one. Somebody else is standing next to a lever. */
+  load: on('deadletter', 4, (s) => {
+    s.put(0, 20.7, 12.9, 100, 7.6); s.put(1, 14.4, 17.9, 100, 2.18); s.put(2, 20.6, 20.4, 100, 1.9); s.put(3, 9.6, 15, 100, 0);
+  }, { 0: [wait(1.7, { aim: PI * 0.75 }), press(attack, 0), wait(9, { aim: PI * 0.75 })], 1: [wait(0.3), go(15.4, 16.2), go(17.3, 14.9, 0.25), wait(9, { aim: 0 })] }),
+  /** The belts go one way until somebody would rather they did not. The parcels have no opinion. */
+  sorter: on('deadletter', 4, (s) => {
+    s.put(0, 25.9, 18.7, 100, 1.9); s.put(1, 13.2, 11.5, 100, 2.18); s.put(2, 23.5, 15.4, 100, 2.18); s.put(3, 28.8, 21, 100, 1.9);
+  }, { 0: [wait(2.6, { aim: -PI / 2 }), press(attack, -PI / 2), wait(9, { aim: -PI / 2 })], 1: [wait(12, { aim: 0 })], 2: [wait(12, { aim: PI / 2 })] }),
+  /** Up the lockers, through the ceiling, up to the crane, onto the load, and down on top of it all. No stairs. */
+  lockers: on('deadletter', 3, (s) => {
+    s.put(0, 1.7, 7.2, 100, 1.9); s.put(1, 17.6, 14.75, 100, 1.15); s.put(2, 21, 21, 100, 1.9);
+  }, { 0: [wait(0.4), go(1.9, 5.5), leap(3.3, 5.5), wait(0.15), leap(4.5, 5.2), wait(0.15), leap(6.5, 4.6, 0.3), go(7, 7), go(5.7, 9), go(5.5, 18.6), go(7.1, 18.6), go(7.1, 13.3), go(16.6, 13.2), go(17.5, 15.3), wait(0.5, { aim: PI / 2 }), go(15.2, 15.4), wait(3)] }),
+  /** It comes up behind the windows, where nobody at the windows is looking. */
+  freight: on('deadletter', 3, (s) => {
+    s.put(0, 14.7, 4.4, 100, 1.9); s.put(1, 15.2, 7, 100, 5.5); s.put(2, 20, 19.8, 100, 1.9); s.give(0, 'bat');
+  }, { 0: [(me, _t, w) => (w.solids.some((q) => q.kind === 'rect' && q.w === 2.6 && (q.z ?? 0) < 1.95 && (q.vel?.z ?? 1) === 0) || me.body.y < 3 ? null : { aim: -PI / 2 }), go(14.7, 1.9, 0.2), (me) => (me.body.z > 5.4 ? null : { aim: PI / 2 }), go(14.9, 5.6, 0.4), press(attack, PI / 2), wait(4, { aim: PI / 2 })], 1: [wait(20, { aim: PI / 2 })] }),
+  /** There is a gap in the fence. There is nothing on the other side of it. */
+  fence: on('deadletter', 3, (s) => {
+    s.put(0, 29.6, 25, 100, 0.9); s.put(1, 29.7, 27.6, 100, 0.9); s.put(2, 23, 26, 100, 1.9); s.give(0, 'bat');
+  }, { 0: [wait(0.7, { aim: PI / 2 }), go(29.7, 26.3, 0.25), press(attack, PI / 2), wait(5, { aim: PI / 2 })] }),
   /** They go round, and they have never once stopped. */
   cart: on('mine', 5, (s) => {
     s.put(0, 15.4, 4.7); s.put(1, 7.5, 4.7, 100, 0.95); s.put(2, 17.6, 6.8); s.put(3, 21, 8.6); s.put(4, 12.4, 7);

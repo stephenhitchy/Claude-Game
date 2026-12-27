@@ -10,6 +10,7 @@ import { WEAPON_IDS } from '../shared/sim/chaos/weapons.ts';
 import type { ServerConfig } from './config.ts';
 import { Regular, REGULARS, sightOf } from './regulars.ts';
 import type { Conn } from './conn.ts';
+import { FFA_DEFAULT } from '../shared/sim/ffa/rules.ts';
 import { MODES } from './modes.ts';
 import { cleanName, uniqueName } from './names.ts';
 
@@ -54,7 +55,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [] };
+  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [], limit: FFA_DEFAULT.limit, match: FFA_DEFAULT.seconds };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   /** The street people are standing on. */
@@ -347,7 +348,7 @@ export class Room {
       const waiting = this.online().filter((p) => p.id !== this.hostId && !p.ready);
       if (waiting.length) throw new RoomError('not_ready', `Waiting for ${waiting.map((p) => p.name).join(', ')}.`);
     }
-    const seconds = this.cfg.forceRoundSeconds ?? this.settings.roundSeconds;
+    const seconds = this.cfg.forceRoundSeconds ?? (this.settings.mode === 'ffa' ? this.settings.match : this.settings.roundSeconds);
     const slots = [...this.players.values()].map((p) => p.slot);
     this.map = this.settings.mode === 'classic' ? 'corner' : chooseMap(this.settings.map, this.online().length + this.regulars().length, this.roundNo);
     this.round = MODES[this.settings.mode]({ seconds, slots, seed: randomInt(2 ** 31), settings: this.settings, map: this.map, health: this.cfg.forceHealth });
@@ -387,7 +388,7 @@ export class Room {
   /** The street to wait on. With `auto` nobody knows yet how many will come, so it is the corner, and so it is for anywhere that is not on it. */
   private outside(): MapId {
     const { mode, map } = this.settings;
-    return mode === 'mayhem' && map !== 'auto' && !MAPS[map].away ? map : 'corner';
+    return mode !== 'classic' && map !== 'auto' && !MAPS[map].away ? map : 'corner';
   }
   /** Put everybody outside, on a fresh street. */
   private hangAbout(now = Date.now()): void {

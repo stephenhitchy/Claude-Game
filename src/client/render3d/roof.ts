@@ -52,6 +52,13 @@ const HALLS: Partial<Record<MapId, readonly Hall[]>> = {
     },
     { over: [[22, 15, 29.5, 28]], tall: 5.4, top: 7, head: 4.6, columns: { every: 3.75, r: 0.12, color: '#b8d0c4' }, wall: ['#38585c', '#23404a'], ceiling: '#1d3a48', trim: '#a8c0b0', glass: true, beams: { every: 1.5, way: 'y', deep: 0.14, wide: 0.12, color: '#b8d0c4' }, windows: { every: 1.5, wide: 1.3, sill: 0.1, head: 0.2, pointed: 0, bars: 0 } },
   ],
+  // One plain lid over the depot. The yard is outside.
+  deadletter: [
+    {
+      over: [[0, 0, 34, 24]], tall: 12.9, top: 13.2, head: 12.9, wall: ['#4b545c', '#2b3138'], ceiling: '#232a31', trim: '#59636c', beams: { every: 4.25, way: 'y', deep: 0.5, wide: 0.35, color: '#39424b' },
+      strips: { every: 8.5, color: '#c9d6de' },
+    },
+  ],
   casino: [
     {
       over: [[0, 0, 43, 37]], tall: 5.1, top: 9.6, sunk: true, wall: ['#8a1f50', '#3a0f38'], ceiling: '#230c2e', trim: '#ffc857', beams: { every: 4.5, way: 'x', deep: 0.35, wide: 0.5, color: '#4a1a4a' }, drape: { fold: 0.55, dark: '#5f1440' },

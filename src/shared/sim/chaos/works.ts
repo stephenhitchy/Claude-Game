@@ -177,6 +177,16 @@ export class Works {
     return outside(s, b.x, b.y) < r && b.z < topOf(s, b.x, b.y) - 0.1 && b.z + OWL_HEIGHT > (s.z ?? 0) + 0.05;
   }
 
+  /** Is anything of this name open at the moment? */
+  gone(name: string): boolean {
+    return this.gates.some((g) => g.g.name === name && g.mood === 'gone');
+  }
+  /** What somebody did to the floor they are standing on, while it is still doing it: a belt turned round, a turntable sped up. */
+  turned(f: Fighter): number {
+    for (const g of this.gates) if (g.mood === 'gone' && g.p.opens && this.on(g.s, f)) return g.cause;
+    return NOBODY;
+  }
+
   /* ---------- things that are not always there ---------- */
 
   private stepGate(g: Gate): void {
@@ -346,6 +356,7 @@ export class Works {
       this.say('boulder', 0, this.boulder);
     }
     this.scrap.pull(name, cause);
+    world.machines.cargo?.pull(name, cause);
     // It was always coming. Now it is coming now.
     if (name === 'taxi' && !world.map.shut) world.taxiIn = min(world.taxiIn, 0.4);
     for (const c of charges ?? []) if (c.name === name) world.addBlast(c.x, c.y, c.r, c.power, cause, 'barrel', c.z);

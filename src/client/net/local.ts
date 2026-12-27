@@ -1,18 +1,20 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { type Toy, toysOf } from '../../shared/sim/chaos/toys.ts';
-import type { Mayhem } from '../../shared/sim/mayhem.ts';
+import type { ChaosWorld } from '../../shared/sim/chaos/world.ts';
 import type { Lying } from '../../shared/sim/bot.ts';
 import { beneath, type Input } from '../../shared/sim/movement.ts';
 import type { Nav } from '../../shared/sim/nav.ts';
-import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
-import { movers } from '../../shared/sim/chaos/things.ts';
+import type { Mayhem } from '../../shared/sim/mayhem.ts';
+import { FLAG_SAFE, STATUS, type Round, type RoundEvent, type RoundSnapshot, type TaxiRow } from '../../shared/sim/round.ts';
 import { opaque, wallAt } from '../../shared/sim/ground.ts';
 import { carryAlong, sit, platforms, ropeViews, snacks, stand, stateOf, waits, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
-type Snap = ReturnType<Mayhem['snapshot']>;
+type Snap = RoundSnapshot;
+/** Anything with a street in it: Mayhem, or a free-for-all. */
+export type LocalPlay = Pick<Round, 'tick' | 'snapshot' | 'over' | 'tickCount'> & { readonly world: ChaosWorld };
 /** Decides what everyone does this tick, from what a player could see. */
 export type Think = (view: Pick<Snap, 'p' | 'q' | 'w' | 'f'>, loot: NonNullable<Snap['l']>, gear: Lying[], tick: number, ways: Nav | null, toys: readonly Toy[]) => Map<number, Input>;
 
@@ -21,7 +23,7 @@ export type Think = (view: Pick<Snap, 'p' | 'q' | 'w' | 'f'>, loot: NonNullable<
  * so does `npm run film`. A replay would be the same thing with recorded
  * inputs in place of `think`.
  */
-export class LocalRound {
+export class LocalRound<T extends LocalPlay = Mayhem> {
   private readonly store = new ThingStore();
   private acc = 0;
   private clock = 0;
@@ -43,7 +45,7 @@ export class LocalRound {
   private showAt = 0;
 
   constructor(
-    readonly round: Mayhem,
+    readonly round: T,
     private readonly think: Think,
   ) {
     this.store.reset(round.world.map);
@@ -82,7 +84,8 @@ export class LocalRound {
       if (s.z) this.zones = s.z;
       if (s.f) [this.food, this.foodAt] = [s.f, this.clock];
       if (s.pd) [this.pads, this.padsAt, this.padsOf] = [s.pd, this.clock, waits(s.pd, this.pads, this.padsOf)];
-      this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);
+      if (s.ln) this.store.line = { shift: s.ln[0], at: s.ln[1], dir: s.ln[2] < 0 ? -1 : 1 };
+      this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false, this.round.tickCount);
       events.push(...(s.e ?? []));
       this.p = s.p;
       this.q = s.q!;
@@ -124,7 +127,7 @@ export class LocalRound {
       },
     };
     // Guessing ahead must not guess anybody through a floor.
-    const solids = this.round.world.map.tall ? [...this.store.solids, ...movers(this.round.world.map.layout, this.round.tickCount + acc / TICK_DT)] : this.store.solids;
+    const solids = this.round.world.map.tall ? [...this.store.solids, ...this.store.moving(this.round.tickCount + acc / TICK_DT)] : this.store.solids;
     stand(out.world.owls, solids, null, this.round.world.map);
     for (const o of out.world.owls) o.z = Math.max(o.z, o.ground ?? 0);
     carryAlong(out.world.owls, out.world.things);

@@ -7,6 +7,8 @@ import { embeddedAudio } from './itemAudio.ts';
 export const beds = {
   corner: .16, strip: .14, district: .16, penthouse: .15, canal: .14, mine: .18,
   forest: .085, manor: .17, yard: .14, site: .13, airport: .16, desert: .16, casino: .095,
+  // Nobody has recorded it yet, so it is quiet (AUDIO_EVENTS.md).
+  deadletter: 0,
 } as const satisfies Record<MapId, number>;
 export const hazardMix = {
   'map-slots': [.45, .25], 'map-bark': [.43, .3], 'map-ghost': [.43, .3],

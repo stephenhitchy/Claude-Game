@@ -33,6 +33,8 @@ export interface RectSolid {
   z?: number;
   /** Rise per tile along x and y, for ramps. `h` is then the height at the corner x, y. */
   slope?: { x: number; y: number };
+  /** You can see through it. It is still in the way of everything else. */
+  clear?: boolean;
   /** Tiles per second, for floors that go somewhere. */
   vel?: { x: number; y: number; z: number };
   /** When it does. Omitted means always. */
