@@ -1,60 +1,61 @@
 # Every item there is, will be, and might be
 
 The one list. **Made by `npm run catalog`**: the numbers come out of the registry, so they cannot go out of date, and a test fails if this file does. Change the words in `scripts/catalog/items.ts`.
+**What becomes of each of them was settled by the owner on 27 December 2026: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).** Read that before working on any item. The *Direction* column here comes out of `scripts/catalog/roster.ts`.
 How things work is in WEAPONS.md. What makes a noise is in AUDIO_EVENTS.md. When it happens is in ROADMAP.md.
 
-**Implemented**: in the game, finished, tested. **Partially implemented**: in the game, and part of what was asked for is not. **Approved**: the owner has said build it. **Proposed**: an idea that has been looked at. Nobody has said yes.
+**Implemented**: in the game, finished, tested. **Partially implemented**: in the game, and part of what was asked for is not. **Approved**: the owner has said build it. **Proposed**: an idea that has been looked at. Nobody has said yes. **Cancelled**: he has said no.
 
-| Item | Id | Rarity | Status |
-| --- | --- | --- | --- |
-| **Wing** | `wing` | Always there | Implemented |
-| **Frying Pan** | `pan` | Common | Implemented |
-| **Baseball Bat** | `bat` | Common | Implemented |
-| **Explosive Rubber Duck** | `duck` | Uncommon | Implemented |
-| **Mystery Button** | `button` | Rare | Implemented |
-| **The Double Plunger** | `plunger` | Rare | Implemented |
-| **Shaken Soda** | `soda` | Rare | Implemented |
-| **Karaoke Mic** | `mic` | Epic | Implemented |
-| **Disco Grenade** | `disco` | Epic | Implemented |
-| **Party Balloons** | `balloons` | Epic | Implemented |
-| **Googly Eyes** | `eyes` | Legendary | Implemented |
-| **Expired Energy Drink** | `drink` | Legendary | Implemented |
-| **Suspicious Umbrella** | `umbrella` | Uncommon | Implemented |
-| **Shopping Cart** | `trolley` | Rare | Implemented |
-| **Office Chair** | `chair` | Uncommon | Implemented |
-| **Return Label** | `label` | Rare | Implemented |
-| **Emotional Support Goose** | `goose` | Epic | Implemented |
-| **Thunder Maul** | `maul` | Epic | Implemented |
-| **Sunlance** | `lance` | Legendary | Implemented |
-| **Comet Charge** | `comet` | Uncommon | Implemented |
-| **Longwatch Rifle** | `sniper` | Epic | Implemented |
-| **Nightjar Gunship** | `gunship` | Legendary | Implemented |
-| **Zero Hour** | `zerohour` | Legendary | Implemented |
-| **Moonstring Bow** | `bow` | Common | Implemented |
-| **Veil Potion** | `veil` | Rare | Implemented |
-| **Midnight Magnum** | `magnum` | Rare | Implemented |
-| **Graviton Caster** | `graviton` | Rare | Implemented |
-| **Aurum Rifle** | `aurum` | Legendary | Implemented |
-| **Aegis Flask** | `aegis` | Uncommon | Implemented |
-| **Piston Fist** | `piston` | Common | Implemented |
-| **Hornet Nest** | `hive` | Uncommon | Implemented |
-| Industrial Banana Peel | `banana` (kept for it) | Common | Proposed |
-| Fire Extinguisher | `extinguisher` (kept for it) | Common | Proposed |
-| Bear Trap | `trap` (kept for it) | Uncommon | Proposed |
-| Bar of Soap | `soap` (kept for it) | Uncommon | Proposed |
-| Giant Magnet | `attract` (kept for it) | Rare | Proposed |
-| Instant Wall | `instant` (kept for it) | Rare | Proposed |
-| Boomerang | `boomerang` (kept for it) | Rare | Proposed |
-| Chicken Cannon | `chicken` (kept for it) | Rare | Proposed |
-| Portable Tornado | `tornado` (kept for it) | Epic | Proposed |
-| Paparazzi Camera | `camera` (kept for it) | Epic | Proposed |
-| Body Swap Remote | `swap` (kept for it) | Epic | Proposed |
-| Spare Tire | `spare` (kept for it) | Epic | Proposed |
-| Portable Hole | `hole` (kept for it) | Legendary | Proposed |
-| Alien Abduction | `abduct` (kept for it) | Legendary | Proposed |
-| Refund Receipt | `refund` (kept for it) | Legendary | Proposed |
-| Call Your Mother | `mother` (kept for it) | Legendary | Proposed |
-| Gambling Addiction | `gamble` (kept for it) | Legendary | Proposed |
+| Item | Id | Rarity | Status | Direction |
+| --- | --- | --- | --- | --- |
+| **Wing** | `wing` | Always there | Implemented | Always there |
+| **Frying Pan** | `pan` | Common | Implemented | Priority |
+| **Baseball Bat** | `bat` | Common | Implemented | Priority |
+| **Explosive Rubber Duck** | `duck` | Uncommon | Implemented | To be redesigned |
+| **Mystery Button** | `button` | Rare | Implemented | Retired |
+| **The Double Plunger** | `plunger` | Rare | Implemented | Priority |
+| **Shaken Soda** | `soda` | Rare | Implemented | Retired |
+| **Karaoke Mic** | `mic` | Epic | Implemented | Retired |
+| **Disco Grenade** | `disco` | Epic | Implemented | Retired |
+| **Party Balloons** | `balloons` | Epic | Implemented | Retired |
+| **Googly Eyes** | `eyes` | Legendary | Implemented | Retired |
+| **Expired Energy Drink** | `drink` | Legendary | Implemented | To be redesigned |
+| **Suspicious Umbrella** | `umbrella` | Uncommon | Implemented | To be redesigned |
+| **Shopping Cart** | `trolley` | Rare | Implemented | To be part of maps |
+| **Office Chair** | `chair` | Uncommon | Implemented | To be part of maps |
+| **Return Label** | `label` | Rare | Implemented | Priority |
+| **Emotional Support Goose** | `goose` | Epic | Implemented | Retired |
+| **Thunder Maul** | `maul` | Epic | Implemented | Priority |
+| **Sunlance** | `lance` | Legendary | Implemented | Priority |
+| **Comet Charge** | `comet` | Uncommon | Implemented | Priority |
+| **Longwatch Rifle** | `sniper` | Epic | Implemented | Priority |
+| **Nightjar Gunship** | `gunship` | Legendary | Implemented | Optional, by map |
+| **Zero Hour** | `zerohour` | Legendary | Implemented | Optional, by map |
+| **Moonstring Bow** | `bow` | Common | Implemented | Priority |
+| **Veil Potion** | `veil` | Rare | Implemented | To be redesigned |
+| **Midnight Magnum** | `magnum` | Rare | Implemented | Priority |
+| **Graviton Caster** | `graviton` | Rare | Implemented | Priority |
+| **Aurum Rifle** | `aurum` | Legendary | Implemented | Priority |
+| **Aegis Flask** | `aegis` | Uncommon | Implemented | To be redesigned |
+| **Piston Fist** | `piston` | Common | Implemented | Priority |
+| **Hornet Nest** | `hive` | Uncommon | Implemented | To be redesigned |
+| Industrial Banana Peel | `banana` (kept for it) | Common | Cancelled |  |
+| Fire Extinguisher | `extinguisher` (kept for it) | Common | Proposed |  |
+| Bear Trap | `trap` (kept for it) | Uncommon | Proposed |  |
+| Bar of Soap | `soap` (kept for it) | Uncommon | Cancelled |  |
+| Giant Magnet | `attract` (kept for it) | Rare | Proposed |  |
+| Instant Wall | `instant` (kept for it) | Rare | Proposed |  |
+| Boomerang | `boomerang` (kept for it) | Rare | Proposed |  |
+| Chicken Cannon | `chicken` (kept for it) | Rare | Cancelled |  |
+| Portable Tornado | `tornado` (kept for it) | Epic | Cancelled |  |
+| Paparazzi Camera | `camera` (kept for it) | Epic | Cancelled |  |
+| Body Swap Remote | `swap` (kept for it) | Epic | Cancelled |  |
+| Spare Tire | `spare` (kept for it) | Epic | Proposed |  |
+| Portable Hole | `hole` (kept for it) | Legendary | Cancelled |  |
+| Alien Abduction | `abduct` (kept for it) | Legendary | Cancelled |  |
+| Refund Receipt | `refund` (kept for it) | Legendary | Cancelled |  |
+| Call Your Mother | `mother` (kept for it) | Legendary | Cancelled |  |
+| Gambling Addiction | `gamble` (kept for it) | Legendary | Cancelled |  |
 
 Damage is out of 300. Knockback is tiles a second along the ground, and up. The more hurt somebody is, the farther they go, up to 75% more.
 Picking an item up (`take`) and a platform filling up (`drop`, one sound for each rarity) have ChatGPT's recordings for all of them, so *Audio events* only lists the rest.
@@ -68,6 +69,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Always there.** What you have when you have nothing. It stays |
 | Rarity | Always there. It is what you have when you have nothing |
 | Primary | A slap. In the air, or with a dash, a belly flop worth what it fell |
 | Secondary | None. E picks things up, and with something in your arms the click throws it |
@@ -91,6 +93,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Common |
 | Primary | A quick uppercut |
 | Secondary | Throws it. It ricochets off walls and people |
@@ -114,6 +117,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Common |
 | Primary | A slow swing that makes people into baseballs |
 | Secondary | Throws it |
@@ -137,6 +141,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into **Huntsman**, a mechanical explosive that finds its own way to people |
 | Rarity | Uncommon |
 | Primary | Throws it. It goes off two seconds later |
 | Secondary | Sets it down. It walks to the nearest owl, who may be you |
@@ -151,7 +156,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Throw, waddle, squeak, swell |
 | Audio events | `toss`, `boom` |
 | Audio now | **Recording** as it is thrown or set down (`duck`). Recorded squeak and blast |
-| Left to do | Nothing |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Nothing |
 
 ## Mystery Button (`button`)
 
@@ -160,6 +165,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Rare, and a Questionable Decision (never in Competitive) |
 | Primary | Q presses it. One of nine things happens (`oddities.ts`) |
 | Secondary | None |
@@ -174,7 +180,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | The press, and whatever comes of it |
 | Audio events | `odd` |
 | Audio now | **Recording** on the press (`button`) |
-| Left to do | Nothing. Keep the nine out of menus and patch notes |
+| Left to do | Nothing. It is retired |
 
 ## The Double Plunger (`plunger`)
 
@@ -183,6 +189,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep, ropes and all. In time, the look of a heavy industrial launcher |
 | Rarity | Rare |
 | Primary | Two charges. Ties whatever it hits to whatever it likes best near that, by itself. Things that move come first |
 | Secondary | **Hold** and let go: the Pressure Washer, one charge, stronger the longer. **Tap**: the grapple, one charge. It takes you up whatever you are pointing at, or brings something light to you. Jump lets go |
@@ -206,6 +213,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Rare, and a Questionable Decision (never in Competitive) |
 | Primary | Lets go of it. A bottle rocket with no opinions about direction |
 | Secondary | Holds on to it. You go where it goes, and you can lean |
@@ -220,7 +228,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Shaking, the spray, being dragged along behind it |
 | Audio events | `toss`; `act` `cling` |
 | Audio now | **Recording** on both (`soda`) |
-| Left to do | Nothing |
+| Left to do | Nothing. It is retired |
 
 ## Karaoke Mic (`mic`)
 
@@ -229,6 +237,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Epic |
 | Primary | One held note, in a cone. Everybody in front of you leaves |
 | Secondary | None |
@@ -243,7 +252,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | The breath in, the note |
 | Audio events | `blare` |
 | Audio now | **Recording** (`mic`) |
-| Left to do | Nothing |
+| Left to do | Nothing. It is retired |
 
 ## Disco Grenade (`disco`)
 
@@ -252,6 +261,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Epic |
 | Primary | Throws it. Where it lands is a dance floor |
 | Secondary | None |
@@ -266,7 +276,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Throw, ball, floor, everybody dancing their own way |
 | Audio events | `toss`; the floor is a zone, not an event |
 | Audio now | **Recording** as it opens (`disco`), plus throw and party cues |
-| Left to do | Nothing |
+| Left to do | Nothing. It is retired |
 
 ## Party Balloons (`balloons`)
 
@@ -275,6 +285,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Epic |
 | Primary | Ties them to whoever or whatever is in front of you. Up it goes, for 3 to 4 seconds |
 | Secondary | Ties them to you. If you are standing on something that can go up, to that instead |
@@ -289,7 +300,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Tying, dangling, popping |
 | Audio events | `fx` (`balloons`), `fx` (`pop`) |
 | Audio now | **Recording** as they are tied (`balloons`), plus pop and flight wind |
-| Left to do | Nothing |
+| Left to do | Nothing. It is retired |
 
 ## Googly Eyes (`eyes`)
 
@@ -298,6 +309,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Legendary |
 | Primary | Whatever is in front of you comes alive for 9 seconds and goes for somebody else |
 | Secondary | None |
@@ -312,7 +324,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Eyes, waking up, hopping, biting |
 | Audio events | `fx` (`eyes`), `hit` (`bite`) |
 | Audio now | **Recording** as they go on (`eyes`) |
-| Left to do | Nothing |
+| Left to do | Nothing. It is retired |
 
 ## Expired Energy Drink (`drink`)
 
@@ -321,6 +333,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into **Overdrive**, a strong experimental stimulant |
 | Rarity | Legendary |
 | Primary | Q drinks it. Enormous for 7 seconds, and then not |
 | Secondary | None. E lifts things nobody should lift |
@@ -335,7 +348,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Drinking, growing, stomping, lifting, shrinking |
 | Audio events | `grow`, `toss` |
 | Audio now | **Recording** on the drink (`drink`), plus heavy steps and shrink |
-| Left to do | Nothing |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Nothing |
 
 ## Suspicious Umbrella (`umbrella`)
 
@@ -344,6 +357,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into a tactical riot shield |
 | Rarity | Uncommon |
 | Primary | Shut: a poke with a long reach |
 | Secondary | **Hold**: open. Nothing gets in from the front, and you walk slowly |
@@ -358,7 +372,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Poke, opening, bracing, flinching as it is hit, drifting, turning inside out |
 | Audio events | `swing`, `hit`; `act` `open`, `shut`, `block`, `send`, `catch`, `broke` |
 | Audio now | Recorded spring, fabric, deflection and break cues on all six actions |
-| Left to do | Check levels in a crowded PC match |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Check levels in a crowded PC match |
 
 ## Shopping Cart (`trolley`)
 
@@ -367,6 +381,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be part of maps.** Something to find where carts are, and not something on a platform |
 | Rarity | Rare |
 | Primary | Gets in and goes. It has no brakes. Dash kicks off again, jump gets out |
 | Secondary | Sends it without you. The next person it meets is in it |
@@ -381,7 +396,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Pushing, sitting in it with your feet up, kicking off, being scooped, the crash |
 | Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll` |
 | Audio now | Recorded cart cues. Board and shove share a clip. Wheel pitch and crash volume follow speed |
-| Left to do | Check levels in a crowded PC match |
+| Left to do | Nothing to it as an item. Before that was decided: Check levels in a crowded PC match |
 
 ## Office Chair (`chair`)
 
@@ -390,6 +405,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be part of maps.** Something to find where chairs are, and not something on a platform |
 | Rarity | Uncommon |
 | Primary | Sends it off. Whoever it meets is in it, going round and round, and still going |
 | Secondary | Sit down. It goes any way you push, a bit at a time. Dash is a proper push, jump gets out |
@@ -404,7 +420,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Pushing, sitting, spinning, leaning, the crash |
 | Audio events | `act` `board`, `shove`, `scoop`, `kick`, `crash`, `bail`, `roll`, `spin` |
 | Audio now | **Recordings** for all eight (`detail-chair-*`), its own and not the cart's |
-| Left to do | A Fire Extinguisher, if he says yes to it. This is what it is for |
+| Left to do | Nothing to it as an item. Before that was decided: A Fire Extinguisher, if he says yes to it. This is what it is for |
 
 ## Return Label (`label`)
 
@@ -413,6 +429,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep. A strong candidate for being found only in Dead Letter |
 | Rarity | Rare |
 | Primary | On yourself, for 9 seconds. The next thing that hits you is sent back to whoever did it |
 | Secondary | On somebody else, for 10 seconds: the next thing they do to anybody, they do to themselves. On a thing: it is delivered, through the air, to whoever had it last, and otherwise to the nearest other owl |
@@ -436,6 +453,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Retired.** No more work of any kind. Code and assets stay |
 | Rarity | Epic |
 | Primary | Lets it out. It follows you for 15 seconds, and is against something, which changes every few seconds and is written on the sign it wears |
 | Secondary | Lets it out at whoever you are pointing at. It nearly always listens |
@@ -450,7 +468,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Waddle, run with the neck out, flap, honk, bite, going home |
 | Audio events | `act` `arrive`, `mind`, `breath`, `honk`, `nip`, `leave`; `hit` (`bite`) |
 | Audio now | **Recordings** (`detail-goose-*`). The 280 ms intake precedes the honk |
-| Left to do | More things to be against, whenever somebody thinks of one (`GRUDGES`) |
+| Left to do | Nothing. It is retired |
 
 ## Thunder Maul (`maul`)
 
@@ -459,6 +477,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Epic |
 | Primary | Up over the head and down in front. Everybody within three tiles is thrown, whoever is right under it hardest of all. In the air it goes off under you, and you go up |
 | Secondary | None |
@@ -482,6 +501,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Legendary |
 | Primary | Hold for a second and a half with a line of light on the target, and then it burns through them, whoever is behind them, and everything loose in between. Letting go early costs nothing |
 | Secondary | None |
@@ -505,6 +525,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Uncommon |
 | Primary | Throws it. It sticks to whoever or whatever it touches first, and goes off 1.7 seconds later |
 | Secondary | None |
@@ -528,6 +549,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Epic |
 | Primary | One very straight shot, through one owl and into the next. Then more than a second before another |
 | Secondary | Hold it for the scope: two and a half times closer from behind, and the camera leans down the street from above. A sixth of a second after it is up it is exact, and hits for 65% more. You walk slowly |
@@ -551,6 +573,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Optional, by map.** Keep. Not in the first Dead Letter tests |
 | Rarity | Legendary |
 | Primary | Q calls it. For nine seconds you stand where you are, moving aims its cannon, and holding the click fires, six rounds a second |
 | Secondary | Jump leaves it early |
@@ -574,6 +597,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Optional, by map.** Keep. Not in the first Dead Letter tests |
 | Rarity | Legendary |
 | Primary | Q starts it. Everybody sees who, with a column of red light on them and a countdown. Ten seconds later everybody else is out |
 | Secondary | None |
@@ -597,6 +621,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Common |
 | Primary | Hold to draw, let go to loose. A full draw is 0.85 seconds, and hits and flies three and a half times as hard as hardly any |
 | Secondary | None |
@@ -620,6 +645,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into an electronic camouflage module |
 | Rarity | Rare |
 | Primary | Q drinks it. For nine seconds nobody else can see your body, your name or your shadow. They can see your hat and whatever you are holding |
 | Secondary | None |
@@ -634,7 +660,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Drinking it, fading out |
 | Audio events | `act` `vanish`, `seen` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
-| Left to do | Nothing |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Nothing |
 
 ## Midnight Magnum (`magnum`)
 
@@ -643,6 +669,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Rare |
 | Primary | One heavy round. It opens up if you go on without waiting, and it pushes you back |
 | Secondary | None |
@@ -666,6 +693,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Rare |
 | Primary | With something held: launches it. With nothing: a pulse that pushes people and things away |
 | Secondary | Hold it at something loose and it comes to you and stays in front of you. Let go and it drops. Hold it at something planted for long enough and it comes up |
@@ -689,6 +717,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Legendary |
 | Primary | Hold it: nine or ten rounds a second, wandering more the longer you go on |
 | Secondary | Hold it to steady it. Half as near again, and you walk slowly |
@@ -712,6 +741,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into a personal shield battery. As it is, it is in the first Dead Letter tests |
 | Rarity | Uncommon |
 | Primary | Q, and hold still for a second and a bit. 75 of shield, twice, and never more than 150 |
 | Secondary | None |
@@ -726,7 +756,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | Drinking it, the plates closing round you, the plates breaking |
 | Audio events | `act` `gulp`, `pop` |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
-| Left to do | Nothing |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Nothing |
 
 ## Piston Fist (`piston`)
 
@@ -735,6 +765,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **Priority.** Keep |
 | Rarity | Common |
 | Primary | It goes five and a half tiles, hits whatever is there, and comes back |
 | Secondary | None |
@@ -758,6 +789,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
+| Direction | **To be redesigned.** Into an aggressive swarm of very small drones |
 | Rarity | Uncommon |
 | Primary | Throws it. It breaks, and for seven and a half seconds there is a swarm that goes for whoever is nearest |
 | Secondary | None |
@@ -772,7 +804,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Animations | The throw, the nest breaking, the swarm |
 | Audio events | `toss`, `act` `swarm`, `sting`, `lapse`, `hit` (`bite`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
-| Left to do | Nothing |
+| Left to do | Nothing to it as it is: it is to become something else. Before that was decided: Nothing |
 
 # Things lying about that work like weapons
 
@@ -829,28 +861,33 @@ He asked for "shared physical properties" and no pairs written by hand. This is 
 
 # Proposed
 
-His eighteen. **Not approved, not started.** *Work* is how much there is to do next to what already exists: small is a day's checkpoint shared with others, medium is a checkpoint, large is more than one. *Funny* is out of five, and a guess. "Already here" is there so that nothing gets built twice under another name.
+**Not approved, not started, and not mentioned in the new direction.** Each would have to answer the ten questions in WEAPON_ROSTER.md first. *Work* is how much there is to do next to what already exists: small is a day's checkpoint shared with others, medium is a checkpoint, large is more than one. *Funny* is out of five, and a guess, and was asked for when being funny was the point.
 
-| Item | Rarity | What it would do | Already here | Work | Funny | Goes well with | Verdict |
+| Item | Rarity | What it would do | Already here | Work | Funny | Goes well with | What I said about it |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Industrial Banana Peel** | Common | One very large peel. Things on wheels go too | Peels are (`peel`), small ones, out of bins | Small | 4 | Carts, chairs, edges | **Yes.** Must be big enough to be seen from the camera |
 | **Fire Extinguisher** | Common | Foam in a cone: puts fires out, hides you, and pushes you backwards | The washer does the fire and the push | Small | 4 | Office Chair, cart, fire | **Yes, next.** The chair is in and this is what it is missing. It is all recoil. The washer is all aim |
 | **Bear Trap** | Uncommon | Holds a foot. You can hop, with it on | The flytrap in The Understory does | Small | 2 | Edges, taxis | Later. Being held is the least funny thing here. Hopping off with it on is the part worth keeping |
-| **Bar of Soap** | Uncommon | Makes ground slippery, or an owl, whom nothing can hold or tie | Peels, one step at a time | Small | 3 | Slopes, plungers, carts | Yes, in one go with the peel |
 | **Giant Magnet** | Rare | Pulls metal to you. Turned round, sends it off | The Scrapyard has one, and only it | Medium | 5 | Cars, carts, pans, dumpsters | **Yes.** Best combination of all of these. Needs a mark on every metal thing, which the other half of it is |
 | **Instant Wall** | Rare | A wall comes up in front of you for some seconds, lifting whoever is on it | The walls of Quiet Hours move | Medium | 3 | Carts, doorways | Later. Your own screen has to know about a new wall at once |
 | **Boomerang** | Rare | Goes out, comes back, and brings what it met | A thrown pan ricochets | Small | 3 | Ducks, balloons | Yes, if it **brings things back**. Otherwise it is a pan |
+| **Spare Tire** | Epic | Wear it and bounce off everything, or roll it | Tires lie about already | Medium | 3 | Slopes, bats | Later, and not as an Epic |
+
+# Cancelled
+
+**The owner has called these off. No more time goes into them.** They are here so that nobody proposes them again as something new, and the ids stay kept.
+
+| Item | Rarity | What it would do | Already here | Work | Funny | Goes well with | What I said about it |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Industrial Banana Peel** | Common | One very large peel. Things on wheels go too | Peels are (`peel`), small ones, out of bins | Small | 4 | Carts, chairs, edges | **Yes.** Must be big enough to be seen from the camera |
+| **Bar of Soap** | Uncommon | Makes ground slippery, or an owl, whom nothing can hold or tie | Peels, one step at a time | Small | 3 | Slopes, plungers, carts | Yes, in one go with the peel |
 | **Chicken Cannon** | Rare | Fires live chickens, who then live here | Raccoons, pigeons | Medium | 5 | Eyes, carts, magnets | Yes. The goose shows how. At most a dozen chickens at once |
 | **Portable Tornado** | Epic | Wanders off, taking things and people round and round | High Noon has draughts, and nothing that wanders | Medium | 5 | Ducks, cars, umbrella | **Yes.** Draughts already carry people and things. Short, so that nobody is only watching |
 | **Paparazzi Camera** | Epic | A flash that makes people pose | Dancing takes control away as well | Small | 4 | Taxis, edges | Maybe. Make them **strike a pose and keep sliding**. The photo belongs in the highlights |
 | **Body Swap Remote** | Epic | You are where they were, and they are where you were | The button does it to everybody | Small | 4 | Falling, carts, ducks | Yes. Swap places, not bodies: nobody finds themselves if the owls change |
-| **Spare Tire** | Epic | Wear it and bounce off everything, or roll it | Tires lie about already | Medium | 3 | Slopes, bats | Later, and not as an Epic |
 | **Portable Hole** | Legendary | Put one down, and another. In one, out of the other | Manholes | Large | 5 | Taxis, trains, carts | Later. Wonderful, and the hardest here: every floor, rope and prediction would have to agree |
 | **Alien Abduction** | Legendary | A light from above takes whatever is in it, and gives it back somewhere else | Balloons lift, the magnet carries | Medium | 5 | Cars, carts, eyes | Yes, later. **Not an original idea by itself**, so the saucer must be ours |
 | **Refund Receipt** | Legendary | Undoes the last few seconds, for you | The kill cam remembers them | Large | 4 | Everything | Later, and only for yourself: where you were and what you had. Winding everybody back is a different game |
 | **Call Your Mother** | Legendary | She comes, and she is not happy with one of you | The neighbours throw things | Large | 5 | Everything | Yes, if the goose makes people laugh. She needs a model, a voice and lines |
 | **Gambling Addiction** | Legendary | Bet what you hold on a wheel. Better, worse, or a car | The button, and All In’s machines | Medium | 4 | All In | Maybe, **under another name**: it is an illness, and the joke works as well about one bad idea |
-
-**In this order, if it were up to me:** Fire Extinguisher (the Office Chair is waiting for it), Industrial Banana Peel with Bar of Soap (one piece of work: slippery ground), Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado. Then ask what made people laugh.
 
 There are 49 things in `ACTS` (`round.ts`) that a weapon can say it is doing. A new item adds its own there, and the sounds, the words and the replays follow.

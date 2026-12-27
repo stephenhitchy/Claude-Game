@@ -13,6 +13,8 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
 
+**Items have a new direction** (27 December 2026): [WEAPON_ROSTER.md](WEAPON_ROSTER.md) says what is kept, redesigned, retired and cancelled. **It is a plan. Do not build any of it yet:** the maps come first, starting with Dead Letter on `feat/map-01-dead-letter` (pull request 32).
+
 Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no other new
 mode until he approves all of Phase 1.95; one checkpoint at a time, then stop and show him.**
 

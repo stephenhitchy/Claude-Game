@@ -166,6 +166,10 @@ The pictures now have moments in them that nothing makes a sound at. Times are i
 | Aurum: brass on pavement | Each `shot` + 0.45 | Six variations, very quiet. Skip two in three |
 | Drawing and putting away, light, middling and heavy | When what somebody holds changes | There is no event. `Handling.take` is where |
 
+### What not to record (27 December 2026)
+
+The owner has settled what becomes of every item ([WEAPON_ROSTER.md](WEAPON_ROSTER.md)). **All the recordings there are stay as they are.** No new ones for the seven that are retired (Googly Eyes, Party Balloons, Disco Grenade, Emotional Support Goose, Mystery Button, Karaoke Mic, Shaken Soda), and none yet for the six that will become something else (Rubber Duck, Energy Drink, Umbrella, Veil Potion, Aegis Flask, Hornet Nest): their sounds would have to be made again. So `hornets-notice` below can wait.
+
 ### Moments the server does not know about (`src/client/cues.ts`)
 
 `cues.on((cue, x, y, z, k) => ...)` gives a place in tiles and how much of it there was, 0 to 1. **Nothing listens to it yet and nothing plays a stand-in.** They happen on one screen only and can come nine at once, so give them few voices and a low priority: under the weapon that caused them, and never in its first 0.3 seconds.

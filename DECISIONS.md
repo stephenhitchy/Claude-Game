@@ -414,6 +414,13 @@ anyway; that is noted where it mattered.
 - **Sunlance fires when it is full**, as before. The last tenth of a second is quiet on purpose.
 - **Twelve players was in the brief and is not done.** Eight is in the lobby, the maps' starting places and the server. He decides.
 
+**What becomes of the items (27 December 2026)**
+
+- **The owner's roster is the plan, and is only a plan**: WEAPON_ROSTER.md. Comedy out of consequences, and no items that are one written joke.
+- **It is data as well as words** (`scripts/catalog/roster.ts`), so that the catalog says it beside every item and a test notices one that has been forgotten. Nothing in `src` reads it.
+- **Items are left out with the switches there already are.** Tried with his fourteen before writing it down: nothing has to be built for a Dead Letter greybox.
+- **Cancelled ideas stay in the catalog, under Cancelled.** Deleted, they would be proposed again by the next session.
+
 **How people go (27 December 2026)**
 
 - **Twelve serious weapons throw a simulated body; everything else keeps its performance.** This is what 23 and 25 left the door open for. Simulated alone, everybody falls the same way whoever they are; so the weapon decides how it starts, each owl's own height and width decide how it rolls, and their limbs are the loose ones they always had.

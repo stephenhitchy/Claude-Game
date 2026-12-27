@@ -2,7 +2,7 @@
 
 The owner's brief of 27 December 2026, in one line: **the weapons should feel powerful, and the consequences should be hilarious.** His test: would somebody spend five minutes in an empty street just firing these?
 
-This page is the state of that work. It is kept up to date as it goes, because it takes more than one session.
+This page is the state of that work. **This milestone is finished and the work is paused:** see *Next*.
 
 ## Try it
 
@@ -83,16 +83,17 @@ The first half second belongs to the weapon and nothing in it is a joke. What th
 | 5. Street | **Started.** Lasting burns, cracks and furrows; everything loose rattles, now also when somebody lands near it; signs and lamps lose power. Not started: bench and sign damage, car alarms, suspension, a different reaction for each material |
 | 6. Bodies | **Done for the serious weapons**: twelve knock-outs and flinches. Not started: being knocked over and getting up again in a different way for each weapon |
 | 7. Sound | ChatGPT's. Pictures now say things the server does not know (`cues.ts`); nothing listens yet, and nothing plays a stand-in |
-| 8. Readability | **Started.** Clear crosshair, target brackets from the gunship, no captions over serious explosions. Damage numbers, outlines and the order of what matters are not redone |
+| 8. Readability | **Mostly.** Clear crosshair, target brackets from the gunship, no captions over serious explosions, gold numbers for a critical, the last number struck out, coins that dim for three seconds after a blow. Outlines are not redone |
 | 9. Performance | Counted with 2, 4, 8 and 12 owls ([PROGRESS.md](PROGRESS.md)). Never timed on a real machine |
 | 10. Tools | The range (targets that go down in one hit, a few, or as many as ever), pose sheet, knock-out sheet, tests, this page |
 
-## Next, in order
+## Next
 
-1. Phase 5 by material: glass, metal, wood, leaves; car alarms and suspension.
-2. Phase 8: one number per person, bigger for a critical, and coins that dim during a fight.
-3. Getting up again, by weapon. Idle tricks, and putting things away.
-4. Tune the older sixteen by hand, in the range, once somebody has played with them.
+**Nothing, until the owner says so.** He is redesigning the maps first, and has decided what becomes of every item: [WEAPON_ROSTER.md](WEAPON_ROSTER.md). When weapons come round again, only for the thirteen he wants most:
+
+1. Glass, metal, wood and leaves that each break in their own way. Car alarms and suspension. This belongs with the new maps' materials.
+2. Getting up again, by weapon. Idle tricks, and putting things away.
+3. The Pan, the Plunger and the Label by hand, in the range, once somebody has played with them.
 
 ## Performance
 
