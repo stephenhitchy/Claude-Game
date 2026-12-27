@@ -1,4 +1,6 @@
-import { ItemAudio, itemCue } from './itemAudio.ts';
+import { OwlAudio } from './owlAudio.ts';
+import { impacts, machinery, environmentCue } from './environmentAudio.ts';
+import { ItemAudio, itemCue, SampleBank } from './itemAudio.ts';
 import { THING_KINDS } from '../shared/sim/chaos/things.ts';
 import { RARITIES, weapon, weaponFromCode, type DamageKind } from '../shared/sim/chaos/weapons.ts';
 import type { RoundEvent } from '../shared/sim/round.ts';
@@ -13,6 +15,12 @@ import { app } from './store.ts';
  */
 type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
+let cast: OwlAudio | undefined;
+export function playCast(...args: Parameters<OwlAudio['play']>) {
+  return cast?.play(...args);
+}
+let street: SampleBank<keyof typeof impacts> | undefined;
+let machines: SampleBank<keyof typeof machinery> | undefined;
 let items: ItemAudio | undefined;
 let master: GainNode | null = null;
 const bus: Partial<Record<Channel, GainNode>> = {};
@@ -33,6 +41,12 @@ export function unlock(): void {
     }
     items = new ItemAudio(ctx, bus.fx!);
     void items.load();
+    street = new SampleBank(ctx, bus.fx!, impacts, 4);
+    machines = new SampleBank(ctx, bus.fx!, machinery, 4, true);
+    void street.load();
+    void machines.load();
+    cast = new OwlAudio(ctx, bus.crowd!);
+    void cast.load();
     applyVolume();
     app.subscribe(applyVolume);
   }
@@ -469,11 +483,11 @@ export const sfx = {
   },
 
   /** Each death film gets its own closing note. */
-  death: (anim: string, mine: boolean) => {
+  death: (anim: string, mine: boolean, voiced = false) => {
     const k = mine ? 1 : 0.6;
     switch (anim) {
       case 'horizon':
-        scream(0.9, 0.17 * k);
+        if (!voiced) scream(0.9, 0.17 * k);
         tone({ f: 1500, to: 320, type: 'sine', at: 0.15, len: 1.05, gain: 0.13 * k });
         tone({ f: 3100, type: 'sine', at: 1.27, len: 0.5, gain: 0.16 * k, attack: 0.002 });
         break;
@@ -511,7 +525,7 @@ export const sfx = {
         [523, 659, 784, 988].forEach((f, i) => tone({ f, type: 'sine', at: 0.4 + i * 0.13, len: 0.9, gain: 0.08 * k, vib: [5, 7], attack: 0.1 }));
         break;
       default:
-        scream(0.45, 0.13 * k);
+        if (!voiced) scream(0.45, 0.13 * k);
     }
   },
 
@@ -556,9 +570,14 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
   } else if (every('ring', 150 - k * 70)) tone({ f: 330 * 2 ** (k * 1.6), type: 'triangle', len: 0.07, gain: 0.1 + k * 0.08 });
 }
 
-export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number): void {
+export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
   const cue = itemCue(e);
   const involved = all || ('p' in e && e.p === me) || (e.k === 'hit' && e.by === me) || (e.k === 'stuck' && e.o === me);
+  const env = environmentCue(e, map);
+  const level = e.k === 'clank' ? Math.min(1, e.f / 1500) : involved || e.k === 'break' || e.k === 'gig' ? 1 : 0.58;
+  const heard = env && (env in machinery
+    ? machines?.play(env as keyof typeof machinery)
+    : street?.play(env as keyof typeof impacts, level));
   const sampled = cue && items?.play(cue, involved ? 1 : 0.58);
   switch (e.k) {
     case 'grab':
@@ -570,7 +589,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.p === me && e.lost) sfx.lose();
       break;
     case 'taxi':
-      sfx.bump();
+      if (!heard) sfx.bump();
       if (e.p === me) sfx.lose();
       break;
     case 'prize':
@@ -598,7 +617,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (e.p === me) sfx.take();
       break;
     case 'hit':
-      sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me, sampled);
+      if (!heard) sfx.hit(e.m as DamageKind, e.d, e.p === me || e.by === me, sampled);
       break;
     case 'duck':
       sfx.duck(e.s);
@@ -616,11 +635,11 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.squeak();
       break;
     case 'clank':
-      sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
+      if (!heard) sfx.clank(THING_KINDS[e.t] ?? 'wall', e.f / 100);
       break;
     case 'break':
       if (THING_KINDS[e.t] === 'van') sfx.vault();
-      else sfx.smash(THING_KINDS[e.t] ?? '');
+      else if (!heard) sfx.smash(THING_KINDS[e.t] ?? '');
       break;
     case 'spray':
       sfx.spray();
@@ -630,10 +649,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'kill':
       if (e.what === 'edge' || e.what === 'pit') {
-        sfx.bottom(e.p === me || all);
+        if (!heard) sfx.bottom(e.p === me || all);
         break;
       }
-      sfx.death(e.anim, e.p === me || all);
+      sfx.death(e.anim, e.p === me || all, voiced);
       if (e.p === me && e.by === me) sfx.sad();
       else if (e.n >= 4) sfx.laugh();
       else if (e.f > 1500) sfx.gasp();
@@ -666,7 +685,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       if (!e.s) sfx.sash();
       break;
     case 'gig':
-      gig(e.id, e.s, e.n ?? 0);
+      if (!heard) gig(e.id, e.s, e.n ?? 0);
       break;
     case 'fx':
       if (e.id === 'boing' || e.id === 'boink') sfx.boing(e.id === 'boing');

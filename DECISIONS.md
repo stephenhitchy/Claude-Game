@@ -340,11 +340,15 @@ somewhere else. `gives: { on: 'fallen' }` is ground that is not there until some
 
 **103. Ship the short item sounds with the game.** The browser build and the portable HTML embed the same twelve WAVs. Decode once at audio unlock. If a buffer is missing, keep the existing synth path. Reconsider separate streaming when the pack grows. Events drive both the flash and the sound, including in replays. A thrown grenade only plays its disco sting when the floor appears.
 
+**104. Give the cast its own space on the Crowd channel.** Two sounds per owl, reused with pitch variations. Prioritize knockouts over hits in a packet. Reserve a third voice for the focus player. Revisit after listening in an eight-player room.
+
 **105. Pictures of the maps are taken, not drawn live.** Thirteen maps are 2 MB each to look round. A picture is 60 KB, and it is a real round by the real renderer (`npm run previews`), so it cannot promise anything the map does not have. They are in the
 repository. **Take a new one when a map changes.**
 
 **106. The setup screen is dark, and guests can use it.** The old drawer had thirteen maps in one row, half of them off the edge. Pictures of a night look washed out on white. Everybody sees every choice as it is made, and guests can look round
 the maps while they wait, which changes nothing for anybody else.
+
+**107. Give machinery a separate four-voice limit on FX.** Use a fixed speed so shifting walls and the falling tower track the motion. Let repeated wall events share one cue. Play the landing on its own event so a late or skipped warning cannot invent a crash. Revisit the embedded bank size if join times suffer.
 
 ## Tools we looked at
 
