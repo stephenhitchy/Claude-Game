@@ -374,6 +374,16 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **118. The chair is sent on the left button and the cart is not.** The cart is a thing you ride that can also be shoved. The chair is a thing you do to other people. The first click does what each is for.
 
+**119. How it plays, and nothing else.** He asked for weapons that feel like the most famous ones in games. What a thing does belongs to nobody; its name, shape, logo and sound belong to somebody, and this repository is public. So each of the fourteen has the mechanics that made the original worth remembering, and a name and a design of ours. HALL_OF_FAME.md has the table.
+
+**120. The serious ones are serious.** The first version turned every one of them into a joke (a judge's gavel, a sticky bun). He asked for cool and not funny, and he was right about why: thirty jokes are thirty of the same thing. `serious()` in `weapons.ts` is the list. It turns off the comic words and the gag knock-outs for them and nothing else.
+
+**121. A shot is a line, worked out where the server is.** Bullets are not things that fly: at nine a second for eight people that would be the busiest thing in the game. `Guns.cast` walks a line and says what is on it, looking back as far as the shooter's delay says it should. Arrows, charges and nests are things, so umbrellas and bats work on them with no rule about it.
+
+**122. Fast things lean, slow things throw.** Under 4 of knockback a hit adds to how you are moving and does not stop you. Otherwise a rifle would hold people still until they were dead, and nobody enjoys that from either end.
+
+**123. Three of them take your controls, and you can always take them back.** The gunship ends if you jump, are hit for 14, or are knocked over. The bow and the Sunlance slow you down and cost nothing to let go of.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

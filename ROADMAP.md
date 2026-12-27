@@ -13,6 +13,7 @@ Each phase ends playable and tested. **Nothing has been merged yet**: every phas
 | 1.8 | Complete 3D environment, effects, Hoot Loot, display, readability | Done |
 | 1.9 | Interactive lobby, bigger map, multiplayer playtesting | Built. Never played by two people |
 | 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | **Now** |
+| 2.0 | The Hall of Fame: fourteen items after famous ones in other games (HALL_OF_FAME.md). A number, not Phase 2 | Built. Sounds to come |
 | 2 | Sabotage Speedway: one full course | **Not until the owner approves all of 1.95** |
 | 3 | Minigame framework and three minigames | |
 | 4 | Last Call Racing: one track, items, drifting, pit stops | |
@@ -62,7 +63,8 @@ His brief of 26 December 2026: "The most memorable moments should come from unex
 | W1 | Every item written down; the old ones finished against the terrain; the **Suspicious Umbrella** and the **Shopping Cart** | Built (PR 22) |
 | W2 | **Office Chair** | Built (PR 25) |
 | W3 | **Return Label** and the **Emotional Support Goose** | Built (PR 25) |
-| W4 | From his eighteen, if he says so: Fire Extinguisher (the chair is waiting for it), Industrial Banana Peel with Bar of Soap, Boxing Glove on a Spring, Boomerang, Giant Magnet, Portable Tornado | Proposed |
+| HoF | The **Hall of Fame**: fourteen serious items after famous ones in other games. His spring glove became the Piston Fist | Built. Sounds to come |
+| W4 | From the seventeen, if he says so: Fire Extinguisher (the chair is waiting for it), Industrial Banana Peel with Bar of Soap, Boomerang, Giant Magnet, Portable Tornado | Proposed |
 | W5 | The rest that look worth it: Chicken Cannon, Body Swap Remote, Alien Abduction, Call Your Mother, Bear Trap, Instant Wall, Paparazzi Camera, Spare Tire | Proposed |
 | W6 | Hard ones: Portable Hole, Refund Receipt. And Gambling Addiction, under another name | Proposed, and doubtful |
 

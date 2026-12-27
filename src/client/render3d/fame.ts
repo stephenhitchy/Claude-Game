@@ -295,7 +295,8 @@ export class Fame {
       const [x, y] = [e.x / 100, e.y / 100];
       const z = e.z / 100;
       for (const [r, c, t] of [[40, '#ffffff', 1.1], [32, '#ffc46a', 1.3], [22, '#ff6a2a', 1.5]] as const) fx.ring(x, y, r, c, t, z + 0.4);
-      fx.boom(x, y, 5.5, calm);
+      // All round whoever did it, and not on top of them.
+      for (let i = 0; i < (calm ? 2 : 6); i++) fx.boom(x + cos(i * 1.05 + 0.4) * 7, y + sin(i * 1.05 + 0.4) * 7, 2.8, calm);
       if (!calm) for (let i = 0; i < 10; i++) this.bolt(new Vector3(x, z + 0.5, y), new Vector3(x + rand(-9, 9), z + rand(3, 11), y + rand(-9, 9)), 0.12, i % 2 ? '#ffe0a8' : '#ff8a3a', 0.7);
       this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 1.3, '#ffd9a0', 1.4, 0.8);
       this.line(new Vector3(x, z, y), new Vector3(x, z + 40, y), 0.5, '#ffffff', 1.1);
@@ -356,7 +357,7 @@ export class Fame {
     this.column.visible = !!tolling;
     if (tolling) {
       this.column.position.set(tolling.x, tolling.z, tolling.y);
-      (this.column.material as MeshBasicMaterial).opacity = (calm ? 0.4 : 0.42 + 0.14 * sin(this.time * 7)) * (tolling.slot === mine && behind ? 0.45 : 1);
+      (this.column.material as MeshBasicMaterial).opacity = (calm ? 0.4 : 0.42 + 0.14 * sin(this.time * 7)) * (tolling.slot === mine && behind ? 0.28 : 1);
       this.column.rotation.y = this.time * 0.4;
     }
   }
