@@ -221,11 +221,12 @@ export function movementAudio() {
       track = tracked?.id === 'desert' ? tracked.layout.find(p => p.look === 'cart' && p.path?.loop)?.path : undefined;
     }
     if (rail.update(map === 'desert' ? track : undefined, world.tick, src.take)) hazards?.play('map-train');
-    const focus = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
-      ? src.room?.players.find(p => p.id === src.you)?.slot : undefined;
-    const owl = focus === undefined ? undefined : world.owls.find(o => o.slot === focus);
+    const player = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
+      ? src.room?.players.find(p => p.id === src.you) : undefined;
+    const owl = player && world.owls.find(o => o.slot === player.slot);
     steps.frame(owl, src.take, play);
-    details?.frame(live || src.film ? map : undefined, live, src.take, owl, world);
+    const ground = src.scene === 'lobby' ? 'lobby' : live || src.film ? map : undefined;
+    details?.frame(ground, live, src.take, owl, world, player?.look.bird);
   };
 }
 
