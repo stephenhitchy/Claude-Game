@@ -87,8 +87,8 @@ export const FAME_SCENES: Record<string, () => Staged> = {
 const CLEAR: Record<string, readonly (readonly [number, number, number])[]> = { sniper: [[1, 7, 7.7], [2, 13, 4.2]], piston: [[1, 7.6, 7.7], [2, 3, 11.4]], zerohour: [[0, 9.6, 12.2], [1, 7.4, 8.6], [2, 9.9, 8.2], [3, 12.2, 8.8]] };
 export const OUT_SCENES: Record<string, () => Staged> = Object.fromEntries(Object.entries(FAME_SCENES).map(([id, make]) => [`out-${id}`, () => {
   const s = make();
-  for (const f of s.street.w.fighters.values()) if (f.slot) f.hp = 6;
   // Room to go somewhere.
   for (const [slot, x, y] of CLEAR[id] ?? []) s.street.put(slot, x, y);
+  for (const f of s.street.w.fighters.values()) if (f.slot) f.hp = 6;
   return s;
 }]));
