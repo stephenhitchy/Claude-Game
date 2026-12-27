@@ -1,0 +1,116 @@
+import type { Subject } from './view.ts';
+import { Glide } from './view.ts';
+
+/**
+ * The camera behind you, as arithmetic. No Three.js in here either. It sits over one shoulder, goes where you look, and
+ * comes in close rather than go through a wall.
+ */
+export interface Eye {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  /** Top to bottom, radians. */
+  fov: number;
+  /** How far it is from whoever it is behind, for anything that wants to know how big they are. */
+  dist: number;
+}
+/** Is there something solid here? Not lamp posts: a camera that jumps for every lamp post is worse than one with a lamp post in it. */
+export type Solidity = (x: number, y: number, z: number) => boolean;
+
+const FOV = (58 * Math.PI) / 180;
+/** Over their head, and off to the right, so there is something to aim at besides the back of a hat. */
+const HEAD = 1.3;
+const SHOULDER = 0.55;
+/** With a wall at its back it looks over the top of you, not into the back of your head. This much higher, from close to. */
+const OVER = 0.55;
+/** Nearer than the first of these and you start to go see-through; at the second you are mostly not there. */
+const THIN = { from: 2.1, to: 0.6, least: 0.12 } as const;
+export const solidness = (dist: number): number => Math.max(THIN.least, Math.min(1, THIN.least + ((1 - THIN.least) * (dist - THIN.to)) / (THIN.from - THIN.to)));
+/** Tiles back, for the closest and the farthest the wheel goes. */
+const BACK = { near: 3.1, far: 8.2 } as const;
+export const back = (zoom: number): number => BACK.near + ((Math.max(5.8, Math.min(14, zoom)) - 5.8) / 8.2) * (BACK.far - BACK.near);
+
+export class Chase {
+  private readonly x = new Glide(0);
+  private readonly y = new Glide(0);
+  private readonly z = new Glide(0);
+  private readonly dist = new Glide(4);
+  private readonly wide = new Glide(FOV);
+  /** How much of the way back there is room for, 0 to 1. */
+  private room = 1;
+  private started = false;
+  /** Over the edge: 0 to 1, from wherever it was to looking straight down after you. */
+  private down = 0;
+  private was: Eye | null = null;
+
+  cut(): void {
+    this.started = false;
+    this.was = null;
+    this.down = 0;
+  }
+  update(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
+    if (me.z < -0.05 && this.was) return this.after(dt, me, yaw, solid);
+    if (this.down) this.started = false;
+    this.down = 0;
+    return (this.was = this.behind(dt, me, yaw, pitch, zoom, solid, floorAt, calm));
+  }
+  /** You are not coming back, so it does not come with you. It leans out over the edge and watches. */
+  private after(dt: number, me: Subject, yaw: number, solid: Solidity): Eye {
+    const a = this.was!;
+    this.down = Math.min(1, this.down + dt * 2.2);
+    const k = this.down * this.down * (3 - 2 * this.down);
+    const [x, y] = [me.x - Math.cos(yaw) * 0.7, me.y - Math.sin(yaw) * 0.7];
+    let z = 2.9;
+    while (z < 9 && solid(x, y, z)) z += 0.4;
+    const mix = (p: number, q: number) => p + (q - p) * k;
+    const e = { x: mix(a.x, x), y: mix(a.y, y), z: mix(a.z, z) };
+    const [flat, up] = [Math.max(0.05, (me.x - e.x) * Math.cos(yaw) + (me.y - e.y) * Math.sin(yaw)), e.z - me.z - 0.5];
+    return { ...e, yaw, pitch: mix(a.pitch, Math.min(1.42, Math.atan2(up, flat))), fov: a.fov, dist: Math.hypot(flat, up) };
+  }
+  private behind(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean): Eye {
+    const far = Math.hypot(me.x - this.x.x, me.y - this.y.x) > 7;
+    if (!this.started || far) {
+      [this.x.x, this.y.x, this.z.x] = [me.x, me.y, me.z];
+      this.x.v = this.y.v = this.z.v = 0;
+      this.room = 1;
+      this.started = true;
+    }
+    const up = Math.max(0, me.z - (me.ground ?? 0));
+    const sent = up > (me.hopping || me.gliding ? 2.9 : 0.5);
+    const speed = Math.hypot(me.vx, me.vy);
+    // Sideways it keeps up. Up and down it takes its time, so stairs are a slope and a jump is not a lurch.
+    const x = this.x.to(me.x, 0.05, dt);
+    const y = this.y.to(me.y, 0.05, dt);
+    const z = this.z.to(me.z, sent ? 0.12 : 0.16, dt);
+    const want = back(zoom) * (sent && !calm ? 1 + Math.min(0.5, 0.16 + speed * 0.02) : 1);
+    const dist = this.dist.to(want, calm ? 0.05 : 0.4, dt);
+    const fov = this.wide.to(FOV * (calm ? 1 : 1 + Math.min(0.1, Math.max(0, speed - 6) * 0.008)), 0.3, dt);
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const [cp, sp] = [Math.cos(pitch), Math.sin(pitch)];
+    const head = z + HEAD;
+    // Out to the shoulder first, if there is a side of them that is not a wall.
+    let side = SHOULDER;
+    while (side > 0.05 && solid(x - s * (side + 0.2), y + c * (side + 0.2), head)) side -= 0.1;
+    const [px, py] = [x - s * side, y + c * side];
+    let room = 1;
+    const steps = 16;
+    for (let i = 1; i <= steps; i++) {
+      const d = (dist * i) / steps;
+      const [qx, qy, qz] = [px - c * cp * d, py - s * cp * d, head + sp * d];
+      if (!solid(qx, qy, qz) && qz > floorAt(qx, qy, qz) + 0.22) continue;
+      room = (i - 1) / steps;
+      break;
+    }
+    // In at once, or it is inside the wall for a moment. Out again slowly.
+    this.room = room < this.room ? room : Math.min(room, this.room + dt * 1.6);
+    const d = dist * this.room;
+    const [ex, ey, ez] = [px - c * cp * d, py - s * cp * d, head + sp * d];
+    const most = OVER * Math.max(0, Math.min(1, (2.6 - d) / 1.7));
+    // Up as far as the first thing in the way, which might be a ceiling and might be a ledge.
+    let over = 0;
+    while (over < most && !solid(ex, ey, ez + over + 0.25)) over = Math.min(most, over + 0.05);
+    return { x: ex, y: ey, z: ez + over, yaw, pitch, fov, dist: d };
+  }
+}

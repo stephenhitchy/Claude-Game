@@ -95,7 +95,7 @@ export class Scrap {
     if (was === now) return;
     if (now === 'warn') this.say('press', 0, { x: p.x, y: p.y, z: 1 });
     if (now === 'down') this.squash(p);
-    if (now === 'rise' && p.feed && this.times++ % 3 === 0) this.world.supply.order(this.world.rng() < 0.5 ? 'pan' : 'bat', ...(p.feed as [number, number, number]));
+    if (now === 'rise' && p.feed && this.times++ % 3 === 0) this.world.spawn(this.world.rng() < 0.6 ? 'trash' : 'tire', ...(p.feed as [number, number, number]), NOBODY);
   }
   private times = 0;
   private squash(p: Press): void {
@@ -148,7 +148,7 @@ export class Scrap {
   /** Something from the next shelf up. */
   private better(id: WeaponId): WeaponId {
     const tier = tierUp(id);
-    const all = WEAPON_IDS.filter((o) => o !== id && weapon(o).rarity === tier && weapon(o).weight > 0 && weapon(o).slot === 'weapon' && weapon(o).category === 'standard');
+    const all = WEAPON_IDS.filter((o) => o !== id && weapon(o).rarity === tier && weapon(o).weight > 0 && weapon(o).slot === 'weapon' && weapon(o).category === 'standard' && this.world.supply.allows(o));
     return all[Math.floor(this.world.rng() * all.length)] ?? id;
   }
 

@@ -10,7 +10,7 @@ const OTHER: Record<string, string> = {
   rotor: 'a parked helicopter', jib: 'the crane', signpost: 'a very large sign', mill: 'a water wheel', arm: 'something going round', radar: 'the radar', flipper: 'a flipper', brush: 'a car wash', bumper: 'a bumper', dice: 'a very large die',
   discoball: 'the disco ball', tumbleweed: 'a tumbleweed', door: 'a door', shelf: 'a bookcase', floor: 'the floor', plate: 'a loose stone', gas: 'the air', spring: 'the springs',
   geese: 'the geese', laser: 'the laser show', pigeons: 'the pigeons', slipper: 'his mother\'s slipper',
-  press: 'the compactor', dog: 'the dog', magnet: 'a very large magnet', teeth: 'the shredder', horn: 'a school bus', wild: 'the machines',
+  press: 'the compactor', dog: 'the dog', magnet: 'a very large magnet', teeth: 'the shredder', horn: 'a school bus', wild: 'the machines', jet: 'a pressure washer',
 };
 /** "a frying pan", for sentences. */
 export function phrase(what: string): string {

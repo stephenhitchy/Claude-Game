@@ -132,7 +132,7 @@ export class Block {
     for (const z of world.zones) {
       if (z.kind !== 'hole') continue;
       for (const f of world.living()) {
-        if (f.safe > 0 || abs(f.body.z - z.z) > 0.05 || f.hook || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
+        if (f.safe > 0 || abs(f.body.z - z.z) > 0.05 || !!world.tethers.tied(f.slot) || (this.damp.get(f.slot) ?? 0) > world.tick || hypot(f.body.x - z.x, f.body.y - z.y) > z.r * 0.8) continue;
         this.swallow(f, z);
       }
       for (const t of world.things.values()) {
@@ -153,11 +153,6 @@ export class Block {
     // Coming up where there is still a lid is the lid's problem.
     this.uncover(i, z.cause);
     return all[i]!;
-  }
-  /** Fell off the street and into the plumbing. Comes up wherever that comes up. */
-  wash(f: Fighter, cause: number): void {
-    const { x, y } = f.body;
-    this.swallow(f, { x, y, cause }, 0);
   }
   private swallow(f: Fighter, z: Pick<Zone, 'x' | 'y' | 'cause'>, sting = 6): void {
     const { world } = this;
@@ -261,7 +256,7 @@ export class Block {
       if (r < 0.5) out('can', 9, 3);
       else if (r < 0.62) world.spill(t.x, t.y + 1, 1, NOBODY, t.z);
       else if (r < 0.68) out('raccoon', 4, 4);
-      else if (r < 0.74) world.supply.unpack(world.supply.pick(), 'none', t.x, t.y + 1.2, t.z + 0.6);
+      else if (r < 0.74) out('can', 9, 3);
       return;
     }
     t.emptied = world.tick + 40;
@@ -269,11 +264,8 @@ export class Block {
     else if (r < 0.44) out('peel', 5, 5);
     else if (r < 0.56) out('boot', 7, 5);
     else if (r < 0.66) out('tire', 6, 5);
-    else if (r < 0.82) world.spill(t.x, t.y, 2, NOBODY, t.z);
-    else {
-      const w = world.supply.unpack(world.supply.pick(), 'none', t.x, t.y, t.z + 1.2);
-      if (w) Object.assign(w, { vx: (world.rng() - 0.5) * 6, vy: 4, vz: 5 });
-    }
+    else if (r < 0.88) world.spill(t.x, t.y, 2, NOBODY, t.z);
+    else out('boot', 7, 5);
   }
 
   /** Somebody touched the car. */

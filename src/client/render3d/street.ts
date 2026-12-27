@@ -9,6 +9,7 @@ import { ROOTED, thingSpec, type Placed, type ThingKind } from '../../shared/sim
 import { BigDuck } from './bigDuck.ts';
 import { CAR_PAINT, carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
+import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
 import type { WorldView } from '../net/game.ts';
@@ -18,8 +19,9 @@ import type { Quality } from '../stageTypes.ts';
 import { type Heap, Heaps } from './clarity.ts';
 import { Extras } from './extras.ts';
 import { Fittings, midnight } from './fittings.ts';
-import { Food } from './food.ts';
-import { type Fx, smudge } from './fx.ts';
+import { Pads } from './pads.ts';
+import { type Fx, pane, smudge } from './fx.ts';
+import { glint, LURE } from './lure.ts';
 import { chopped } from './chop.ts';
 import { dropShadow, lean, throwShadow } from './lean.ts';
 import { type Library, PLACES } from './library.ts';
@@ -71,7 +73,12 @@ interface Prop {
   ly?: number;
   /** Seconds since it broke. */
   age: number;
+  /** Something that comes and goes with the building has been drawn at least once. */
+  met?: boolean;
   shown: number;
+  /** A weapon with nobody holding it: how far it has got off the ground, and its bright edge. */
+  up?: number;
+  edge?: Mesh;
 }
 interface Flight {
   x: number;
@@ -99,6 +106,8 @@ export const lampsOf = (map: StreetMap): ReadonlySet<string> => new Set(map.layo
 export class Street {
   private readonly props = new Map<number, Prop>();
   private readonly near: ToyMaterial;
+  /** Trees and the like: what opens up round you, and gets out of the way of the camera. */
+  private readonly grown: ToyMaterial;
   /** Parked cars, one tin of paint each. */
   private readonly paint: Map<string, ToyMaterial>;
   private readonly tall: ToyMaterial;
@@ -125,7 +134,7 @@ export class Street {
   private readonly vip: Vip;
   /** What has been done to it all: balloons, eyes, beams, holes. */
   readonly extras: Extras;
-  private readonly food: Food;
+  private readonly pads: Pads;
   private readonly rigs: Rigs;
   private readonly spectacle: Spectacle;
   private readonly fittings: Fittings;
@@ -155,7 +164,8 @@ export class Street {
     private readonly lib: Library,
     private readonly fx: Fx,
   ) {
-    this.near = toyMaterial({ rim: 0.28 });
+    this.near = toyMaterial({ rim: 0.28, airy: true });
+    this.grown = toyMaterial({ rim: 0.28, cutaway: true, airy: true });
     this.paint = new Map(CAR_PAINT.map((c) => [c, toyMaterial({ rim: 0.28, accent: c })]));
     this.tall = toyMaterial({ rim: 0.28, cutaway: true });
     this.ash = [0.05, 0.3, 0.55, 0.75, 0.88].map((k) => {
@@ -192,7 +202,7 @@ export class Street {
       return { v, mesh, n: 0 };
     });
     // A little light over anything worth fighting about.
-    // The camera never turns, so one soft pane each is enough.
+    // One soft pane each is enough, as long as it turns to face you (`pane` in `fx.ts`).
     const shaft = new PlaneGeometry(1.3, 3.1, 12, 8).translate(0, 1.5, 0).rotateY(Math.PI / 4);
     const wide = new PlaneGeometry(1.3, 3.1, 12, 8).attributes.position!;
     shaft.setAttribute('color', new Float32BufferAttribute(Array.from({ length: wide.count }, (_, i) => {
@@ -201,8 +211,8 @@ export class Street {
       return [lit, lit, lit];
     }).flat(), 3));
     this.vip = new Vip(scene, lib, fx, shaft);
-    this.extras = new Extras(scene, lib, fx, shaft);
-    this.food = new Food(scene, lib, fx, shaft);
+    this.extras = new Extras(scene, lib, fx, shaft, this.soft);
+    this.pads = new Pads(scene, fx, shaft, this.soft);
     this.rigs = new Rigs(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.fittings = new Fittings(scene, fx, (id) => this.art.get(this.map.id)?.props.get(id) ?? null);
     this.spectacle = new Spectacle(scene, lib, fx);
@@ -271,7 +281,7 @@ export class Street {
     // Ground a step darker than the birds, so the birds win.
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    const far = toyMaterial({ rim: 0 });
+    const far = toyMaterial({ rim: 0, far: true });
     let duck: Mesh | null = null;
     g.traverse((o) => {
       if (!(o instanceof Mesh)) return;
@@ -344,7 +354,7 @@ export class Street {
     }
     this.shine(dt);
     this.loot(world, dt, calm);
-    this.food.update(dt, world, calm);
+    this.pads.update(dt, world, calm);
     this.rigs.update(world, dt, calm);
     this.fittings.update(world, dt, calm);
     this.spectacle.update(world, dt, calm);
@@ -428,7 +438,7 @@ export class Street {
         const props = new Map<string, BufferGeometry>();
         const flat = toyMaterial({ rim: 0.02 });
         flat.color.set('#c2b9d2');
-        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0 })];
+        const [plain, far] = [toyMaterial({ rim: 0.16 }), toyMaterial({ rim: 0, far: true })];
         for (const o of [...file.children]) {
           if (!(o instanceof Mesh)) continue;
           const part = o.name.slice(id.length + 1);
@@ -459,7 +469,7 @@ export class Street {
     const { ground, behind, far } = awayGeometry(map);
     const flat = toyMaterial({ rim: 0.02 });
     flat.color.set('#c2b9d2');
-    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0 })]] as const) {
+    for (const [name, shape, material] of [['ground', ground, flat], ['behind', behind, toyMaterial({ rim: 0.16 })], ['far', far, toyMaterial({ rim: 0, far: true })]] as const) {
       const m: Mesh = new Mesh(shape, material);
       m.name = name;
       m.receiveShadow = shape !== far;
@@ -542,7 +552,7 @@ export class Street {
       const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.model(geo));
       if (!g) return;
       const own = special ? toyMaterial({ rim: 0.3 }) : null;
-      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : TALL.has(t.kind) || land?.size || t.kind === 'post' ? this.tall : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
+      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : land?.size || t.kind === 'post' ? this.tall : TALL.has(t.kind) ? this.grown : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       if (made) throwShadow(mesh, slabGeometry(land!));
@@ -596,6 +606,38 @@ export class Street {
     const wide = w > d;
     mesh.visible = true;
     const shake = this.fittings.creak.has(t.id) && !t.broken && !calm ? Math.sin(this.time * 52 + t.id) * 0.025 : 0;
+    if (p.gives!.rises || (p.gives!.lasts === Infinity && !p.gives!.slow)) {
+      // Into the floor, or out of it, at the speed of something that weighs what it weighs.
+      // Unless this is the first anybody has seen of it. Then it has always been like that.
+      q.roll = q.met ? Math.max(0, Math.min(1, was + Math.sign(goal - was) * dt * 0.8)) : goal;
+      q.met = true;
+      const k = q.roll * q.roll * (3 - 2 * q.roll);
+      const busy = q.roll > 0 && q.roll < 1;
+      mesh.visible = k < 0.995;
+      mesh.position.y -= k * (h + 0.04);
+      if (busy && !calm) {
+        mesh.position.x += Math.sin(this.time * 47 + t.id) * 0.02;
+        if (Math.random() < dt * 14) this.fx.dust(t.x + rand(-w / 2, w / 2), t.y + rand(-d / 2, d / 2), 2, '#cbbccf');
+      } else if (this.fittings.creak.has(t.id) && !t.broken && !calm) mesh.position.x += Math.sin(this.time * 52 + t.id) * 0.025;
+      return;
+    }
+    if (p.gives!.on === 'fallen') {
+      // What fell is drawn lying there. This is only the part you can stand on.
+      mesh.visible = false;
+      return;
+    }
+    if (p.gives!.slow) {
+      // Slowly, then not slowly.
+      q.age = t.broken ? q.age + dt : 0;
+      const f = Math.min(1, q.age / p.gives!.slow);
+      const bounce = f >= 1 ? Math.max(0, 1 - (q.age - p.gives!.slow) / 0.35) : 0;
+      const [ty, a] = [p.gives!.topples![1], (Math.PI / 2) * (f ** 2.6 - 0.035 * Math.sin(bounce * Math.PI))];
+      mesh.position.set(t.x, t.z + Math.sin(a) * d * 0.5, t.y + Math.sign(ty) * (d / 2) * (1 - Math.cos(a)));
+      mesh.rotation.set(Math.sign(ty) * a + shake * 0.35, 0, shake * 0.5);
+      if (f >= 1 && q.roll < 1) for (let i = 0; i < 7; i++) this.fx.dust(t.x + rand(-1.4, 1.4), t.y + d / 2 + (h * (i + 0.5)) / 7, 8, '#cbb8a0');
+      q.roll = f >= 1 ? 1 : 0;
+      return;
+    }
     if (door) {
       // On a hinge at one end, and out of the way.
       const [long, turn] = [(wide ? w : d) / 2 - 0.05, k * 1.75];
@@ -696,6 +738,8 @@ export class Street {
     const { mass, height } = thingSpec(t.kind);
     /** Off whatever it was lying on. */
     const up = t.z - (t.ground ?? 0);
+    if (q.edge) q.edge.visible = false;
+    if (up > 0.06 || t.thrown) q.up = 0;
     if (t.kind === 'taxi') {
       mesh.rotation.set(0, -t.a, v > 1 && !calm ? Math.sin(this.time * 40) * 0.008 : 0);
       q.own!.toy.uFade.value = Math.max(0, Math.min(1, (t.x + 1.6) / 1.5, (this.map.w + 1.4 - t.x) / 1.2));
@@ -719,13 +763,19 @@ export class Street {
       mesh.position.set(t.x + this.v.x, t.z + mid + this.v.y, t.y + this.v.z);
     } else {
       mesh.rotation.y = -t.a;
-      if (LONG.has(t.kind)) {
-        // Weapons lie down, and turn slowly enough to notice.
-        mesh.rotation.set(Math.PI / 2, 0, this.time * 0.9 + t.id, 'XYZ');
-        mesh.position.y = t.z + 0.16 + Math.sin(this.time * 2.4 + t.id) * 0.04;
-      } else if (thingSpec(t.kind).weapon) {
-        mesh.rotation.y = this.time * 0.9 + t.id;
-        mesh.position.y = t.z + 0.04 + Math.abs(Math.sin(this.time * 2.2 + t.id)) * 0.05;
+      const arm = thingSpec(t.kind).weapon;
+      if (arm && t.fuse <= 0) {
+        // Up off the ground, turning, and in no doubt about whether you want it.
+        q.up = Math.min(1, (q.up ?? 0) + dt * 5);
+        const k = calm ? 1 : 1 + 2.2 * (1 - q.up) * q.up;
+        const grown = size * (1 + (LURE.size - 1) * q.up) * k;
+        mesh.scale.setScalar(grown);
+        mesh.rotation.set(0, this.time * 1.25 + t.id, LONG.has(t.kind) ? LURE.tilt : 0.12, 'YXZ');
+        this.v.set(0, -height / 2, 0).applyEuler(mesh.rotation).multiplyScalar(grown);
+        mesh.position.set(t.x + this.v.x, t.z + LURE.up * q.up + (calm ? 0 : Math.sin(this.time * 2.4 + t.id) * 0.06) + 0.1 + this.v.y, t.y + this.v.z);
+        q.edge ??= glint(mesh.geometry, weapon(arm).rarity);
+        if (!q.edge.parent) mesh.add(q.edge);
+        q.edge.visible = true;
       } else if (t.kind === 'pigeon') {
         // One good leg. The head arrives first and the rest catches up.
         const step = this.time * 6.5 + t.id * 1.9;
@@ -892,8 +942,7 @@ export class Street {
       }
       if (rich && g < 12) {
         const s = best === 3 ? 1.35 : 1;
-        this.m.makeScale(s, best === 3 ? 1.25 : 0.9, s).setPosition(x, z + 0.03, y);
-        this.beams.setMatrixAt(g, this.m);
+        this.beams.setMatrixAt(g, pane(this.m, s, best === 3 ? 1.25 : 0.9, x, y, z + 0.03));
         this.beams.setColorAt(g++, GLOWS[best!]!);
       }
       if (!calm && Math.random() < dt * [0.9, 4, 7, 14][best!]!) this.fx.emit('spark', x + rand(-0.3, 0.3), y + rand(-0.3, 0.3), z + rand(0.3, rich ? 1.4 : 0.8), { vz: 0.7, g: 0, life: 0.5, size: 0.055, color: SPARKLE[best!]! });

@@ -1,95 +1,183 @@
 import { TICK_DT } from '../../constants.ts';
 import { NOBODY } from './causes.ts';
 import type { ThingKind } from './things.ts';
-import { RARITIES, RARITY, rarityOdds, weapon, weaponCode, WEAPON_IDS, type Mutation, type Rarity, type WeaponId } from './weapons.ts';
-import type { ChaosWorld } from './world.ts';
+import { PAD } from './pads.ts';
+import { RARITIES, rarityOdds, weapon, weaponCode, WEAPON_IDS, type Mutation, type Rarity, type WeaponId } from './weapons.ts';
+import type { ChaosWorld, Thing } from './world.ts';
 
-/** Seconds between deliveries, while there is room for one. */
-const EVERY = 2.3;
-/** Seconds that a good weapon waits for somebody. The better ones wait longer. */
-const WAITS: Record<Rarity, number> = { common: 24, uncommon: 26, rare: 30, epic: 36, legendary: 45 };
+export const SUPPLY_IDS = ['bare', 'scarce', 'balanced', 'generous', 'everywhere'] as const;
+export type SupplyId = (typeof SUPPLY_IDS)[number];
+interface Level {
+  name: string;
+  blurb: string;
+  /** Seconds between somebody taking what is on a platform and there being something else on it. 0 for never anything. */
+  back: number;
+  /** Seconds one that was dropped waits for somebody else. The better ones wait longer. */
+  waits: Record<Rarity, number>;
+}
+const WAITS: Record<Rarity, number> = { common: 16, uncommon: 18, rare: 20, epic: 24, legendary: 28 };
+const longer = (k: number) => Object.fromEntries(RARITIES.map((r) => [r, Math.round(WAITS[r] * k)])) as Record<Rarity, number>;
+/**
+ * How soon there is another one. Where they are never changes (`pads.ts`), and how good they are is `weirdness`, and nothing
+ * to do with this.
+ */
+export const SUPPLY: Record<SupplyId, Level> = {
+  bare: { name: 'Bare Knuckle', blurb: 'The platforms are empty. Wings, chairs, bins and whatever else is not nailed down.', back: 0, waits: WAITS },
+  scarce: { name: 'Scarce', blurb: 'A platform takes most of a minute to fill again. Everybody will be counting.', back: 45, waits: WAITS },
+  balanced: { name: 'Balanced', blurb: 'Twenty seconds or so, and there is something else on it.', back: 18, waits: WAITS },
+  generous: { name: 'Generous', blurb: 'There will be another one along in a moment.', back: 9, waits: longer(1.25) },
+  everywhere: { name: 'Weapons Everywhere', blurb: 'You will trip over them.', back: 4, waits: longer(1.5) },
+};
+/** The good platform takes this much longer, and starts the round empty, so that there is a race for it. */
+const GOOD = { wait: 1.5, first: 12, least: 2 } as const;
 
-interface Order {
-  id: WeaponId;
-  mut: Mutation;
+/** What has just been has less of a chance of being next, and gets it back over this many deliveries. */
+const FORGETS = 6;
+/** What is left of its chances straight after, and for each one like it already on the street or in somebody's wings. */
+const JUST_HAD = 0.12;
+const ANOTHER = 0.45;
+export interface Pad {
   x: number;
   y: number;
+  /** The top of it, which is where the thing is. */
   z: number;
+  good: boolean;
+  /** The id of what is on it, or -1. */
+  thing: number;
+  /** Seconds until there is something. */
   left: number;
 }
 
 /**
- * Where weapons come from. Every one is announced before it arrives, on the
- * spot where it will land, for longer the better it is. Ordinary ones fall out
- * of the sky. Epic and legendary ones come in a crate, which is a real object:
- * it can be hit out of the air, and it can land on you.
+ * Where weapons come from: platforms, always the same ones, always in the same places. One thing each. Take it, and there is
+ * another one after a while. Nothing useful falls out of the sky any more, or out of a bin.
  */
 export class Supply {
-  /** Seconds until the next one is ordered. */
-  wait = 1;
-  readonly orders: Order[] = [];
+  /** How many each one has been since. */
+  private readonly ago = new Map<WeaponId, number>();
+  private sent = 0;
+  private list: Pad[] | null = null;
+  /** Something about them has changed since anybody was last told. */
+  dirty = true;
+  /** Nobody fills them. For tests about something else. */
+  idle = false;
   constructor(private readonly world: ChaosWorld) {}
 
-  step(): void {
-    for (const o of [...this.orders]) {
-      o.left -= TICK_DT;
-      if (o.left > 0) continue;
-      this.orders.splice(this.orders.indexOf(o), 1);
-      this.arrive(o);
-    }
-    this.wait -= TICK_DT;
-    if (this.wait > 0) return;
-    this.wait = EVERY;
-    const { world } = this;
-    let about = this.orders.length;
-    for (const t of world.things.values()) if ((t.spec.weapon && t.fuse <= 0) || t.kind === 'crate') about++;
-    if (about >= (world.rules.weapons ?? 4 + Math.ceil(world.fighters.size * 0.8))) return;
-    const spot = world.freeSpot(0.6, 2.5);
-    if (spot) this.order(this.pick(), spot[0], spot[1], spot[2]);
+  get pads(): readonly Pad[] {
+    return (this.list ??= this.world.map.pads.map(([x, y, z = 0], i) => ({ x, y, z: z + PAD.item.h, good: i === 0, thing: -1, left: i ? 0.4 + i * 0.3 : GOOD.first })));
+  }
+  get level(): Level {
+    return SUPPLY[this.world.rules.supply ?? 'balanced'];
+  }
+  /** The most there may be on platforms at once. All of them, unless somebody has asked for a number. */
+  get most(): number {
+    return this.level.back === 0 || !this.choices.length ? 0 : Math.min(this.pads.length, this.world.rules.weapons ?? Infinity);
+  }
+  /** Has the host left this one switched on? */
+  allows(id: WeaponId): boolean {
+    return !this.world.rules.off?.includes(id);
+  }
+  /** Everything that may turn up tonight. With no weirdness at all, only what can be explained. */
+  get choices(): WeaponId[] {
+    return WEAPON_IDS.filter((id) => weapon(id).weight > 0 && this.allows(id) && (this.world.chaos.weirdness > 0 || weapon(id).category === 'standard'));
+  }
+  get about(): number {
+    return this.pads.reduce((n, p) => n + (p.thing >= 0 ? 1 : 0), 0);
   }
 
-  /** What comes next. The tier first, then something from it. */
-  pick(): WeaponId {
+  step(): void {
+    const { most, world } = this;
+    if (this.idle) return;
+    // Switched off while everybody was standing round it, which only happens in the lobby.
+    for (const p of this.pads) {
+      const t = p.thing >= 0 ? world.things.get(p.thing) : undefined;
+      if (!t?.spec.weapon || t.held >= 0 || this.allows(t.spec.weapon)) continue;
+      world.remove(t);
+      Object.assign(p, { thing: -1, left: 0.3 });
+      this.dirty = true;
+    }
+    if (!most) return;
+    this.pads.forEach((p, i) => {
+      if (p.thing >= 0) {
+        const t = world.things.get(p.thing);
+        // Nothing moves it but somebody taking it.
+        if (t && t.pad === i && t.held < 0) return void Object.assign(t, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
+        p.thing = -1;
+        p.left = this.level.back * (p.good ? GOOD.wait : 1);
+        this.dirty = true;
+        return;
+      }
+      p.left = Math.max(0, p.left - TICK_DT);
+      if (p.left <= 0 && this.about < most) {
+        const id = this.pick(p.good ? GOOD.least : 0);
+        if (id) this.fill(p, i, id);
+      }
+    });
+  }
+
+  /** How welcome one of these would be just now, 0 to 1 and a bit. */
+  private novelty(id: WeaponId): number {
+    const ago = this.ago.get(id);
+    // Not seen at all tonight is better than not seen for a while, once there has been a while.
+    let k = ago === undefined ? 1 + Math.min(0.5, this.sent * 0.05) : JUST_HAD + (1 - JUST_HAD) * Math.min(1, ago / FORGETS);
+    for (const t of this.world.things.values()) if (t.spec.weapon === id && t.fuse <= 0) k *= ANOTHER;
+    for (const f of this.world.fighters.values()) if (f.hand?.id === id || f.item?.id === id) k *= ANOTHER;
+    return k;
+  }
+  /** What comes next: how good it is, then which, and both of them mind what has just been. `least` is the worst it may be, if there is anything that good. Null if everything is switched off. */
+  pick(least = 0): WeaponId | null {
     const { rng, chaos, rules } = this.world;
     const odds = rarityOdds(rules.luck ?? chaos.weirdness);
-    let roll = rng() * odds.reduce((a, b) => a + b, 0);
-    const tier = RARITIES[Math.max(0, odds.findIndex((o) => (roll -= o) < 0))]!;
-    // With no weirdness at all, nothing turns up that cannot be explained.
-    const pool = WEAPON_IDS.filter((id) => weapon(id).rarity === tier && weapon(id).weight > 0 && (chaos.weirdness > 0 || weapon(id).category === 'standard'));
-    let at = rng() * pool.reduce((n, id) => n + weapon(id).weight, 0);
-    return pool.find((id) => (at -= weapon(id).weight) < 0) ?? 'pan';
+    const list = this.choices;
+    if (!list.length) return null;
+    const best = Math.max(...list.map((id) => RARITIES.indexOf(weapon(id).rarity)));
+    const floor = chaos.weirdness > 0 ? Math.min(least, best) : 0;
+    const tiers = RARITIES.map((r, i) => {
+      const of = list.filter((id) => weapon(id).rarity === r).map((id) => ({ id, w: weapon(id).weight * this.novelty(id) }));
+      const [sum, full] = [of.reduce((n, o) => n + o.w, 0), of.reduce((n, o) => n + weapon(o.id).weight, 0)];
+      // A shelf with one thing on it would otherwise be that thing, over and over. The root, because the odds are the host's and not this.
+      return { of, sum, w: full && i >= floor ? Math.max(1e-6, odds[i]!) * Math.sqrt(sum / full) : 0 };
+    });
+    let roll = rng() * tiers.reduce((n, t) => n + t.w, 0);
+    const tier = tiers.find((t) => t.w > 0 && (roll -= t.w) < 0) ?? tiers.findLast((t) => t.w > 0)!;
+    let from = rng() * tier.sum;
+    return tier.of.find((o) => (from -= o.w) < 0)?.id ?? tier.of.at(-1)!.id;
   }
-
-  order(id: WeaponId, x: number, y: number, z = this.world.floorAt(x, y)): void {
+  /** Puts one on a platform. */
+  fill(p: Pad, i: number, id: WeaponId): Thing | null {
     const { world } = this;
     const w = weapon(id);
     // Bigger, or three of it. Not everything makes sense in threes.
     const mut: Mutation = w.primary === 'swing' || w.primary === 'lob' ? (world.rng() < world.chaos.weirdness * 0.6 ? (world.rng() < 0.5 || w.category === 'questionable' ? 'giant' : 'triplets') : 'none') : 'none';
-    const left = RARITY[w.rarity].warn;
-    this.orders.push({ id, mut, x, y, z, left });
-    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(x * 100), y: Math.round(y * 100), ...(z > 0.05 ? { z: Math.round(z * 100) } : {}), ms: Math.round(left * 1000) });
+    const t = world.spawn(id as ThingKind, p.x, p.y, p.z, NOBODY);
+    if (!t) return null;
+    Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
+    p.thing = t.id;
+    p.left = 0;
+    this.dirty = true;
+    this.sent++;
+    for (const [k, n] of this.ago) this.ago.set(k, n + 1);
+    this.ago.set(id, 0);
+    world.emit({ k: 'drop', w: weaponCode(id), x: Math.round(p.x * 100), y: Math.round(p.y * 100), z: Math.round(p.z * 100), ms: 0 });
+    return t;
   }
-
-  private arrive(o: Order): void {
-    const { world } = this;
-    const { rarity } = weapon(o.id);
-    if (rarity === 'epic' || rarity === 'legendary') {
-      const c = world.spawn('crate', o.x, o.y, o.z + 12, NOBODY);
-      if (!c) return;
-      c.inside = { id: o.id, mut: o.mut };
-      c.vz = -8;
-      return;
-    }
-    const t = this.unpack(o.id, o.mut, o.x, o.y, o.z + 9);
-    if (t) t.vz = -5;
+  /** Milliseconds until each of them has something, in the order the map lists them. Nothing at all if there never will be. */
+  rows(full: boolean): number[] | null {
+    if (!full && !this.dirty) return null;
+    if (!full) this.dirty = false;
+    return this.most ? this.pads.map((p) => (p.thing >= 0 ? 0 : Math.max(1, Math.round(p.left * 1000)))) : [];
   }
 
   /** The weapon itself, on the street or on its way there. */
-  unpack(id: WeaponId, mut: Mutation, x: number, y: number, z: number) {
+  unpack(id: WeaponId, mut: Mutation, x: number, y: number, z: number): Thing | null {
+    if (this.level.back === 0 || !this.allows(id)) return null;
     const t = this.world.spawn(id as ThingKind, x, y, z, NOBODY);
     if (!t) return null;
-    t.ttl = WAITS[weapon(id).rarity];
+    t.ttl = this.waits(id);
     t.mut = mut;
     return t;
+  }
+  waits(id: WeaponId): number {
+    return this.level.waits[weapon(id).rarity];
   }
 }

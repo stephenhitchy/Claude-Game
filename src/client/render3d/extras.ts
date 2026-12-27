@@ -1,28 +1,26 @@
-import { AdditiveBlending, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type PlaneGeometry, type Scene, Vector3 } from 'three';
+import { AdditiveBlending, CircleGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Texture } from 'three';
 import type { StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, type Rarity } from '../../shared/sim/chaos/weapons.ts';
 import { ZONE_KINDS } from '../../shared/sim/round.ts';
-import type { OwlView, WorldView } from '../net/game.ts';
+import { type OwlView, resting, type WorldView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import { Signals } from '../signals.ts';
-import type { Fx } from './fx.ts';
+import { audience, type Fx, pane } from './fx.ts';
 import type { Library } from './library.ts';
 import { ribbon } from './outline.ts';
+import { Ropes } from './ropes.ts';
 import { type ToyMaterial, toyMaterial } from './toy.ts';
 
 const TAU = Math.PI * 2;
 const { sin, cos, max, min, floor, hypot, random } = Math;
-const UP = new Vector3(0, 1, 0);
-/** The camera never turns, so anything that should look at it always looks this way. */
-const AUDIENCE = Math.PI / 4;
 const BEAMS = 40;
-const LANDINGS = 8;
 const FLOORS = 3;
 const WEDGES = 10;
-const ROPES = 4;
-/** How tall the light over a weapon is, and how bright, by tier. Nothing for a frying pan. */
-const SHINE: Record<Rarity, readonly [tall: number, bright: number]> = { common: [0, 0], uncommon: [0.55, 0.4], rare: [0.85, 0.6], epic: [1.35, 0.85], legendary: [2, 1.05] };
+/** How tall the light over a weapon is, and how bright, by tier. Even a frying pan gets one: from behind somebody it is a long way off and lying down. */
+const SHINE: Record<Rarity, readonly [tall: number, bright: number]> = { common: [0.75, 0.5], uncommon: [0.95, 0.62], rare: [1.2, 0.75], epic: [1.6, 0.95], legendary: [2.2, 1.15] };
+/** The ring and the glow it stands in. */
+const SPOTS = 40;
 const TILES = ['#ff5d98', '#5fb8ff', '#ffd23f', '#6ff2cf', '#c77dff'].map((c) => new Color(c));
 const circle = (r: number, n = 56) => Array.from({ length: n }, (_, i) => [sin((i / n) * TAU) * r, cos((i / n) * TAU) * r] as const);
 const paint = (color: string, opacity: number, order: number) =>
@@ -36,12 +34,6 @@ interface Costume {
   roll: number;
   seen: boolean;
 }
-interface Landing {
-  root: Group;
-  aim: Mesh;
-  edge: Mesh;
-  prize: Mesh;
-}
 
 /**
  * Everything that has been done to the street, as opposed to what is in it:
@@ -51,17 +43,16 @@ interface Landing {
 export class Extras {
   readonly signals = new Signals();
   private readonly beams: InstancedMesh;
-  private readonly landings: Landing[] = [];
+  /** Under every weapon that is lying about: a ring, and a soft pool of the same colour. */
+  private readonly spots: InstancedMesh[];
   private readonly floors: Array<{ root: Group; tiles: Mesh[]; ball: Mesh; shown: number }> = [];
-  private readonly ropes: Array<{ line: Mesh; end: Mesh }> = [];
+  private readonly ropes: Ropes;
   private readonly holes: Array<{ x: number; y: number; lid: Mesh; hole: Mesh }> = [];
   private readonly costumes = new Map<string, Costume>();
   private readonly toy: ToyMaterial;
   /** For things that are part of the road. */
   private readonly iron: ToyMaterial;
   private readonly m = new Matrix4();
-  private readonly a = new Vector3();
-  private readonly b = new Vector3();
   private readonly tint = new Color();
   private map: StreetMap | null = null;
   private time = 0;
@@ -71,6 +62,7 @@ export class Extras {
     private readonly lib: Library,
     private readonly fx: Fx,
     shaft: PlaneGeometry,
+    soft: Texture,
   ) {
     this.toy = toyMaterial({ rim: 0.7 });
     this.toy.toy.uGlow.value = 1;
@@ -82,18 +74,13 @@ export class Extras {
     scene.add(this.beams);
 
     const flat = (r: number, wide: number) => ribbon(circle(r), wide).rotateX(-Math.PI / 2);
-    const [near, far] = [flat(0.62, 0.11), flat(1, 0.1)];
-    for (let i = 0; i < LANDINGS; i++) {
-      const root = new Group();
-      const aim = new Mesh(near, paint('#ffffff', 0.95, 2));
-      const edge = new Mesh(far, paint('#ffffff', 0.8, 2));
-      const prize = new Mesh(lib.props.get('pan')!, this.toy);
-      aim.position.y = edge.position.y = 0.036;
-      aim.renderOrder = edge.renderOrder = 3;
-      root.add(aim, edge, prize);
-      root.visible = false;
-      scene.add(root);
-      this.landings.push({ root, aim, edge, prize });
+    const glow = new MeshBasicMaterial({ map: soft, color: '#ffffff', opacity: 0.5, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });
+    this.spots = [new InstancedMesh(flat(1, 0.17), paint('#ffffff', 0.95, 1), SPOTS), new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow, SPOTS)];
+    for (const q of this.spots) {
+      q.setColorAt(0, this.tint.set('#ffffff'));
+      q.frustumCulled = false;
+      q.count = 0;
+      scene.add(q);
     }
     for (let i = 0; i < FLOORS; i++) {
       const root = new Group();
@@ -110,22 +97,16 @@ export class Extras {
       scene.add(root);
       this.floors.push({ root, tiles, ball, shown: 0 });
     }
-    const cord = new CylinderGeometry(0.034, 0.034, 1, 6).translate(0, 0.5, 0);
-    for (let i = 0; i < ROPES; i++) {
-      const line = new Mesh(cord, new MeshBasicMaterial({ color: '#fff1dc' }));
-      const end = new Mesh(lib.props.get('plunger')!, this.toy);
-      line.visible = end.visible = false;
-      scene.add(line, end);
-      this.ropes.push({ line, end });
-    }
+    this.ropes = new Ropes(scene, this.signals, fx, lib.props.get('cup') ?? lib.props.get('plunger')!, this.toy);
   }
 
   clear(): void {
     this.signals.clear();
+    this.ropes.clear();
     for (const [key, c] of this.costumes) this.undress(key, c);
   }
 
-  update(dt: number, world: WorldView, calm: boolean, tall: (slot: number) => number): void {
+  update(dt: number, world: WorldView, calm: boolean, tall: (slot: number) => number, me: number | null = null): void {
     this.time += dt;
     for (const n of this.signals.notes) {
       // A held note, drawn as where it has got to.
@@ -136,56 +117,43 @@ export class Extras {
     this.light(world, dt, calm);
     this.drains(world);
     this.dance(world, dt, calm);
-    this.tether(world);
+    this.ropes.update(dt, world, me, calm);
     this.dress(world, dt, calm, tall);
   }
 
   /* ---------- deliveries ---------- */
 
   private light(world: WorldView, dt: number, calm: boolean): void {
-    let n = 0;
+    let [n, s] = [0, 0];
     const put = (x: number, y: number, z: number, tier: Rarity, wide: number, high: number, k: number) => {
       if (n >= BEAMS) return;
-      this.m.makeScale(wide, high, wide).setPosition(x, z + 0.03, y);
-      this.beams.setMatrixAt(n, this.m);
+      this.beams.setMatrixAt(n, pane(this.m, wide, high, x, y, z + 0.03));
       this.beams.setColorAt(n++, this.tint.set(RARITY[tier].color).multiplyScalar(k));
     };
     for (const t of world.things ?? []) {
       const id = thingSpec(t.kind).weapon;
       const floor = t.ground ?? 0;
-      if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1) continue;
+      // The ones on a platform are the platform's business.
+      if (!id || t.fuse > 0 || t.thrown || t.z - floor > 1 || world.pads?.some((p) => resting(p, t))) continue;
       const tier = weapon(id).rarity;
       const [high, bright] = SHINE[tier];
-      if (!high) continue;
+      if (s < SPOTS) {
+        const wide = (0.5 + high * 0.09) * (calm ? 1 : 1 + 0.05 * sin(this.time * 3.2 + t.id));
+        this.spots.forEach((q, i) => {
+          this.m.makeScale(i ? wide * 2.5 : wide, 1, i ? wide * 2.5 : wide).setPosition(t.x, floor + 0.034 - i * 0.008, t.y);
+          q.setMatrixAt(s, this.m);
+          q.setColorAt(s, this.tint.set(RARITY[tier].color));
+        });
+        s++;
+      }
       put(t.x, t.y, floor, tier, 0.75 + high * 0.2, high, bright * (calm ? 1 : 0.9 + 0.1 * sin(this.time * 4 + t.id)));
       if (!calm && random() < dt * high * 5) this.fx.emit('spark', t.x + (random() - 0.5) * 0.7, t.y + (random() - 0.5) * 0.7, floor + 0.2 + random() * high, { vz: 0.9, g: 0, life: 0.6, size: 0.06, color: RARITY[tier].color });
     }
-    this.landings.forEach((l, i) => {
-      const b = this.signals.beacons[i];
-      l.root.visible = !!b;
-      if (!b) return;
-      const k = max(0, min(1, b.left / b.of));
-      const fine = b.rarity === 'epic' || b.rarity === 'legendary';
-      l.root.position.set(b.x, b.z, b.y);
-      for (const q of [l.aim, l.edge]) (q.material as MeshBasicMaterial).color.set(b.color);
-      l.aim.scale.setScalar(fine ? 1.3 : 1);
-      // Closing in. When it gets there, so does the delivery.
-      l.edge.scale.setScalar(0.62 + k * (fine ? 2.4 : 1.4));
-      (l.edge.material as MeshBasicMaterial).opacity = 0.35 + 0.55 * (1 - k);
-      const on = min(1, (b.of - b.left) * 5);
-      const pulse = calm ? 1 : 0.8 + 0.2 * sin(this.time * (fine ? 13 : 9));
-      put(b.x, b.y, b.z, b.rarity, (fine ? 1.9 : 1.1) * on, fine ? 3.6 : 2.2, (fine ? 1.5 : 0.95) * pulse);
-      // What it is, for the ones worth running towards.
-      l.prize.visible = fine;
-      if (fine) {
-        const geo = this.lib.props.get(b.id);
-        if (geo && l.prize.geometry !== geo) l.prize.geometry = geo;
-        l.prize.position.set(0, 1.7 + (calm ? 0 : sin(this.time * 3) * 0.12), 0);
-        l.prize.rotation.y = calm ? AUDIENCE : this.time * 2.2;
-        l.prize.scale.setScalar(1.5 * on);
-        if (!calm && random() < dt * 26) this.fx.emit('spark', b.x + (random() - 0.5) * 1.4, b.y + (random() - 0.5) * 1.4, b.z + random() * 2.6, { vz: -1.2, g: 0, life: 0.5, size: 0.08, color: b.color });
-      }
-    });
+    for (const q of this.spots) {
+      q.count = s;
+      q.instanceMatrix.needsUpdate = true;
+      if (q.instanceColor) q.instanceColor.needsUpdate = true;
+    }
     this.beams.count = n;
     this.beams.instanceMatrix.needsUpdate = true;
     if (this.beams.instanceColor) this.beams.instanceColor.needsUpdate = true;
@@ -237,26 +205,6 @@ export class Extras {
       const a = random() * TAU;
       const q = random() * r;
       this.fx.emit('spark', z[2] / 100 + cos(a) * q, z[3] / 100 + sin(a) * q, (z[6] ?? 0) / 100 + 0.1, { vz: 1.8, g: 0, life: 0.5, size: 0.08, color: `#${TILES[floor(random() * TILES.length)]!.getHexString()}` });
-    });
-  }
-
-  private tether(world: WorldView): void {
-    this.ropes.forEach(({ line, end }, i) => {
-      const r = this.signals.ropes[i];
-      const o = r && world.owls.find((q) => q.slot === r.from && q.dead <= 0);
-      line.visible = end.visible = !!o;
-      if (!r || !o) return;
-      const to = this.signals.end(r, world.owls, world.things);
-      this.a.set(o.x, o.z + 0.7, o.y);
-      this.b.set(to.x, to.z, to.y).sub(this.a);
-      const long = max(0.05, this.b.length());
-      this.b.divideScalar(long);
-      line.position.copy(this.a);
-      line.quaternion.setFromUnitVectors(UP, this.b);
-      line.scale.set(1, long, 1);
-      // Cup first.
-      end.position.copy(this.a).addScaledVector(this.b, max(0, long - 0.85));
-      end.quaternion.copy(line.quaternion);
     });
   }
 
@@ -315,8 +263,8 @@ export class Extras {
       e.visible = !!t.alive;
       e.scale.setScalar(size);
       // Side by side, on the side that faces the room.
-      e.position.set(cos(AUDIENCE) * out + s * gap * 0.7071, min(height * 0.78, 1.5), sin(AUDIENCE) * out - s * gap * 0.7071);
-      e.rotation.set(-0.35, AUDIENCE, c.roll * (i ? 1 : -1.13), 'YXZ');
+      e.position.set(cos(audience.yaw) * out + s * gap * sin(audience.yaw), min(height * 0.78, 1.5), sin(audience.yaw) * out - s * gap * cos(audience.yaw));
+      e.rotation.set(-0.35, audience.yaw, c.roll * (i ? 1 : -1.13), 'YXZ');
     });
   }
   /** Fire, current and offence. */

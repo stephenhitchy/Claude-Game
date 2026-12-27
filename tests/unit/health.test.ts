@@ -34,21 +34,44 @@ describe('a lot of health', () => {
     assert.equal(s.owl(0).dead, 0);
     assert.equal(s.owl(0).hp, HEALTH);
   });
-  test('going over the edge costs a lot, washes you up somewhere else, and is only the end if you were nearly finished', () => {
-    const off = (hp: number) => {
-      const s = real();
-      const f = s.put(0, ARENA.w - 1, 6.4, hp, 1.5);
-      Object.assign(f.body, { vx: 19, vz: 9, stun: 2 });
-      s.run(1.4);
-      return { s, f };
-    };
-    const { s, f } = off(100);
-    assert.ok(s.of('fx').some((e) => e.id === 'over'));
-    assert.equal(s.kill(0), undefined);
-    assert.ok(f.hp < HEALTH - 100 && f.hp >= HEALTH - 130, `${f.hp} left`);
+  test('over the edge is a long way down and then the end, however well you were, and it was whoever hit you last', () => {
+    const s = real();
+    const f = s.put(0, ARENA.w - 1, 6.4, HEALTH, 1.5);
+    s.put(1, 4, 11);
+    // A tap, some time ago. It still counts.
+    s.w.hurt(f, { amount: 3, kind: 'slap', cause: s.w.note('swing', 'wing', 1, -1), dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'tap' });
     s.run(4);
-    assert.ok(f.dead <= 0 && f.body.x < ARENA.w, 'back on the street');
-    assert.equal(off(20).s.kill(0)?.what, 'edge');
+    Object.assign(f.body, { x: ARENA.w - 1, y: 6.4, z: 1.5, vx: 19, vy: 0, vz: 9, stun: 2 });
+    s.run(1.6);
+    assert.ok(s.over(0) && f.body.z < -1, `${f.body.z.toFixed(1)}`);
+    assert.equal(s.kill(0), undefined, 'not yet: there is the way down first');
+    assert.equal(f.dead, 0);
+    s.run(2.4);
+    assert.deepEqual([s.kill(0)?.what, s.kill(0)?.by], ['edge', 1]);
+    assert.equal(s.owl(1).stats.kills, 1);
+    // The fall comes out of the wait.
+    s.run(RESPAWN - 1.4);
+    assert.ok(f.dead <= 0 && f.body.x < ARENA.w && f.hp === HEALTH, 'back on the street');
+  });
+  test('wings get you back until you are below the kerb, and never after that', () => {
+    const jump = 32;
+    const try_ = (z: number) => {
+      const s = real();
+      const f = s.put(0, ARENA.w - 1, 6.4, HEALTH, z);
+      Object.assign(f.body, { x: ARENA.w + 0.9, z, vx: 0, vy: 0, vz: -1, hop: true });
+      s.run(1.2, (t) => ({ 0: { x: -1, y: 0, buttons: t % 6 < 3 ? jump : 0 } }));
+      return f;
+    };
+    assert.ok(try_(1.6).plunge === 0 && try_(1.6).body.x < ARENA.w + 0.4, 'a flap in time');
+    assert.ok(try_(-0.4).plunge > 0, 'too late');
+  });
+  test('a hard enough hit takes you over the railing from right beside it, and walking never does', () => {
+    const s = real();
+    s.put(0, 9, ARENA.d - 0.7); s.put(1, 9, ARENA.d - 1.65); s.give(1, 'bat');
+    s.run(1, () => ({ 0: { x: 0, y: 1 } }));
+    assert.ok(!s.over(0));
+    s.run(5, (t) => ({ 1: { aim: Math.PI / 2, buttons: t < 4 ? 1 : 0 } }));
+    assert.deepEqual([s.kill(0)?.what, s.kill(0)?.via, s.kill(0)?.by], ['edge', 'bat', 1]);
   });
 });
 
@@ -71,9 +94,9 @@ test('being knocked off a roof hurts, whoever did it gets the blame, and jumping
 });
 
 describe('food', () => {
-  test('every street has several slices and one whole pizza, all of them somewhere you can stand', () => {
+  test('every map has a few green crosses and one big one, all of them somewhere you can stand', () => {
     for (const map of Object.values(MAPS)) {
-      assert.ok(map.food.length >= 4 && map.feast, map.id);
+      assert.ok(map.food.length >= 2 && map.feast, map.id);
       const s = real({ map: map.id });
       for (const [x, y, z = 0] of [...map.food, map.feast]) {
         const f = s.put(0, x, y, 40, z);

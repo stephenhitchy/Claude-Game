@@ -14,9 +14,11 @@
  *   --time                  no film: how long a frame takes, to compare two builds
  *   --renderer=3d|2d|both   both puts the old view beside the new one
  *   --you=0                 one player's own camera; left out, the TV view
+ *   --camera=behind         from behind them (with --you), and --yaw= --pitch= in degrees to hold it there
  *   --zoom=7.8              tiles from the top of the screen to the bottom
  *   --show=clear            fewest, clear or full: how much smoke
  *   --at=x,y,height,tall    hold the 3D camera there
+ *   --eye=x,y,height,yaw,pitch,fov  stand there with a horizon, in degrees (npm run previews)
  *   --look=x,y,zoom         hold the 2D camera there
  *   --still=0.5,2           write pictures at these seconds instead of a film
  *   --room=title|lobby|results --win=1  --size=1280x720 --seconds= --from= --speed= --fps= --chaos= --bare --out=
@@ -38,6 +40,7 @@ const opt = Object.fromEntries(rest.map((a) => a.replace(/^--/, '').split('=')))
 const chains = JSON.parse(readFileSync(new URL('../tests/fixtures/chains.json', import.meta.url), 'utf8')) as Record<string, Shot['params']>;
 const look = opt.look?.split(',').map(Number);
 const at = opt.at?.split(',').map(Number);
+const eye = opt.eye?.split(',').map(Number);
 const [width = 1280, height = 720] = opt.size?.split('x').map(Number) ?? [];
 const stills = opt.still?.split(',').map(Number);
 const shot: Shot = {
@@ -45,6 +48,10 @@ const shot: Shot = {
   seconds: stills ? Math.max(...stills) : Number(opt.seconds ?? 6), speed: Number(opt.speed ?? 1), fps: Number(opt.fps ?? 30), width, height,
   renderer: (opt.renderer ?? '3d') as Shot['renderer'], zoom: Number(opt.zoom ?? ZOOMS.medium), ...(opt.show ? { show: opt.show as Shot['show'] } : {}), bare: 'bare' in opt, room: opt.room as Shot['room'],
   ...(opt.you ? { you: Number(opt.you) } : {}),
+  ...(eye ? { eye: { x: eye[0]!, y: eye[1]!, z: eye[2]!, yaw: eye[3]!, pitch: eye[4]!, fov: eye[5] ?? 58 } } : {}),
+  ...(opt.camera ? { camera: opt.camera as Shot['camera'] } : {}),
+  ...(opt.yaw ? { yaw: Number(opt.yaw) } : {}),
+  ...(opt.pitch ? { pitch: Number(opt.pitch) } : {}),
   ...(opt.players ? { players: Number(opt.players) } : {}),
   ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
   ...(opt.music ? { music: Number(opt.music) } : {}),

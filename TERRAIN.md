@@ -56,7 +56,7 @@ To play there with friends: House rules, Street, **The Scrapyard**, which has th
 grows out of The Strip at the same coordinates, so the shops, the park and The Roost are where they were. `sim/chaos/district.ts` is the
 floor plan, with a map in the comment at the top. `client/plan.ts` is what is painted on the ground and what stands behind it.
 
-- **The plaza**: the old park and fountain, a stage, a dance floor. The whole pizza turns up in the middle of the floor, in full view.
+- **The plaza**: the old park and fountain, a stage, a dance floor. The full health is there.
 - **The garage**: three floors round a hole with a car lift in it. Three ramps to the first floor, two more to the roof, cars on every level.
 - **The Perch**: three big steps and an AFTER HOURS sign. Stairs, a bridge from the garage roof, a bridge from the kitchen roof across the road.
 - **The container market** and **the building site**: rough, but climbable. The site's floor stands on four poles.
@@ -76,24 +76,39 @@ On foot from an arrival point, typically and at worst, at 5.4 tiles a second wit
 garage roof 33 and 40, the top of the Perch 29 and 46.
 
 Nowhere wins more fights than it loses by much, so no camping spot has shown itself, but computer players hardly fight upstairs, so that proves little.
-**Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer pizzas, or the van and the ring closer together.
+**Knock-outs are rare with this much room.** People may put that right by themselves. If not: fewer health platforms, or the van and the ring closer together.
 `npm run crowd -- district 8` prints all this. Which maps **Auto** picks, for how many people: `TURNS` in `sim/chaos/maps.ts`.
 
 *The figures above are from PR 9. For today's: `npm run crowd -- district 8`.*
 
 ## Moving about
 
-| | Asked for | Built |
+He asked for a higher jump on 26 December, after playing. `npm run jump` measures these on the real rules:
+
+| | Before | Asked for | Built |
+| --- | --- | --- | --- |
+| Height of a jump | 1.32 | about 1.9 | 1.89 |
+| Time in the air | 0.70 s | 0.85 to 0.95 s | 0.87 s |
+| Distance at a run | 3.96 | 4.6 to 5 | 4.86, or 6.7 holding on to glide |
+| Out of a dash | 4.33 | the same dash | 5.23 |
+| Turning square in the air | 3.26 to the side | slightly more | 4.28 |
+| Tallest thing you can get on to | 1.6 | | 2.16, so an upper floor (2.4) still takes stairs |
+| **Panic Flap** on top of that | | 40 to 50% of a jump | 45%: 2.75 up. On to 3.02 |
+
+| Forgiveness | Asked for | Built |
 | --- | --- | --- |
-| Height of a jump | 1.3 to 1.5 tiles | 1.32 |
-| Time in the air | about 0.7 s | 0.70 s |
-| Distance at a run | 3.5 to 4 tiles | 3.96, or about 5 holding on to glide |
-| Speed upwards | about 8 a second | 8 |
 | Too late off an edge | about 100 ms | 4 ticks, 133 ms counting the one you leave on |
 | Too early before landing | about 120 ms | 4 ticks, 133 ms |
 
 - **Space jumps, and holding it glides**: a slower fall for up to 0.87 s, filled up again by landing, taken away by being hit.
   **Shift dashes.** In the air, a dash is a dive. On a controller A jumps and X dashes. Touch has a Jump button.
+- **Panic Flap: jump again in the air**, once until you land. It is worth the same height whenever you press it on the way up, stops a fall dead on the
+  way down, and turns you a bit. Holding the first press never sets it off: that is a glide. It uses up half the glide, or the two together were flying
+  (1.8 s and 9.7 tiles; now 1.5 s and 8.1). After a hit it works once the stun is over, and then the victim still goes 87% as far as the bat meant, flapping the other way
+  as hard as they can. The host can turn it off (Panic Flap, in House rules). Eight ways of doing it are in `render3d/hops.ts`.
+- **What the higher jump opened up**, all thirteen maps, by `npm run reach`: the tops of parked trucks and scrap heaps, a slab on The Building Site, one speaker in All In. The flap adds a totem
+  and a treetop in The Understory and two buttes in High Noon. Nobody can get out, get stuck or get inside anything that they could not before.
+  **But a well-timed flap gets you up one storey without the stairs, on every map.** That is what 45% on top of 1.9 means. If it makes stairs pointless, lower `PANIC` to 5.5.
 - Settings from before are moved over once (`rekey` in `client/keymap.ts`). Whatever somebody chose for themselves stays put.
 - In Classic, Space still dashes. It has no upstairs.
 - **Everybody jumps exactly the same.** How they feel about it is in `render3d/hops.ts`: Greg flaps once, the trench coat is a

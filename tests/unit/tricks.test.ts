@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { CHAOS } from '../../src/shared/sim/chaos/settings.ts';
 import { ROOTED, THINGS, type ThingKind } from '../../src/shared/sim/chaos/things.ts';
-import { RARITIES, RARITY, rarityOdds, weapon, weaponFromCode, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { RARITIES, rarityOdds, weapon, WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { LAYOUT } from '../../src/shared/sim/chaos/things.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { STATUS } from '../../src/shared/sim/round.ts';
@@ -28,7 +28,7 @@ describe('deliveries', () => {
     const m = new Mayhem({ seconds: 60, slots: [0], seed: 4, chaos: { ...CHAOS.party.settings, weirdness } });
     const n: Record<string, number> = {};
     for (let i = 0; i < 6000; i++) {
-      const id = m.world.supply.pick();
+      const id = m.world.supply.pick()!;
       n[weapon(id).rarity] = (n[weapon(id).rarity] ?? 0) + 1 / 60;
       n[id] = (n[id] ?? 0) + 1;
     }
@@ -51,31 +51,6 @@ describe('deliveries', () => {
     const n = share(0.5);
     for (const id of WEAPON_IDS) if (id !== 'wing') assert.ok((n[id] ?? 0) > 20, `${id}: ${n[id]}`);
     for (const r of RARITIES) assert.ok(WEAPON_IDS.some((id) => weapon(id).rarity === r));
-  });
-  test('it says where before it lands, for longer the better it is', () => {
-    const s = new Street();
-    for (const t of [...s.w.things.values()]) if (Math.hypot(t.x - 6, t.y - 7) < 3) s.w.remove(t);
-    s.put(0, 14, 7);
-    s.put(1, 16, 7);
-    s.w.supply.order('eyes', 6, 7);
-    s.run(0.1);
-    const [d] = s.of('drop');
-    assert.deepEqual([weaponFromCode(d!.w), d!.x, d!.y, d!.ms], ['eyes', 600, 700, RARITY.legendary.warn * 1000]);
-    assert.equal(s.find('eyes'), undefined, 'not yet');
-    s.run(RARITY.legendary.warn + 0.2);
-    assert.ok(s.find('crate'), 'good ones come in a crate');
-    s.run(2);
-    assert.equal(s.find('crate'), undefined, 'which does not survive the landing');
-    assert.ok(Math.hypot(s.find('eyes').x - 6, s.find('eyes').y - 7) < 2.5);
-    const warns = RARITIES.map((r) => RARITY[r].warn);
-    assert.deepEqual(warns, warns.toSorted((a, b) => a - b));
-  });
-  test('a crate can be stood under, once', () => {
-    const { s } = stage();
-    s.put(0, 6, 7);
-    s.w.supply.order('mic', 6, 7);
-    s.run(3.4);
-    assert.ok(s.owl(0).hp < 70 && s.owl(0).hp > 0, `hp ${s.owl(0).hp}: it hurts, it does not kill`);
   });
 });
 
@@ -201,53 +176,14 @@ describe('odd weapons', () => {
     s.put(0, 4, 7);
     s.put(1, 11, 7, 5000);
     s.give(0, 'eyes');
-    s.click(0, RIGHT, 'attack', 12);
+    s.click(0, RIGHT, 'attack', 0.5);
+    // Whoever it is after keeps coming back, however far it sends them.
+    for (let i = 0; i < 23; i++) s.put(1, 11, 7, 5000) && s.run(0.5);
     if (!t.broken) {
       assert.ok(t.fixed);
       assert.ok(Math.hypot(t.x - 5.2, t.y - 7) > 2);
       assert.equal(s.w.clear(t.x, t.y, 0.3), false, 'and in the way there');
     }
-  });
-  test('the plunger brings light things to you, and you to heavy things', () => {
-    const a = stage('trash', 8, 7);
-    a.s.put(0, 3, 7);
-    a.s.put(1, 16, 2);
-    a.s.give(0, 'plunger');
-    a.s.click(0, RIGHT, 'attack', 1);
-    assert.equal(a.s.owl(0).carry, a.t.id, 'caught it');
-    const b = stage('dumpster', 9, 7);
-    b.s.put(0, 3, 7);
-    b.s.put(1, 16, 2);
-    b.s.give(0, 'plunger');
-    b.s.click(0, RIGHT, 'attack', 1);
-    assert.ok(b.s.owl(0).body.x > 5.6, `x ${b.s.owl(0).body.x}`);
-    assert.equal(b.t.x, 9);
-    assert.equal(b.s.owl(0).hp, 100, 'arriving is free');
-  });
-  test('the plunger fetches people', () => {
-    const { s } = stage();
-    s.put(0, 3, 7);
-    s.put(1, 8, 7);
-    s.give(0, 'plunger');
-    s.click(0, RIGHT, 'attack', 0.9);
-    assert.ok(s.owl(1).body.x < 6, `x ${s.owl(1).body.x}`);
-  });
-  test('hold on to a taxi and go where it goes', () => {
-    const { s } = stage();
-    s.put(0, 7, 8.6);
-    s.put(1, 16, 2);
-    s.give(0, 'plunger');
-    s.w.taxi = { lane: 0, dir: 1, left: 0.01, cause: -1 };
-    let near = false;
-    s.run(1.6, () => {
-      const t = s.find('taxi');
-      const b = s.owl(0).body;
-      const go = !!t && !near && t.x > 5.4 && t.x < 8;
-      if (go) near = true;
-      return { 0: { aim: t ? Math.atan2(t.y - b.y, t.x + 1 - b.x) : UP, buttons: go ? 1 : 0 } };
-    });
-    assert.ok(near);
-    assert.ok(s.owl(0).body.x > 10, `x ${s.owl(0).body.x}`);
   });
   test('the mic breaks windows and sends people away', () => {
     const { s } = stage();

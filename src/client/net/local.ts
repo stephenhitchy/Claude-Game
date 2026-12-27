@@ -3,12 +3,12 @@ import { weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { type Toy, toysOf } from '../../shared/sim/chaos/toys.ts';
 import type { Mayhem } from '../../shared/sim/mayhem.ts';
 import type { Lying } from '../../shared/sim/bot.ts';
-import type { Input } from '../../shared/sim/movement.ts';
+import { beneath, type Input } from '../../shared/sim/movement.ts';
 import type { Nav } from '../../shared/sim/nav.ts';
 import { FLAG_SAFE, STATUS, type RoundEvent, type TaxiRow } from '../../shared/sim/round.ts';
 import { movers } from '../../shared/sim/chaos/things.ts';
-import { footing, wallAt } from '../../shared/sim/ground.ts';
-import { carryAlong, snacks, stand, stateOf, type WorldView } from './game.ts';
+import { opaque, wallAt } from '../../shared/sim/ground.ts';
+import { carryAlong, platforms, ropeViews, snacks, stand, stateOf, waits, type WorldView } from './game.ts';
 import { showView } from '../shows.ts';
 import { ThingStore } from './things.ts';
 
@@ -35,7 +35,11 @@ export class LocalRound {
   private van: Snap['v'];
   private food: NonNullable<Snap['f']> = [];
   private foodAt = 0;
+  private pads: readonly number[] = [];
+  private padsAt = 0;
+  private padsOf: readonly number[] = [];
   private show: Snap['h'];
+  private ropes: Snap['ro'];
   private showAt = 0;
 
   constructor(
@@ -52,6 +56,8 @@ export class LocalRound {
     this.gravity = s.g ?? 1;
     this.ring = s.w;
     this.food = s.f ?? [];
+    this.pads = s.pd ?? [];
+    this.padsOf = waits(this.pads, [], []);
     this.store.apply(s.o ?? [], [], 0, true);
   }
   get over(): boolean {
@@ -69,12 +75,13 @@ export class LocalRound {
       this.clock += TICK_DT * 1000;
       const gear: Lying[] = [];
       for (const t of this.round.world.things.values()) if (t.spec.weapon && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
-      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways, toysOf(this.round.world.map)));
+      this.round.tick(this.think({ p: this.p, q: this.q, w: this.ring, ...(this.van ? { v: this.van } : {}), ...(this.ropes ? { ro: this.ropes } : {}), f: this.food }, this.loot, gear, this.round.tickCount, this.round.world.ways, toysOf(this.round.world.map)));
       const s = this.round.snapshot(false);
       this.onTick?.(s);
       if (s.l) this.loot = s.l;
       if (s.z) this.zones = s.z;
       if (s.f) [this.food, this.foodAt] = [s.f, this.clock];
+      if (s.pd) [this.pads, this.padsAt, this.padsOf] = [s.pd, this.clock, waits(s.pd, this.pads, this.padsOf)];
       this.store.apply(s.o ?? [], s.gone ?? [], this.clock, false);
       events.push(...(s.e ?? []));
       this.p = s.p;
@@ -83,30 +90,33 @@ export class LocalRound {
       this.gravity = s.g ?? 1;
       this.ring = s.w;
       this.van = s.v;
+      this.ropes = s.ro;
       [this.show, this.showAt] = [s.h, this.clock];
     }
     const { acc } = this;
-    const out = {
+    const out: { events: RoundEvent[]; world: WorldView } = {
       events,
       world: {
         map: this.round.world.map,
         loot: this.loot,
         zones: this.zones,
         food: snacks(this.food, this.clock - this.foodAt),
+        pads: platforms(this.round.world.map, this.pads, this.padsOf, this.clock - this.padsAt),
         gravity: this.gravity,
         prize: this.ring ?? null,
         show: showView(this.show, this.clock - this.showAt),
         van: this.van ?? null,
         taxi: this.warn,
         tick: this.round.tickCount + acc / TICK_DT,
-        floorAt: (x: number, y: number, z: number) => footing(this.round.world.solids, x, y, z).z,
+        floorAt: (x: number, y: number, z: number) => beneath({ solids: this.round.world.solids, size: this.round.world.map, open: true }, x, y, z).z,
         wallAt: (x: number, y: number, z: number) => wallAt(this.round.world.solids, x, y, z),
+        solidAt: (x: number, y: number, z: number) => opaque(this.round.world.solids, x, y, z),
         things: this.store.view(this.clock - TICK_DT * 1000 + acc * 1000, this.round.tickCount + acc / TICK_DT),
         owls: this.p.map((r, i) => {
           const k = this.q[i]!;
           return {
             slot: r[0], x: (r[1] + r[3] * acc) / 100, y: (r[2] + r[4] * acc) / 100, vx: r[3] / 100, vy: r[4] / 100, a: r[5] / 100,
-            dash: r[6] > 0, stun: r[8] > 0, safe: (r[10] & FLAG_SAFE) !== 0, away: false, score: r[9], cool: 0, combat: true, z: Math.max(0, (k[1] + k[2] * acc) / 100),
+            dash: r[6] > 0, stun: r[8] > 0, safe: (r[10] & FLAG_SAFE) !== 0, away: false, score: r[9], cool: 0, combat: true, z: (k[1] + k[2] * acc) / 100,
             hp: k[3], dead: k[9] / 1000, weapon: weaponFromCode(k[4]), charges: k[5], giant: !!(k[8] & STATUS.giant), item: null, itemCharges: 0, aim: k[7] / 100,
             taunting: !!(k[8] & STATUS.taunting), ticking: !!(k[8] & STATUS.ticking), ...stateOf(k), ground: 0,
           };
@@ -115,9 +125,10 @@ export class LocalRound {
     };
     // Guessing ahead must not guess anybody through a floor.
     const solids = this.round.world.map.tall ? [...this.store.solids, ...movers(this.round.world.map.layout, this.round.tickCount + acc / TICK_DT)] : this.store.solids;
-    stand(out.world.owls, solids);
+    stand(out.world.owls, solids, null, this.round.world.map);
     for (const o of out.world.owls) o.z = Math.max(o.z, o.ground ?? 0);
     carryAlong(out.world.owls, out.world.things);
+    if (this.ropes) out.world.ropes = ropeViews(this.ropes, [], 1, out.world.owls, 0, acc);
     return out;
   }
 }

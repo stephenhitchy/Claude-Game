@@ -39,8 +39,19 @@ const SHARE: Record<Quality, number> = { low: 0.3, medium: 0.65, high: 1 };
 const DECALS = 34;
 const CRACKS = 12;
 const STARS = 48;
-/** The camera never turns, so anything that faces it faces it for good. */
+/** What faces the camera, faces this way. */
 const TOWARD = new Quaternion().setFromEuler(new Euler(-ELEVATION, Math.PI / 4, 0, 'YXZ'));
+/** Where the audience is, as a turn and a tilt. Overhead it never moves. From behind somebody it is wherever they are not looking. */
+export const audience = { yaw: Math.PI / 4, tilt: ELEVATION };
+/** A soft pane of light is only a pane: turn it to whoever is looking. The panes are made facing the overhead camera. */
+export const pane = (m: Matrix4, wide: number, tall: number, x: number, y: number, z: number): Matrix4 =>
+  m.makeRotationY(audience.yaw - Math.PI / 4).scale(SIZE.set(wide, tall, wide)).setPosition(x, z, y);
+const SIZE = new Vector3();
+export function sitAt(yaw: number, tilt: number): void {
+  if (audience.yaw === yaw && audience.tilt === tilt) return;
+  Object.assign(audience, { yaw, tilt });
+  TOWARD.setFromEuler(new Euler(-tilt, yaw, 0, 'YXZ'));
+}
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const WHITE = new Color('#ffffff');
 

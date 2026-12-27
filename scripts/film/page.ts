@@ -1,17 +1,19 @@
 import { playEvent, unlock } from '../../src/client/audio.ts';
 import { conduct, rehearse } from '../../src/client/music/index.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
+import { drawWeapon } from '../../src/client/render/gear.ts';
 import { LocalRound, type Think } from '../../src/client/net/local.ts';
 import { Stage } from '../../src/client/render/stage.ts';
 import { Stage3 } from '../../src/client/render3d/stage3.ts';
 import { app } from '../../src/client/store.ts';
 import type { StageLike, StageSource } from '../../src/client/stageTypes.ts';
 import { TICK_DT } from '../../src/shared/constants.ts';
-import { BIRD_IDS, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
+import { BIRD_IDS, colorHex, HAT_IDS, type Look, OWL_COLORS } from '../../src/shared/looks.ts';
 import type { RoomView } from '../../src/shared/protocol.ts';
 import { Bot } from '../../src/shared/sim/bot.ts';
 import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import { CHAOS, type ChaosId } from '../../src/shared/sim/chaos/settings.ts';
+import { type WeaponId, WEAPONS } from '../../src/shared/sim/chaos/weapons.ts';
 import { phrase } from '../../src/shared/sim/chaos/words.ts';
 import { Hangout } from '../../src/shared/sim/hangout.ts';
 import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
@@ -23,6 +25,8 @@ import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
 import { type Clarity, clarity } from './clarity.ts';
 import { STAGED } from './staged.ts';
+import { gaze } from '../../src/client/gaze.ts';
+import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
 import { YARD_SCENES } from './yard.ts';
 import { hire, STUDIO } from './studio.ts';
@@ -44,9 +48,16 @@ export interface Shot {
   /** Follow this player, the way their own screen would. Left out, it is a TV. */
   you?: number;
   zoom: number;
+  /** From behind them, looking where a person playing them would: the way they are going, or at whoever they are fighting. */
+  camera?: 'behind' | 'above';
+  /** Degrees, to hold it still. */
+  yaw?: number;
+  pitch?: number;
   show?: StageSource['show'];
   /** Hold the 3D camera here: x, y, height, and tiles from top to bottom. */
   at?: { x: number; y: number; z: number; tall: number };
+  /** Stand here instead and look that way: x, y, height, then degrees round, down, and from top to bottom. */
+  eye?: { x: number; y: number; z: number; yaw: number; pitch: number; fov: number };
   /** 2D camera, in tiles. */
   look?: { x: number; y: number; zoom: number };
   /** No words over the picture. */
@@ -97,7 +108,7 @@ async function open(shot: Shot): Promise<unknown> {
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
   hire(birds);
-  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
+  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
   if (recipe) shot = { ...shot, map: recipe.street.w.map.id };
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
@@ -147,7 +158,7 @@ async function open(shot: Shot): Promise<unknown> {
   const wide = both ? shot.width / 2 : shot.width;
   const source = (): StageSource => ({
     scene: shot.room === 'title' ? 'title' : shot.room === 'lobby' ? 'lobby' : shot.you === undefined ? 'tv' : 'arena',
-    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
+    calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, camera: shot.camera ?? 'above', show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
   });
   const make = () => {
     const canvas = document.createElement('canvas');
@@ -169,8 +180,9 @@ async function open(shot: Shot): Promise<unknown> {
     const deep = await Stage3.open(canvas, source, () => {});
     deep.steady = true;
     // A film cannot start before the scenery has arrived.
-    if (shot.map === 'strip') await deep.ready('strip');
+    if (shot.map) await deep.ready(shot.map);
     if (shot.at) deep.hold = shot.at;
+    if (shot.eye) deep.stand = { ...shot.eye, yaw: (shot.eye.yaw * Math.PI) / 180, pitch: (shot.eye.pitch * Math.PI) / 180, fov: (shot.eye.fov * Math.PI) / 180, dist: 11 };
     stages.push(deep);
     look = () => {
       const c = shot.you === undefined ? null : clarity(deep, shot.you);
@@ -178,23 +190,70 @@ async function open(shot: Shot): Promise<unknown> {
     };
     const words = canvas.nextElementSibling as HTMLCanvasElement;
     words.style.cssText = canvas.style.cssText;
-    sheets.push([canvas, words]);
+    // A picture of a place has no names over it and nobody going BONK.
+    sheets.push(shot.eye && shot.bare ? [canvas] : [canvas, words]);
   }
   const out = document.createElement('canvas');
   out.width = shot.width;
   out.height = shot.height;
   const c = out.getContext('2d')!;
-  const feed: Array<{ at: number; joke: string }> = [];
+  const feed: Array<{ at: number; e: Extract<RoundEvent, { k: 'kill' }> }> = [];
   let headline: { at: number; text: string } | null = null;
   const called = (slot: number) => NAMES[slot] ?? 'Somebody';
 
   const hear = (e: RoundEvent) => {
     playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
     if (e.k === 'lastcall') lastCall = true;
-    if (e.k === 'say') headline = { at: now, text: e.line };
-    if (e.k !== 'kill' || !e.line) return;
-    const joke = e.line.replaceAll('{v}', called(e.p)).replaceAll('{k}', called(e.by)).replaceAll('{w}', phrase(e.what));
-    feed.push({ at: now, joke: joke.charAt(0).toUpperCase() + joke.slice(1) });
+    if (e.k === 'say') headline = { at: now, text: e.line.replaceAll('{v}', called(e.v ?? -1)).replaceAll('{k}', called(e.o ?? -1)) };
+    if (e.k === 'kill') feed.push({ at: now, e });
+  };
+  /** The game's own feed, near enough: who, with what, whom. */
+  const killed = (e: Extract<RoundEvent, { k: 'kill' }>, y: number) => {
+    const off = e.what === 'edge' || e.what === 'pit';
+    const bits: Array<{ text?: string; color?: string; gear?: WeaponId; fell?: boolean }> = [];
+    const tint = (slot: number) => `color-mix(in srgb, ${colorHex(lookOf(slot).color)} 62%, #fff)`;
+    if (e.by >= 0 && e.by !== e.p) bits.push({ text: called(e.by), color: tint(e.by) });
+    const how = off ? e.via : e.what;
+    if (how && how in WEAPONS && how !== 'wing') bits.push({ gear: how as WeaponId });
+    else if (how) bits.push({ text: how === 'wing' ? 'slap' : phrase(how).replace(/^(a|an|the|his|her) /, ''), color: '#c3cdf2' });
+    if (off) bits.push({ fell: true });
+    bits.push({ text: called(e.p), color: tint(e.p) });
+    c.font = '700 19px "Fira Sans", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const wide = bits.map((b) => (b.text ? c.measureText(b.text).width : 30));
+    let x = shot.width - 22 - wide.reduce((a, b) => a + b + 11, 0);
+    c.fillStyle = e.p === shot.you ? 'rgba(120,18,48,.88)' : 'rgba(10,14,34,.78)';
+    c.beginPath();
+    c.roundRect(x - 13, y - 17, shot.width - 9 - (x - 13), 34, 5);
+    c.fill();
+    bits.forEach((b, i) => {
+      if (b.text) {
+        c.fillStyle = b.color!;
+        c.fillText(b.text, x, y + 1);
+      } else if (b.gear) {
+        c.save();
+        c.translate(x + 15, y);
+        c.scale(21, 21);
+        c.rotate(-0.7);
+        c.translate(-0.45, 0);
+        drawWeapon(c, b.gear, 0.4);
+        c.restore();
+      } else {
+        c.strokeStyle = '#fff';
+        c.lineWidth = 3.4;
+        c.lineCap = c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(x + 15, y - 11);
+        c.lineTo(x + 15, y + 7);
+        c.moveTo(x + 8, y);
+        c.lineTo(x + 15, y + 8);
+        c.lineTo(x + 22, y);
+        c.stroke();
+      }
+      x += wide[i]! + 11;
+    });
+    c.textBaseline = 'alphabetic';
   };
   const words = (text: string, x: number, y: number, size: number, fill: string, align: CanvasTextAlign) => {
     c.font = `${size}px Anton`;
@@ -216,6 +275,15 @@ async function open(shot: Shot): Promise<unknown> {
       view.events.forEach(hear);
     }
     const mine = view.world.owls.find((o) => o.slot === shot.you);
+    if (mine && shot.camera === 'behind') {
+      const near = view.world.owls.filter((o) => o !== mine && o.dead <= 0).sort((a, b) => Math.hypot(a.x - mine.x, a.y - mine.y) - Math.hypot(b.x - mine.x, b.y - mine.y))[0];
+      const v = Math.hypot(mine.vx, mine.vy);
+      const want = shot.yaw !== undefined ? (shot.yaw * Math.PI) / 180 : near && Math.hypot(near.x - mine.x, near.y - mine.y) < 5 ? Math.atan2(near.y - mine.y, near.x - mine.x) : v > 1.5 && !mine.stun ? Math.atan2(mine.vy, mine.vx) : mine.stun ? gaze.yaw : mine.aim;
+      // Nobody turns their head any faster than this.
+      const by = Math.atan2(Math.sin(want - gaze.yaw), Math.cos(want - gaze.yaw));
+      gaze.yaw += now < 80 ? by : by * (1 - Math.exp((-3.4 * shot.speed) / shot.fps));
+      if (shot.pitch !== undefined) gaze.pitch = (shot.pitch * Math.PI) / 180;
+    }
     conduct({
       scene: shot.room ?? 'playing', since: now / 1000, lastCall, inside: false, dead: (mine?.dead ?? 0) > 0,
       door: mine ? Math.hypot(mine.x - DOOR.x, mine.y - DOOR.y) : 6, heat: (view.world.prize?.[6] ?? 0) >= 2 || view.world.van?.[0] === 1,
@@ -233,7 +301,7 @@ async function open(shot: Shot): Promise<unknown> {
       words('Now', wide + 20, 40, 26, '#fff', 'left');
     }
     if (!shot.bare) {
-      feed.filter((f) => now - f.at < 3600).slice(-3).forEach((f, i) => words(f.joke, shot.width - 22, 44 + i * 34, 21, '#fff', 'right'));
+      feed.filter((f) => now - f.at < 5000).slice(-5).forEach((f, i) => killed(f.e, 34 + i * 38));
       if (headline && now - headline.at < 2300) words(headline.text, shot.width / 2, shot.height - 46, 34, '#ffd45c', 'center');
     }
     return out.toDataURL('image/jpeg', 0.92);

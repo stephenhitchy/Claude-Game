@@ -1,3 +1,6 @@
+import type { SupplyId } from './supply.ts';
+import type { WeaponId } from './weapons.ts';
+
 /**
  * How silly a round is allowed to get. The host picks a preset and may adjust
  * single values. Every number here changes the simulation, so it travels with
@@ -106,5 +109,11 @@ export interface CombatRules {
   weapons?: number;
   /** How good the deliveries are, 0 to 0.5, if not decided by `weirdness`. */
   luck?: number;
+  /** How many weapons arrive, and how often. Balanced, unless told otherwise. */
+  supply?: SupplyId;
+  /** What the host has switched off. It does not turn up from anywhere. */
+  off?: readonly WeaponId[];
+  /** A second jump in the air. On, unless told otherwise. */
+  flap?: boolean;
 }
 export const MAYHEM_RULES: CombatRules = { health: HEALTH, respawn: RESPAWN, spawnShield: 2.2, damage: 1 };

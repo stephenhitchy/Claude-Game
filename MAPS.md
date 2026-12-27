@@ -86,4 +86,4 @@ Computer players see levers, bells and hollow walls (`toys.ts`) and cannot leave
 5. Five or six things to try, in `client/tips.ts`. They are shown before a round and while you wait to come back, best first.
 6. A scene for each trick in `scripts/film/tricks.ts`, what should happen in `tests/unit/demo.test.ts`, a caption in `scripts/portable/page.ts`.
 
-Limits that have bitten: a ledge needs to be about 1.4 wide for a bot to believe in it; steps up to 1.0 can be jumped; a corridor needs 1.3 between its walls; edges of holes go on quarters of a tile.
+Limits that have bitten: a ledge needs to be about 1.4 wide for a bot to believe in it; steps up to 1.9 can be jumped (2.1 at a stretch, 3.0 with a flap); a corridor needs 1.3 between its walls; edges of holes go on quarters of a tile.

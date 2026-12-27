@@ -41,7 +41,7 @@ export interface Body {
 export const stillBody = (): Body => ({ lift: 0, pitch: 0, roll: 0, spin: 0, tall: 1, wide: 1, ahead: 0, left: 0, lay: 0, limp: 0 });
 
 /** Things for the stage to put on screen where the owl is. */
-export type CueKind = 'slam' | 'thump' | 'skid' | 'stars' | 'papers' | 'sweat' | 'poof';
+export type CueKind = 'slam' | 'thump' | 'skid' | 'stars' | 'papers' | 'sweat' | 'poof' | 'flap';
 export interface Moment {
   t: number;
   dt: number;

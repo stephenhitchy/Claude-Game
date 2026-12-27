@@ -6,8 +6,9 @@ import { NOBODY } from './chaos/causes.ts';
 import { pickDeath } from './chaos/deaths.ts';
 import { Larder } from './chaos/food.ts';
 import { Highlights } from './chaos/highlights.ts';
-import { MAPS, type MapId, type StreetMap } from './chaos/maps.ts';
-import { Announcer, HEADLINES, type HumorId, type Tag } from './chaos/humor.ts';
+import { MAPS, type MapId, type Spot, type StreetMap } from './chaos/maps.ts';
+import { PAD } from './chaos/pads.ts';
+import { Announcer, type HumorId, type Tag } from './chaos/humor.ts';
 import { CHAOS, LIMITS, MAYHEM_RULES, type ChaosSettings, type CombatRules } from './chaos/settings.ts';
 import { VAN_PHASE } from './chaos/van.ts';
 import { ChaosWorld, type Blow, type Death, type Fighter } from './chaos/world.ts';
@@ -128,9 +129,11 @@ export class Mayhem implements Round {
       spill: (x, y, n, by, z) => this.scatter(x, y, n, NOBODY, by, z),
       food: (x, y, z, n) => this.feed(x, y, z, n),
       moved: () => this.settle(),
+      towed: (slot, by, what) => this.remark(slot, by, what),
     }, map);
     this.world.shows.plan(o.seconds, this.chaos.shows);
-    this.larder = new Larder(map.food, map.feast);
+    const on = ([x, y, z = 0]: Spot): Spot => [x, y, z + PAD.health.h];
+    this.larder = new Larder(map.food.map(on), map.feast && on(map.feast));
     for (const s of o.slots) this.addPlayer(s);
     for (let i = 0; i < 6; i++) this.spawnLoot(1);
   }
@@ -332,6 +335,7 @@ export class Mayhem implements Round {
       this.world.emit({ k: 'capture', id: p.id, p: winner, v: p.v, x: Math.round(p.x * 100), y: Math.round(p.y * 100) });
     }
     this.prize = null;
+    this.world.ring = null;
     this.prizeIn = this.vanNext ? VAN_GAP : PRIZE_GAP;
   }
   private drop(v: number, at?: { x: number; y: number; z: number }): void {
@@ -341,6 +345,8 @@ export class Mayhem implements Round {
       const x = Math.max(m, this.area.x) + this.rng() * (this.area.w - m);
       const y = Math.max(m, this.area.y) + this.rng() * (this.area.d - m);
       if (x > this.map.w - m || y > this.map.d - m || !isFree(x, y, 1, this.map.solids, this.map)) continue;
+      // Not on top of a drain. They open.
+      if (this.map.holes.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 1.1)) continue;
       // Level all the way round, and open to the sky it is about to arrive from.
       const z = this.map.tall ? this.level(x, y) : 0;
       if (z === null) continue;
@@ -349,9 +355,9 @@ export class Mayhem implements Round {
       // Furniture in the ring is cover at best and a bug at worst.
       let clutter = 0;
       for (const t of this.world.things.values()) if (!t.broken && (t.fixed || t.spec.mass >= BULKY) && !t.spec.slab && (Math.abs(t.z - z) < 1 || (!t.fixed && t.z > z)) && Math.hypot(t.x - x, t.y - y) < RING + 0.4 + t.spec.radius) clutter++;
-      // Nor should anything be on its way there by air.
-      for (const o of this.world.supply.orders) if (Math.hypot(o.x - x, o.y - y) < RING + 1) clutter++;
-      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 3 + 30;
+      // Two reasons to stand in one place is one too many. Rather that than a parcel in the middle of it, though.
+      for (const [px, py, pz = 0] of [...this.map.pads, ...this.map.food]) if (Math.abs(pz - z) < 1 && Math.hypot(px - x, py - y) < RING + PAD.item.r) clutter += 0.6;
+      const score = Math.min(4, ...far) - Math.max(0, Math.max(0, ...far) - 9) * 0.25 - clutter * 5 + 30;
       spots.push({ x, y, z, score });
     }
     // The best of them that anybody can get to. There are roofs with nothing on them but a view.
@@ -360,6 +366,7 @@ export class Mayhem implements Round {
     const spot = at ?? spots.sort((a, b) => b.score - a.score).slice(0, 8).find((s) => !ways || ways.far([hx, hy, hz], [s.x, s.y, s.z]) < Infinity);
     if (!spot) return;
     this.prize = new Prize(this.nextLoot++, spot.x, spot.y, v, spot.z);
+    this.world.ring = { x: spot.x, y: spot.y, r: RING };
     this.world.emit({ k: 'prize', id: this.prize.id, v, x: Math.round(spot.x * 100), y: Math.round(spot.y * 100) });
   }
   /** The floor under a whole ring, if it is all one floor. */
@@ -420,6 +427,16 @@ export class Mayhem implements Round {
     this.lose(f, Math.ceil(score / 2), d.by);
 
     const tags: Tag[] = [];
+    // What was on the other end of the rope is a better story than what they hit at the end of it.
+    const rope = world.tethers.story(f.slot);
+    if (rope && rope.by !== f.slot && rope.by === d.by) {
+      const direct = d.what === 'jet' || d.what === 'plunger';
+      if (killer && !direct) killer.stats.roped++;
+      if (rope.to === 'dog') tags.push('biscuit');
+      else if (!direct && (d.what === rope.to || ['taxi', 'van', 'cart', 'boulder', 'ball'].includes(d.what))) tags.push('outsourced');
+      else if (!direct && rope.high) tags.push('dangled');
+      else if (!direct && rope.owl) tags.push('leashed');
+    }
     if (starter === f.slot && chain >= 3) tags.push('loop');
     if ((incident?.victims.size ?? 0) >= 3) tags.push('multi');
     if (chain >= 5) tags.push('chainLong');
@@ -445,7 +462,7 @@ export class Mayhem implements Round {
     const by: Record<string, Tag> = {
       bouncer: 'door', fridge: 'fridge', taxi: 'taxi', van: 'van', statue: 'statue', sign: 'sign', can: 'can', tire: 'tire', raccoon: 'raccoon', peel: 'peel', hydrant: 'hydrant', fire: 'fire', edge: 'edge',
       boot: 'neighbour', pot: 'neighbour', toaster: 'neighbour', piano: 'piano', crate: 'crate', lid: 'lid', cart: 'cart', pit: 'pit', flytrap: 'flytrap', chandelier: 'chandelier', ghost: 'ghost', rock: 'rock', barrel: 'barrel', boulder: 'boulder', discoball: 'discoball', tumbleweed: 'tumbleweed', dice: 'dice', rotor: 'spinner', jib: 'spinner', signpost: 'spinner', mill: 'spinner', arm: 'spinner', radar: 'spinner', flipper: 'spinner', brush: 'spinner', teeth: 'shredder', press: 'press', dog: 'dog', magnet: 'magnet', armor: 'armor', gas: 'gas', shelf: 'shelf', door: 'slammed', floor: 'pit', hole: 'hole', flop: 'flop', soda: 'soda', mic: 'mic', disco: 'dance', balloons: 'floated', plunger: 'plunger', claw: 'claw', ball: 'ball', bass: 'bass', weir: 'weir', barge: 'barge', pool: 'pool', cannonball: 'splash', egg: 'egg', laser: 'laser', pigeon: 'pigeon', slipper: 'slipper', parcel: 'crate',
-      pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
+      jet: 'jet', pavement: 'pavement', wall: 'wall', duck: 'duck', pan: 'pan', bat: 'bat', wing: 'wing', sparks: 'shock', 'live puddle': 'shock',
     };
     // Bitten by something that has no business biting.
     const awake = world.causes.get(d.cause)?.kind === 'bite' && d.what !== 'raccoon';
@@ -455,8 +472,10 @@ export class Mayhem implements Round {
 
     const anim = pickDeath({ kind: d.kind, what: d.what, self, speed: d.speed, chain, airborne: height(f.body) > 0.4 }, this.flair, this.chaos.rareDeaths);
     const c = (n: number) => Math.round(n * 100);
+    // The edge did not do that by itself.
+    const sent = d.what === 'edge' || d.what === 'pit' ? world.causes.chain(d.cause).slice(0, -1).findLast((q) => q.kind !== 'event')?.what : undefined;
     world.emit({
-      k: 'kill', p: f.slot, by: d.by, what: d.what, n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
+      k: 'kill', p: f.slot, by: d.by, what: d.what, ...(sent ? { via: sent } : {}), n: chain, anim: anim.id, seed: Math.floor(this.flair() * 1e6), x: c(f.body.x), y: c(f.body.y), z: c(f.body.z),
       a: c(Math.atan2(f.body.vy, f.body.vx)), f: c(d.speed), line: announcer.comment(tags, { killer: !!killer }),
     });
     if (killer) {
@@ -466,24 +485,14 @@ export class Mayhem implements Round {
     t.dignity = Math.min(t.dignity, cert.dignity);
     this.films.died(this.tickCount, d.by, cert, d.what);
     if (this.deaths.length < LIMITS.deathRecords) this.deaths.push(cert);
-    this.headline(d, chain, starter === f.slot);
   }
 
-  private headline(d: Death, chain: number, loop: boolean): void {
-    const inc = this.world.causes.incident(d.cause);
-    if (!inc) return;
-    const killer = d.by >= 0 && d.by !== d.victim.slot ? this.world.fighters.get(d.by) : undefined;
-    const kind: keyof typeof HEADLINES | null =
-      loop && chain >= 3 ? 'loop'
-      : inc.victims.size >= 3 && inc.victims.size > inc.announced ? 'multi'
-      : chain >= 5 ? 'chain'
-      : inc.property >= 11_000 && !inc.announced ? 'property'
-      : killer && killer.stats.streak === 5 ? 'streak'
-      : null;
-    if (!kind || this.world.tick - this.headlineAt < secs(4)) return;
+  /** Somebody is on their way somewhere, and it was not their idea. Not every time: it is a crowded street. */
+  private remark(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void {
+    if (this.world.tick - this.headlineAt < secs(6)) return;
     this.headlineAt = this.world.tick;
-    inc.announced = inc.victims.size;
-    this.world.emit({ k: 'say', line: this.announcer.headline(kind) });
+    const line = this.announcer.comment([what], { killer: false });
+    this.world.emit({ k: 'say', line, v: slot, o: by });
   }
 
   /* ---------- reporting ---------- */
@@ -494,6 +503,8 @@ export class Mayhem implements Round {
       snap.l = this.loot.map((l): LootRow => (l.z > 0.05 ? [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v, Math.round(l.z * 100)] : [l.id, Math.round(l.x * 100), Math.round(l.y * 100), l.v]));
       if (!full) this.lootDirty = false;
     }
+    const pads = this.world.supply.rows(full);
+    if (pads) snap.pd = pads;
     const food = this.larder.rows(full);
     if (food) snap.f = food;
     if (this.prize) snap.w = this.prize.row();

@@ -3,7 +3,7 @@ import type { Toy } from './chaos/toys.ts';
 import { VAN, VAN_PHASE } from './chaos/van.ts';
 import { SHOW_IDS } from './chaos/shows.ts';
 import { weaponFromCode, type WeaponId } from './chaos/weapons.ts';
-import { BUTTON, type Input } from './movement.ts';
+import { BUTTON, type Input, SPENT } from './movement.ts';
 import type { Nav, Step } from './nav.ts';
 import type { RoundSnapshot, SnackRow } from './round.ts';
 
@@ -90,7 +90,11 @@ export class Bot {
       if (up) {
         // Falling: worth a flap if there is somewhere to be, or a long way down.
         const left = this.leap ? Math.hypot(this.leap.x - me[1] / 100, this.leap.y - me[2] / 100) : 0;
-        press = my[2] < 0 && (this.leap ? left > 0.5 : my[2] < -700);
+        // Held from the start, it is a glide. Let go and pressed again, it is a panic, so that is kept for when it is one.
+        const short = !!this.leap && my[2] < 0 && left > 0.5 && my[1] / 100 < this.leap.z + 0.25;
+        const over = !!ways?.hole(me[1] / 100, me[2] / 100, my[1] / 100);
+        press = this.leap ? left > 0.5 : my[2] < -700 || (over && my[2] < 0);
+        if ((short || (over && my[1] < 130 && my[2] < 0)) && this.sprung && ((my[11] ?? 0) & SPENT) === 0) press = false;
       } else if (this.want && !this.sprung && me[8] <= 0) {
         press = true;
         this.leap = this.want;
@@ -101,6 +105,8 @@ export class Bot {
     return press ? BUTTON.jump : 0;
   }
   private want: Step | null = null;
+  /** The last place that was definitely a floor. */
+  private firm: [number, number] | null = null;
   /** Where the food was, last anybody mentioned it. */
   private menu: readonly SnackRow[] = [];
   /** The best it has ever felt. Not a constant: rooms made for testing hand out less. */
@@ -150,6 +156,8 @@ export class Bot {
   }
 
   private cool = 0;
+  /** Ticks left on the handle of a plunger. */
+  private pumping = 0;
   /** Swing at whoever is close, throw ducks at whoever is not. */
   private fight(input: Input, snap: RoundSnapshot): Input {
     const me = snap.p.find((r) => r[0] === this.slot);
@@ -172,11 +180,23 @@ export class Bot {
     }
     const w = weaponFromCode(my[4]);
     let buttons = 0;
+    if (w !== 'plunger') this.pumping = 0;
+    // On the handle. Lets go when it feels full enough, which is a matter of temperament.
+    if (this.pumping > 0) return { ...input, dash: false, aim, buttons: --this.pumping > 0 ? BUTTON.alt : 0 };
     if (this.cool <= 0) {
       const full = (my[10] ?? -1) >= 0;
+      if (w === 'plunger' && !full && near > 1.4 && near < 15) {
+        // Ties two of them up, and then washes one.
+        const tied = snap.ro?.some((r) => r[1] === this.slot) ?? false;
+        if (tied || my[5] < 2) {
+          this.pumping = Math.round(9 + this.random() * 28);
+          this.cool = this.pumping + 24;
+          return { ...input, dash: false, aim, buttons: BUTTON.alt };
+        }
+      }
       if (full ? near < 7.5 : my[1] > 110 && my[2] !== 0 && !w ? near < 3.6 : this.tempted(w, near)) buttons |= BUTTON.attack;
       // Nothing to hand. Something will be.
-      else if (!full && !w && this.random() < 0.05) buttons |= BUTTON.interact;
+      else if (!full && !w && this.random() < 0.1) buttons |= BUTTON.interact;
       else if ((w === 'pan' || w === 'duck') && near > 3 && near < 7 && this.random() < 0.06) buttons |= BUTTON.alt;
       if (my[6] > 0 && this.random() < 0.05) buttons |= BUTTON.item;
       if (this.random() < 0.002) buttons |= BUTTON.taunt;
@@ -195,7 +215,7 @@ export class Bot {
       case 'disco':
         return near > 1.5 && near < 6;
       case 'plunger':
-        return near > 2 && near < 7.5;
+        return near > 1.4 && near < 10;
       case 'mic':
         return near < 4.4;
       case 'eyes':
@@ -312,10 +332,19 @@ export class Bot {
       this.detour -= Math.sign(this.detour) * dt;
     }
     // Look before walking. Leaping is different: that is on purpose.
-    if (ways && my && my[2] === 0 && !this.want && !this.leap && ways.hole(mx + Math.cos(a) * 0.8, my2 + Math.sin(a) * 0.8, mz)) {
-      const turn = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4].find((q) => !ways.hole(mx + Math.cos(a + q) * 0.8, my2 + Math.sin(a + q) * 0.8, mz));
-      a += turn ?? Math.PI;
-      dash = false;
+    if (ways && my && !this.want && !this.leap) {
+      const [vx, vy] = [me[3] / 100, me[4] / 100];
+      const hole = (x: number, y: number) => ways.hole(x, y, mz);
+      const drop = (q: number, far: readonly number[]) => far.some((r) => hole(mx + Math.cos(q) * r, my2 + Math.sin(q) * r));
+      if (my[2] === 0) {
+        if (!hole(mx, my2)) this.firm = [mx, my2];
+        // Where they are pointed, and where they are going anyway.
+        if (drop(a, [0.7, 1.3]) || hole(mx + vx * 0.22, my2 + vy * 0.22)) {
+          const turn = [0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4].find((q) => !drop(a + q, [0.7, 1.3]));
+          a = hole(mx + vx * 0.22, my2 + vy * 0.22) ? Math.atan2(-vy, -vx) : a + (turn ?? Math.PI);
+          dash = false;
+        } else if (dash && drop(a, [2, 3, 4])) dash = false;
+      } else if (this.firm && (hole(mx, my2) || hole(mx + vx * 0.4, my2 + vy * 0.4))) a = Math.atan2(this.firm[1] - my2, this.firm[0] - mx);
     }
     const pace = this.holding ? 0.25 : this.leap && Math.hypot(tx - mx, ty - my2) < 0.35 ? 0.2 : 1;
     return { x: Math.cos(a) * pace, y: Math.sin(a) * pace, dash };

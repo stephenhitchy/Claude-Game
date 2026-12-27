@@ -17,5 +17,5 @@ export interface RoundOptions {
 export const MODES: Record<ModeId, (o: RoundOptions) => Round> = {
   classic: (o) => new LastSlice(o),
   mayhem: ({ seconds, slots, seed, settings, map, health }) =>
-    new Mayhem({ ...(health ? { rules: { ...MAYHEM_RULES, health } } : {}), seconds, slots, seed, map, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks } }),
+    new Mayhem({ rules: { ...MAYHEM_RULES, ...(health ? { health } : {}), flap: settings.flap, supply: settings.supply, off: settings.off }, seconds, slots, seed, map, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks } }),
 };

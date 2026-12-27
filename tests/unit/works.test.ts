@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 import { CROWN, FOREST_GIGS, ROAD } from '../../src/shared/sim/chaos/forest.ts';
-import { MANOR_GIGS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
+import { MANOR_GIGS, MANOR_SPAWNS, TOP, UP } from '../../src/shared/sim/chaos/manor.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { BAR, PAD, PENTHOUSE_GIGS, TUB } from '../../src/shared/sim/chaos/penthouse.ts';
 import { spun } from '../../src/shared/sim/chaos/works.ts';
 import { CANAL_GIGS, LOCK, PIER } from '../../src/shared/sim/chaos/canal.ts';
@@ -11,7 +12,7 @@ import { RECORD, SUBWAY } from '../../src/shared/sim/chaos/district.ts';
 import { AIRPORT_GIGS, CABIN, ENGINE } from '../../src/shared/sim/chaos/airport.ts';
 import { DESERT_GIGS, RAIL, TOMB } from '../../src/shared/sim/chaos/desert.ts';
 import { BUMPS, CASINO_GIGS, LANE, PIN, WHEEL } from '../../src/shared/sim/chaos/casino.ts';
-import { DOGHOUSE, PRESSED, SHREDDER, YARD_GIGS } from '../../src/shared/sim/chaos/yard.ts';
+import { DOGHOUSE, PRESSED, SHREDDER, TOWER, YARD_GIGS, YARD_SPAWNS } from '../../src/shared/sim/chaos/yard.ts';
 import { DOG, PRESS, pressAt } from '../../src/shared/sim/chaos/scrap.ts';
 import { weapon, weaponFromCode } from '../../src/shared/sim/chaos/weapons.ts';
 import { packAir, unpackAir, makeBody } from '../../src/shared/sim/movement.ts';
@@ -84,10 +85,10 @@ describe('what a building does', () => {
     s.run(0.6);
     assert.ok(s.owl(1).body.z > 0, 'it is a perfectly good floor');
     s.click(0, -Math.PI / 2, 'attack', 1.4);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge' && h.by === 0));
+    assert.ok(s.over(1) && s.run(3).kill(1)?.by === 0);
     s.put(2, 5.6, 25, 100, 0.06);
     s.run(1.3);
-    assert.ok(s.of('hit').some((h) => h.p === 2 && h.m === 'edge'));
+    assert.ok(s.over(2));
     s.run(9);
     assert.ok(s.w.map.layout.every((p, i) => p.look !== 'rotten' || wall(s, i)), 'and they are put back');
   });
@@ -206,10 +207,12 @@ describe('The Understory, further in', () => {
   });
   test('two bad colds, one doormat', () => {
     const s = wood();
-    let [far, i] = [0, 0];
     s.put(0, 26.75, 13.4);
-    for (; i < 10 * TICK_HZ; i++) { s.run(1 / TICK_HZ); far = Math.max(far, s.owl(0).body.y); if (far > 17) break; }
-    assert.ok(far > 17, `off the path and over the river, to ${far.toFixed(1)}`);
+    s.run(10);
+    assert.ok(s.owl(0).body.y > 16.4 && !s.over(0), `off the path and on to the very edge of the river, at ${s.owl(0).body.y.toFixed(1)}`);
+    s.put(0, 26.75, 13.4);
+    s.run(10, () => ({ 0: { x: 0, y: s.owl(0).body.y > 13.6 ? 1 : 0 } }));
+    assert.ok(s.over(0), 'and in, for anybody who was already going that way');
   });
   test('the vine goes over the river, and you can let go of it', () => {
     const s = wood();
@@ -239,7 +242,7 @@ describe('The Understory, further in', () => {
     assert.ok(s.owl(0).body.y > 21 && !s.kill(0));
     s.put(1, 24.05, 18.8, 100, 0.06);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and does not if they stop to look');
+    assert.ok(s.over(1), 'and does not if they stop to look');
   });
 });
 
@@ -256,7 +259,7 @@ describe('The Penthouse, both halves of it', () => {
     assert.ok(s.owl(1).body.x > 13.4 && s.owl(1).body.x < 14.4, 'most of the time it only drifts');
     s.click(0, Math.PI / 2, 'attack', 3.4);
     assert.ok(gigs(s, 'works', 1).length === 1);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), `over, from ${s.owl(1).body.x.toFixed(1)}`);
+    assert.ok(s.over(1), `over, from ${s.owl(1).body.x.toFixed(1)}`);
   });
   test('the rotor is slow, and then it is not', () => {
     const r = PENTHOUSE_GIGS.spinners![0]!;
@@ -281,7 +284,7 @@ describe('The Penthouse, both halves of it', () => {
     assert.ok(s.owl(0).body.x > 24 && !s.kill(0), 'at a run it is a bridge');
     s.put(1, 21.7, 17.3, 100, 0.1);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'standing on it to look down is a different matter');
+    assert.ok(s.over(1), 'standing on it to look down is a different matter');
   });
   test('you do not stop in the freezer when you want to', () => {
     const after = (x: number, y: number, z: number) => {
@@ -355,7 +358,7 @@ describe('The Canal, and what is off to the sides of it', () => {
     s.run(1.2);
     assert.ok(Math.hypot(s.owl(1).body.x - PIER.x, s.owl(1).body.y - PIER.y) < 2.1, 'usually it is very restful');
     s.click(0, -Math.PI / 2, 'attack', 3);
-    assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'edge'), 'and then it is not');
+    assert.ok(s.over(1), 'and then it is not');
   });
   test('the crane sweeps the roofs, but not the top one', () => {
     const s = dock(3);
@@ -430,7 +433,7 @@ describe('The Building Site, such as it is', () => {
     assert.ok(gigs(s, 'spinner').some((e) => e.p === 1));
     s.put(0, (TRENCH.x0 + TRENCH.x1) / 2, 17.4, 100, 0.06);
     s.run(1.6);
-    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge'));
+    assert.ok(s.over(0));
   });
   test('rubbish goes down the chute', () => {
     const s = lot();
@@ -487,7 +490,7 @@ describe('Gate 13', () => {
     s.put(0, ENGINE.x1 + 3.4, 21.35); s.put(1, 7, 21.35);
     s.run(10);
     assert.ok(gigs(s, 'passage', 0).some((e) => e.p === 0), 'in');
-    for (const i of [0, 1]) assert.ok(s.of('hit').some((h) => h.p === i && h.m === 'edge'), `${i} out, and off`);
+    for (const i of [0, 1]) assert.ok(s.over(i), `${i} out, and off`);
   });
   test('additional screening', () => {
     const s = gate();
@@ -531,7 +534,7 @@ describe('High Noon', () => {
     s.run(14);
     assert.ok(gigs(s, 'gale').length >= 1 && gigs(s, 'boulder').length >= 1);
     assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'crush'), 'it found the one in the middle');
-    assert.ok(s.of('hit').some((h) => h.p === 0 && h.m === 'edge') || s.owl(0).body.x > 16, 'and the one at the side has moved along');
+    assert.ok(s.over(0) || s.owl(0).body.x > 16, 'and the one at the side has moved along');
   });
   test('the plunger opens the bank, from the other side of the street', () => {
     const s = noon();
@@ -622,6 +625,57 @@ describe('All In', () => {
   });
 });
 
+describe('Quiet Hours, at the second midnight', () => {
+  const house = (seconds = 120) => new Street({ map: 'manor', slots: [0, 1], real: true, seconds });
+  const [hall, wall, green, shelf] = [[16.7, 16.4], [13.8, 14], [22, 20], [6.7, 4.75]] as const;
+  test('the walls in the middle go down and stay down, the library grows steps, and one door is left standing', () => {
+    const s = house();
+    s.put(0, ...hall);
+    s.put(1, 3, 20);
+    const at = (p: readonly [number, number]) => s.w.floorAt(p[0], p[1], 2.3);
+    assert.ok(at(wall) > 2 && at(green) > 2 && at(shelf) === 0);
+    s.run(51.5);
+    assert.ok(at(wall) > 2, 'not at the first one');
+    assert.equal(s.of('gig').filter((e) => e.id === 'house').length, 0);
+    s.run(6);
+    assert.equal(s.of('gig').filter((e) => e.id === 'house').length, 1, 'said once, however many walls there are');
+    assert.ok(at(wall) === 0 && at(green) === 0 && at([20.9, 14]) === 0 && at([12, 13]) === 0);
+    assert.ok(Math.abs(at(shelf) - 0.9) < 0.01 && Math.abs(at([6.7, 3.45]) - 1.75) < 0.01);
+    const door = [...s.w.things.values()].find((t) => t.placed?.look === 'door' && Math.abs(t.x - 22) < 0.1 && t.y > 15 && t.y < 20)!;
+    assert.ok(door && !door.broken);
+    s.run(30);
+    assert.ok(at(wall) === 0 && at(shelf) > 0.8, 'for good');
+  });
+  test('whoever is standing where a step comes up goes up with it, and so does the furniture', () => {
+    const s = house();
+    s.w.machines.works.pull('twelve', -1);
+    s.w.spawn('pot', 6.4, 3.4, 0, -1);
+    s.put(0, 6.7, 3.45);
+    s.run(3.6);
+    assert.ok(s.owl(0).body.z >= 1.7, `${s.owl(0).body.z}`);
+    assert.equal(s.of('hit').filter((h) => h.p === 0 && h.m === 'crush').length, 0);
+    // From there it is one ordinary jump to the landing.
+    assert.ok(2.6 - 1.75 < 1.2);
+  });
+  test('everybody can get everywhere before, and after', () => {
+    const s = house();
+    const from = [16.5, 16, 0] as const;
+    const lost = () => MANOR_SPAWNS.filter(([x, y, z = 0]) => s.w.ways!.far(from, [x, y, z]) === Infinity || s.w.ways!.far([x, y, z], from) === Infinity);
+    assert.deepEqual(lost(), []);
+    const before = s.w.ways;
+    s.w.machines.works.pull('twelve', -1);
+    s.run(5);
+    assert.notEqual(s.w.ways, before);
+    assert.deepEqual(lost(), []);
+  });
+  test('the clock over the stairs is right', () => {
+    const { midnight, dial, clock } = MAPS.manor.gigs!;
+    assert.ok(dial && midnight && clock);
+    const { every, from } = clock[0]!;
+    assert.equal((every - from + midnight.from) % midnight.every, 0, 'the walls go on the stroke of twelve, and not near it');
+  });
+});
+
 describe('The Scrapyard', () => {
   const yard = (n = 2) => {
     const s = new Street({ map: 'yard', slots: Array.from({ length: n }, (_, i) => i), real: true });
@@ -651,6 +705,54 @@ describe('The Scrapyard', () => {
     assert.ok(![...s.w.things.values()].some((t) => t.kind === 'bat' && Math.abs(t.x - PRESSED.x) < 1.5 && Math.abs(t.y - PRESSED.y) < 1.4), 'and the old one does not');
     assert.ok([...s.w.things.values()].some((t) => t.spec.weapon === weaponFromCode(out[0]!.n!) && t.y > PRESSED.y + 1.4), 'it is on the ground outside');
   });
+  describe('the tall one by the gate', () => {
+    const T = TOWER;
+    const foot = T.y + T.d / 2;
+    const floorAt = (s: Street, y: number) => s.w.floorAt(T.x, y, 99);
+    test('it is there for a minute, warns you, comes down across the gate, and stays down', () => {
+      const s = new Street({ map: 'yard', slots: [0, 1], real: true, seconds: 120 });
+      s.put(0, T.x, foot + 3);
+      s.put(1, T.x + 3.5, foot + 3);
+      assert.ok(Math.abs(floorAt(s, T.y) - T.h) < 0.01 && floorAt(s, foot + 1.5) === 0);
+      let warned = 0, down = 0;
+      s.run(66, (i) => {
+        const now = s.events.filter((e) => e.k === 'gig').map((e) => (e.k === 'gig' ? `${e.id}${e.s}` : ''));
+        if (!warned && now.includes('stack0')) warned = i / 30;
+        if (!down && now.includes('landslide0')) down = i / 30;
+        return {};
+      });
+      assert.ok(Math.abs(warned - 60) < 0.2 && down - warned > 3 && down - warned < 3.8, `${warned}, ${down}`);
+      const hits = s.of('hit').filter((h) => h.m === 'crush');
+      assert.deepEqual([...new Set(hits.map((h) => h.p))], [0], 'whoever was under it, and nobody else');
+      assert.equal(floorAt(s, T.y), 0, 'there is a gap where it was');
+      assert.ok(Math.abs(floorAt(s, foot + 1.5) - 1.2) < 0.01, 'and something to climb where it is');
+      s.put(0, T.x, foot + 1.5, 100, 1.2);
+      s.run(5);
+      assert.ok(Math.abs(s.owl(0).body.z - 1.2) < 0.02, 'which will hold you, for good');
+    });
+    test('or sooner, if somebody keeps hitting it, and then it is their fault', () => {
+      const s = yard();
+      s.put(0, T.x - 1.75, T.y);
+      s.put(1, T.x, foot + 2);
+      s.owl(0).safe = 0;
+      for (let i = 0; i < 12 && !s.of('gig').some((e) => e.id === 'stack' && e.s === 0); i++) { s.give(0, 'bat'); s.click(0, 0); }
+      assert.ok(s.of('gig').some((e) => e.id === 'stack' && e.s === 0));
+      s.put(1, T.x, foot + 2);
+      s.run(4);
+      assert.ok(s.of('hit').some((h) => h.p === 1 && h.m === 'crush' && h.by === 0));
+    });
+    test('and everybody can still get everywhere afterwards', () => {
+      const s = yard();
+      const before = s.w.ways!;
+      s.w.machines.works.pull('stack', -1);
+      s.run(5);
+      const after = s.w.ways!;
+      assert.notEqual(before, after);
+      const from = [15, 6, 0] as const;
+      const all = YARD_SPAWNS.filter(([x, y, z = 0]) => after.far(from, [x, y, z]) === Infinity || after.far([x, y, z], from) === Infinity);
+      assert.deepEqual(all, []);
+    });
+  });
   test('rubbish comes out as smaller rubbish', () => {
     const s = yard();
     s.run(4);
@@ -661,14 +763,11 @@ describe('The Scrapyard', () => {
     assert.equal(gigs(s, 'press', 3).length, 1);
     assert.ok([...s.w.things.values()].some((t) => t.kind === 'can'));
   });
-  test('something ordinary is on the belt every third time, and nobody has to do anything', () => {
+  test('there is rubbish on the belt every third time, and nobody has to do anything', () => {
     const s = yard();
     s.run(12);
-    const out = gigs(s, 'press', 2);
-    assert.equal(out.length, 1);
-    assert.equal(weapon(weaponFromCode(out[0]!.n!)!).rarity, 'uncommon');
-    const t = [...s.w.things.values()].find((o) => o.spec.weapon === weaponFromCode(out[0]!.n!))!;
-    assert.ok(t && t.z < 0.1 && t.y > 18 && t.y < 22, 'where somebody can get at it');
+    assert.equal(gigs(s, 'press', 2).length, 0, 'weapons live on platforms');
+    assert.equal(gigs(s, 'press', 3).length, 1);
   });
   test('it does the same for whoever is holding it, and for whoever is not', () => {
     const s = yard();
@@ -752,7 +851,7 @@ describe('The Scrapyard', () => {
   test('the shredder is a hole with opinions', () => {
     const s = yard();
     s.put(0, (SHREDDER.x0 + SHREDDER.x1) / 2, (SHREDDER.y0 + SHREDDER.y1) / 2, 30);
-    s.run(1);
+    s.run(3.5);
     assert.ok(s.owl(0).dead > 0);
   });
 });

@@ -1,36 +1,75 @@
 import { LOOKS, type Job, lay, lip, mottle, worn } from './floors.ts';
 import { pick, rnd } from './city.ts';
-import { GLOSS, type Kit, lit, METAL } from './kit.ts';
+import { type Col, GLOSS, type Kit, lit, METAL } from './kit.ts';
 import { abs, floor, max, min, PI, sin, smooth, speck, tint, type V3 } from './sculpt.ts';
 
 /** What the scrapyard is made of. */
 const CARS = ['#c9566b', '#4a8ad0', '#ffb13b', '#3f9f8c', '#8a7ac8', '#e8e0d0', '#d8705a', '#5a8f5a', '#6f9fc8', '#c98a4a'];
 const RUST = ['#8a4f3a', '#a8603a', '#6a3f38'];
 
-/** One car, after something fell on it. Along x, its middle here, and flat on top so that the next one fits. */
-export function pancake(k: Kit, y: number, long: number, wide: number, h: number, col: string): void {
-  const shell = worn(tint(col, pick(RUST), 0.1 + 0.16 * rnd()), 0.35);
-  const [low, sill] = [h * 0.5, h * 0.74];
-  k.box(0, y + 0.03, 0, long - 0.06, low, wide - 0.04, { col: shell, r: 0.05, div: 0.85, surf: GLOSS });
-  // Where there were windows. There are bits of window.
-  k.box(0.06, y + low, 0, long * 0.74, sill - low + 0.02, wide - 0.2, { col: (x, _y, z) => tint('#1c1a30', '#7fc4e8', speck(x, 0, z, 7) > 0.72 ? 0.55 : 0.08), r: 0, div: 0.6, surf: [0.2, 0.1, 0, 0] });
-  for (const u of [-0.36, -0.02, 0.34]) for (const s of [-1, 1]) k.at([u * long, y + (low + sill) / 2, s * (wide / 2 - 0.07)], () => k.box(0, -(sill - low) / 2 - 0.02, 0, 0.09, sill - low + 0.05, 0.05, { col: shell, r: 0 }), { rz: (rnd() - 0.5) * 0.7 });
-  // The bonnet and the boot, folded over the edge.
-  for (const s of [-1, 1]) k.box(s * long * 0.43, y + low - 0.02, 0, long * 0.13, 0.12, wide - 0.1, { col: shell, r: 0, surf: GLOSS });
-  k.box(0, y + sill, 0, long - 0.1 - rnd() * 0.06, h - sill, wide - 0.06, { col: worn(tint(col, pick(RUST), 0.14 + 0.2 * rnd()), 0.35), r: 0.03, div: 0.8, surf: GLOSS });
+/** One car, after something fell on it: a bonnet that has buckled, a roof that has come down to meet the doors, and whichever wheels nobody wanted. Along x, its front at +x, its middle here. */
+export function pancake(k: Kit, y: number, long: number, wide: number, h: number, col: string, flat = false): void {
+  const rust = 0.08 + 0.3 * rnd() ** 2;
+  const shell = worn(tint(col, pick(RUST), rust), 0.4);
+  const dark = tint(tint(col, pick(RUST), rust + 0.12), '#1c1a30', 0.3);
+  const [sill, belt, roof] = [y + h * 0.12, y + h * (flat ? 0.86 : 0.56), y + h];
+  const [a, b] = [-long / 2, long / 2];
+  k.box(0, y + 0.02, 0, long * 0.9, h * 0.16, wide * 0.8, { col: '#1a1730', r: 0 });
+  // The body, in three, and none of the three agree about which way is forwards.
+  const part = (x0: number, x1: number, top: number, tilt: number, out: number, c: Col) => k.at([(x0 + x1) / 2, sill, 0], () => k.box(0, 0, (rnd() - 0.5) * 0.05, x1 - x0, top - sill, wide - out, { col: c, r: 0.05, surf: GLOSS }), { rz: flat ? tilt * 0.3 : tilt });
+  const bend = (n: number) => (rnd() - 0.5) * n;
+  part(a + 0.02, a + long * 0.3, belt - 0.02 - rnd() * 0.06, bend(0.12) + 0.03, 0.06, shell);
+  part(a + long * 0.28, b - long * 0.31, belt, bend(0.03), 0.02 + rnd() * 0.05, shell);
+  part(b - long * 0.33, b - 0.02, belt - 0.03 - rnd() * 0.07, bend(0.12) - 0.04, 0.07, shell);
+  // The bonnet has folded in the middle. So has the boot, or it has gone.
+  const fold = flat ? 0.04 : 0.1 + rnd() * 0.16;
+  for (const [x, t] of [[b - long * 0.24, fold], [b - long * 0.1, -fold]] as const) k.at([x, belt - 0.03, bend(0.06)], () => k.box(0, 0, 0, long * 0.155, 0.045, wide - 0.2, { col: dark, r: 0.01, surf: GLOSS }), { rz: t });
+  if (rnd() < 0.7) k.at([a + long * 0.15, belt - 0.02, 0], () => k.box(0, 0, 0, long * 0.24, 0.045, wide - 0.2, { col: dark, r: 0.01, surf: GLOSS }), { rz: bend(0.3), ry: bend(0.12) });
+  // What used to be windows, and what used to hold the roof up.
+  const cab = long * (0.44 + rnd() * 0.05);
+  const at = -long * 0.05 + bend(0.12);
+  k.box(at, belt - 0.02, 0, cab * 0.94, roof - belt - 0.03, wide * 0.8, { col: (x, py, z) => tint('#15132a', '#8fd0ea', speck(x * 1.4, py, z * 1.4, 7) > 0.74 ? 0.6 : 0.06), r: 0, div: 0.9, surf: [0.18, 0.1, 0, 0] });
+  for (const u of [-0.5, -0.06, 0.5]) for (const s of [-1, 1]) k.at([at + u * cab, (belt + roof) / 2, s * wide * 0.4], () => k.box(0, -(roof - belt) / 2, 0, 0.08, roof - belt, 0.06, { col: shell, r: 0 }), { rz: bend(0.9) });
+  k.at([at, roof - 0.075, bend(0.06)], () => k.box(0, 0, 0, cab + 0.12, 0.075, wide * 0.86, { col: shell, r: 0.03, surf: GLOSS }), { rz: bend(0.05), rx: bend(0.05) });
   for (const s of [-1, 1]) {
-    k.box(s * (long / 2 - 0.03), y + 0.1, 0, 0.09, 0.1, wide - 0.1, { col: '#c7cff2', r: 0, surf: METAL });
-    for (const z of [-1, 1]) if (rnd() < 0.75) k.box(s * (long / 2 - 0.01), y + 0.25, z * (wide / 2 - 0.2), 0.05, 0.11, 0.2, { col: s > 0 ? '#ffe9ae' : '#e8485e', r: 0, surf: lit(rnd() < 0.2 ? 0.7 : 0.04) });
-    // Arches, and nothing in them.
-    for (const x of [-0.29, 0.29]) k.box(x * long, y + 0.02, s * (wide / 2 - 0.02), 0.44, 0.24, 0.05, { col: '#17152a', r: 0 });
+    // Chrome, bent round whatever it met.
+    for (const z of [-1, 1]) k.at([s * (long / 2 - 0.02), sill + 0.05, z * wide * 0.23], () => k.box(0, 0, 0, 0.09, 0.1, wide * 0.48, { col: '#c7cff2', r: 0, surf: METAL }), { ry: z * s * (0.08 + rnd() * 0.2), rx: bend(0.1) });
+    for (const z of [-1, 1]) if (rnd() < 0.8) k.at([s * (long / 2 - 0.035), belt - 0.12, z * (wide / 2 - 0.2)], () => k.turned(0, 0, 0, [[0.095, 0], [0, 0.04]], { col: s > 0 ? '#ffe9ae' : '#e8485e', seg: 8, surf: lit(rnd() < 0.16 ? 0.75 : 0.05) }), { rz: -s * PI / 2 });
+    for (const x of [-0.31, 0.31]) {
+      k.box(x * long, y + 0.03, s * (wide / 2 - 0.03), 0.5, h * 0.4, 0.05, { col: '#120f22', r: 0 });
+      if (rnd() < 0.55) k.at([x * long, y + 0.21, s * (wide / 2 - 0.05)], () => {
+        k.turned(0, -0.05, 0, [[0.09, 0.03], [0.17, 0], [0.21, 0.03], [0.21, 0.12], [0.1, 0.13], [0, 0.12]], { col: '#2c2b42', seg: 9, surf: [0.92, 0, 0, 0] });
+        k.turned(0, 0.06, 0, [[0.1, 0], [0, 0.03]], { col: '#aab2d8', seg: 7, surf: METAL });
+      }, { rx: s * (PI / 2 + bend(0.3)), ry: 0 });
+    }
+    // One of the doors, not all the way shut.
+    if (rnd() < 0.3) k.at([at + bend(0.5), sill + 0.02, s * (wide / 2 - 0.01)], () => k.box(0, 0, s * 0.05, long * 0.26, belt - sill, 0.04, { col: dark, r: 0.01, surf: GLOSS }), { rx: s * (0.12 + rnd() * 0.3), ry: bend(0.16) });
+  }
+  k.box(b - 0.06, sill + 0.13, 0, 0.05, 0.13, wide * 0.4, { col: '#17152a', r: 0 });
+}
+/** On top of the last one, something you can walk on: bonnets and doors, beaten flat. */
+function lid(k: Kit, y: number, long: number, wide: number, col: string): void {
+  let x = -long / 2 + 0.03;
+  while (x < long / 2 - 0.05) {
+    const w = min(long / 2 - 0.03 - x, 0.5 + rnd() * 0.45);
+    k.box(x + w / 2, y - 0.09 - rnd() * 0.012, 0, w - 0.02, 0.085, wide - 0.04, { col: worn(tint(rnd() < 0.55 ? col : pick(CARS), pick(RUST), 0.15 + 0.2 * rnd()), 0.45), r: 0.02, div: 0.7, surf: GLOSS });
+    x += w;
   }
 }
 LOOKS.scrap = (j: Job) => {
   const { k, p, w, d, h } = j;
   const n = max(1, Math.round(h / 0.95));
+  // Lying down, the tall one is only somewhere to stand.
   const [long, wide] = w > d ? [w, d] : [d, w];
   k.at([0, 0, 0], () => {
-    for (let i = 0; i < n; i++) k.at([(i ? rnd() - 0.5 : 0) * 0.04, 0, 0], () => pancake(k, (i * h) / n, long - (i === n - 1 ? 0 : 0.05), wide, h / n, i === n - 1 ? p.paint ?? CARS[0]! : pick(CARS)), { ry: i % 2 ? PI : 0 });
+    for (let i = 0; i < n; i++) {
+      const top = i === n - 1;
+      const col = top ? p.paint ?? CARS[0]! : pick(CARS);
+      // Nobody lined them up. The one on the ground and the one you stand on are straighter than the rest.
+      const loose = top || !i ? 0.4 : 1;
+      k.at([(rnd() - 0.5) * 0.2 * loose, (i * h) / n, (rnd() - 0.5) * 0.16 * loose], () => pancake(k, 0, long * (0.93 + rnd() * 0.07), wide * (0.94 + rnd() * 0.08), h / n - (top ? 0.05 : 0), col, top), { ry: (i % 2 ? PI : 0) + (rnd() - 0.5) * 0.2 * loose, rz: top ? 0 : (rnd() - 0.5) * 0.05, rx: top ? 0 : (rnd() - 0.5) * 0.06 });
+      if (top) lid(k, h, long, wide, col);
+    }
   }, { ry: w > d ? 0 : PI / 2 });
   lip(j, 0.05);
 };

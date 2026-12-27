@@ -1,5 +1,5 @@
 import { rideAt } from '../../src/shared/sim/movement.ts';
-import { BUS, DOGHOUSE, PRESSED, SHREDDER, YARD, YARD_GIGS } from '../../src/shared/sim/chaos/yard.ts';
+import { BUS, DOGHOUSE, PRESSED, SHREDDER, TOWER, YARD, YARD_GIGS } from '../../src/shared/sim/chaos/yard.ts';
 import { dog, dogAsleep, lever, magnet, press, teeth } from './beasts2.ts';
 import { pick, reseed, rnd } from './city.ts';
 import { truss } from './district.ts';
@@ -34,9 +34,12 @@ export function yard(): Part[] {
     const r = hypot(x - DOGHOUSE.x, z - DOGHOUSE.y);
     const worn = smooth(DOGHOUSE.chain + 0.5, DOGHOUSE.chain - 0.3, r);
     const rut = smooth(0.35, 0.1, abs(r - DOGHOUSE.chain + 0.35));
-    const oil = smooth(0.62, 0.8, speck(x, 5, z, 0.8)) * (1 - worn) * (1 - old);
+    const oil = smooth(0.5, 0.72, speck(x, 5, z, 0.8)) * (1 - worn) * (1 - 0.5 * old);
+    // Rust runs off everything, and stays where it ran to.
+    const rust = smooth(0.52, 0.75, speck(x + 40, 9, z, 0.45)) * (1 - worn);
+    const pale = smooth(0.55, 0.8, speck(x, 21, z + 30, 0.3)) * (1 - worn) * (1 - oil);
     const tread = (1 - worn) * (1 - old) * smooth(0.16, 0.05, abs(abs(z - 21.7 + 0.3 * sin(x * 0.5)) - 0.55));
-    return tint(tint(tint(c, '#b0946a', 0.75 * worn), '#6f5638', 0.6 * rut), '#35304a', 0.5 * max(oil, 0.8 * tread));
+    return tint(tint(tint(tint(tint(c, '#9a5a3c', 0.42 * rust), '#b8a8a0', 0.4 * pale), '#b0946a', 0.75 * worn), '#6f5638', 0.6 * rut), '#2a2640', 0.72 * max(oil, 0.75 * tread));
   };
   lay(g, 0, 0, W, D, 0, 0.5, 0.5, () => dirt, { flat: true, gap: 0, sink: 0, div: 0.6, surf: [0.95, 0, 0, 0], skip: shape.skip });
   const clear = (x: number, z: number, m = 0.3) => shape.solid(x - m, z - m) && shape.solid(x + m, z + m) && !YARD.some((p) => p.size && !p.pit && (p.z ?? 0) < 0.3 && abs(x - p.x) < p.size.w / 2 + 0.15 && abs(z - p.y) < p.size.d / 2 + 0.15);
@@ -50,6 +53,28 @@ export function yard(): Part[] {
     stripe(14.95 + s * 1.05, 1.7 - 1.05 + 0.18 + i * 0.35, 0.15, 0.35, i % 2 ? '#1c2142' : '#ffcb45');
   }
   for (let i = 0; i < 20; i++) for (const z of [SHREDDER.y0 - 0.14, SHREDDER.y1 + 0.14]) stripe(SHREDDER.x0 + 0.15 + i * 0.3, z, 0.3, 0.22, i % 2 ? '#1c2142' : '#ff8a3c');
+  // Where the tall one goes when it goes. Somebody painted this, and then went and stood somewhere else.
+  {
+    const [z0, z1, half] = [TOWER.y + TOWER.d / 2 + 0.12, TOWER.y + TOWER.d / 2 + TOWER.h - 1.2, TOWER.w / 2 + 0.12];
+    const n = Math.round((z1 - z0) / 0.34);
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) stripe(TOWER.x + s * half, z0 + (i + 0.5) * 0.34, 0.2, 0.34, i % 2 ? '#1c2142' : '#ffcb45');
+    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) stripe(TOWER.x + s * 0.36, z0 + 0.75 + i * 1.35, 1.05, 0.24, '#ffcb45', 0.018, s * 0.72);
+  }
+  // Rain, most of a year of it, and what came out of the engines. It is the only thing here that shines.
+  for (let i = 0, made = 0; i < 400 && made < 26; i++) {
+    const [x, z, r] = [1 + rnd() * (W - 2), 1 + rnd() * (D - 2), 0.45 + rnd() * 0.85];
+    if (!clear(x, z, r * 1.25)) continue;
+    made++;
+    const oily = rnd() < 0.5;
+    const ring = (k: number, y: number) => Array.from({ length: 22 }, (_, q) => {
+      const a = (q / 22) * 2 * PI;
+      const e = r * k * (1 + 0.2 * sin(a * 2 + x * 3) + 0.13 * sin(a * 3 + z * 5) + 0.06 * sin(a * 7));
+      return [x + sin(a) * e * 1.25, y, z + cos(a) * e * 0.85] as V3;
+    });
+    g.poly(ring(1.12, 0.009), [0, 1, 0], { col: '#3a3044', surf: [0.5, 0, 0, 0] });
+    g.poly(ring(1, 0.013), [0, 1, 0], { col: oily ? '#1d1a36' : '#26305c', surf: [0.05, 0.45, 0, 0] });
+    if (oily) for (const [k, col] of [[0.72, '#3d2a5e'], [0.52, '#274a5e'], [0.34, '#5a4a34'], [0.2, '#1d1a36']] as const) g.poly(ring(k, 0.0135 + (1 - k) * 0.004), [0, 1, 0], { col, surf: [0.05, 0.5, 0, 0] });
+  }
   // Under the magnet, painted by somebody who had watched it work.
   const m = YARD_GIGS.magnet!;
   for (let i = 0; i < 28; i++) {
@@ -87,10 +112,10 @@ export function yard(): Part[] {
           const [y, h] = [-0.12 - (r + 1) * 0.6, 0.58];
           const col = pick(CARS);
           // Doors, wings, bonnets. All the way down.
-          e.box(u + (rnd() - 0.5) * 0.14, y, -0.16 + rnd() * 0.12, w - 0.06, h * 0.52, 0.5, { col: (_x, yy) => tint(tint(col, '#6a3f38', 0.35), '#141028', under(yy)), r: r < 3 ? 0.04 : 0, div: 2, surf: GLOSS });
+          e.box(u + (rnd() - 0.5) * 0.14, y, -0.16 + rnd() * 0.12, w - 0.06, h * 0.52, 0.5, { col: (_x, yy) => tint(tint(col, '#6a3f38', 0.35), '#141028', under(yy)), r: r < 2 ? 0.04 : 0, surf: GLOSS });
           e.box(u + (rnd() - 0.5) * 0.2, y + h * 0.5, -0.24, w * 0.7, h * 0.24, 0.5, { col: tint('#1c1a30', '#141028', under(y)), r: 0 });
           e.box(u + (rnd() - 0.5) * 0.2, y + h * 0.72, -0.18 + rnd() * 0.08, w - 0.2, h * 0.24, 0.5, { col: tint(tint(col, '#8a4f3a', 0.3), '#141028', under(y)), r: r < 2 ? 0.03 : 0 });
-          if (r < 5) for (const q of [-0.3, 0.3]) if (rnd() < 0.6) e.at([u + q * w, y + 0.15, 0.32], () => e.turned(0, 0, 0, [[0.1, 0], [0.1, 0.02], [0, 0.03]], { col: tint(pick(['#ffe9ae', '#e8485e', '#c7cff2']), '#141028', under(y)), seg: 6, surf: rnd() < 0.12 ? lit(0.8) : GLOSS }), { rx: PI / 2 });
+          if (r < 3) for (const q of [-0.3, 0.3]) if (rnd() < 0.6) e.at([u + q * w, y + 0.15, 0.32], () => e.turned(0, 0, 0, [[0.1, 0], [0.1, 0.02], [0, 0.03]], { col: tint(pick(['#ffe9ae', '#e8485e', '#c7cff2']), '#141028', under(y)), seg: 6, surf: rnd() < 0.12 ? lit(0.8) : GLOSS }), { rx: PI / 2 });
         }
       }
       if (len > 1.2) e.box(len / 2, -0.12, -0.1, len, 0.12, 0.34, { col: worn('#6a5f68', 0.3), r: 0.02, div: 0.7 });
@@ -102,9 +127,12 @@ export function yard(): Part[] {
   const sheets = (len: number, signs: ReadonlyArray<readonly [string, number, number, string, number]>) => {
     const n = Math.round(len / 0.95);
     for (let i = 0; i < n; i++) {
-      const [x, h, col] = [((i + 0.5) * len) / n, 2.5 + rnd() * 0.5, tint(pick(['#8f8ca4', '#7a8a9c', '#a07a6c', '#8a94a8']), '#8a4f3a', 0.3 * rnd())];
-      t.box(x, 0, -0.14, len / n - 0.01, h, 0.05, { col: (px, y, z) => tint(col, '#6a3828', 0.55 * smooth(0.5, 0.8, speck(px, y * 0.4, z, 3)) + 0.35 * smooth(0.5, 0, y)), r: 0, div: 0.6, surf: [0.6, 0.35, 0, 0] });
-      for (let q = 0; q < 5; q++) t.box(x - len / n / 2 + ((q + 0.5) * len) / n / 5, 0.02, -0.1, 0.07, h - 0.05, 0.05, { col: tint(col, '#ffffff', 0.12), r: 0, surf: [0.6, 0.35, 0, 0] });
+      const lean = rnd() < 0.3 ? (rnd() - 0.5) * 0.22 : (rnd() - 0.5) * 0.05;
+      const [x, h, col] = [((i + 0.5) * len) / n, 2.1 + rnd() * 1.1, tint(pick(['#8f8ca4', '#7a8a9c', '#a07a6c', '#8a94a8']), '#8a4f3a', 0.3 * rnd())];
+      t.at([x, 0, -0.14], () => {
+      t.box(0, 0, 0, len / n + 0.03, h, 0.05, { col: (px, y, z) => tint(col, '#6a3828', 0.55 * smooth(0.5, 0.8, speck(px, y * 0.4, z, 3)) + 0.35 * smooth(0.5, 0, y)), r: 0, div: 0.6, surf: [0.6, 0.35, 0, 0] });
+      for (let q = 0; q < 5; q++) t.box(-len / n / 2 + ((q + 0.5) * len) / n / 5, 0.02, 0.04, 0.07, h - 0.05, 0.05, { col: tint(col, '#ffffff', 0.12), r: 0, surf: [0.6, 0.35, 0, 0] });
+      }, { rz: lean, rx: rnd() < 0.2 ? -rnd() * 0.14 : 0 });
     }
     for (let u = 0.6; u < len; u += 2.8) t.box(u, 0, -0.26, 0.12, 2.9, 0.12, { col: '#4a3a3a', r: 0.01 });
     // Wire along the top, for keeping people out, or something in.
@@ -180,6 +208,14 @@ export function yard(): Part[] {
   const top = m.z + 3.5;
   truss(c, [a[0] - dx * 9.6, top + 0.2, a[1] - dz * 9.6], [z[0] + dx * 1.4, top + 0.2, z[1] + dz * 1.4], 0.2, '#e8485e');
   truss(c, [a[0] - dx * 9.6, 0, a[1] - dz * 9.6], [a[0] - dx * 9.6, top + 1, a[1] - dz * 9.6], 0.2, '#e8485e');
+  // Things that were on their way somewhere when he went home.
+  for (const [u, h, col, ry] of [[-6.6, 1.5, '#4a8ad0', 0.4], [-3.4, 2.1, '#ffb13b', 1.5]] as const) {
+    const [hx, hz] = [a[0] + dx * u, a[1] + dz * u];
+    c.at([hx, top - h, hz], () => {
+      for (const [x, zz] of [[0.75, 0.34], [-0.75, 0.34], [0.75, -0.34], [-0.75, -0.34]] as const) c.tube([[x, -0.35, zz], [0, h - 0.2, 0]], 0.022, { col: '#c7cff2', seg: 4, surf: METAL });
+      pancake(c, -1.05, 2.2, 1.15, 0.78, col);
+    }, { ry, rz: 0.1 });
+  }
   // The frame of the press, holding up the part that is not holding itself up.
   for (const s of [-1, 1]) c.box(PRESSED.x + s * 1.7, 2.2, PRESSED.y - 1.4, 0.3, 3.4, 0.3, { col: worn('#c9566b', 0.3), r: 0.02, div: 0.8, surf: METAL });
   c.box(PRESSED.x, 5.5, PRESSED.y - 1.4, 3.9, 0.4, 0.4, { col: worn('#c9566b', 0.3), r: 0.03, div: 0.8, surf: METAL });
@@ -188,7 +224,60 @@ export function yard(): Part[] {
   /* ---------- everything else that did not go ---------- */
   const far = kit('far');
   far.box(W / 2, -DOWN - 0.3, D / 2, 150, 0.3, 150, { col: (x, _y, zz) => tint('#2f2838', '#443a48', speck(x, 0, zz, 0.4)), r: 0, div: 3.4 });
-  for (let i = 0; i < 120; i++) {
+  /** What a car looks like from a long way off, whichever way up it is. */
+  const wreck = (col: Col | string) => {
+    far.box(0, 0.1, 0, 2.25, 0.36, 1.1, { col, r: 0 });
+    far.box(-0.12, 0.44, 0, 1.2, 0.34, 0.96, { col, r: 0 });
+    far.box(0, -0.02, 0, 1.8, 0.2, 1.16, { col: '#151229', r: 0 });
+    far.box(-0.12, 0.5, 0, 1.24, 0.2, 0.8, { col: '#151229', r: 0 });
+  };
+  /** To the nearest so many parts of a circle, because the same angle twice is half the price to send. */
+  const near = (v: number, n: number) => (Math.round((v / (2 * PI)) * n) / n) * 2 * PI;
+  /** Several years of not deciding. Only the side of it that anybody can see. */
+  const heap = (hx: number, hz: number, r: number, h: number, floorY: number) => {
+    const top = -DOWN + h;
+    far.turned(hx, -DOWN, hz, [[r * 0.86, 0], [r * 0.66, h * 0.2], [r * 0.4, h * 0.48], [r * 0.12, h * 0.74], [0, h * 0.78]], { col: (_x, y) => tint('#17132a', '#2c2238', smooth(-DOWN, top, y)), seg: 9 });
+    const [ix, iz] = [W / 2 - hx, D / 2 - hz];
+    const il = hypot(ix, iz);
+    for (let i = 0; i < r * h * 1.7; i++) {
+      const [a, u] = [rnd() * 2 * PI, rnd() ** 0.8];
+      const [dx, dz] = [sin(a), cos(a)];
+      if ((dx * ix + dz * iz) / il < -0.25 && u > 0.25) continue;
+      const y = -DOWN + h * (1 - u ** 1.15) * (0.9 + 0.16 * sin(a * 3 + hx)) - 0.2;
+      if (y < floorY) continue;
+      const haze = smooth(4, 26, max(-hx, -hz, hx - W, hz - D));
+      // A few dozen colours and not a thousand: it is a long way off, and it has to be sent.
+      const step = (n: number) => Math.round(n * 5) / 5;
+      const col = tint(tint(pick(CARS), '#8a4f3a', step(0.15 + 0.35 * rnd())), '#241c40', step(0.18 + 0.5 * haze + 0.2 * smooth(3, -3, y)));
+      far.at([hx + dx * u * r, y, hz + dz * u * r], () => wreck(col), { ry: near(a + (rnd() < 0.7 ? 0 : PI / 2) + (rnd() - 0.5) * 0.9, 24), rz: near((rnd() - 0.5) * 0.6, 40), rx: near(0.25 + (rnd() - 0.5) * 0.8, 40) });
+    }
+  };
+  // Along the back and the left, right up to the fence, and higher than it.
+  for (const [x, zz, r, h] of [[-5, -7.5, 8, 13], [6.5, -9, 9, 15.5], [17, -7.5, 7, 11.5], [27, -9.5, 9.5, 17], [38.5, -7, 8, 12.5], [-8.5, 5, 7.5, 12], [-9.5, 16, 9, 14.5], [-9, 27.5, 8, 10.5]] as const) heap(x, zz, r, h, 0.4);
+  // Across the drop on the other two sides, where they would be in the way if they were any taller.
+  for (const [x, zz, r, h] of [[48.5, 4, 9, 12.5], [50, 17, 10, 14], [47, 31, 8, 9.5], [35, 42, 8, 7.4], [21, 44, 9, 8], [5, 42.5, 8, 7]] as const) heap(x, zz, r, h, -DOWN - 1);
+  // A claw, with something in it, and a chimney that has never once been inspected.
+  truss(far, [-6.5, -DOWN, 11.5], [-6.5, 14.5, 11.5], 0.42, '#ffcb45');
+  truss(far, [-10.5, 13, 11.5], [2.2, 13, 11.5], 0.34, '#ffcb45');
+  far.box(-9.6, 11.6, 11.5, 1.5, 1.4, 1.3, { col: '#4a5288', r: 0 });
+  far.box(-5.4, 11.7, 12.2, 1.1, 1.2, 1.2, { col: '#e8453c', r: 0 });
+  far.box(-5.4, 12.1, 12.83, 0.9, 0.6, 0.04, { col: '#ffd58a', r: 0, surf: lit(0.8) });
+  far.tube([[1.4, 12.7, 11.5], [1.4, 9.2, 11.5]], 0.05, { col: '#c7cff2', seg: 4 });
+  for (let i = 0; i < 4; i++) far.at([1.4, 9.2, 11.5], () => far.box(0.34, -1.1, 0, 0.12, 1.15, 0.2, { col: '#8d97c8', r: 0 }), { ry: (i / 4) * 2 * PI });
+  far.at([1.4, 7.55, 11.5], () => wreck('#d8705a'), { ry: 0.5, rz: 0.32 });
+  for (const [x, zz, h, r] of [[31.5, -17, 21, 1.3], [35, -18.5, 17, 1.1]] as const) {
+    far.turned(x, -DOWN, zz, [[r * 1.5, 0], [r, h * 0.7], [r * 0.92, h + DOWN], [r * 1.12, h + DOWN + 0.2], [r * 1.12, h + DOWN + 0.7], [0, h + DOWN + 0.7]], { col: (_x, y) => (y > h - 4 && floor(y / 1.3) % 2 ? '#c94a5a' : tint('#4a3f5c', '#2a2444', speck(1, y, 2, 1))), seg: 14 });
+    for (let i = 0; i < 6; i++) far.box(x + sin(i * 1.05) * r * 1.14, h - 0.3, zz + cos(i * 1.05) * r * 1.14, 0.2, 0.24, 0.2, { col: '#ff4a5e', r: 0, surf: lit(1) });
+  }
+  // Somebody has to be able to see all this.
+  for (const [x, zz, ry] of [[-2.2, -1.6, PI / 4], [35.2, -1.8, -PI / 4], [-2.4, 21.5, 2.1]] as const) {
+    truss(far, [x, -DOWN, zz], [x, 7.6, zz], 0.2, '#5d6796');
+    far.at([x, 7.6, zz], () => {
+      far.box(0, 0, 0, 2.3, 1.1, 0.24, { col: '#3a4276', r: 0 });
+      for (const u of [-0.72, 0, 0.72]) for (const v of [0.28, 0.8]) far.box(u, v - 0.18, 0.13, 0.56, 0.38, 0.05, { col: '#fff2cc', r: 0, surf: lit(1) });
+    }, { ry, rx: 0.3 });
+  }
+  for (let i = 0; i < 50; i++) {
     const [x, zz] = [-10 + rnd() * (W + 26), -10 + rnd() * (D + 26)];
     if (x > -1.6 && zz > -1.6 && x < W + 1 && zz < D + 1) continue;
     const n = 1 + floor(rnd() * 5);
@@ -205,7 +294,8 @@ export function yard(): Part[] {
   for (let i = -9; i < 14; i++) for (let q = -9; q < 13; q++) {
     const [x, zz] = [W / 2 + (i - 2) * 6 + 0.6, D / 2 + (q - 2) * 6 + 0.6];
     const out = max(-x, -zz, x - W, zz - D);
-    if (out < 9 || out > 27 || rnd() < 0.1) continue;
+    // Only what shows between the heaps. The town stops where the smell starts.
+    if (out < 19 || out > 30 || rnd() < 0.35) continue;
     tower(far, x, zz, 3.8 + rnd() * 1.4, 3.8 + rnd() * 1.4, -DOWN, 5 + rnd() * 6, min(0.55, 0.12 + out / 60));
   }
   return finish('yard', parts, ['prop_dog', 'prop_dog_asleep', 'prop_magnet', 'prop_spin_teeth', ...YARD.flatMap((p, i) => (p.gives?.topples ? [`slab_${i}`] : []))]);

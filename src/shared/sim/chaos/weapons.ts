@@ -5,13 +5,13 @@
  */
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
-/** `color` is the beam it comes down in. `warn` is how long the street gets to look up. */
-export const RARITY: Record<Rarity, { name: string; color: string; warn: number }> = {
-  common: { name: 'Common', color: '#cfd8f5', warn: 0.6 },
-  uncommon: { name: 'Uncommon', color: '#6ff2cf', warn: 0.8 },
-  rare: { name: 'Rare', color: '#5fb8ff', warn: 1.1 },
-  epic: { name: 'Epic', color: '#c77dff', warn: 1.6 },
-  legendary: { name: 'Legendary', color: '#ffb52e', warn: 2.3 },
+/** `color` is the light round it, wherever it is. */
+export const RARITY: Record<Rarity, { name: string; color: string }> = {
+  common: { name: 'Common', color: '#cfd8f5' },
+  uncommon: { name: 'Uncommon', color: '#6ff2cf' },
+  rare: { name: 'Rare', color: '#5fb8ff' },
+  epic: { name: 'Epic', color: '#c77dff' },
+  legendary: { name: 'Legendary', color: '#ffb52e' },
 };
 /** Chances in a hundred, in the order of RARITIES, at a few settings of `weirdness`. */
 const ODDS: ReadonlyArray<readonly [number, readonly number[]]> = [
@@ -43,9 +43,12 @@ export interface WeaponSpec {
   category: 'standard' | 'questionable';
   /** Weapons go in the hand (left click). Items are used with Q. */
   slot: 'weapon' | 'item';
-  /** `stick` puts something on whatever is in front of you, `hook` pulls, `blare` is a cone of noise. */
-  primary: 'swing' | 'lob' | 'press' | 'stick' | 'hook' | 'blare';
-  secondary: 'throw' | 'waddle' | null;
+  /** `stick` puts something on whatever is in front of you, `tether` ties two things together, `blare` is a cone of noise. */
+  primary: 'swing' | 'lob' | 'press' | 'stick' | 'tether' | 'blare';
+  /** `pump` is held down, and does something when it is let go. The other two happen on the click. */
+  secondary: 'throw' | 'waddle' | 'pump' | null;
+  /** What the primary uses up, if not one. */
+  costs?: number;
   damage: number;
   /** Direct hit when thrown. */
   thrown: number;
@@ -119,13 +122,13 @@ export const WEAPONS = {
     range: 0, arc: 0, windup: 0.45, cooldown: 1.2, charges: 2, throwSpeed: 0, weight: 9, modes: ['mayhem'],
   },
   plunger: {
-    id: 'plunger', name: 'Plunger on a Rope', a: 'a plunger on a rope',
-    description: 'Sticks to anything. Whichever of you is lighter is about to travel.',
-    hint: 'Fire it at anything. The lighter one moves.',
-    counterplay: 'It is slow to line up. Stand behind a lamp post and let them have the lamp post.',
-    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'hook', secondary: null,
-    damage: 8, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0.3, shove: 0,
-    range: 8.5, arc: 0, windup: 0.16, cooldown: 0.85, charges: 6, throwSpeed: 0, weight: 10, modes: ['mayhem'],
+    id: 'plunger', name: 'The Double Plunger', a: 'a double plunger',
+    description: 'Two plungers. One rope. A legally complicated situation.',
+    hint: 'Click ties them to something nearby. Hold right click, let go: water.',
+    counterplay: 'Pull it tight and dash, twice. Or stand near somebody else\u2019s explosion.',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'tether', secondary: 'pump', costs: 2,
+    damage: 8, thrown: 0, kind: 'object', knockback: 0, lift: 0, stun: 0.12, shove: 9,
+    range: 12, arc: 0, windup: 0.14, cooldown: 0.7, charges: 8, throwSpeed: 36, weight: 10, modes: ['mayhem'],
   },
   soda: {
     id: 'soda', name: 'Shaken Soda', a: 'a shaken bottle of soda',

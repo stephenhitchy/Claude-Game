@@ -3,8 +3,9 @@ import { describe, test } from 'node:test';
 import { TICK_DT, TICK_HZ } from '../../src/shared/constants.ts';
 import type { Solid } from '../../src/shared/sim/arena.ts';
 import { ceiling, floorBetween, footing, OWL_HEIGHT, standable, topOf } from '../../src/shared/sim/ground.ts';
-import { along, movers } from '../../src/shared/sim/chaos/things.ts';
-import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
+import { along, movers, planned } from '../../src/shared/sim/chaos/things.ts';
+import { makeRng } from '../../src/shared/sim/rng.ts';
+import { MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { aloft, BUTTON, GLIDE_FALL, height, type Input, makeBody, type MoveEnv, packAir, RUN_SPEED, stepBody, unpackAir } from '../../src/shared/sim/movement.ts';
 import { RESPAWN } from '../../src/shared/sim/chaos/settings.ts';
 import { Street } from '../helpers/street.ts';
@@ -35,10 +36,10 @@ describe('jumping', () => {
     const { path } = running(2);
     const air = path.filter((p) => p.up);
     const [first, last] = [path.findIndex((p) => p.up), path.findLastIndex((p) => p.up)];
-    assert.ok(Math.max(...path.map((p) => p.z)) >= 1.3 && Math.max(...path.map((p) => p.z)) <= 1.5, 'height');
-    assert.ok(air.length / TICK_HZ > 0.62 && air.length / TICK_HZ < 0.76, `${(air.length / TICK_HZ).toFixed(2)} seconds`);
+    assert.ok(Math.max(...path.map((p) => p.z)) >= 1.8 && Math.max(...path.map((p) => p.z)) <= 2, 'height');
+    assert.ok(air.length / TICK_HZ > 0.83 && air.length / TICK_HZ < 0.95, `${(air.length / TICK_HZ).toFixed(2)} seconds`);
     const far = path[last + 1]!.x - path[first - 1]!.x;
-    assert.ok(far > 3.5 && far < 4, `${far.toFixed(2)} tiles`);
+    assert.ok(far > 4.6 && far < 5.1, `${far.toFixed(2)} tiles`);
   });
 
   test('lands on its feet, without a bounce and without slowing down', () => {
@@ -70,8 +71,8 @@ describe('jumping', () => {
       assert.equal(Math.max(...path.map((p) => p.z)) > 2.5, ok, `${late} ticks after the edge`);
     }
     // Pressed three ticks before landing, and let go again.
-    const { path } = run(world(), { x: 2, y: 5 }, 70, (i) => go(0, 0, i === 1 || i === 21 ? jump : 0));
-    assert.ok(path.slice(27).some((p) => p.z > 1), 'the early press waited for the ground');
+    const { path } = run(world(), { x: 2, y: 5 }, 70, (i) => go(0, 0, i === 1 || i === 26 ? jump : 0));
+    assert.ok(path.slice(31).some((p) => p.z > 1), 'the early press waited for the ground');
   });
 
   test('up like a shot and down more slowly, and slower still if you were sent', () => {
@@ -95,7 +96,62 @@ describe('jumping', () => {
     const { path } = run(world(), { x: 2, y: 5 }, 120, () => go(0, 0, jump));
     assert.equal(path.filter((p, i) => p.up && !path[i - 1]?.up).length, 1, 'holding it down does not bounce');
     const twice = run(world(), { x: 2, y: 5 }, 60, (i) => go(0, 0, i === 1 || i === 9 ? jump : 0));
-    assert.ok(Math.max(...twice.path.map((p) => p.z)) < 1.5);
+    assert.ok(Math.max(...twice.path.map((p) => p.z)) < 2);
+  });
+
+  describe('the panic flap', () => {
+    const on = { ...world(), flap: true };
+    const top = (path: Array<{ z: number }>) => Math.max(...path.map((p) => p.z));
+    const jumps = (at: number[], env: MoveEnv = on, hold = 1) => run(env, { x: 2, y: 5 }, 110, (i) => go(1, 0, at.some((t) => i >= t && i < t + hold) ? jump : 0));
+    const plain = top(jumps([20]).path);
+
+    test('is worth nearly half a jump, whenever it is pressed on the way up', () => {
+      for (const t of [24, 28, 33]) {
+        const more = (top(jumps([20, t]).path) - plain) / plain;
+        assert.ok(more > 0.4 && more < 0.52, `${t}: ${more.toFixed(2)} of a jump`);
+      }
+    });
+    test('happens once, and landing gives it back', () => {
+      assert.ok(top(jumps([20, 33, 40, 47, 54]).path) < plain * 1.55, 'not three times');
+      const { path } = jumps([20, 33, 75, 88]);
+      assert.ok(top(path.slice(70)) > plain * 1.4, 'and again after a landing');
+    });
+    test('holding the button is one jump and a glide, and never a flap', () => {
+      const { path, b } = run(on, { x: 2, y: 5 }, 40, (i) => go(1, 0, i >= 5 ? jump : 0));
+      assert.ok(top(path) < plain + 0.01 && !b.spent);
+    });
+    test('can be turned off, and Classic does not have it', () => {
+      assert.equal(top(jumps([20, 33], world()).path), plain);
+    });
+    test('saves a jump that fell short, and turns in the air', () => {
+      // The far roof is six tiles away. One jump does not get there.
+      const gap = { ...world(box(0, 0, 5, 40, 2.4), box(10.9, 0, 6, 40, 2.4)), flap: true };
+      const over = (flap: boolean) => {
+        let left = -1;
+        return run(gap, { x: 1, y: 5, z: 2.4 }, 90, (i, b) => {
+          if (left < 0 && b.x > 4.7) left = i;
+          return go(1, 0, left >= 0 && (i === left || (flap && i === left + 20)) ? jump : 0);
+        }).b;
+      };
+      assert.equal(over(false).z, 0);
+      assert.equal(over(true).z, 2.4);
+      const back = run(on, { x: 9, y: 5 }, 60, (i) => go(i < 14 ? 1 : -1, 0, i === 8 || i === 14 ? jump : 0)).path;
+      const same = run(on, { x: 9, y: 5 }, 60, (i) => go(i < 14 ? 1 : -1, 0, i === 8 ? jump : 0)).path;
+      assert.ok(back[30]!.x < same[30]!.x - 0.5);
+    });
+    test('waits for the stun to be over', () => {
+      const sent = (at: number) => {
+        const b = Object.assign(makeBody(5, 20), { z: 1, vx: 16, vz: 10, stun: 0.7 });
+        for (let i = 0; i < 60 && b.z > 0; i++) stepBody(b, go(-1, 0, i === at ? jump : 0), TICK_DT, { ...on, size: { w: 60, d: 40 } });
+        return b;
+      };
+      assert.ok(!sent(3).spent, 'not while it hurts');
+      assert.ok(sent(26).spent, 'and then yes');
+    });
+    test('the two together are not flying', () => {
+      const { path } = run(on, { x: 2, y: 5 }, 140, (i) => go(1, 0, i === 20 || i >= 33 ? jump : 0));
+      assert.ok(path.filter((p) => p.up).length / TICK_HZ < 1.6);
+    });
   });
 
   test('a jump never leaves over the railing, however hard it tries', () => {
@@ -110,7 +166,7 @@ describe('jumping', () => {
   });
 
   test('what is sent is enough to carry on from', () => {
-    const env = world(box(0, 0, 5, 40, 2));
+    const env = { ...world(box(0, 0, 5, 40, 2)), flap: true };
     const a = makeBody(4, 5);
     a.z = a.floor = 2;
     for (let i = 0; i < 90; i++) {
@@ -140,7 +196,7 @@ describe('floors', () => {
     assert.ok(run(env, { x: 3, y: 5 }, 40, () => go(1, 0)).b.x < 4.61, 'walked into');
     const { path } = run(env, { x: 3, y: 5 }, 40, (i) => go(1, 0, i === 5 ? jump : 0));
     assert.ok(path.some((p) => p.x > 5 && p.z === 1.2 && !p.up), 'jumped onto');
-    assert.ok(run(world(box(5, 0, 4, 10, 1.9)), { x: 3, y: 5 }, 60, (i) => go(1, 0, i === 5 ? jump : 0)).b.z === 0, 'too high to jump onto');
+    assert.ok(run(world(box(5, 0, 4, 10, 2.4)), { x: 3, y: 5 }, 60, (i) => go(1, 0, i === 5 ? jump : 0)).b.z === 0, 'too high to jump onto');
   });
 
   test('somebody walks under a bridge while somebody else stands on it', () => {
@@ -183,13 +239,36 @@ describe('floors', () => {
       let a = k;
       for (let i = 0; i < 400; i++) {
         if (i % 23 === 0) a += 1 + ((k * 7 + i) % 11) / 3;
-        stepBody(b, go(Math.cos(a), Math.sin(a), i % 31 < 14 ? jump : 0, i % 40 === 0), TICK_DT, { solids: [...solids, ...movers(layout, i)], gravity: 22, open: true, size: MAPS.yard });
+        stepBody(b, go(Math.cos(a), Math.sin(a), i % 31 < 14 ? jump : 0, i % 40 === 0), TICK_DT, { solids: [...solids, ...movers(layout, i)], gravity: 22, open: true, flap: true, size: MAPS.yard });
         for (const q of solids) {
           if (q.kind === 'circle') continue;
           const inside = b.x > q.x + 0.02 && b.x < q.x + q.w - 0.02 && b.y > q.y + 0.02 && b.y < q.y + q.d - 0.02;
           assert.ok(!inside || b.z >= topOf(q, b.x, b.y) - 0.3 || b.z + OWL_HEIGHT <= (q.z ?? 0) + 0.15, `inside something at ${b.x.toFixed(2)}, ${b.y.toFixed(2)}, ${b.z.toFixed(2)} (run ${k}, tick ${i})`);
         }
         assert.ok(b.z >= -1e-9 && b.x > 0 && b.y > 0 && b.x < MAPS.yard.w && b.y < MAPS.yard.d);
+      }
+    }
+  });
+
+  test('nor on any other map, and nobody gets out or gets stuck', () => {
+    for (const id of MAP_IDS) {
+      const map = MAPS[id];
+      const still = planned(map.layout);
+      const rng = makeRng(4);
+      for (let k = 0; k < 8; k++) {
+        const [x, y, z = 0] = map.spawns[k % map.spawns.length]!;
+        const b = makeBody(x, y);
+        b.z = b.floor = z;
+        let [a, best] = [rng() * 7, 0];
+        for (let i = 0; i < 450 && b.z > -1.5; i++) {
+          if (i % 20 === 0) a += (rng() - 0.5) * 3;
+          const solids = map.tall ? [...still, ...movers(map.layout, i)] : still;
+          stepBody(b, go(Math.cos(a), Math.sin(a), rng() < 0.45 ? jump : 0, rng() < 0.02), TICK_DT, { solids, gravity: 22, open: true, flap: true, size: map, tick: i });
+          best = Math.max(best, Math.hypot(b.x - x, b.y - y));
+          // A train may carry you off the end of the line. That is what the end of the line is for.
+          assert.ok(b.x > -0.01 && b.y > -0.01 && b.x < map.w + 1.2 && b.y < map.d + 1.2, `${id}: out at ${b.x.toFixed(1)}, ${b.y.toFixed(1)}`);
+        }
+        assert.ok(best > 2, `${id}: stayed at ${x}, ${y}`);
       }
     }
   });
@@ -367,10 +446,6 @@ describe('fighting on more than one floor', () => {
       const spot = s.w.freeSpot(0.6, 2.5);
       if (spot) assert.ok(standable(s.w.solids, ...spot, 0.5, s.w.map), JSON.stringify(spot));
     }
-    s.w.supply.order('eyes', 11, 1.2);
-    s.run(4);
-    const crate = [...s.w.things.values()].find((t) => (t.kind === 'crate' || t.kind === 'eyes') && t.x < 18);
-    assert.ok(crate && crate.z >= 2.4, 'a delivery to the roof');
     for (const f of s.w.fighters.values()) {
       s.w.hurt(f, { amount: 999, kind: 'wall', cause: -1, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'test' });
     }
@@ -381,7 +456,7 @@ describe('fighting on more than one floor', () => {
 
 describe('being hit', () => {
   /** An empty car park, so nothing gets in the way. */
-  const hit = (w: 'bat' | 'pan', hp: number) => {
+  const hit = (w: 'bat' | 'pan', hp: number, flap = false) => {
     const s = new Street({ chaos: { knockback: 1.15 } });
     s.w.things.clear();
     s.w.rebuildSolids();
@@ -396,10 +471,11 @@ describe('being hit', () => {
     let down = false;
     s.run(4, (i) => {
       const b = s.owl(1).body;
+      const back = flap && b.z > 0.6 && b.stun <= 0 && !b.spent;
       peak = Math.max(peak, b.z);
       if (peak > 1 && b.z <= 0) down = true;
       if (!down) far = b.x - 11.1;
-      return { 0: { aim: 0, buttons: i < 2 ? attack : 0 } };
+      return { 0: { aim: 0, buttons: i < 2 ? attack : 0 }, 1: { x: flap && b.z > 0.6 ? -1 : 0, buttons: back ? jump : 0 } };
     });
     return { peak, far };
   };
@@ -408,6 +484,15 @@ describe('being hit', () => {
     const [bat, pan] = [hit('bat', 100), hit('pan', 100)];
     assert.ok(bat.far > 11 && bat.peak > 2.5, `bat: ${bat.far.toFixed(1)} along, ${bat.peak.toFixed(1)} up`);
     assert.ok(pan.peak > 4.5 && pan.far < 5.5, `pan: ${pan.far.toFixed(1)} along, ${pan.peak.toFixed(1)} up`);
+  });
+
+  test('to the inch where it was before anybody could flap, and a flap does not undo it', () => {
+    // The owner likes the bat as it is. These are its numbers from before jumping changed.
+    const [bat, pan] = [hit('bat', 100), hit('pan', 100)];
+    assert.ok(Math.abs(bat.far - 15.1) < 0.15 && Math.abs(bat.peak - 3.6) < 0.1, `bat: ${bat.far.toFixed(2)}, ${bat.peak.toFixed(2)}`);
+    assert.ok(Math.abs(pan.far - 3.9) < 0.15 && Math.abs(pan.peak - 5.9) < 0.1, `pan: ${pan.far.toFixed(2)}, ${pan.peak.toFixed(2)}`);
+    const saved = hit('bat', 100, true);
+    assert.ok(saved.far > bat.far * 0.8 && saved.far < bat.far, `${saved.far.toFixed(1)} of ${bat.far.toFixed(1)}, flapping the other way`);
   });
 
   test('the more hurt you are, the farther you go', () => {

@@ -8,6 +8,7 @@ import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
+import { resting } from '../net/game.ts';
 import { game } from '../net/connection.ts';
 import { DANCE, FLOOR } from '../plan.ts';
 import { isCalm } from '../store.ts';
@@ -222,7 +223,13 @@ export function Minimap({ room }: { room: RoomView }) {
         }
         c.globalAlpha = 1;
       }
-      // Only what is worth crossing the street for.
+      // The platforms, always, and in the colour of what is on them when there is something on them.
+      for (const q of world.pads ?? []) {
+        const t = world.things?.find((v) => resting(q, v));
+        const w = t && thingSpec(t.kind).weapon;
+        dot(q.x, q.y, w ? 3.6 : 2.2, w ? RARITY[weapon(w).rarity].color : '#4a5590');
+      }
+      // Dropped ones only if they are worth crossing the street for.
       for (const t of world.things ?? []) {
         const w = thingSpec(t.kind).weapon;
         const rarity = w ? weapon(w).rarity : t.kind === 'crate' ? 'epic' : 'common';

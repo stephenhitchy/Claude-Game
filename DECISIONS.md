@@ -299,6 +299,51 @@ Three.js. He asked never to be shown one thing as another, so it is always label
 
 **88. Tests must be able to fail quickly.** One network test timed out on a slow machine and left a timer running, and GitHub waited forty minutes for it. Nothing a test starts may keep it alive once it has failed.
 
+**89. A flap is energy, not speed.** The second jump adds `PANIC`² to what is left of the first one's speed squared, so the top is in the same place whether you press early or late. Setting the speed
+outright would punish pressing early, and adding to it would reward mashing.
+
+**90. The bat's flight is pinned to the inch.** Jumping changed and he likes the bat, so a test holds the bat at 15.1 tiles and the pan at 5.9 up, the numbers from before. Launches never used `JUMP_SPEED`. A flap by somebody
+who was sent turns them less, and only gives them their feet back once they are slower than a run.
+
+**91. Fewer weapons, and the same odds.** Cutting the number by making good ones rarer would have kept the clutter and lost the fun. The cap, the wait, how long one lies there and how likely a repeat is are four separate
+numbers in one table, and none of them is `weirdness`. Rarity is still drawn first; a tier whose things have all just been loses the square root of what they lost, so a shelf with one thing on it (the duck)
+does not come up over and over, and the odds stay within five points of the table in WEAPONS.md.
+
+**92. A rope is a pull, not a chain.** One elastic limit between two points, solved once a tick, instead of a string of little weights. It is cheap (eight at once cost less than can be measured here, and 650 bytes an update), it cannot tangle, and the
+same function runs on the server and in the prediction of whoever is on it. What it cannot do is bend round a corner: a rope through a wall pulls you against the wall until it breaks. The sag and the hum are drawn.
+
+**93. Two dashes, not one.** Every escape he listed is there, but one dash is always ready, and a rope that ends as soon as you press Shift is not worth firing.
+
+**94. Between two owls each end gets 80% and not half.** Half each is right by weight and could not shift somebody standing still, whose feet are stronger than that. It was tried.
+
+**95. The camera behind you is a second lens, not a second game.** The rules still aim along the ground and know nothing about where anybody is looking. `Lens` has an eye or it does not, and everything that turned a place into a pixel carried on working. The
+overhead camera stays because he liked it, because the TV and the kill cam need it, and because it costs nothing to keep.
+
+**96. The models got their backs back.** A third of every model had been thrown away as invisible. Keeping it costs 1.6 to 2.4 MB a map as sent instead of 1.2, once, and 56 MB in the repository.
+
+**97. Going over the edge is the end of you.** You fall for 2.6 seconds, in full view, and then it counts, for whoever hit you last in this life, however long ago. A flap or a glide still saves you until you are below the
+kerb. It used to put you back on the street 60 damage poorer, which nobody was ever proud of. The fall comes out of the ten seconds, so it costs no extra waiting. A hard hit now tips you over a waist-high railing
+(`TIPS`), or the edge would only matter where there is no railing. Between computer players two thirds of knock-outs are now falls.
+
+**98. A kill feed and no box.** One line, top right: who, with what, whom. The jokes that used to fill the middle of the screen are on the death certificate, where people read them.
+
+**99. Everything worth having is on a platform that never moves.** Deliveries from the sky were an event, and also meant that nobody could learn a map. Now you can say "I'll take the roof, you take the gold one". The things that made
+deliveries interesting (which one, how good) are still drawn from the round's seed.
+
+**100. A cross and not a pizza.** Eight kinds of food were eight things to recognize while somebody is hitting you. One shape and one color, used for nothing else in the game.
+
+**101. One high ceiling, not a lid on every room.** People jump over the walls inside these buildings, so a lid on each room would be something they pass through. The hall faces inwards and has no back, so a camera that has been pushed
+outside still sees you and the overhead camera sees no roof at all.
+
+**102. When a map changes shape it stays changed.** The tower in The Scrapyard could have stood itself up again, like the bookcases do. Then nobody would have to notice. It warns, it falls, and for the rest of the round the way through is
+somewhere else. `gives: { on: 'fallen' }` is ground that is not there until something has come down on it.
+
+**103. Pictures of the maps are taken, not drawn live.** Thirteen maps are 2 MB each to look round. A picture is 60 KB, and it is a real round by the real renderer (`npm run previews`), so it cannot promise anything the map does not have. They are in the
+repository. **Take a new one when a map changes.**
+
+**104. The setup screen is dark, and guests can use it.** The old drawer had thirteen maps in one row, half of them off the edge. Pictures of a night look washed out on white. Everybody sees every choice as it is made, and guests can look round
+the maps while they wait, which changes nothing for anybody else.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

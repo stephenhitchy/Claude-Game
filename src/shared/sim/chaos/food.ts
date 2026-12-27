@@ -4,14 +4,15 @@ import type { SnackRow } from '../round.ts';
 import type { Spot } from './maps.ts';
 
 /**
- * How you get better: by eating something you found in the street. It is always
- * in the same places, and it comes back on a clock, so knowing where the pizza
- * is counts for something. Append only: the position is what is sent.
+ * How you get better: a green cross on a white platform (`pads.ts`). They are always
+ * in the same places, and they come back on a clock, so knowing where one is counts
+ * for something. Append only: the position is what is sent. It used to be pizza,
+ * which is why it is all about eating in here.
  */
 export const SNACKS = [
-  { id: 'slice', name: 'Slice of pizza', heal: 100, back: 20, first: 0 },
+  { id: 'slice', name: 'Health', heal: 100, back: 20, first: 0 },
   // Everything you have ever lost, on a plate. Worth crossing the street for, and everybody knows it.
-  { id: 'feast', name: 'The whole pizza', heal: 300, back: 32, first: 14 },
+  { id: 'feast', name: 'Full health', heal: 300, back: 32, first: 14 },
 ] as const;
 export type SnackId = (typeof SNACKS)[number]['id'];
 /** Out of a broken machine or a pizza truck: there until somebody eats it or this many seconds go by. */

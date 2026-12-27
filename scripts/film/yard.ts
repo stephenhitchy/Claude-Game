@@ -77,7 +77,38 @@ export const YARD_SCENES: Record<string, () => Staged> = {
   /** Off the highest thing there is, wings out, for as long as they last. */
   glide: yard(3, (s) => {
     s.put(0, 13, 0.8, 100, 4.9); s.put(1, 8, 5.6); s.put(2, 15, 6);
-  }, { 0: [wait(0.8), leap(9.2, 6.3, 3), wait(2)] }),
+  }, { 0: [wait(0.8), leap(6.6, 6, 3), wait(2)] }),
+  /** All of them at once, up and up again. Eight ways of making a scene about it. */
+  panic: yard(8, (s) => {
+    for (let i = 0; i < 8; i++) s.put(i, 1.6 + i * 1.02, 6.4);
+  }, Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i, [wait(0.5 + i * 0.12, { aim: Math.PI / 4 }), press(jump, Math.PI / 4), wait(0.3), press(jump, Math.PI / 4), wait(1.4), press(jump, Math.PI / 4), wait(0.3), press(jump, Math.PI / 4), wait(3)]]))),
+  /** A jump that was never going to make it, and the second thoughts that did. Then the one without the second thoughts. */
+  rescue: yard(3, (s) => {
+    s.put(0, 11.4, 2.5, 100, 2.4); s.put(1, 12.4, 2.5, 100, 2.4); s.put(2, 7, 7.2);
+  }, {
+    0: [wait(0.6), go(10.8, 3.4), (me, t) => (t > 0.15 && !aloft(me.body) ? null : { ...towards(me, 10.4, 9), buttons: t < 0.08 || (t > 0.62 && t < 1.4) ? jump : 0 }), wait(3)],
+  }),
+  /** What the platforms look like from the street: something on every one of them, somebody helping themselves, and the wait. */
+  shop: on('corner', 2, (s) => {
+    s.put(0, 5, 7.2, 150); s.put(1, 13.4, 9.6);
+    (['eyes', 'bat', 'plunger', 'mic'] as const).forEach((id, i) => s.w.supply.fill(s.w.supply.pads[i]!, i, id));
+    s.w.supply.idle = false;
+  }, { 0: [wait(1.6, { aim: 0 }), go(9, 7, 0.2), wait(1.6, { aim: 0.6 }), go(11.2, 10.4), wait(6, { aim: 0.2 })] }),
+  /** The tall one by the gate, a bat, and somebody standing where it says not to. */
+  stack: yard(4, (s) => {
+    s.put(0, 22.5, 6.6); s.put(1, 17.25, 3.25); s.put(2, 19.1, 6.9); s.put(3, 15.2, 5.2); s.give(1, 'bat');
+    (s.w.machines.works as unknown as { gates: Array<{ g: { slow?: number }; hp: number }> }).gates.find((g) => g.g.slow)!.hp = 5;
+  }, { 0: [wait(5.4, { aim: -2.62 }), go(21, 6.4, 0.2), leap(19, 6), wait(3)], 1: [wait(0.8, { aim: 0 }), press(attack, 0), wait(6)], 2: [wait(6)], 3: [wait(5)] }),
+  /** One bat, one edge, and a long time to think about it. Off the corner, off a tower, and into the canal. */
+  over: on('corner', 3, (s) => {
+    s.put(0, 9.6, 12.2, 100); s.put(1, 9.6, 11.25); s.put(2, 11.4, 9.6); s.give(1, 'bat'); s.give(2, 'pan');
+  }, { 1: [wait(0.9, { aim: Math.PI / 2 }), press(attack, Math.PI / 2), wait(6, { aim: Math.PI / 2 })] }),
+  tower: on('penthouse', 3, (s) => {
+    s.put(0, 35.2, 18.6, 100); s.put(1, 34.25, 18.6); s.put(2, 31.6, 17); s.give(1, 'bat');
+  }, { 1: [wait(0.9, { aim: 0 }), press(attack, 0), wait(6, { aim: 0 })] }),
+  splash: on('canal', 3, (s) => {
+    s.put(0, 10, 27.1, 100, 2); s.put(1, 10, 26.15, 100, 2); s.put(2, 12, 25, 100, 2); s.give(1, 'bat');
+  }, { 1: [wait(0.9, { aim: Math.PI / 2 }), press(attack, Math.PI / 2), wait(6, { aim: Math.PI / 2 })] }),
   /** Off the roof, and on to somebody. */
   flop: yard(4, (s) => {
     s.put(0, 12.6, 1.7, 100, 2.4); s.put(1, 12.6, 4.6); s.put(2, 13.4, 5.2); s.put(3, 15.4, 5.4);

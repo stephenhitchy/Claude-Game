@@ -1,7 +1,7 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
 import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, GRAVITY, height, HIGH, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, gone, GRAVITY, height, HIGH, LIP, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
   FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
@@ -14,19 +14,22 @@ import { Doorman } from './doorman.ts';
 import { Mascot } from './mascot.ts';
 import { CashVan, VAN } from './van.ts';
 import { MAPS, type Spot, type StreetMap } from './maps.ts';
+import { PAD } from './pads.ts';
 import { Nav } from '../nav.ts';
 import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
 import { Machines } from './gigs.ts';
 import { Shows } from './shows.ts';
 import { Supply } from './supply.ts';
-import { BIG, Tricks, type Hook } from './tricks.ts';
-import { weapon, WEAPON_IDS, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { Tethers } from './tether.ts';
+import { Washer } from './washer.ts';
+import { BIG, Tricks } from './tricks.ts';
+import { weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
-/** What the railing takes off you on the way past. A third of a fresh owl. */
-const OVERBOARD = 110;
+/** How long the way down is, in seconds, once there is no way back. */
+const PLUNGE = 2.6;
 /** The most that being knocked off a roof costs. Being up there has to be worth something to whoever is not. */
 const ROOF_FALL = 60;
 /** How much further you go for being nearly finished, sideways and upward. Fresh owls are heavier. */
@@ -77,6 +80,12 @@ export interface FighterStats {
   complaints: number;
   /** Health found lying about and put away. */
   eaten: number;
+  /** Tiles on the end of a rope that somebody else was in charge of, and the highest up on one. */
+  dragged: number;
+  hoisted: number;
+  /** People who went while they were on a rope of yours and it was not you who hit them, and the oddest thing you have tied anybody to. */
+  roped: number;
+  oddest: { rank: number; what: string };
   /** Damage and kills against each other slot. */
   against: Map<number, { damage: number; kills: number }>;
 }
@@ -88,6 +97,8 @@ export interface Fighter {
   away: boolean;
   /** Seconds until respawn; 0 when alive. */
   dead: number;
+  /** Seconds since they left the map, on the way down. 0 when there is something under them, or could be. */
+  plunge: number;
   safe: number;
   /** Seconds during which stuns barely work, so nobody gets juggled forever. */
   grit: number;
@@ -127,7 +138,8 @@ export interface Fighter {
   big: number;
   /** The cause of the belly flop in progress, or -1. */
   flop: number;
-  hook: Hook | null;
+  /** Seconds of pumping so far. 0 is nobody's hand on the handle, less is waiting for them to let go of the button. */
+  pump: number;
   clashed: number;
   /** The highest it has been since its feet were last on something, and when it may flop again. */
   peak: number;
@@ -195,6 +207,8 @@ export interface Thing {
   /** What is under it, and which arrangement of the street that was true for. */
   floor: number;
   rest: number;
+  /** Which platform it is waiting on, or -1. Nothing but a pair of wings moves it from there. */
+  pad: number;
 }
 /** Its footprint, if it has corners, and how tall it is. */
 export const rectOf = (t: Thing): { w: number; d: number } | undefined => t.placed?.size ?? t.spec.rect;
@@ -246,6 +260,8 @@ export interface WorldHooks {
   spill(x: number, y: number, n: number, by: number, z?: number): void;
   /** Something edible has come out of something, n times. */
   food(x: number, y: number, z: number, n: number): void;
+  /** Somebody is going a long way on the end of a rope. */
+  towed?(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void;
   /** A floor went, or came back. Anything lying on it should look down. */
   moved?(): void;
 }
@@ -265,7 +281,7 @@ interface Blast {
 const newStats = (): FighterStats => ({
   dealt: 0, taken: 0, kills: 0, deaths: 0, assists: 0, selfHarm: 0, suicides: 0, property: 0, swings: 0, hits: 0, airTicks: 0,
   topSpeed: 0, streak: 0, bestStreak: 0, bumps: 0, bumped: 0, taxis: 0, blasts: 0, taunts: 0, presses: 0, slips: 0, robbed: 0, ducked: 0, bowled: 0,
-  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, eaten: 0, against: new Map(),
+  hurled: 0, flops: 0, danced: 0, sewers: 0, complaints: 0, eaten: 0, dragged: 0, hoisted: 0, roped: 0, oddest: { rank: 0, what: '' }, against: new Map(),
 });
 
 /**
@@ -275,6 +291,8 @@ const newStats = (): FighterStats => ({
  */
 /** The way about each street before anything has happened to it. The same for everybody, every night. */
 const WAYS = new WeakMap<StreetMap, Nav>();
+/** The same, once whatever was going to come down has. Worked out at the start, because nobody wants to wait for it in the middle. */
+const AFTER = new WeakMap<StreetMap, Nav>();
 
 export class ChaosWorld {
   tick = 0;
@@ -298,6 +316,8 @@ export class ChaosWorld {
   readonly tricks = new Tricks(this);
   readonly block = new Block(this);
   readonly supply = new Supply(this);
+  readonly tethers = new Tethers(this);
+  readonly washer = new Washer(this);
   /** What only this street has. */
   readonly machines: Machines;
   /** The big ones: geese and worse. */
@@ -320,7 +340,14 @@ export class ChaosWorld {
   /** Counts every time the street is rearranged, so nothing has to look down more often than it needs to. */
   layoutTick = 0;
   private nav: Nav | null = null;
+  private navAfter: Nav | null = null;
+  /** Something big has come down, and the map is a different shape from here on. */
+  shifted = false;
   private navFor: Solid[] = [];
+  /** Tells the mode about somebody on a rope. */
+  towed(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void {
+    this.hooks.towed?.(slot, by, what);
+  }
   private readonly env: MoveEnv;
   private gone: number[] = [];
   private zonesDirty = true;
@@ -344,7 +371,10 @@ export class ChaosWorld {
     this.pits = map.layout.some((p) => p.pit);
     this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
     this.env.onSpring = (v) => this.bounced(v);
-    map.layout.forEach((p, id) => this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p));
+    map.layout.forEach((p, id) => {
+      this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p);
+      if (p.gives?.on === 'fallen') Object.assign(this.things.get(id)!, { broken: true, dirty: true });
+    });
     this.rebuildSolids();
     this.eventIn = this.nextEvent();
     this.machines = new Machines(this);
@@ -364,11 +394,11 @@ export class ChaosWorld {
     }
     const [x, y, z = 0] = this.spawns[slot % this.spawns.length]!;
     this.fighters.set(slot, {
-      slot, body: { ...makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), z, floor: z }, hp: this.rules.health, away: false, dead: 0,
+      slot, body: { ...makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), z, floor: z }, hp: this.rules.health, away: false, dead: 0, plunge: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, hook: null, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
+      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -384,13 +414,13 @@ export class ChaosWorld {
     f.away = away;
     f.swing = null;
     f.press = 0;
-    f.hook = null;
+    f.pump = 0;
     if (away) this.tricks.release(f);
     if (!away) f.safe = Math.max(f.safe, this.rules.spawnShield);
   }
   /** Can take part right now: hit, be hit, pick things up. */
   active(f: Fighter): boolean {
-    return !f.away && f.dead <= 0;
+    return !f.away && f.dead <= 0 && f.plunge === 0;
   }
   living(): Fighter[] {
     return [...this.fighters.values()].filter((f) => this.active(f));
@@ -409,8 +439,10 @@ export class ChaosWorld {
     if (this.floaty.left <= 0) this.floaty.scale = 1;
     this.env.gravity = this.gravity;
     this.env.tick = this.tick;
+    this.env.flap = this.rules.flap !== false;
     if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
 
+    this.tethers.step();
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
     this.collideFighters();
     this.stepTaxi();
@@ -456,6 +488,7 @@ export class ChaosWorld {
     // Diving is a dash with nothing under it.
     const dive = input.dash && wasUp && b.stun <= 0 && f.flop === NOBODY;
     this.surround(b);
+    this.env.pulls = this.tethers.pullsOn(f.slot);
     stepBody(b, f.press > 0 ? { ...input, dash: false } : input, DT, this.env);
     this.env.onImpact = undefined;
     if (this.burst) {
@@ -490,10 +523,7 @@ export class ChaosWorld {
       f.airTicks = 0;
       if (b.stun <= 0) f.thrown = NOBODY;
     }
-    if (b.x > this.map.w + 0.6 || b.y > this.map.d + 0.6 || this.sunk(b)) {
-      this.overboard(f);
-      return;
-    }
+    if (gone(b)) return this.overboard(f);
 
     if (f.ticking > 0) {
       f.ticking -= DT;
@@ -512,6 +542,7 @@ export class ChaosWorld {
     if (f.body.stun > 0) {
       f.swing = null;
       f.press = 0;
+      this.washer.drop(f);
       if (f.carry >= 0) this.tricks.release(f);
       return;
     }
@@ -521,8 +552,9 @@ export class ChaosWorld {
       return;
     }
     // With something in hand you swing it, wherever you are. With nothing, you have yourself.
-    if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && !f.hook && pressed & BUTTON.attack && this.tricks.flop(f)) return;
-    if (f.flop !== NOBODY) return;
+    if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
+    if (f.flop !== NOBODY) return this.washer.drop(f);
+    if (this.washer.work(f, buttons, pressed)) return;
     if (f.swing) {
       f.swing.left -= DT;
       if (f.swing.left <= 0) {
@@ -532,8 +564,10 @@ export class ChaosWorld {
       }
     } else if (f.cool <= 0 && f.press <= 0) {
       const w = this.wielded(f);
-      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null;
-      if (alt || buttons & BUTTON.attack) {
+      const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null && w.secondary !== 'pump';
+      // One left is not enough rope. It is enough water.
+      const short = f.hand !== null && f.hand.charges < (w.costs ?? 1);
+      if (alt || (buttons & BUTTON.attack && !short)) {
         f.swing = { left: alt ? 0.08 : w.windup, alt };
         f.cool = w.windup + w.cooldown;
         f.safe = 0;
@@ -570,9 +604,9 @@ export class ChaosWorld {
     if (w.primary === 'lob') this.toss(f, false);
     else if (w.primary === 'stick') {
       if (this.tricks.stick(f, w)) this.useUp(f);
-    } else if (w.primary === 'hook') {
-      this.tricks.hook(f, w);
-      this.useUp(f);
+    } else if (w.primary === 'tether') {
+      this.tethers.fire(f, w);
+      this.useUp(f, w.costs);
     } else if (w.primary === 'blare') {
       if (this.tricks.blare(f, w)) this.useUp(f);
     } else this.melee(f, w);
@@ -618,6 +652,8 @@ export class ChaosWorld {
       if (did) landed = true;
     }
     for (const t of [...this.things.values()]) {
+      // A platform is something you stand on, and what is on it stays there until somebody picks it up.
+      if (t.pad >= 0 || (t.fixed && t.spec.slab && t.spec.hp === Infinity && Math.abs(t.z + tallOf(t) - f.body.z) < LIP)) continue;
       if (t.held >= 0 || (t.spec.slab ? t.z - f.body.z > 1.3 : t.z - f.body.z > 2.6 || !this.reaches(f, t)) || t.z + tallOf(t) < f.body.z - 0.1 || (t.broken && !t.spec.stands) || !this.inArcThing(f, t, range, w.arc)) continue;
       if (this.causes.spent(t.cause)) continue;
       const cause = this.causes.add('hit', w.id, NOBODY, act, this.tick, t.kind);
@@ -662,8 +698,8 @@ export class ChaosWorld {
     return this.inArc(f, t.x, t.y, t.spec.radius, range, arc);
   }
 
-  private useUp(f: Fighter): void {
-    if (!f.hand || --f.hand.charges > 0) return;
+  useUp(f: Fighter, n = 1): void {
+    if (!f.hand || (f.hand.charges -= n) > 0) return;
     this.emit({ k: 'fx', id: 'snap', x: c100(f.body.x), y: c100(f.body.y) });
     f.hand = null;
   }
@@ -705,6 +741,7 @@ export class ChaosWorld {
         t.bounces = this.chaos.ricochets;
         t.charges = f.hand.charges - 1;
         if (n > 1 && i > 0) t.charges = 0;
+        t.ttl = this.supply.waits(f.hand.id);
       }
       this.emit({ k: 'toss', p: f.slot, w: weaponCode(w.id as WeaponId), id: t.id });
     }
@@ -724,7 +761,7 @@ export class ChaosWorld {
     f.decision = 'pressing the button';
     const cause = this.causes.add('press', 'button', f.slot, NOBODY, this.tick);
     if (--f.item.charges <= 0) f.item = null;
-    this.odd(pickOddity(this.rng, this.chaos, true), f.slot, cause);
+    this.odd(pickOddity(this.rng, this.chaos, true, this.rules.off), f.slot, cause);
   }
   odd(id: keyof typeof ODDITIES, slot: number, cause: number): void {
     this.emit({ k: 'odd', id, p: slot });
@@ -768,6 +805,7 @@ export class ChaosWorld {
     t.vz = 3;
     t.charges = h.charges;
     t.mut = h.mut;
+    t.ttl = this.supply.waits(h.id);
   }
   private dropHeld(f: Fighter): void {
     if (f.hand) this.dropGear(f, f.hand);
@@ -808,7 +846,6 @@ export class ChaosWorld {
       b.vy = (h.dy / len) * v;
       b.dash = 0;
       t.flop = NOBODY;
-      t.hook = null;
       t.thrown = h.cause;
       t.thrownFrom = { x: b.x, y: b.y, tick: this.tick };
       t.stats.topSpeed = Math.max(t.stats.topSpeed, v);
@@ -861,18 +898,19 @@ export class ChaosWorld {
    * Who answers for this? Whoever last acted in the chain; failing that,
    * whoever shoved the victim into it a moment ago.
    */
-  private creditFor(t: Fighter, cause: number): number {
+  private creditFor(t: Fighter, cause: number, within = 3): number {
     const by = this.causes.credit(cause);
-    if (by !== NOBODY) return by;
-    let best = NOBODY;
-    let when = this.tick - secs(3);
+    // Off the edge it is whoever hit them last, even if they then did the rest themselves.
+    if (by !== NOBODY && !(by === t.slot && within === Infinity)) return by;
+    let best = by;
+    let when = this.tick - within * TICK_HZ;
     for (const [slot, r] of t.recent) if (slot !== t.slot && r.tick > when) [best, when] = [slot, r.tick];
     return best;
   }
 
-  private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }): void {
+  private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }, within = 3): void {
     if (t.dead > 0) return;
-    const by = this.creditFor(t, how.cause);
+    const by = this.creditFor(t, how.cause, within);
     const helpers = new Set(this.causes.hands(how.cause));
     for (const [slot, r] of t.recent) if (this.tick - r.tick < secs(6) && r.damage >= 10) helpers.add(slot);
     helpers.delete(by);
@@ -901,7 +939,7 @@ export class ChaosWorld {
     this.tricks.release(t);
     t.float = t.dance = t.big = 0;
     t.flop = NOBODY;
-    t.hook = null;
+    t.pump = 0;
     t.swing = null;
     t.press = 0;
     t.ticking = 0;
@@ -925,7 +963,7 @@ export class ChaosWorld {
     const z = this.floorAt(best[0], best[1], best[2] ?? 0);
     f.body = { ...makeBody(best[0], best[1], Math.atan2(this.map.d / 2 - best[1], this.map.w / 2 - best[0])), z, floor: z };
     f.peak = f.stood = z;
-    f.flopRest = 0;
+    f.plunge = f.flopRest = 0;
     f.hp = this.rules.health;
     f.safe = this.rules.spawnShield;
     f.grit = f.cool = f.itemCool = f.ticking = 0;
@@ -942,18 +980,35 @@ export class ChaosWorld {
   }
 
   /**
-   * Off the end of the street. It hurts, and if there is not enough of you left
-   * for that, it is the end. Otherwise what goes over the railing lands in the
-   * drains, and everything down there is one sewer.
+   * Off the end of the street, and past the point where wings are any use. They go down for as long as it takes to think
+   * about it, and then that is the end of them, however well they were. Whoever hit them last did it, however long ago.
    */
   private overboard(f: Fighter): void {
     const b = f.body;
-    const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
-    const cause = this.causes.add('crash', this.sunk(b) ? 'pit' : 'edge', NOBODY, f.thrown, this.tick);
-    this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: c100(b.z) });
-    if (f.safe <= 0) this.hurt(f, { amount: this.map.drop ?? OVERBOARD, kind: 'edge', cause, dx: b.vx || 1, dy: b.vy, knock: 0, lift: 0, stun: 0, key: 'edge' });
-    if (f.dead > 0) return;
-    this.block.wash(f, cause);
+    if (f.plunge === 0) {
+      const [x, y] = [Math.min(b.x, this.map.w), Math.min(b.y, this.map.d)];
+      this.emit({ k: 'fx', id: 'over', x: c100(x), y: c100(y), z: 0, p: f.slot });
+      f.decision = 'looking down';
+      f.swing = null;
+      f.press = f.float = f.dance = f.ticking = 0;
+      f.flop = NOBODY;
+      this.washer.drop(f);
+      this.tricks.release(f);
+    }
+    f.plunge += DT;
+    if (f.plunge < PLUNGE) return;
+    const cause = this.causes.add('crash', b.x > this.map.w || b.y > this.map.d ? 'edge' : 'pit', NOBODY, f.thrown, this.tick);
+    const by = this.creditFor(f, cause, Infinity);
+    const left = Math.max(1, Math.round(f.hp));
+    f.stats.taken += left;
+    const a = by >= 0 && by !== f.slot ? this.fighters.get(by) : undefined;
+    if (a) {
+      a.stats.dealt += left;
+      this.against(a, f.slot).damage += left;
+    }
+    this.kill(f, { cause, kind: 'edge', speed: Math.hypot(b.vx, b.vy) }, Infinity);
+    // The fall comes out of the ten seconds. Nobody is made to wait twice.
+    f.dead = Math.max(1, f.dead - PLUNGE);
   }
 
   /** The wall that somebody has just left through, and how fast. */
@@ -1084,7 +1139,7 @@ export class ChaosWorld {
       id, kind, spec, x, y, z, vx: 0, vy: 0, vz: 0, a: 0, hp: spec.hp * this.chaos.toughness, fixed, broken: false, cause: NOBODY,
       ttl: spec.ttl ?? Infinity, fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
       mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, held: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
-      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1,
+      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1,
     };
     this.things.set(id, t);
     return t;
@@ -1111,6 +1166,7 @@ export class ChaosWorld {
    */
   tidy(): boolean {
     for (const [id, p] of this.map.layout.entries()) {
+      if (p.gives?.on === 'fallen') continue;
       const t = this.things.get(id);
       if (t && !t.broken && !t.tireLost && Math.hypot(t.x - p.x, t.y - p.y) < 0.6 && Math.abs(t.z - (p.z ?? 0)) < 0.1) {
         t.hp = t.spec.hp * this.chaos.toughness;
@@ -1172,6 +1228,10 @@ export class ChaosWorld {
     if (on && !this.slabs.includes(on)) return null;
     return standable(this.about(x, y), x, y, z, r, this.map) ? z : null;
   }
+  /** Only the floors, for anybody asking whether two things are on the same one. */
+  get floorsNow(): readonly Solid[] {
+    return this.slabs;
+  }
   /** Nothing you could stand on is between an owl and that. */
   reaches(f: Fighter, to: { x: number; y: number; z: number }): boolean {
     return !floorBetween(this.slabs, f.body.x, f.body.y, f.body.z + 0.55, to.x, to.y, to.z + 0.55);
@@ -1179,6 +1239,11 @@ export class ChaosWorld {
   /** How to get about, for owls who cannot see the street. Only streets with stairs need it. */
   get ways(): Nav | null {
     if (!this.map.tall) return null;
+    if (this.tick === 0 && !AFTER.has(this.map) && this.map.layout.some((p) => p.gives?.on === 'fallen')) AFTER.set(this.map, new Nav(this.walked(true), this.map.layout, this.map));
+    if (this.shifted && this.nav && this.nav !== this.navAfter) {
+      this.nav = this.navAfter = AFTER.get(this.map) ?? new Nav(this.walked(true), this.map.layout, this.map);
+      this.navFor = this.floors;
+    }
     // Working it out takes a moment, so it is done once for each street, and again only round a floor that has gone.
     // A lamp more or less can be walked round.
     if (!this.nav) {
@@ -1192,10 +1257,11 @@ export class ChaosWorld {
     return this.nav;
   }
   /** The street as somebody planning a walk should think of it: doors open, and floors that come back never gone. */
-  private walked(): Solid[] {
+  private walked(after = this.shifted): Solid[] {
     const gates = this.map.layout.filter((p) => p.gives);
     if (!gates.length) return this.still;
-    return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter((p) => p.gives!.on !== 'near').map((p) => footprint(p))];
+    const there = (p: Placed) => (p.gives!.on === 'fallen' ? after : p.gives!.on !== 'near' && !(after && p.gives!.lasts === Infinity));
+    return [...this.still.filter((s) => !gates.some((p) => isAt(s, p))), ...gates.filter(there).map((p) => footprint(p))];
   }
 
   /** Room for something of this size, among whatever is still standing. */
@@ -1226,14 +1292,16 @@ export class ChaosWorld {
       if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
       if (t.fuse <= 0) return this.detonate(t);
     }
-    if (t.fixed || t.kind === 'van' || t.held >= 0) return;
+    if (t.fixed || t.kind === 'van' || t.held >= 0 || t.pad >= 0) return;
     this.look(t);
     t.grace = Math.max(0, t.grace - DT);
     t.cool = Math.max(0, t.cool - DT);
     if (t.drive) return this.driveTaxi(t);
     if (Number.isFinite(t.ttl)) {
       t.ttl -= DT;
-      if (t.ttl <= 0) return this.retire(t);
+      // A weapon is not taken away from under somebody's nose. It goes when they have gone, or a few seconds later.
+      const wanted = t.ttl <= 0 && t.spec.weapon && t.ttl > -6 && this.living().some((f) => !f.away && Math.hypot(f.body.x - t.x, f.body.y - t.y, (f.body.z - t.z) * 2) < 3.2);
+      if (t.ttl <= 0 && !wanted) return this.retire(t);
     }
     if (t.rocket > 0) {
       this.tricks.fizz(t);
@@ -1714,9 +1782,10 @@ export class ChaosWorld {
 
   /** Three things nobody should have, a pizza, and a great deal of money. */
   private unwrap(t: Thing, cause: number): void {
-    const all = (r: Rarity) => WEAPON_IDS.filter((id) => weapon(id).rarity === r && weapon(id).weight > 0);
+    const all = (r?: Rarity) => this.supply.choices.filter((id) => !r || weapon(id).rarity === r);
     const pick = (r: Rarity) => {
-      const list = all(r);
+      // The best of what is switched on, if none of the best is.
+      const list = all(r).length ? all(r) : all();
       return list[Math.floor(this.rng() * list.length)];
     };
     for (const [i, r] of (['legendary', 'legendary', 'epic'] as const).entries()) {
@@ -1834,6 +1903,7 @@ export class ChaosWorld {
       this.machines.banged(b.x, b.y, b.z, b.r, node, b.power);
       if (b.z < 1) this.block.jolt(b.x, b.y, b.r * 0.7, node);
       this.emit({ k: 'boom', x: c100(b.x), y: c100(b.y), ...(b.z > 0.05 ? { z: c100(b.z) } : {}), r: c100(b.r), t: b.what === 'owl' ? -1 : kindCode(b.what === 'gas' ? 'barrel' : b.what) });
+      this.tethers.blown(b.x, b.y, b.z, b.r, b.power);
       const w = weapon('duck');
       const starter = this.fighters.get(this.causes.credit(b.cause));
       let caught = false;
@@ -2159,6 +2229,8 @@ export class ChaosWorld {
 
   /* ---------- supply ---------- */
 
+  /** Where somebody is standing in a ring waiting to win something. Nothing else is to turn up in it. */
+  ring: { x: number; y: number; r: number } | null = null;
   freeSpot(r: number, away = 2): [number, number, number] | null {
     let best: [number, number, number] | null = null;
     let bestScore = -1;
@@ -2167,6 +2239,8 @@ export class ChaosWorld {
       const y = 0.8 + this.rng() * (this.map.d - 1.6);
       const z = this.open(x, y, r);
       if (z === null) continue;
+      if (this.ring && Math.hypot(this.ring.x - x, this.ring.y - y) < this.ring.r + r) continue;
+      if ([...this.map.pads, ...this.map.food].some(([px, py, pz = 0]) => Math.abs(pz - z) < 1 && Math.hypot(px - x, py - y) < PAD.item.r + r)) continue;
       let near = away;
       for (const f of this.living()) near = Math.min(near, Math.hypot(f.body.x - x, f.body.y - y));
       for (const t of this.things.values()) if (!t.fixed) near = Math.min(near, Math.hypot(t.x - x, t.y - y) + 0.6);
@@ -2183,7 +2257,7 @@ export class ChaosWorld {
     this.eventIn -= DT;
     if (this.eventIn > 0) return;
     this.eventIn = this.nextEvent();
-    this.odd(pickOddity(this.rng, this.chaos, false), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
+    this.odd(pickOddity(this.rng, this.chaos, false, this.rules.off), NOBODY, this.causes.add('event', 'fate', NOBODY, NOBODY, this.tick));
   }
 
   /* ---------- telling people ---------- */
@@ -2245,7 +2319,9 @@ export class ChaosWorld {
       if (!full) this.talliesDirty = false;
     }
     const g = this.chaos.gravity * this.floaty.scale;
+    if (this.tethers.ties.length || this.tethers.shots.length) snap.ro = this.tethers.rows();
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
+    if (this.rules.flap === false) snap.nf = 1;
     const van = this.van.thing;
     const show = this.shows.row();
     if (show) snap.h = show;

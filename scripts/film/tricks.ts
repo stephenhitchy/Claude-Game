@@ -37,7 +37,7 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   }, { 0: [wait(0.6), go(12.2, 6.7, 0.2), wait(5)], 1: [wait(3.6), go(11.2, 6.7, 0.2), wait(3)] }),
   /** Three tiers, forty candles and one nail. */
   chandelier: on('manor', 6, (s) => {
-    s.put(0, 13, 9.5); s.put(1, 18, 10.4); s.put(2, 17, 11.4); s.put(3, 19.2, 11.2); s.put(4, 18.4, 9.6); s.put(5, 20, 1.6, 100, 2.6);
+    s.put(0, 13, 9.5); s.put(1, 18, 10.4); s.put(2, 17, 11.4); s.put(3, 19.2, 11.2); s.put(4, 18.4, 9.6); s.put(5, 18.6, 1.6, 100, 2.6);
   }, { 0: [wait(0.7, { aim: -PI / 2 }), press(attack, -PI / 2), wait(4)] }),
   /** The first owner would like a word. */
   ghost: on('manor', 5, (s) => {

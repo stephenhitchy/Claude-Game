@@ -99,3 +99,16 @@ test('coming back at the other end of the street, you are on your own screen at 
     }
   }
 });
+
+test('every face of every plain floor knows which way it faces', () => {
+  // One that does not is drawn pure black, and every round floor was, until its proper model arrived.
+  for (const map of Object.values(MAPS)) for (const p of map.layout.filter((q) => q.size)) {
+    const { normal: n, position: v } = slab(p);
+    for (let i = 0; i < n.length; i += 9) {
+      const [ax, ay, az, bx, by, bz] = [3, 4, 5, 6, 7, 8].map((k) => v[i + k]! - v[i + (k % 3)]!) as [number, number, number, number, number, number];
+      // No area, nothing to see. The sloping kinds have a few of those at the bottom.
+      if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 1e-6) continue;
+      for (let k = i; k < i + 9; k += 3) assert.ok(Math.abs(Math.hypot(n[k]!, n[k + 1]!, n[k + 2]!) - 1) < 1e-6, `${map.id}: ${p.look} at ${p.x}, ${p.y}`);
+    }
+  }
+});

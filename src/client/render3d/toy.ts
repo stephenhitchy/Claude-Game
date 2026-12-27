@@ -15,6 +15,10 @@ export interface ToyOptions {
   accent?: string;
   /** Draws a see-through hole around the local player. For tall scenery, or for smoke, which has its own switch. */
   cutaway?: boolean | Cutaway;
+  /** Something with nothing behind it, like a bush. When the camera ends up in one, it stops being there. */
+  airy?: boolean;
+  /** A long way off. Still water that far away shows you the lamp in the photographer's studio, so nothing in it is a mirror. */
+  far?: boolean;
   /** Per-instance colour and fade, for pooled props. */
   rim?: number;
 }
@@ -64,7 +68,7 @@ export function toyMaterial(o: ToyOptions = {}): ToyMaterial {
     uDrain: { value: 0 },
   };
   const cut = !!o.cutaway;
-  m.customProgramCacheKey = () => (cut ? 'toy-cut' : 'toy');
+  m.customProgramCacheKey = () => `toy${cut ? '-cut' : ''}${o.airy ? '-airy' : ''}${o.far ? '-far' : ''}`;
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, m.toy, { uRimColor: { value: RIM }, uHoleFloor: footholds }, o.cutaway ? (o.cutaway === true ? cutaway : o.cutaway) : {});
     s.vertexShader = s.vertexShader
@@ -99,6 +103,7 @@ float bayer(vec2 p) {
 {
   float keep = uFade;
   ${cut ? 'if (uHoleRadius > 0.0 && -vViewPosition.z > uHoleDepth && vHigh > uHoleFloor) keep *= mix(uHoleKeep, 1.0, smoothstep(uHoleRadius * 0.55, uHoleRadius, distance(gl_FragCoord.xy, uHole)));' : ''}
+  ${o.airy ? 'keep *= smoothstep(0.55, 1.5, vViewPosition.z);' : ''}
   if (keep < 0.995 && bayer(gl_FragCoord.xy) > keep) discard;
 }`,
       )
@@ -112,7 +117,7 @@ float soot = uSoot * smoothstep(0.1, 0.3, vSurface.r);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018, 0.015, 0.024), soot);
 diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)) * vec3(0.5, 0.48, 0.72), uDrain);`,
       )
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurface.r, 0.95, soot);')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(${o.far ? 'max(vSurface.r, 0.6)' : 'vSurface.r'}, 0.95, soot);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.g * (1.0 - soot);')
       .replace(
         '#include <emissivemap_fragment>',

@@ -89,8 +89,13 @@ export type RoundEvent =
   | { k: 'duck'; s: number; x: number; y: number }
   /** A delivery: weapon w lands here in ms. */
   | { k: 'drop'; w: number; x: number; y: number; z?: number; ms: number }
-  /** A plunger has hold of owl o, thing t or a place, for ms. */
-  | { k: 'rope'; p: number; o: number; t: number; x: number; y: number; ms: number }
+  /** A plunger has landed: whose, the first or the second, and on whom if it was somebody. */
+  | { k: 'stuck'; p: number; n: 1 | 2; o: number; x: number; y: number; z: number }
+  /** And let go. `why` is its place in SNAP_WHYS. */
+  | { k: 'snap'; p: number; x: number; y: number; z: number; why: number }
+  /** Somebody is pumping a handle (1), has thought better of it (0), or lets it go: from, to, and how full it was in percent. */
+  | { k: 'pump'; p: number; s: 0 | 1 }
+  | { k: 'jet'; p: number; x: number; y: number; z: number; tx: number; ty: number; tz: number; n: number }
   /** One held note, from p. */
   | { k: 'blare'; p: number; a: number }
   /** The neighbours: s is 0 when a light goes on and 1 when something leaves the window. */
@@ -99,7 +104,8 @@ export type RoundEvent =
   | { k: 'ate'; p: number; d: number; s: number; x: number; y: number; z: number }
   | { k: 'taunt'; p: number }
   | { k: 'back'; p: number }
-  | { k: 'fx'; id: string; x: number; y: number; z?: number }
+  /** `p` is whoever it is about, when it is about somebody. */
+  | { k: 'fx'; id: string; x: number; y: number; z?: number; p?: number }
   /** Something only this street does: which, how far it has got, where, and to whom. See chaos/gigs.ts. */
   | { k: 'gig'; id: string; s: number; x: number; y: number; z: number; n?: number; p?: number }
   /** One of the big ones: s is 0 announced, 1 begun, 2 each time it does what it does, 3 over. */
@@ -114,6 +120,8 @@ export interface KillEvent {
   by: number;
   /** What finally did it: a thing, weapon or hazard id. */
   what: string;
+  /** For somebody who went over the edge: what sent them, if anything did. */
+  via?: string;
   /** Links in the chain that led here. */
   n: number;
   anim: string;
@@ -153,6 +161,13 @@ export interface Certificate {
   tick: number;
 }
 
+/** One end of a rope: what it is on (an ANCHOR_KINDS code and an id), where, how fast that is going, and how much of any argument it loses, in percent. */
+export type RopeEnd = [kind: number, id: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, share: number];
+/** [id, whose, 0 one flying 1 the other flying 2 tied, ms left, tiles x100, how tight 0-100, ...both ends] */
+export type RopeRow = [id: number, by: number, state: number, left: number, rest: number, taut: number, a: RopeEnd, b: RopeEnd];
+export const ANCHOR_KINDS = ['spot', 'owl', 'thing', 'floor', 'turn', 'arm', 'rig'] as const;
+export const SNAP_WHYS = ['time', 'broke', 'pulled', 'blown', 'cut', 'gone', 'again', 'missed'] as const;
+
 /** [phase, x, y, percent of the money still inside] */
 export type VanRow = [number, number, number, number];
 
@@ -175,8 +190,14 @@ export interface RoundSnapshot {
   v?: VanRow;
   /** Whatever is happening to everybody, in every snapshot while it is. */
   h?: ShowRow;
+  /** Everything that is tied to something, or on its way to be, in every snapshot while it is. */
+  ro?: RopeRow[];
+  /** No panic flaps tonight. Said every time, like gravity, so nobody has to remember. */
+  nf?: 1;
   /** Food, when any of it comes, goes or falls. */
   f?: SnackRow[];
+  /** Milliseconds until there is something on each platform, in the order the map lists them, when that has changed. 0 is now. */
+  pd?: number[];
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */

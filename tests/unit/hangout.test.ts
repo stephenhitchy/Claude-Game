@@ -37,7 +37,7 @@ test('a slap in the lobby moves people and never adds up', () => {
   // Being slapped in front of a taxi is a different test.
   h.world.taxiIn = Infinity;
   // So is finding a bat and using that instead.
-  h.world.supply.wait = Infinity;
+  h.world.supply.idle = true;
   const [a, b] = [h.world.fighters.get(0)!, h.world.fighters.get(1)!];
   run(h, 2, { 0: still, 1: still });
   // Toward the shops. The other way there is a hydrant, and the end of the street.
@@ -61,7 +61,8 @@ test('what gets broken in the lobby is put back, but not on top of anybody', () 
   const h = new Hangout({ slots: [0], seed: 9 });
   const { world } = h;
   // Nothing to blow anybody off their spot. That is another evening.
-  world.supply.wait = world.taxiIn = Infinity;
+  world.supply.idle = true;
+  world.taxiIn = Infinity;
   const me = world.fighters.get(0)!;
   const id = LAYOUT.findIndex((p) => p.kind === 'bench');
   const home = LAYOUT[id]!;

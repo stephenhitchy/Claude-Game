@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
-import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
+import { MAX_PLAYERS } from '../../shared/constants.ts';
 import { colorHex } from '../../shared/looks.ts';
-import type { ModeId, PlayerView, RoomView } from '../../shared/protocol.ts';
-import { chooseMap, MAP_IDS, MAPS } from '../../shared/sim/chaos/maps.ts';
-import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
-import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
+import type { PlayerView, RoomView } from '../../shared/protocol.ts';
+import { MAPS } from '../../shared/sim/chaos/maps.ts';
+import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
 import { encodeQr } from '../qr.ts';
 import { type Action, prompt } from '../input.ts';
+import { picture } from '../picture.ts';
 import { toast, useApp } from '../store.ts';
 import { Touch } from './Hud.tsx';
-import { Button, Cap, Choice, Dialog, Icon, joinNames, Owl } from './parts.tsx';
+import { Button, Cap, Dialog, Icon, joinNames, Owl } from './parts.tsx';
+import { clock, ITEMS, itemsOn, nextMap, Setup, type SetupTab } from './Setup.tsx';
 import { Wardrobe } from './Wardrobe.tsx';
 
 export const inviteLink = (code: string) => `${location.origin}/${code}`;
@@ -50,7 +51,7 @@ async function share(code: string): Promise<void> {
 
 export function Lobby({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
-  const [dialog, setDialog] = useState<'qr' | 'owl' | 'rules' | 'tune' | PlayerView | null>(null);
+  const [dialog, setDialog] = useState<'qr' | 'owl' | SetupTab | PlayerView | null>(null);
   const me = room.players.find((p) => p.id === you);
   const isHost = room.hostId === you;
   const host = room.players.find((p) => p.id === room.hostId);
@@ -96,10 +97,7 @@ export function Lobby({ room }: { room: RoomView }) {
       {me && dialog !== 'owl' ? <You me={me} onChange={() => setDialog('owl')} /> : null}
 
       <section className="tonight" data-ui="">
-        <div className="flyer">
-          <Tonight room={room} />
-          <Button onClick={() => setDialog('rules')}>House rules</Button>
-        </div>
+        <Tonight room={room} isHost={isHost} onOpen={setDialog} />
         <div className="go">
           {isHost ? (
             <>
@@ -141,13 +139,7 @@ export function Lobby({ room }: { room: RoomView }) {
           </p>
         </Dialog>
       ) : null}
-      {dialog === 'rules' ? (
-        <Dialog title="House rules" side onClose={() => setDialog(null)}>
-          <Rules room={room} isHost={isHost} onTune={() => setDialog('tune')} />
-          {isHost ? null : <p>{host?.name ?? 'The host'} sets these.</p>}
-        </Dialog>
-      ) : null}
-      {dialog === 'tune' ? <Tune room={room} isHost={isHost} onClose={() => setDialog('rules')} /> : null}
+      {dialog === 'map' || dialog === 'items' || dialog === 'rules' ? <Setup room={room} isHost={isHost} tab={dialog} onTab={setDialog} onClose={() => setDialog(null)} /> : null}
       {dialog === 'owl' && me ? <Wardrobe room={room} me={me} onClose={() => setDialog(null)} /> : null}
       {dialog && typeof dialog === 'object' ? (
         <Dialog title={dialog.name} onClose={() => setDialog(null)}>
@@ -206,97 +198,33 @@ function You({ me, onChange }: { me: PlayerView; onChange: () => void }) {
   );
 }
 
-/** What is on tonight, in one glance. The details are behind House rules. */
-function Tonight({ room }: { room: RoomView }) {
-  const s = room.settings;
-  const tuned = Object.keys(s.tweaks).length > 0;
-  return (
-    <p>
-      <strong>Fowl Play</strong>
-      <span>{s.mode === 'classic' ? 'Classic' : `Mayhem, ${CHAOS[s.chaos].name}${tuned ? ', adjusted' : ''}`}</span>
-      <span>{`${s.roundSeconds} seconds${s.mode === 'mayhem' ? ` on ${MAPS[chooseMap(s.map, room.players.filter((p) => p.online).length, room.round)].name}` : ''}`}</span>
-    </p>
-  );
-}
-
-const MODES: ReadonlyArray<{ id: ModeId; name: string; hint: string }> = [
-  { id: 'mayhem', name: 'Mayhem', hint: 'Weapons, respawns and property damage' },
-  { id: 'classic', name: 'Classic', hint: 'Just loot, dashing and the taxi' },
-];
-
-function Rules({ room, isHost, onTune }: { room: RoomView; isHost: boolean; onTune: () => void }) {
+/** What is on tonight, in one glance and with a picture. All of it opens the page where it is decided. */
+function Tonight({ room, isHost, onOpen }: { room: RoomView; isHost: boolean; onOpen: (t: SetupTab) => void }) {
   const s = room.settings;
   const mayhem = s.mode === 'mayhem';
-  const tuned = Object.keys(s.tweaks).length;
+  const id = nextMap(room);
+  const n = itemsOn(room);
   return (
-    <div className="rules">
-      <Choice label="Fowl Play" value={s.mode} options={MODES} disabled={!isHost} onPick={(mode) => net.settings({ mode })} />
-      <p>
-        {mayhem
-          ? `Hold the most Hoot Loot when time runs out. ${CHAOS[s.chaos].blurb} ${HUMOR[s.humor].blurb}`
-          : 'Hold the most Hoot Loot when time runs out. Dash into owls to knock some loose. Mind the taxi.'}
-      </p>
-      {mayhem ? (
-        <>
-          <Choice
-            label="Street" value={s.map} disabled={!isHost} onPick={(map) => net.settings({ map })}
-            options={[{ id: 'auto', name: 'Auto', hint: 'A different street every round, to suit how many of you there are' }, ...MAP_IDS.map((id) => ({ id, name: MAPS[id].name, hint: MAPS[id].blurb }))]}
-          />
-          <Choice
-            label="Chaos" value={s.chaos} disabled={!isHost} onPick={(chaos) => net.settings({ chaos })}
-            options={CHAOS_IDS.map((id) => ({ id, name: CHAOS[id].name, hint: CHAOS[id].blurb }))}
-          />
-          <Choice
-            label="Humor" value={s.humor} disabled={!isHost} onPick={(humor) => net.settings({ humor })}
-            options={HUMOR_IDS.map((id) => ({ id, name: HUMOR[id].name, hint: HUMOR[id].blurb }))}
-          />
-        </>
-      ) : null}
-      <Choice
-        label="Round" value={s.roundSeconds} disabled={!isHost} onPick={(roundSeconds) => net.settings({ roundSeconds })}
-        options={ROUND_SECONDS.map((id) => ({ id, name: `${id} sec` }))}
-      />
-      {mayhem ? (
-        <button type="button" className="link" onClick={onTune}>
-          {tuned ? `Fine-tuned (${tuned} changed)` : isHost ? 'Fine-tune the chaos' : 'See the exact settings'}
+    <div className="bill">
+      <button type="button" className="bill-map" aria-label={`${isHost ? 'Change map' : 'See the maps'}. Next is ${MAPS[id].name}`} onClick={() => (sfx.tap(), onOpen('map'))}>
+        <img key={id} src={picture(id)} alt="" />
+        <span className="bill-where">
+          <small>{mayhem && s.map === 'auto' ? 'Auto, next up' : 'Next up'}</small>
+          <strong>{MAPS[id].name}</strong>
+        </span>
+        <span className="bill-change">{isHost ? 'Change map' : 'All maps'}</span>
+      </button>
+      <div className="bill-facts">
+        <button type="button" onClick={() => (sfx.tap(), onOpen('items'))}>
+          <small>Items</small>
+          <strong>{!mayhem || !n ? 'None' : n === ITEMS.length ? `All ${n}` : `${n} of ${ITEMS.length}`}</strong>
         </button>
-      ) : null}
+        <button type="button" onClick={() => (sfx.tap(), onOpen('rules'))}>
+          <small>House rules</small>
+          <strong>{`${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
+        </button>
+      </div>
     </div>
-  );
-}
-
-function Tune({ room, isHost, onClose }: { room: RoomView; isHost: boolean; onClose: () => void }) {
-  const { chaos, tweaks } = room.settings;
-  const base = CHAOS[chaos].settings;
-  const [draft, setDraft] = useState<Partial<ChaosSettings>>(tweaks);
-  const save = (next: Partial<ChaosSettings>) => {
-    setDraft(next);
-    net.settings({ tweaks: next });
-  };
-  return (
-    <Dialog title={`${CHAOS[chaos].name}, adjusted`} onClose={onClose}>
-      {CHAOS_KEYS.map((k) => {
-        const r = CHAOS_RANGES[k];
-        const v = draft[k] ?? base[k];
-        return (
-          <label key={k} className="row">
-            <span>
-              {r.name}
-              <small>{r.step >= 1 ? v : `${Math.round(v * 100)}%`}</small>
-            </span>
-            <input
-              type="range" min={r.min} max={r.max} step={r.step} value={v} disabled={!isHost}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                const { [k]: _old, ...rest } = draft;
-                save(Math.abs(n - base[k]) < r.step / 2 ? rest : { ...rest, [k]: n });
-              }}
-            />
-          </label>
-        );
-      })}
-      {isHost ? <Button onClick={() => save({})}>Reset to {CHAOS[chaos].name}</Button> : null}
-    </Dialog>
   );
 }
 

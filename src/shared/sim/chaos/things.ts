@@ -91,7 +91,7 @@ export const THINGS = {
   toaster: { a: 'a toaster', mass: 1.1, radius: 0.28, height: 0.4, bounce: 0.3, drag: 7, hp: 9, value: 70, hurt: 1.7, onBreak: 'sparks', metal: true, ttl: 12 },
   piano: { a: 'a piano', mass: 18, radius: 0.8, height: 1.2, bounce: 0.1, drag: 14, hp: 50, value: 14_000, hurt: 1.5, onBreak: 'rubble', burns: true, ttl: 16 },
 
-  plunger: { a: 'a plunger on a rope', mass: 0.8, radius: 0.3, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'plunger' },
+  plunger: { a: 'a double plunger', mass: 0.8, radius: 0.3, height: 0.3, bounce: 0.6, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'plunger' },
   soda: { a: 'a shaken bottle of soda', mass: 0.7, radius: 0.24, height: 0.4, bounce: 0.9, drag: 5, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'soda' },
   mic: { a: 'a karaoke mic', mass: 0.5, radius: 0.26, height: 0.3, bounce: 0.5, drag: 7, hp: Infinity, value: 0, hurt: 1, ttl: 24, weapon: 'mic' },
   disco: { a: 'a disco grenade', mass: 0.8, radius: 0.3, height: 0.5, bounce: 0.55, drag: 5, hp: Infinity, value: 0, hurt: 0.6, ttl: 24, weapon: 'disco' },
@@ -183,7 +183,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector' | 'gondola';
+  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector' | 'gondola' | 'pad' | 'med';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -195,8 +195,8 @@ export interface Placed {
 }
 
 export interface Gives {
-  /** Somebody coming near, somebody standing on it, somebody hitting it, or whatever pulls `name`. */
-  on: 'near' | 'stood' | 'hit' | 'pull';
+  /** Somebody coming near, somebody standing on it, somebody hitting it, or whatever pulls `name`. `fallen` is the other way round: not there at all until something of that name has come down, and there for good after that. */
+  on: 'near' | 'stood' | 'hit' | 'pull' | 'fallen';
   name?: string;
   /** Seconds of warning, and how long it is gone for. */
   after?: number;
@@ -205,6 +205,11 @@ export interface Gives {
   hp?: number;
   /** It does not vanish, it falls over, this way and this far. */
   topples?: readonly [x: number, y: number];
+  /** For what is `fallen`: it comes up out of the floor, and whoever is standing there goes up with it. */
+  rises?: boolean;
+  /** Something big: seconds on its way down, and what it does to whoever is under it. */
+  slow?: number;
+  hurts?: number;
 }
 
 /** For writing layouts with: bolted down, not bolted down, a piece of terrain by its middle, a leg to stand one on. */
@@ -353,7 +358,7 @@ export const blocks = (p: { kind: ThingKind; path?: Path; opens?: Placed['opens'
 export const asIs = <P extends Partial<Placed>>(p: P, broken: boolean): P => (broken && p.opens ? { ...p, ...p.opens } : p);
 
 /** The street as somebody planning a walk should think of it: every door open, and every rotten board still there. */
-export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near').map((p) => footprint(p));
+export const planned = (layout: readonly Placed[]): Solid[] => layout.filter((p) => p.fixed && blocks(p, false) && p.gives?.on !== 'near' && p.gives?.on !== 'fallen').map((p) => footprint(p));
 
 /** Solids for movement, given which layout things are gone or broken. */
 export function layoutSolids(state: (id: number) => 'ok' | 'broken' | 'gone', layout: readonly Placed[] = LAYOUT): Solid[] {

@@ -35,6 +35,16 @@ export interface Shot {
   tall: number;
 }
 
+/** An eye behind somebody, in place of the one overhead: where it is and which way it looks. See chase.ts. */
+interface Looking {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  fov: number;
+  dist: number;
+}
 /** Screen to world and back, for one frame. Sizes are CSS pixels. */
 export class Lens {
   w = 1;
@@ -43,13 +53,42 @@ export class Lens {
   /** Shifts the picture sideways, to sit beside a panel. CSS pixels. */
   offX = 0;
   offY = 0;
+  /** Set while the picture is from behind you. Then nothing about `shot` but its place means anything. */
+  eye: Looking | null = null;
 
+  /** Pixels to a tile, where you are standing. */
   get scale(): number {
-    return this.h / this.shot.tall;
+    return this.eye ? this.reach / this.standing : this.h / this.shot.tall;
+  }
+  /** How far away you are for the purposes of lettering, which does not get enormous when the camera has its back to a wall. */
+  private get standing(): number {
+    return Math.max(3.4, this.eye!.dist);
+  }
+  /** Pixels to a tile, one tile away. */
+  private get reach(): number {
+    return this.h / 2 / Math.tan(this.eye!.fov / 2);
+  }
+  /** How far in front of the eye a place is, how far to the right, and how far up. */
+  private from(x: number, y: number, z: number): readonly [ahead: number, right: number, up: number] {
+    const e = this.eye!;
+    const [dx, dy, dz] = [x - e.x, y - e.y, z - e.z];
+    const [c, s, cp, sp] = [Math.cos(e.yaw), Math.sin(e.yaw), Math.cos(e.pitch), Math.sin(e.pitch)];
+    const flat = dx * c + dy * s;
+    return [flat * cp - dz * sp, dy * c - dx * s, flat * sp + dz * cp];
+  }
+  /** How many times smaller something there is than it would be where you stand. 1 from overhead, where nothing is. */
+  shrink(x: number, y: number, z = 0): number {
+    return this.eye ? Math.max(0, Math.min(1.6, this.standing / Math.max(0.4, this.from(x, y, z)[0]))) : 1;
   }
   /** Simulation point to screen pixel. */
   project(x: number, y: number, z = 0): { x: number; y: number } {
     const { shot } = this;
+    if (this.eye) {
+      const [ahead, right, up] = this.from(x, y, z);
+      // Behind you is off the bottom of the picture, on whichever side it is.
+      if (ahead < 0.12) return { x: this.w / 2 + (right / (Math.hypot(right, ahead) || 1)) * this.w * 4, y: this.h * 4 };
+      return { x: this.w / 2 + (right / ahead) * this.reach, y: this.h / 2 - (up / ahead) * this.reach };
+    }
     const [dx, dy, dz] = [x - shot.x, y - shot.y, z - shot.z];
     return {
       x: this.w / 2 + this.offX + (dx - dy) * S * this.scale,
@@ -59,6 +98,15 @@ export class Lens {
   /** Screen pixel to the simulation point at a given height. */
   unproject(px: number, py: number, z = 0): { x: number; y: number } {
     const { shot } = this;
+    if (this.eye) {
+      const e = this.eye;
+      const [r, u] = [(px - this.w / 2) / this.reach, (this.h / 2 - py) / this.reach];
+      const [c, s, cp, sp] = [Math.cos(e.yaw), Math.sin(e.yaw), Math.cos(e.pitch), Math.sin(e.pitch)];
+      const [dx, dy, dz] = [c * (cp + u * sp) - s * r, s * (cp + u * sp) + c * r, -sp + u * cp];
+      // Above the horizon there is no ground to point at. Far away will do.
+      const k = Math.abs(dz) < 1e-4 || (z - e.z) / dz <= 0 ? 40 : Math.min(40, (z - e.z) / dz);
+      return { x: e.x + dx * k, y: e.y + dy * k };
+    }
     const right = (px - this.w / 2 - this.offX) / this.scale / S;
     const down = ((py - this.h / 2 - this.offY) / this.scale + (z - shot.z) * COS) / (S * SIN);
     return { x: shot.x + (down + right) / 2, y: shot.y + (down - right) / 2 };
@@ -102,6 +150,7 @@ export interface Subject {
   ground?: number;
   hopping?: boolean;
   gliding?: boolean;
+  flapped?: boolean;
 }
 const DEAD_ZONE = 0.32;
 /** How far the picture runs ahead of you, and how far it leans toward the cursor, as a share of its height. Closer in, there is less to spare, so it has to look where you are going. */
@@ -148,8 +197,8 @@ export class Follow {
 
   update(dt: number, me: Subject | null, tall: number, aspect: number, cursor: { x: number; y: number } | null, calm: boolean): Shot {
     const up = me ? Math.max(0, me.z - (me.ground ?? 0)) : 0;
-    // A jump is not news. Being sent somewhere is.
-    const sent = up > (me?.hopping || me?.gliding ? 1.9 : 0.4);
+    // A jump is not news, nor is the flap at the top of one. Being sent somewhere is.
+    const sent = up > (me?.hopping || me?.gliding ? 2.9 : 0.4);
     const high = me && me.dead <= 0 && sent && !calm ? Math.min(0.36, 0.07 + up * 0.05) : 0;
     const t = this.tall.to(tall * (1 + high), calm ? 0.05 : 0.35, dt);
     if (me) {
@@ -197,8 +246,8 @@ export class Follow {
       const time = calm ? 0.12 : this.away > 0 ? 0.5 : flying ? 0.34 : 0.2;
       this.gx.to(wantX, time, dt);
       this.gy.to(wantY, time, dt);
-      // Off a roof, the floor is suddenly a long way down. You are not there yet.
-      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, me.z - (sent ? 3 : 1.5));
+      // Off a roof, the floor is suddenly a long way down. You are not there yet. After a flap it comes up with you, or the pin over your head goes off the top.
+      if (me.dead <= 0) this.base = Math.max(me.ground ?? 0, -1.2, me.z - (sent ? 3 : me.flapped ? 0.9 : 1.5));
       this.gz.to(this.base + (flying ? Math.min(3.4, (me.z - this.base) * 0.55) : 0), calm ? 0.12 : 0.34, dt);
       if (me.dead <= 0) this.leash(me, t, aspect);
     }

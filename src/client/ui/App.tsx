@@ -185,6 +185,16 @@ function PictureSettings() {
       {deep ? (
         <>
           <Choice
+            label="Camera" value={s.camera} onPick={(camera) => setSettings({ camera })}
+            options={[{ id: 'behind', name: 'Behind you', hint: 'Over your shoulder. The mouse, the right stick or a thumb turns your head.' }, { id: 'above', name: 'Overhead', hint: 'The whole corner from above. The mouse points at things.' }]}
+          />
+          {s.camera === 'behind' ? (
+            <>
+              <Slider label="Look speed" value={(s.look - 0.3) / 1.7} onChange={(v) => setSettings({ look: 0.3 + v * 1.7 })} />
+              <Toggle label="Upside-down look" hint="Push up to look down" on={s.lookFlip} onChange={(lookFlip) => setSettings({ lookFlip })} />
+            </>
+          ) : null}
+          <Choice
             label="Camera distance" value={zoom ?? ('' as ZoomId)} onPick={(z) => setSettings({ zoom: ZOOMS[z] })}
             options={[{ id: 'close', name: 'Close' }, { id: 'medium', name: 'Medium' }, { id: 'wide', name: 'Wide' }]}
           />
@@ -265,7 +275,7 @@ function ControlSettings() {
         <h3>With a controller</h3>
         <p>Plug it in and press something. Left stick walks, right stick aims.</p>
         <dl>
-          {([['A', 'Jump, hold to glide'], ['X', 'Dash, or dive in the air'], ['RT', 'Attack'], ['LT or Y', 'Throw'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
+          {([['A', 'Jump, again to flap, hold to glide'], ['X', 'Dash, or dive in the air'], ['RT', 'Attack'], ['LT or Y', 'Throw'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
             <div key={k}>
               <dt><kbd>{k}</kbd></dt>
               <dd>{what}</dd>

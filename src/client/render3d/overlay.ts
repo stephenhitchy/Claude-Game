@@ -1,7 +1,7 @@
 import { HEALTH } from '../../shared/sim/chaos/settings.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
-import type { DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { type DamageKind, RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { ARENA } from '../../shared/sim/arena.ts';
 import type { WorldView } from '../net/game.ts';
 import { STYLE } from '../render/comic.ts';
@@ -218,6 +218,7 @@ export class Overlay {
     }
     if (o.names) this.names(dt, lens, world, o, shelf);
     if (mine && this.level.heaps) this.worth(dt, lens, mine, o.heaps, shelf);
+    if (mine) this.within(dt, lens, world, mine, shelf);
 
     c.textBaseline = 'middle';
     this.bubble(dt, lens, o.calm);
@@ -231,7 +232,7 @@ export class Overlay {
       const f = s.t / s.life;
       const pop = o.calm ? 1 : f < 0.16 ? 0.5 + (f / 0.16) * 0.72 : 1.22 - Math.min(0.22, (f - 0.16) * 1.6);
       c.save();
-      const size = Math.max(16, Math.min(k * s.size, 0.1 * lens.h)) * pop;
+      const size = Math.max(lens.eye ? 12 : 16, Math.min(k * s.size * lens.shrink(s.x, s.y, s.z), (lens.eye ? 0.075 : 0.1) * lens.h)) * pop;
       c.font = `${size}px Anton, Impact, sans-serif`;
       const w = c.measureText(s.text).width;
       let y = at.y - f * k * 0.25;
@@ -285,7 +286,9 @@ export class Overlay {
     this.arrived += dt;
     if (this.wasDead && me.dead <= 0) this.arrived = 0;
     this.wasDead = me.dead > 0;
-    if (mine) this.pin(dt, lens, mine, head, world, o);
+    // Nobody loses sight of somebody they are standing behind. The pin is for overhead, and for danger.
+    if (mine && (!lens.eye || this.fear > 0.05 || peril(world, mine, o.blast))) this.pin(dt, lens, mine, head, world, o);
+    if (mine && lens.eye && mine.dead <= 0 && o.playing) this.cross(lens, o.calm);
     this.sting.t += dt;
     if (this.sting.t < 0.55) {
       // An arc on the side it came from.
@@ -354,8 +357,10 @@ export class Overlay {
       const owl = world.owls.find((q) => q.slot === l.slot)!;
       const p = o.room?.players.find((q) => q.slot === l.slot);
       if (!p) continue;
-      const seen = lens.sees(owl.x, owl.y, 0, 60);
-      const at = lens.project(owl.x, owl.y, 0);
+      // From behind somebody there is a near and a far, and there are walls. A name through a wall is telling.
+      const small = lens.eye ? Math.max(0.55, Math.min(1.1, lens.shrink(owl.x, owl.y, owl.z))) : 1;
+      const seen = lens.sees(owl.x, owl.y, lens.eye ? owl.z + 0.6 : 0, 60) && (!lens.eye || this.inSight(lens, world, owl));
+      const at = lens.project(owl.x, owl.y, lens.eye ? owl.z - 0.12 : 0);
       const text = p.online ? p.name : `${p.name} (away)`;
       const w = c.measureText(text).width;
       let y = at.y + k * 0.22;
@@ -372,10 +377,47 @@ export class Overlay {
       const hurt = this.fade(`h${l.slot}`, o.playing && l.health ? 1 : 0, dt);
       if (seen && hurt > 0.03 && owl.hp !== null) {
         const up = lens.project(owl.x, owl.y, owl.z + o.tall(owl.slot) + 0.36);
-        this.bar(up.x, up.y, k, owl.hp, hurt);
+        this.bar(up.x, up.y, k * small, owl.hp, hurt);
       }
     }
     c.globalAlpha = 1;
+  }
+  /** Can the eye see them, or is there a wall? Asked of each a few times a second, and remembered in between. */
+  private readonly sight = new Map<number, { at: number; ok: boolean }>();
+  private inSight(lens: Lens, world: WorldView, o: { slot: number; x: number; y: number; z: number }): boolean {
+    const known = this.sight.get(o.slot);
+    if (known && this.time - known.at < 0.15 && this.time >= known.at) return known.ok;
+    const e = lens.eye!;
+    const [dx, dy, dz] = [o.x - e.x, o.y - e.y, o.z + 0.9 - e.z];
+    const d = Math.hypot(dx, dy, dz);
+    let ok = d < 24;
+    for (let i = 0.5; ok && i < d - 0.7; i += 0.45) if (world.solidAt?.(e.x + (dx * i) / d, e.y + (dy * i) / d, e.z + (dz * i) / d)) ok = false;
+    this.sight.set(o.slot, { at: this.time, ok });
+    return ok;
+  }
+  /** What a swing or a jet would be aimed at. */
+  private cross(lens: Lens, calm: boolean): void {
+    const { c } = this;
+    const [x, y] = [lens.w / 2, lens.h / 2];
+    const r = Math.max(5, lens.h * 0.0085);
+    c.globalAlpha = 0.95;
+    for (const [style, wide] of [[INK, 5], ['#ffffff', 2.2]] as const) {
+      c.strokeStyle = style;
+      c.lineWidth = wide;
+      c.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        c.lineTo(x + Math.cos(a) * r * 2, y + Math.sin(a) * r * 2);
+      }
+      c.stroke();
+    }
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(x, y, 1.6, 0, 7);
+    c.fill();
+    c.globalAlpha = 1;
+    void calm;
   }
 
   /** What the nearest heaps come to, once they are worth crossing the road for. */
@@ -396,6 +438,35 @@ export class Overlay {
     void dt;
     c.globalAlpha = 1;
   }
+
+  /** What the nearest thing worth picking up is called, once you are nearly on it. One at a time, and small. */
+  private within(dt: number, lens: Lens, world: WorldView, me: WorldView['owls'][number], shelf: Shelf): void {
+    let [best, d] = [null as NonNullable<WorldView['things']>[number] | null, 3.4];
+    for (const t of world.things ?? []) {
+      if (!thingSpec(t.kind).weapon || t.fuse > 0 || t.thrown || t.z - (t.ground ?? 0) > 1) continue;
+      const far = Math.hypot(t.x - me.x, t.y - me.y, (t.z - me.z) * 1.6);
+      if (far < d) [best, d] = [t, far];
+    }
+    if (best && best.id !== this.lying?.id) this.fades.delete('lying');
+    this.lying = best ?? this.lying;
+    const k = this.fade('lying', best ? 1 : 0, dt);
+    if (!this.lying || k < 0.03) return;
+    const { x, y, z, kind } = best ?? this.lying;
+    const spec = weapon(thingSpec(kind).weapon!);
+    const at = lens.project(x, y, z + 2.02);
+    const size = Math.max(14, Math.min(lens.h * 0.024, 26));
+    const { c } = this;
+    c.font = `${size}px Anton, Impact, sans-serif`;
+    c.textBaseline = 'middle';
+    const w = c.measureText(spec.name).width;
+    if (!shelf.take({ x: at.x - w / 2, y: at.y - size / 2, w, h: size * 1.8 })) return;
+    c.globalAlpha = k;
+    this.text(spec.name, at.x, at.y, size, '#ffffff', INK);
+    c.font = `${size * 0.72}px Anton, Impact, sans-serif`;
+    this.text(RARITY[spec.rarity].name, at.x, at.y + size * 0.98, size * 0.72, RARITY[spec.rarity].color, INK);
+    c.globalAlpha = 1;
+  }
+  private lying: NonNullable<WorldView['things']>[number] | null = null;
 
   private fear = 0;
   private dread: Peril['what'] | null = null;

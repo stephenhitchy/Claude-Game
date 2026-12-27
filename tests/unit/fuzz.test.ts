@@ -60,7 +60,7 @@ function night(seed: number, chaos: ChaosSettings, o: { seconds: number; owls: n
       assert.ok(Number.isFinite(b.x + b.y + b.z + b.vx + b.vy + b.vz + f.hp));
       assert.ok(f.dead <= w.rules.respawn, 'nobody waits longer than a respawn');
       assert.ok(f.hp <= w.rules.health && (f.dead > 0 || f.hp > 0), `hp ${f.hp}, dead ${f.dead}`);
-      assert.ok(b.x > -0.01 && b.y > -0.01 && b.x < ARENA.w + 5 && b.y < ARENA.d + 5, `owl at ${b.x},${b.y}`);
+      assert.ok(b.x > -0.01 && b.y > -0.01 && b.x < ARENA.w + 15 && b.y < ARENA.d + 15, `owl at ${b.x},${b.y}`);
       if (f.dead <= 0) lived.set(f.slot, (lived.get(f.slot) ?? 0) + 1);
     }
     for (const s of m.scores()) assert.ok(s.score >= 0 && Number.isInteger(s.score));

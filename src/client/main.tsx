@@ -7,7 +7,8 @@ import { homeOf, Homing } from '../shared/sim/homes.ts';
 import type { KillEvent, RoundEvent } from '../shared/sim/round.ts';
 import { playEvent, buzz, sfx, unlock } from './audio.ts';
 import { bindPad, pollPad, rumble } from './gamepad.ts';
-import { bindControls, clearInput, pointer, readInput, view } from './input.ts';
+import { face, gaze } from './gaze.ts';
+import { bindControls, clearInput, holding, letMouseGo, pointer, readInput, view } from './input.ts';
 import { boot, game, tape } from './net/connection.ts';
 import { MAPS } from '../shared/sim/chaos/maps.ts';
 import { KillCam, Reel, showing } from './reel.ts';
@@ -22,7 +23,7 @@ import { weapon, weaponFromCode } from '../shared/sim/chaos/weapons.ts';
 function source(): StageSource {
   const { room, tv, you, settings, dressing } = app.get();
   const scene: Scene = !room ? 'title' : room.phase === 'lobby' ? 'lobby' : tv ? 'tv' : 'arena';
-  const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
+  const live: StageSource = { scene, calm: isCalm(), shake: settings.shake, quality: settings.quality, zoom: settings.zoom, camera: gaze.on ? 'behind' : 'above', show: settings.show, shadows: settings.shadows, bloom: settings.bloom, room, you, dressing, world: () => game.view() };
   return showing.reel?.source(live) ?? showing.out?.source(live) ?? live;
 }
 
@@ -85,7 +86,21 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
   useEffect(() => {
     const canvas = ref.current!;
     const homing = new Homing();
+    /** Is the picture behind you at the moment? Only while you are playing, on your feet, and not watching something that has already happened. */
+    const settle = () => {
+      const { room, tv, settings, pad: onPad, loose } = app.get();
+      const o = !flat && stage?.aimAhead && !tv && settings.camera === 'behind' && (room?.phase === 'playing' || room?.phase === 'countdown') && !showing.reel && !showing.out ? game.view().owls.find((v) => v.slot === game.slot) : undefined;
+      const on = !!o && o.dead <= 0;
+      // Wherever they have turned up, the rest of the street is that way.
+      if (on && !gaze.on) face(Math.atan2(game.map.d / 2 - o.y, game.map.w / 2 - o.x));
+      gaze.on = on;
+      const busy = !!document.querySelector('dialog[open]');
+      if (!on || busy) letMouseGo();
+      const ask = on && !busy && !onPad && !holding() && matchMedia('(pointer: fine)').matches;
+      if (ask !== loose) app.set({ loose: ask });
+    };
     const tick = (dt: number) => {
+      settle();
       pollPad();
       game.update(dt);
       showing.reel?.step(dt / 1000);
@@ -123,7 +138,7 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
         stage = s;
         view.slope = s.slope;
         canvas.dataset.renderer = flat ? '2d' : '3d';
-        Object.assign(window, { afterHours: { stage: s } });
+        Object.assign(window, { afterHours: { stage: s, gaze } });
       },
       (e: unknown) => {
         cancelAnimationFrame(raf);
@@ -132,8 +147,9 @@ function Picture({ flat, onFail }: { flat: boolean; onFail: () => void }) {
     );
     game.readInput = () => {
       const real = readInput(() => {
-        const o = pointer.at && game.view().owls.find((v) => v.slot === game.slot);
-        return o && stage ? stage.aimAt(pointer.at!.x, pointer.at!.y, o) : null;
+        const o = (gaze.on || pointer.at) && game.view().owls.find((v) => v.slot === game.slot);
+        if (gaze.on && o && stage?.aimAhead) return stage.aimAhead(o);
+        return o && stage && pointer.at ? stage.aimAt(pointer.at!.x, pointer.at!.y, o) : null;
       });
       const { room } = app.get();
       if (room?.phase !== 'lobby' || game.slot === null || app.get().dressing !== null) return real;
@@ -227,9 +243,12 @@ function react(e: RoundEvent): void {
     case 'window':
       if (!e.s) hudBanner(UPSTAIRS[Math.floor(Math.random() * UPSTAIRS.length)]!, 'news');
       break;
-    case 'say':
-      hudBanner(e.line, 'news');
+    case 'say': {
+      // {v} and {k} are people, and only this side knows what they are called.
+      const called = (slot?: number) => app.get().room?.players.find((p) => p.slot === slot)?.name ?? 'Somebody';
+      hudBanner(e.line.replaceAll('{v}', called(e.v)).replaceAll('{k}', called(e.o)), 'news');
       break;
+    }
     case 'gig':
       if (e.id === 'wild') hudBanner('The machines have had enough', 'siren');
       break;

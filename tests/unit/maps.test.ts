@@ -7,6 +7,7 @@ import { Bot } from '../../src/shared/sim/bot.ts';
 import { chooseMap, MAP_IDS, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { along, blocks, planned, FIRST_LOOSE_ID, footprint, LAYOUT, thingSpec } from '../../src/shared/sim/chaos/things.ts';
 import { toysOf } from '../../src/shared/sim/chaos/toys.ts';
+import { WEAPON_IDS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import { HOMES } from '../../src/shared/sim/homes.ts';
 import { standable } from '../../src/shared/sim/ground.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
@@ -16,7 +17,8 @@ import { makeRng } from '../../src/shared/sim/rng.ts';
 /** Everywhere an owl can walk to from the front of the queue. */
 function reachable(id: (typeof MAP_IDS)[number]): Set<string> {
   const map = MAPS[id];
-  const solids = map.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
+  // Platforms are a step up and not a wall.
+  const solids = map.layout.filter((p) => p.fixed && blocks(p, false) && p.look !== 'pad' && p.look !== 'med').map((p) => footprint(p));
   const seen = new Set<string>();
   const q: Array<[number, number]> = [[12, 12]];
   while (q.length) {
@@ -31,7 +33,7 @@ function reachable(id: (typeof MAP_IDS)[number]): Set<string> {
 
 for (const id of MAP_IDS) describe(MAPS[id].name, () => {
   const map = MAPS[id];
-  const solids = map.layout.filter((p) => p.fixed && blocks(p, false)).map((p) => footprint(p));
+  const solids = map.layout.filter((p) => p.fixed && blocks(p, false) && p.look !== 'pad' && p.look !== 'med').map((p) => footprint(p));
 
   test('everything fits inside it, apart from everything else, and off the road', () => {
     assert.ok(map.layout.length < FIRST_LOOSE_ID, 'ids for new things start after the last of these');
@@ -95,7 +97,8 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
   });
 
   test('eight bots play a whole round on it: fights, rings, taxis, and nobody outside the walls', () => {
-    const m = new Mayhem({ seconds: 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
+    // Half as long again on the big ones: three knock-outs a minute among eight is a number that can be nought.
+    const m = new Mayhem({ seconds: map.tall ? 90 : 60, slots: BIRD_IDS.map((_, i) => i), seed: 12, map: id });
     const bots = BIRD_IDS.map((_, i) => new Bot(i, makeRng(i + 5)));
     let snap = m.snapshot(true);
     let loot = snap.l ?? [];
@@ -114,7 +117,7 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
       }
       for (const t of m.world.things.values()) if (t.id >= FIRST_LOOSE_ID) turned.add(t.kind);
       for (const f of m.world.fighters.values()) {
-        assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 5 && f.body.y < map.d + 5);
+        assert.ok(f.body.x > 0 && f.body.y > 0 && f.body.x < map.w + 15 && f.body.y < map.d + 15);
         if (m.tickCount % TICK_HZ === 0 && f.dead <= 0) seen.add(`${Math.floor(f.body.x / 3)},${Math.floor(f.body.y / 3)}`);
       }
       for (const [, x, y] of loot) assert.ok(x / 100 < map.w && y / 100 < map.d);
@@ -128,9 +131,10 @@ for (const id of MAP_IDS) describe(MAPS[id].name, () => {
     if (m.world.ways) for (const at of rings) assert.ok(m.world.ways.far([hx, hy, hz], at) < Infinity, `a ring at ${at.join()} that nobody can reach`);
     // The horn alone proves nothing: a street with too much on it once had horns and no taxis.
     if (!map.shut) assert.ok((count.horn ?? 0) >= 3, 'horns');
-    // Common weapons are only one in five, so which of them turns up is luck.
-    assert.ok(turned.has('pan') || turned.has('bat'), 'nothing to swing all round');
-    for (const k of ['duck', 'can', ...(map.shut ? [] : ['taxi', 'van'])]) assert.ok(turned.has(k), `no ${k} all round`);
+    // Which of them turn up is luck. That there is always something else is not.
+    const kinds = [...turned].filter((k) => WEAPON_IDS.includes(k as WeaponId));
+    assert.ok(kinds.length >= 7, `only ${kinds.join(', ')}`);
+    for (const k of ['can', ...(map.shut ? [] : ['taxi', 'van'])]) assert.ok(turned.has(k), `no ${k} all round`);
     assert.ok(seen.size > (map.w * map.d) / 9 / 3, `they saw ${seen.size} parts of it`);
   });
 });

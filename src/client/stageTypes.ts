@@ -13,6 +13,8 @@ export interface StageSource {
   quality: Quality;
   /** 3D only: tiles from the top of the screen to the bottom. */
   zoom: number;
+  /** Behind you, looking where you look, or overhead. Overhead, if it does not say. */
+  camera?: 'behind' | 'above';
   /** 3D only: how much smoke, dust and shouting. */
   show: EffectsLevel;
   shadows: 'off' | 'low' | 'high';
@@ -37,6 +39,8 @@ export interface StageLike {
   onEvents(events: RoundEvent[], src: StageSource): void;
   /** World angle from an owl to a point on the screen, in CSS pixels. */
   aimAt(clientX: number, clientY: number, from: { x: number; y: number }): number;
+  /** The same for the middle of the screen, when the picture is from behind them. */
+  aimAhead?(from: { x: number; y: number; z?: number }): number;
   /** Tiles toward the bottom of the screen for each tile toward the side, as drawn. */
   readonly slope: number;
   destroy(): void;

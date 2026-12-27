@@ -11,7 +11,7 @@ What the odd ones do is in `tricks.ts`. How they arrive is in `supply.ts`.
 | Baseball Bat | Common | Swing. Right click throws | Slow, and people become baseballs | Dashing through |
 | Rubber Duck | Uncommon | Throw. Right click sets it walking | Explodes | Kicking it back |
 | Mystery Button | Rare | Q | Nobody knows | Leaving |
-| Plunger on a Rope | Rare | Fire | Sticks to anything. The lighter end travels | Something in the way |
+| **The Double Plunger** | Rare | Fire. **Hold** right click, let go: water | Ties two things together. Then washes one of them | Pull tight and dash, twice. Any explosion |
 | Shaken Soda | Rare | Let go | A bottle rocket with no opinions about direction | Luck |
 | Karaoke Mic | Epic | Sing | A cone. Glass breaks, fire moves, people leave, neighbours wake | Being behind it |
 | Disco Grenade | Epic | Throw | A dance floor. 1.6 seconds of dancing, then 4 of immunity | A slap ends the song |
@@ -23,6 +23,37 @@ Bare wings do 9 and never run out. As weirdness rises, some also turn up **giant
 
 **The more hurt somebody is, the farther they go**, up to 75% (`SPENT` in `world.ts`). How far that is, before and after: TERRAIN.md.
 Nothing reaches through a floor.
+
+## The Double Plunger
+
+"Two plungers. One rope. A legally complicated situation." His design (MOVEMENT_BRIEF.md 5 to 10). `tether.ts` ties, `sim/rope.ts` pulls, `washer.ts` washes, `render3d/ropes.ts` draws.
+
+**Left click, two charges.** A plunger flies 12 tiles and sticks to whatever is first: an owl, a thing, a machine, a moving floor, a wall, the ground. The second one then looks round it, 7 tiles, and picks. Whoever fired it is never on the rope.
+
+| It would rather have | Points | And |
+| --- | --- | --- |
+| A taxi, the cash van, something rolling | 100, 95, 90 | + 3 for each tile a second, up to 30 |
+| A cart, a barge, a gondola | 82 | + up to 12 for weight, if it can be moved |
+| Somebody else (+60 if the first one is on something that is going somewhere) | 75 | - 5 for each tile away, and for each tile up |
+| Biscuit | 72 | + up to 14 of luck, from the round's own seed |
+| Other machines, turning floors, loose things, fixed things, a wall, the ground | 58, 55, 40, 28, 18, 6 | Never through a wall or a floor, never the same thing twice |
+
+**The rope** is 2.6 to 4.6 tiles. Nearer than that it does nothing. Farther, it pulls both ends, by weight, harder the more it is stretched; at 1.6 past its length it stops stretching and at 3.4 it breaks. It never makes anybody
+faster than 22 tiles a second or moves them more than a quarter of a tile a tick by itself. **Your own screen does the same sums as the server**, so being towed does not stutter. Trains, taxis, cranes and carts do not notice it.
+Loose things do. Things that are bolted down come out of the ground if the other end has an engine.
+
+**It lasts** 4 seconds to a wall, 5 to something loose or a vehicle, 6 between two owls or to a machine, 8 between two things. **It ends early** when either end breaks, leaves or is knocked out, when it is pulled too far, when anything
+explodes near any part of it, or when somebody pulls it tight and **dashes twice**. Then nobody can tie them up again for 1.6 seconds. One rope for each shooter, two at most on any owl. You can still walk, jump, swing and shoot on one.
+
+**Right click, one charge: the Pressure Washer.** Hold it to pump (0.2 to 1.2 seconds), let go to fire: 8 to 32 damage, 20 tiles, narrow, no stun, a shove you would hardly notice unless there is an edge behind you, twice that if you are
+standing in water. E puts the handle down, and so does being hit; nothing is used up. It tips up or down at somebody on another floor, puts out fires, sends loose and flying things somewhere else (they are yours then), works levers, and leaves a puddle, which carries current. It does not let go of a rope.
+Eight charges. The rope outlives the weapon, and whatever happens at the end of it is still the shooter's doing.
+
+**What it sticks to, map by map**, from what is really simulated: The Corner: taxis, the claw. The Strip: gondolas, taxis, the car wash as a wall. The Scrapyard: the magnet, the wrecking ball, Biscuit, the crane beam, the lift; on the belt it is
+only stuck to the floor under it. The Roost District: dance floor, disco ball, beam, lift. The Penthouse: the rotor, the window-cleaning cart, the pool floats, the revolving bed. **The helicopter itself is parked: nothing flies there yet**, so nobody can hang under it. The Canal: barge hull, boats, containers,
+drawbridge, crane beam, carousel. Fool's Gold: carts, lift, beam. The Understory: the boulder, the falling leaf. Quiet Hours: the chandelier, the dumbwaiter lift, the armor. The Building Site: wrecking ball, beam, digger arm, carts, mixer. Gate 13: luggage carts, the radar,
+the chandelier-like sign; **the aircraft is scenery with floors and does not move**. High Noon: the train, the bull, the tumbleweed, the chandelier. All In: roulette, dice, flippers, chandelier; **pinball bumpers and slot reels count as walls**.
+A test fires eight of them at random for 14 seconds on every map.
 
 ## How often
 
@@ -38,13 +69,48 @@ The tier is drawn first (`rarityOdds`), then something from it. Percent:
 
 Competitive never gets anything questionable. The lobby is generous on purpose: it is where people learn.
 
-## How they arrive
+## How many, and where
 
-Every one is announced where it will land: a beam and a closing ring in the tier's colour, for 0.6 seconds
-(common) up to 2.3 (legendary). **Epic and legendary come in a crate**, which is an object like any other. It can
-be batted out of the air, and it can land on you, for about 50 damage: it hurts, it does not kill from full health. Good ones
-keep a light over them while they lie there, show on the small map, and a legendary one also gets a banner and an arrow
-at the edge of the screen. The first two times you pick something up, a card says what to do with it.
+**Every weapon and item lives on a platform, in the same place every round** (26 December 2026, he asked for it). Nothing comes from the sky any more. A platform is a low dark step with claws at the corners; the thing on
+it floats and turns, inside **an aura in the color of its rarity**: gray, green, blue, purple, gold. Taller, brighter and with more pips the rarer it is. An empty one is dim, with a ring that fills up as the next one comes.
+
+- **Where**: `PLACES` in `chaos/pads.ts`, four on The Corner to ten on the biggest maps. `npm run pads -- check` measures every one: level, clear, off the road, not on or under anything that can be knocked
+  down or that moves, and reachable. `npm run pads -- move yard 9.1 6.4` finds the nearest places one could go instead without blocking a way through. A test holds them all to it.
+- **The good one.** One platform on each map has a gold crown: never anything common, a wait half as long again, and further to go. It is empty for the first twelve seconds, so that nobody is born next to it.
+- **On the small map**: a dot for each, in the color of what is on it, hollow while it is empty.
+- What people drop lies where they dropped it, with a ring of its color, until somebody takes it or it goes.
+
+The host picks how quickly a platform fills up again ("Weapons" in House rules, `SUPPLY` in `supply.ts`):
+
+| Bare Knuckle | Scarce | **Balanced** (default) | Generous | Weapons Everywhere |
+| --- | --- | --- | --- | --- |
+| never | 45 s | **18 s** | 9 s | 4 s |
+
+Counted between computer players on all thirteen maps, Balanced, one round each:
+
+| | 4 players | 8 players |
+| --- | --- | --- |
+| Platforms with something on them, at any moment | 68% | 48% |
+| Picked up in a round | 15 | 27 |
+| Time with something in hand | 40% | 30% |
+| Knock-outs | 5.5 | 17.9 |
+
+**Variety** works as it did: something that has just come has an eighth of its usual chance and gets it back over six more; one already lying about or in somebody's wings halves it again; one not seen tonight gains. All from the round's own seed.
+
+**Other places they come from**: the Scrapyard's compactor turns one into a better one, a care package has some in it, and people drop them. Dumpsters and vending machines give boots and cans. Bare Knuckle stops all of it.
+
+**What to watch.** With eight players half the platforms are empty when you get there. If that annoys people, shorten `back`; more platforms would only make them matter less.
+
+### Switching them off
+
+He asked for "an item selector where you can turn on or off items before starting a game" (26 December 2026). `RoomSettings.off` is the list of what is off, so anything added later starts on. **Off means off**: not from a platform, a care package, the
+compactor, the slot machine or a rain of ducks (`Supply.allows`, `Supply.choices`; `items.test.ts` empties the shelves for a while and looks). The gold platform has the best of what is on. With everything off the platforms are empty, and so is Bare
+Knuckle, whatever is switched on. It works on the street outside as well, at once.
+
+### Health
+
+**A green cross, not food**, also because he asked. Its platform is smaller, round and white, so you cannot mistake one for the other. A small cross gives 100 back in 20 s, the one big cross on each map gives all of it. Two to seven small
+ones a map (`health` and `full` in `PLACES`), always in the same places. In code it is still called food (`food.ts`, `Larder`): the names travel, and nobody sees them.
 
 ## Without a weapon
 

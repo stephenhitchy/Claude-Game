@@ -44,6 +44,11 @@ export interface Settings {
   renderer: '3d' | '2d';
   /** Tiles from the top of the screen to the bottom, in 3D. */
   zoom: number;
+  /** Behind you, or overhead, the way it was until 26 December. */
+  camera: 'behind' | 'above';
+  /** How far a turn of the wrist turns your head, and whether up is down. */
+  look: number;
+  lookFlip: boolean;
   /** How much smoke, dust and shouting there is between you and the game. */
   show: EffectsLevel;
   /** Which set of camera distances `zoom` was picked from. */
@@ -88,6 +93,8 @@ export interface AppState {
   portraits: 'wait' | 'ready' | 'none';
   /** A controller was the last thing touched. */
   pad: boolean;
+  /** The picture is from behind you and the mouse is still a mouse. One click fixes that. */
+  loose: boolean;
   toast: { id: number; text: string } | null;
   profile: Profile;
   settings: Settings;
@@ -139,9 +146,10 @@ export const app = createStore<AppState>({
   out: null,
   portraits: 'wait',
   pad: false,
+  loose: false,
   toast: null,
   profile: cleanProfile(savedProfile),
-  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, highlights: true, ...savedSettings },
+  settings: { volume: 0.7, muted: false, effects: 1, crowd: 0.8, music: 0.6, shake: 0.8, quality: matchMedia('(pointer: coarse)').matches ? 'medium' : 'high', renderer: '3d', zoom: ZOOMS.medium, camera: 'behind', look: 1, lookFlip: false, lens: LENS, show: 'clear', shadows: 'high', bloom: true, keys: {}, keymap: KEYMAP, calm: null, leftHanded: false, speed: false, highlights: true, ...savedSettings },
 });
 
 export function useApp<T>(select: (s: AppState) => T): T {

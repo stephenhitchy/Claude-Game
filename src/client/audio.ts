@@ -50,6 +50,9 @@ const ready = () => ctx !== null && ctx.state === 'running';
 /** A few percent either way, so nothing sounds copied and pasted. */
 const vary = (n: number, by = 0.07) => n * (1 + (Math.random() * 2 - 1) * by);
 
+/** Whose handle is squeaking, and when it next will. */
+const squeaks = new Map<number, ReturnType<typeof setTimeout>>();
+
 interface Tone {
   f: number;
   to?: number;
@@ -240,6 +243,12 @@ export const sfx = {
   /** The same, through the wall. */
   bass: () => tone({ f: 92, to: 40, type: 'sine', len: 0.26, gain: 0.55, attack: 0.004 }),
   dash: () => hiss({ from: 700, to: 2600, len: 0.2, gain: 0.35 }),
+  /** Three beats of somebody who was not built for this, and a remark. */
+  flap: (me: boolean) => {
+    const k = me ? 1 : 0.45;
+    [0, 0.075, 0.15].forEach((at, i) => hiss({ from: vary(900), to: 260, len: 0.07, gain: (0.42 - i * 0.09) * k, at, q: 1.2 }));
+    tone({ f: vary(520), to: 760, type: 'triangle', at: 0.02, len: 0.13, gain: 0.13 * k, vib: [34, 60] });
+  },
   bump: () => {
     tone({ f: 190, to: 60, type: 'sine', len: 0.18, gain: 0.6 });
     hiss({ from: 1200, to: 300, len: 0.12, gain: 0.4 });
@@ -263,9 +272,8 @@ export const sfx = {
     else hiss({ from: 1100, to: 2600, len: 0.09, gain: 0.22 });
   },
   /** Something is on its way down. The better it is, the longer the whistle and the more of a chord there is under it. */
-  delivery: (tier: number, seconds: number) => {
-    tone({ f: 2100 - tier * 160, to: 420, type: 'sine', len: seconds + 0.5, gain: 0.05 + tier * 0.022, vib: [7, 14] });
-    if (tier < 2) return;
+  stocked: (tier: number) => {
+    if (tier < 2 || !every(`stocked-${tier}`, 900)) return;
     [523, 659, 784, 1047, 1319].slice(0, tier + 1).forEach((f, i) => tone({ f, type: tier > 3 ? 'square' : 'triangle', at: i * 0.075, len: 0.34, gain: tier > 3 ? 0.075 : 0.09 }));
     if (tier > 3) [262, 392, 523].forEach((f) => tone({ f, type: 'sawtooth', at: 0.42, len: 0.9, gain: 0.06, attack: 0.04, vib: [5, 4] }));
   },
@@ -277,6 +285,30 @@ export const sfx = {
   plunge: () => {
     hiss({ from: 900, to: 2400, len: 0.12, gain: 0.3 });
     tone({ f: 170, to: 540, type: 'sine', at: 0.1, len: 0.11, gain: 0.5 });
+  },
+  /** Rubber, letting go. Pulled too hard it is a twang, and a miss is only a plop. */
+  unplug: (why: number) => {
+    if (why === 2 || why === 4) tone({ f: vary(210), to: 90, type: 'sawtooth', len: 0.34, gain: 0.16, vib: [27, 70] });
+    tone({ f: vary(420), to: 140, type: 'sine', len: 0.07, gain: 0.5 });
+    tone({ f: vary(300), to: 980, type: 'sine', at: 0.07, len: 0.06, gain: why === 7 ? 0.12 : 0.42 });
+    if (why !== 7) hiss({ from: 2600, to: 600, len: 0.05, gain: 0.3, at: 0.07, attack: 0.001 });
+  },
+  /** Squeak, squeak, squeaksqueaksqueak. Until somebody lets go. */
+  pump: (on: boolean, slot: number) => {
+    clearTimeout(squeaks.get(slot));
+    squeaks.delete(slot);
+    if (!on) return;
+    let n = 0;
+    const next = () => {
+      const f = 480 + n * 62;
+      tone({ f, to: f * (n % 2 ? 0.72 : 1.45), type: 'triangle', len: 0.07, gain: 0.15 });
+      if (++n < 14) squeaks.set(slot, setTimeout(next, Math.max(55, 170 - n * 13)));
+    };
+    next();
+  },
+  jet: (k: number) => {
+    hiss({ from: 5200, to: 1500, len: 0.16 + 0.22 * k, gain: 0.3 + 0.45 * k, q: 0.7, attack: 0.002 });
+    tone({ f: 190 - 60 * k, to: 48, type: 'sine', len: 0.16, gain: 0.35 + 0.4 * k });
   },
   pop: () => {
     hiss({ from: 5200, to: 900, len: 0.05, gain: 0.8, attack: 0.001 });
@@ -303,7 +335,18 @@ export const sfx = {
     (big ? [392, 523, 659, 784] : [523, 784]).forEach((f, i) => tone({ f, at: 0.26 + i * 0.07, len: 0.2, gain: 0.2 }));
   },
   /** Off the end of the street, getting smaller. */
-  over: () => tone({ f: 900, to: 130, type: 'sine', len: 0.8, gain: 0.3 }),
+  /** A whistle that goes down for as long as they do. Yours is the loud one. */
+  over: (me: boolean) => {
+    const k = me ? 1 : 0.42;
+    tone({ f: 1500, to: 170, type: 'sine', len: 2.45, gain: 0.24 * k, vib: [6, 16] });
+    if (me) hiss({ from: 300, to: 1500, len: 2.4, gain: 0.16, type: 'bandpass', q: 0.7 });
+  },
+  /** And the far end of it, from up here. */
+  bottom: (me: boolean) => {
+    const k = me ? 1 : 0.5;
+    hiss({ from: 380, to: 90, len: 0.32, gain: 0.4 * k, type: 'lowpass', q: 0.5 });
+    tone({ f: 96, to: 40, type: 'sine', len: 0.26, gain: 0.42 * k });
+  },
   take: () => [660, 990].forEach((f, i) => tone({ f, at: i * 0.05, len: 0.08, gain: 0.16 })),
 
   hit: (kind: DamageKind, amount: number, near: boolean) => {
@@ -576,6 +619,10 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       sfx.slip();
       break;
     case 'kill':
+      if (e.what === 'edge' || e.what === 'pit') {
+        sfx.bottom(e.p === me || all);
+        break;
+      }
       sfx.death(e.anim, e.p === me || all);
       if (e.p === me && e.by === me) sfx.sad();
       else if (e.n >= 4) sfx.laugh();
@@ -586,14 +633,24 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       break;
     case 'drop': {
       const id = weaponFromCode(e.w);
-      if (id) sfx.delivery(RARITIES.indexOf(weapon(id).rarity), e.ms / 1000);
+      if (id) sfx.stocked(RARITIES.indexOf(weapon(id).rarity));
       break;
     }
     case 'blare':
       sfx.sing();
       break;
-    case 'rope':
+    case 'stuck':
       sfx.plunge();
+      break;
+    case 'snap':
+      sfx.unplug(e.why);
+      break;
+    case 'pump':
+      sfx.pump(e.s === 1, e.p);
+      break;
+    case 'jet':
+      sfx.pump(false, e.p);
+      sfx.jet(e.n / 100);
       break;
     case 'window':
       if (!e.s) sfx.sash();
@@ -610,7 +667,7 @@ export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slo
       else if (e.id === 'gulp') sfx.gulp();
       else if (e.id === 'flop') sfx.flop();
       else if (e.id === 'alarm') sfx.alarm();
-      else if (e.id === 'over') sfx.over();
+      else if (e.id === 'over') sfx.over(e.p === me);
       break;
     case 'show':
       show(e.id, e.s, e.n);
@@ -702,6 +759,21 @@ function gig(id: string, s: number, n: number): void {
     case 'floor1':
       hiss({ from: 2600, to: 500, len: 0.16, gain: 0.5, attack: 0.001 });
       return tone({ f: 340, to: 90, type: 'square', len: 0.12, gain: 0.2 });
+    case 'house0':
+      // Stone on stone, for about as long as it takes to wish you were somewhere else.
+      tone({ f: 46, to: 34, type: 'sine', len: 3.4, gain: 0.9, attack: 0.4, vib: [7, 6] });
+      hiss({ from: 160, to: 320, len: 3.2, gain: 0.6, type: 'lowpass', attack: 0.6 });
+      return [0.3, 0.9, 1.6, 2.2].forEach((at, i) => tone({ f: 120 - i * 12, to: 70, at, type: 'sawtooth', len: 0.5, gain: 0.12, vib: [16, 12] }));
+    case 'stack0':
+      // Metal, thinking about it. Then a horn, because somebody has seen.
+      [0, 0.5, 0.95, 1.3, 1.6, 1.85].forEach((at, i) => tone({ f: 190 - i * 14, to: 120 - i * 8, at, type: 'sawtooth', len: 0.34, gain: 0.16, vib: [23, 18] }));
+      return [0.1, 0.7, 1.3].forEach((at) => tone({ f: 415, to: 415, at, type: 'square', len: 0.3, gain: 0.12 }));
+    case 'stack1':
+      return hiss({ from: 300, to: 1500, len: 0.95, gain: 0.35, attack: 0.5 });
+    case 'landslide0':
+      tone({ f: 70, to: 24, type: 'sine', len: 0.9, gain: 1, attack: 0.002 });
+      [0, 0.06, 0.15, 0.27, 0.42].forEach((at) => tone({ f: 500 + at * 900, to: 120, at, type: 'square', len: 0.09, gain: 0.14 }));
+      return hiss({ from: 1800, to: 160, len: 1.1, gain: 0.7, type: 'lowpass', attack: 0.002 });
     case 'topple0':
       tone({ f: 80, to: 30, type: 'sine', len: 0.4, gain: 1, attack: 0.002 });
       return hiss({ from: 700, to: 200, len: 0.5, gain: 0.5, type: 'lowpass', attack: 0.002 });

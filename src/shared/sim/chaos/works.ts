@@ -34,6 +34,8 @@ export interface Building extends Scrapyard {
   recital?: { name: string; x: number; y: number; z: number; r: number };
   /** Pulls a name every so often, all by itself. */
   clock?: ReadonlyArray<{ name: string; every: number; from: number }>;
+  /** A clock on a wall, telling everybody how long there is until midnight. */
+  dial?: { x: number; y: number; z: number; r: number };
   /** Long things that go round, and do not look where they are going. */
   spinners?: readonly Spinner[];
   /** Round, lit, and very pleased to see you. */
@@ -88,7 +90,7 @@ const GAS = { drift: 0.55, taste: 1.1 } as const;
 
 /** What a gate says it is, to anybody listening. */
 const VOICES: Partial<Record<NonNullable<Placed['look']>, string>> = { door: 'door', shelf: 'shelf', scrap: 'shelf', rotten: 'floor', crack: 'crack', glass: 'glass', stud: 'plaster', lock: 'works', target: 'target', vault: 'vault' };
-export const voice = (p: Placed): string => (p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
+export const voice = (p: Placed): string => (p.gives?.slow ? 'stack' : p.gives?.rises || p.gives?.lasts === Infinity ? 'moving' : p.opens ? 'works' : VOICES[p.look ?? 'door'] ?? 'crack');
 
 interface Gate {
   id: number;
@@ -99,6 +101,8 @@ interface Gate {
   t: number;
   hp: number;
   cause: number;
+  /** Seconds until it lands, for something that takes a while about it. */
+  down: number;
 }
 interface Suit {
   id: number;
@@ -128,7 +132,7 @@ export class Works {
   constructor(private readonly world: ChaosWorld) {
     const { layout, gigs } = world.map;
     layout.forEach((p, id) => {
-      if (p.gives) this.gates.push({ id, p, g: p.gives, s: footprint(p), mood: 'shut', t: 0, hp: p.gives.hp ?? 30, cause: NOBODY });
+      if (p.gives) this.gates.push({ id, p, g: p.gives, s: footprint(p), mood: p.gives.on === 'fallen' ? 'gone' : 'shut', t: p.gives.on === 'fallen' ? Infinity : 0, hp: p.gives.hp ?? 30, cause: NOBODY, down: 0 });
       if (p.pulls && p.size) this.plates.push({ id, name: p.pulls, s: footprint(p), rest: 0 });
       if (p.gust && p.gust.every > 0 && (p.gust.x || p.gust.y)) this.gales.push({ id, p });
       if (p.kind === 'armor') this.suits.push({ id, x: p.x, y: p.y, z: p.z ?? 0, a: p.turn ?? 0, mood: 'still', t: 0, cause: NOBODY });
@@ -196,16 +200,22 @@ export class Works {
       if (g.t <= 0) this.open(g, g.cause);
       return;
     }
+    if (g.down > 0 && (g.down -= DT) <= 0) this.fall(g, g.cause);
     if (g.g.on === 'near' && world.living().some((o) => this.beside(g.s, o.body, DOOR.keep))) g.t = max(g.t, DOOR.rest);
     if (g.t > 0) return;
-    // Not on somebody. That would be a different sort of door.
-    if (world.living().some((o) => this.inside(g.s, o.body, 0.45)) || [...world.things.values()].some((t) => !t.fixed && t.held < 0 && this.inside(g.s, t, 0.3))) return void (g.t = 0.3);
+    // Up through the floor, and everybody on it goes up with it.
+    if (g.g.rises) {
+      const top = topOf(g.s, g.p.x, g.p.y);
+      for (const o of world.living()) if (this.inside(g.s, o.body, 0.3)) Object.assign(o.body, { z: top + 0.05, vz: 6, hop: true });
+      for (const o of world.things.values()) if (!o.fixed && o.held < 0 && this.inside(g.s, o, 0.2)) Object.assign(o, { z: top + 0.05, vz: 4, dirty: true });
+    } else if (world.living().some((o) => this.inside(g.s, o.body, 0.45)) || [...world.things.values()].some((t) => !t.fixed && t.held < 0 && this.inside(g.s, t, 0.3))) return void (g.t = 0.3);
     const t = world.things.get(g.id);
     if (!t) return;
     Object.assign(g, { mood: 'shut', hp: g.g.hp ?? 30, cause: NOBODY });
     t.broken = false;
     t.dirty = true;
     world.rebuildSolids();
+    if (g.g.on === 'fallen') world.shifted = true;
     this.say(voice(g.p), 2, g.p, { n: g.id });
   }
   private inside(s: Solid, b: { x: number; y: number; z: number }, r: number): boolean {
@@ -238,8 +248,11 @@ export class Works {
         b.stun = max(b.stun, 0.2);
       }
     }
+    // Whatever was waiting for this to go. Something that takes its time about falling says so when it lands.
+    if (g.g.lasts === Infinity && !g.g.slow) for (const o of this.gates) if (o.g.on === 'fallen' && o.g.name === g.g.name) o.t = Math.min(o.t, 0.5);
     if (by) this.slam(g, by, cause);
-    if (g.g.topples) this.fall(g, cause);
+    if (g.g.slow) g.down = g.g.slow;
+    else if (g.g.topples) this.fall(g, cause);
   }
   /** Anybody who comes through a door at a run hits whoever was about to use it. */
   private slam(g: Gate, by: Fighter, cause: number): void {
@@ -262,14 +275,16 @@ export class Works {
     for (const f of world.living()) {
       const b = f.body;
       if (b.x < x0 - 0.2 || b.x > x1 + 0.2 || b.y < y0 - 0.2 || b.y > y1 + 0.2 || b.z > z + g.p.size!.h || b.z < z - 0.5) continue;
-      world.hurt(f, { amount: 58, kind: 'crush', cause: world.note('hit', 'shelf', NOBODY, cause, 'owl', f.slot), dx: tx || 0.01, dy: ty, knock: 5, lift: 7, stun: 0.7, key: 'shelf' });
+      world.hurt(f, { amount: g.g.hurts ?? 58, kind: 'crush', cause: world.note('hit', 'shelf', NOBODY, cause, 'owl', f.slot), dx: tx || 0.01, dy: ty, knock: 5, lift: 7, stun: 0.7, key: 'shelf' });
     }
     for (const t of [...world.things.values()]) if (!t.spec.slab && t.held < 0 && t.x > x0 && t.x < x1 && t.y > y0 && t.y < y1 && abs(t.z - z) < 1) world.punish(t, 30, cause);
     for (const o of this.gates) if (o !== g && o.g.topples && o.mood === 'shut' && o.p.x > x0 - o.p.size!.w / 2 && o.p.x < x1 + o.p.size!.w / 2 && o.p.y > y0 - o.p.size!.d / 2 && o.p.y < y1 + o.p.size!.d / 2 && abs((o.p.z ?? 0) - z) < 1) {
       Object.assign(o, { mood: 'going', t: 0.22, cause });
       this.say(voice(o.p), 0, o.p, { n: o.id });
     }
-    this.say('topple', 0, { x: g.p.x + tx / 2, y: g.p.y + ty / 2, z }, { n: g.id });
+    this.say(g.g.slow ? 'landslide' : 'topple', 0, { x: g.p.x + tx / 2, y: g.p.y + ty / 2, z }, { n: g.id });
+    // It is somewhere else now, and it is staying there.
+    for (const o of this.gates) if (o.g.on === 'fallen' && o.g.name === g.g.name) o.t = 0;
     world.block.noise(g.p.x, g.p.y, 3, cause);
   }
 
@@ -323,6 +338,9 @@ export class Works {
     const { world } = this;
     const { boulder, charges, recital } = world.map.gigs ?? {};
     for (const g of this.gates) if (g.g.name === name) this.warn(g, cause);
+    // Several walls at once is one piece of news.
+    const all = this.gates.filter((g) => g.g.name === name && g.mood === 'going' && g.g.lasts === Infinity && !g.g.slow);
+    if (all.length) this.say('house', 0, { x: all.reduce((n, g) => n + g.p.x, 0) / all.length, y: all.reduce((n, g) => n + g.p.y, 0) / all.length, z: 1.6 });
     if (boulder?.name === name && this.boulder?.mood === 'wait') {
       Object.assign(this.boulder, { mood: 'rumble', t: ROLL.rumble, cause: world.note('press', boulder.what ?? 'boulder', NOBODY, cause) });
       this.say('boulder', 0, this.boulder);

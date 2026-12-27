@@ -187,7 +187,7 @@ export function OwlPicker(props: {
  * `side` slides it in from the right instead, so the street stays in view, and
  * `clear` leaves that view undimmed. Dragging outside it calls `onDrag`.
  */
-export function Dialog({ title, onClose, children, side, clear, onDrag }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; clear?: boolean; onDrag?: (dx: number) => void }) {
+export function Dialog({ title, onClose, children, side, clear, wide, head, onDrag }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; clear?: boolean; /** Most of the screen, and dark. `head` goes between the title and the cross. */ wide?: boolean; head?: ReactNode; onDrag?: (dx: number) => void }) {
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -223,10 +223,11 @@ export function Dialog({ title, onClose, children, side, clear, onDrag }: { titl
     };
   }, []);
   return (
-    <dialog ref={ref} className={`dialog${side ? ' dialog-side' : ''}${clear ? ' dialog-clear' : ''}`} aria-label={title} data-panel={side ? '' : undefined}>
+    <dialog ref={ref} className={`dialog${side ? ' dialog-side' : ''}${clear ? ' dialog-clear' : ''}${wide ? ' dialog-wide' : ''}`} aria-label={title} data-panel={side ? '' : undefined}>
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>
+          {head}
           <button type="button" className="step" aria-label="Close" onClick={onClose}>
             <Icon name="close" size={22} />
           </button>

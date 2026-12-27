@@ -92,13 +92,16 @@ describe('Mayhem over the network', () => {
         const far = Math.hypot(them[1] - me[1], them[2] - me[2]) > 90;
         // Weaving gets them around benches and planters.
         const way = dir + Math.sin(Date.now() / 450) * 1.1;
-        c.input(far ? Math.cos(way) * 0.99 : 0, far ? Math.sin(way) * 0.99 : 0, false, dir, Date.now() % 500 < 250 ? BUTTON.attack : 0);
+        // And a hop now and then gets them over what weaving does not.
+        const hop = far && Date.now() % 1400 < 120 ? BUTTON.jump : 0;
+        c.input(far ? Math.cos(way) * 0.99 : 0, far ? Math.sin(way) * 0.99 : 0, false, dir, (Date.now() % 500 < 250 ? BUTTON.attack : 0) | hop);
       }
     }, 33);
     // Also when this fails: a timer nobody stops kept GitHub waiting for forty minutes once.
     t.after(() => clearInterval(timer));
-    const hits = (c: SimClient) => heard(c).filter((e) => e.k === 'hit' && e.m === 'slap');
-    await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three slaps', 40_000)));
+    // With whatever they walked over on the way. There are platforms now.
+    const hits = (c: SimClient) => heard(c).filter((e) => e.k === 'hit' && e.by >= 0 && e.by !== e.p);
+    await Promise.all(cs.map((c) => c.until(() => hits(c).length >= 3, 'three hits', 40_000)));
     clearInterval(timer);
     assert.deepEqual(hits(cs[0]).slice(0, 3), hits(cs[1]).slice(0, 3));
     const hurt = cs[0].snaps.flatMap((x) => x.q ?? []).some((r) => r[3] < HEALTH);
