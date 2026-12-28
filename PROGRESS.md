@@ -2,7 +2,7 @@
 
 Last updated 27 December 2026.
 
-**Free-for-all is the main mode, and it plays** ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **Dead Letter is a greybox you can play it in, at the end of Phase B and waiting for the owner** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Do not start Phase C, final art, or another map without his word.
+**Free-for-all is the main mode, and it plays** ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **Dead Letter is an approved greybox, and Phase C has begun: checkpoint C1, combat, is built, measured and waiting for the owner** ([COMBAT_C1.md](COMBAT_C1.md), [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). What it proposes is a trial in the room settings, and off. Do not start C2, final art, or another map without his word.
 
 **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 

@@ -5,6 +5,7 @@ import { chooseMap, goodWith, MAP_IDS, MAPS, type MapChoice, type MapId } from '
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { LIMITS_FFA, MINUTES_FFA } from '../../shared/sim/ffa/rules.ts';
+import { PLAYTEST, TRIAL_IDS, TRIALS } from '../../shared/sim/ffa/trials.ts';
 import { SUPPLY, SUPPLY_IDS } from '../../shared/sim/chaos/supply.ts';
 import { RARITIES, RARITY, weapon, WEAPON_IDS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { sfx } from '../audio.ts';
@@ -232,6 +233,11 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
           <div className="setup-choice">
             <Choice label="Hits" value={s.hits} disabled={!isHost} onPick={(hits) => net.settings({ hits })} options={[{ id: 1, name: 'Normal' }, { id: 1.25, name: 'Harder' }, { id: 1.5, name: 'Hardest' }]} />
             <p>{s.hits === 1 ? 'Everybody has 300 health, and it takes some getting through.' : s.hits === 1.25 ? 'A quarter harder. About the same as having 240 health.' : 'Half as hard again. About the same as having 200 health.'}</p>
+          </div>
+          <div className="setup-choice">
+            <Choice label="On trial" value={s.trial} disabled={!isHost} onPick={(trial) => net.settings({ trial })} options={TRIAL_IDS.map((id) => ({ id, name: TRIALS[id].name, hint: TRIALS[id].blurb }))} />
+            <p>{TRIALS[s.trial].blurb}</p>
+            {isHost ? <button type="button" className="pill" onClick={() => (sfx.toggle(true), net.settings({ ...PLAYTEST, off: [...PLAYTEST.off] }))}>Set up the Dead Letter playtest</button> : null}
           </div>
         </>
       ) : (

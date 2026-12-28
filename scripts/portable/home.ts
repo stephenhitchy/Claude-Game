@@ -3,6 +3,7 @@ import { Conn } from '../../src/server/conn.ts';
 import { Bucket } from '../../src/server/limits.ts';
 import { Lobby } from '../../src/server/lobby.ts';
 import { TICK_HZ } from '../../src/shared/constants.ts';
+import { PLAYTEST } from '../../src/shared/sim/ffa/trials.ts';
 
 /**
  * The game's own server, in the same page as the game. Nothing about either
@@ -46,6 +47,7 @@ class HomeSocket {
     if ((JSON.parse(data) as { t?: string }).t !== 'create') return;
     lobby.receive(this.conn, JSON.stringify({ t: 'regulars', n: REGULARS }));
     if (process.env.START) lobby.receive(this.conn, process.env.START);
+    if (process.env.PLAYTEST) lobby.receive(this.conn, JSON.stringify({ t: 'settings', ...PLAYTEST }));
   }
   close(): void {
     if (this.readyState > 1) return;

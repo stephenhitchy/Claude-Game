@@ -14,7 +14,8 @@ Render's free plan is enough. Everything happens in Safari.
 3. Find this repository and tap **Connect**. If it is not listed, give Render
    access to it on the GitHub page that opens.
 4. Name the Blueprint anything. For the branch, choose the newest one, which is
-   `feat/phase-1.95-rooms-and-levels` as of 26 December 2026. **`main` will not
+   `feat/map-01-phase-c1` as of 27 December 2026 (the Dead Letter playtest is in
+   it). **`main` will not
    work until the pull requests are merged**: it holds only a README.
 5. Check it lists one web service on the **Free** plan, then tap **Deploy
    Blueprint**.

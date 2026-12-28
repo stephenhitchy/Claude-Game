@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import type { Staged } from '../../scripts/film/staged.ts';
 import { MEET_SCENES } from '../../scripts/film/meet.ts';
 import { FAME_SCENES } from '../../scripts/film/fame.ts';
+import { FIGHT_SCENES } from '../../scripts/film/fights.ts';
 import { OFFICE_SCENES } from '../../scripts/film/office.ts';
 import { ROPE_SCENES } from '../../scripts/film/ropes.ts';
 import { TRICK_SCENES } from '../../scripts/film/tricks.ts';
@@ -21,6 +22,7 @@ const SCENES: Record<string, () => Staged> = {
   ...ROPE_SCENES,
   ...MEET_SCENES,
   ...FAME_SCENES,
+  ...FIGHT_SCENES,
   ...OFFICE_SCENES,
   /** From the start of a round, because the train runs on the round's clock. */
   train: on('corner', 3, (s) => {

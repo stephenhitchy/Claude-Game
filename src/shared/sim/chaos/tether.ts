@@ -4,6 +4,7 @@ import { bottomOf, floorBetween, outside, topOf } from '../ground.ts';
 import { aloft, middle, running } from '../movement.ts';
 import { CHEST, type Pull, SNAPS, STRETCH, tug } from '../rope.ts';
 import { ANCHOR_KINDS, SNAP_WHYS, type RopeEnd, type RopeRow } from '../round.ts';
+import { LOAD_ID, LOAD_SIZE } from './cargo.ts';
 import { NOBODY } from './causes.ts';
 import { BALL_ID, CHANDELIER_ID, CLAW_ID } from './gigs.ts';
 import { DOG_ID, MAGNET_ID } from './scrap.ts';
@@ -345,6 +346,8 @@ export class Tethers {
   private touch(x: number, y: number, z: number, by: number): Anchor | null {
     const { world } = this;
     for (const o of world.living()) if (o.slot !== by && hypot(o.body.x - x, o.body.y - y) < 0.6 && z > o.body.z - 0.3 && z < o.body.z + 1.35) return { kind: 'owl', id: o.slot, x: 0, y: 0, z: CHEST };
+    const box = world.machines.cargo?.solid();
+    if (box && outside(box, x, y) < 0.08 && z >= bottomOf(box) - 0.1 && z <= topOf(box, x, y) + 0.15) return { kind: 'rig', id: LOAD_ID, x: x - (box.x + box.w / 2), y: y - (box.y + box.d / 2), z: z - bottomOf(box) };
     for (const r of this.rigs()) if (hypot(r.x - x, r.y - y) < r.r && abs(r.z + r.up - z) < r.r + 0.35) return { kind: 'rig', id: r.id, x: 0, y: 0, z: r.up };
     for (const [i, s] of (world.map.gigs?.spinners ?? []).entries()) {
       const d = hypot(x - s.x, y - s.y);
@@ -384,7 +387,7 @@ export class Tethers {
   }
   /** Machines that are not things: where they are, how big, and how far up to stick to them. */
   private rigs(): Array<{ id: number; x: number; y: number; z: number; r: number; up: number; likes: number }> {
-    const { claw, ball, chandelier, works } = this.world.machines;
+    const { claw, ball, chandelier, cargo, works } = this.world.machines;
     const { dog, magnet } = works.scrap;
     const { boulder } = works;
     const out = [];
@@ -392,6 +395,7 @@ export class Tethers {
     if (claw) out.push({ id: CLAW_ID, ...claw, r: 0.7, up: 0, likes: LIKES.machine });
     if (chandelier) out.push({ id: CHANDELIER_ID, ...chandelier, r: 1.1, up: 0.3, likes: LIKES.machine });
     if (boulder && (boulder.mood === 'roll' || boulder.mood === 'rumble')) out.push({ id: BOULDER_ID, ...boulder, r: 0.95, up: 0.95, likes: LIKES.rolls });
+    if (cargo) out.push({ id: LOAD_ID, x: cargo.at.x, y: cargo.at.y, z: cargo.z, r: 0, up: LOAD_SIZE.h * 0.8, likes: LIKES.machine });
     if (dog) out.push({ id: DOG_ID, ...dog, r: 0.6, up: 0.55, likes: LIKES.dog });
     if (magnet) out.push({ id: MAGNET_ID, ...magnet, r: 1, up: 0, likes: LIKES.machine });
     return out;
@@ -424,7 +428,7 @@ export class Tethers {
       }
       case 'rig': {
         const r = this.rigs().find((q) => q.id === a.id);
-        return r ? { x: r.x, y: r.y, z: r.z + r.up } : null;
+        return r ? { x: r.x + a.x, y: r.y + a.y, z: r.z + a.z } : null;
       }
     }
   }
@@ -487,7 +491,12 @@ export class Tethers {
       if (score > most && this.clear(a, p)) [most, best] = [score, at];
     };
     for (const o of world.living()) if (o.slot !== s.by && this.catchable(o)) offer({ kind: 'owl', id: o.slot, x: 0, y: 0, z: CHEST }, LIKES.owl, OWL, hypot(o.body.vx, o.body.vy) * 0.4);
-    for (const r of this.rigs()) offer({ kind: 'rig', id: r.id, x: 0, y: 0, z: r.up }, r.likes, Infinity, 2);
+    const box = world.machines.cargo?.solid();
+    for (const r of this.rigs()) {
+      // It has corners, so it is held by the nearest side of it and not by the middle.
+      const [x, y] = r.id === LOAD_ID && box ? this.edge(box, r, a) : [r.x, r.y];
+      offer({ kind: 'rig', id: r.id, x: x - r.x, y: y - r.y, z: r.up }, r.likes, Infinity, 2);
+    }
     for (const [i, q] of (world.map.gigs?.spinners ?? []).entries()) {
       const v = spun(q, world.tick).v;
       const apart = (2 * PI) / q.arms;
@@ -648,7 +657,7 @@ export class Tethers {
   /** What that would be in a sentence, by the names causes go by. */
   private called(e: End): string {
     const { at } = e;
-    if (at.kind === 'rig') return at.id === DOG_ID ? 'dog' : at.id === BALL_ID ? 'ball' : at.id === CLAW_ID ? 'claw' : at.id === CHANDELIER_ID ? 'chandelier' : at.id === MAGNET_ID ? 'magnet' : 'boulder';
+    if (at.kind === 'rig') return at.id === DOG_ID ? 'dog' : at.id === BALL_ID ? 'ball' : at.id === CLAW_ID ? 'claw' : at.id === CHANDELIER_ID ? 'chandelier' : at.id === MAGNET_ID ? 'magnet' : at.id === LOAD_ID ? 'load' : 'boulder';
     if (at.kind === 'thing') return this.world.things.get(at.id)?.kind ?? 'wall';
     if (at.kind === 'arm') return this.world.map.gigs?.spinners?.[at.id]?.look ?? 'arm';
     return at.kind === 'owl' ? 'owl' : at.kind === 'floor' ? 'cart' : 'wall';

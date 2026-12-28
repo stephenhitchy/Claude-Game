@@ -140,7 +140,7 @@ export class Grip {
     f.stats.swings++;
     for (const o of world.living()) {
       if (o === f || abs(o.body.z - f.body.z) > 1.7 || !world.reaches(f, o.body) || !world.inArc(f, o.body.x, o.body.y, BODY_RADIUS, w.range, w.arc)) continue;
-      did = world.hurt(o, { amount: w.damage, kind: w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx: cos(f.aim), dy: sin(f.aim), knock: w.knockback, lift: w.lift, stun: w.stun, key: `m${f.slot}` }) > 0 || did;
+      did = world.hurt(o, { amount: world.guns.worth(w), kind: w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx: cos(f.aim), dy: sin(f.aim), knock: w.knockback, lift: w.lift, stun: w.stun, key: `m${f.slot}` }) > 0 || did;
     }
     for (const t of [...world.things.values()]) {
       if (t.held >= 0 || t.pad >= 0 || t.id === f.aboard || t.spec.slab || abs(t.z - f.body.z) > 2 || t.broken || !world.inArcThing(f, t, w.range, w.arc)) continue;

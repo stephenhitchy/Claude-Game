@@ -4,6 +4,12 @@ What has been measured, how, and what Phase C has to reach. The map: [DEAD_LETTE
 
 **Everything here is computer players and arithmetic. No person has played this map.** The numbers say whether people would meet, what they would pick up and where they would go out. They do not say whether it is fun.
 
+## Since then: checkpoint C1
+
+**The newest numbers are in [COMBAT_C1.md](COMBAT_C1.md)**: 512 matches with the owner's fourteen items and first to 10, played with `npm run lab`. The tables on this page are from Phase B, with every item switched on and first to 20, and are kept to compare maps with. The fourteen made more difference than anything tried since: with eight players **1.19** eliminations each a minute, where all the items gave 0.78 and this page asks for 0.9. With two, 0.73 where it was 0.50.
+
+Learned about the map on the way: the crane lever cannot see who is under the load, but the camera behind whoever pulls it can; nobody who is awake is ever hit by the load; the load shuts a third of the lines into the Well for seven seconds; Control is still 2.5% of the time and the whole of upstairs 11%.
+
 ## Who is playing
 
 The first ones, in Phase A, wanted coins and knew where everybody was. These do not. A `Hunter` (`src/shared/sim/ffa/hunter.ts`):

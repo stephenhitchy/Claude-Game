@@ -780,7 +780,7 @@ export class ChaosWorld {
       const behind = Math.cos(t.body.a - Math.atan2(dy, dx)) > 0.7;
       const crit = w.id !== 'wing' && (height(t.body) > 0.25 || behind);
       const did = this.hurt(t, {
-        amount: (w.id === 'wing' ? this.rules.wing ?? w.damage : w.damage) * giant * (crit ? 1.4 : 1), kind: w.kind, cause: this.causes.add('hit', w.id, NOBODY, act, this.tick, 'owl', t.slot),
+        amount: (w.id === 'wing' ? this.rules.wing ?? w.damage : this.guns.worth(w)) * giant * (crit ? 1.4 : 1), kind: w.kind, cause: this.causes.add('hit', w.id, NOBODY, act, this.tick, 'owl', t.slot),
         dx, dy, knock: w.knockback * giant * (crit ? 1.25 : 1), lift: w.lift, stun: w.stun, crit, key: `m${f.slot}`,
       });
       if (did) landed = true;
@@ -1811,6 +1811,17 @@ export class ChaosWorld {
     return false;
   }
 
+  /** Is this on its way from a Graviton Caster, and is anybody trying something with that? */
+  private launched(t: Thing): boolean {
+    if (!this.rules.tuning?.thrown) return false;
+    for (let c = this.causes.get(t.cause); c; c = c.parent === NOBODY ? undefined : this.causes.get(c.parent)) if (c.what === 'graviton') return true;
+    return false;
+  }
+  /** How much more a thing does for having been launched and weighing what it does. */
+  private flung(t: Thing): number {
+    const k = this.rules.tuning?.thrown;
+    return k && this.launched(t) ? 1 + Math.max(0, t.spec.mass - k.from) * k.per : 1;
+  }
   /** Contact between a loose thing and any owl. */
   private touchOwls(t: Thing): void {
     if (t.kind === 'peel') return;
@@ -1839,7 +1850,7 @@ export class ChaosWorld {
       if (t.spec.wheels && this.rides.scoop(t, f, tv, nx, ny)) return;
       const m = t.spec.mass;
       const w = t.spec.weapon && t.flight > 0 ? weapon(t.spec.weapon) : null;
-      const amount = w ? w.thrown * Math.min(1.3, tv / w.throwSpeed) * (t.mut === 'giant' ? 1.3 : 1) : t.spec.hurt * Math.sqrt(m) * Math.max(0, v - (falling ? 2 : 4)) * 1.75;
+      const amount = this.flung(t) * (w ? w.thrown * Math.min(1.3, tv / w.throwSpeed) * (t.mut === 'giant' ? 1.3 : 1) : t.spec.hurt * Math.sqrt(m) * Math.max(0, v - (falling ? 2 : 4)) * 1.75);
       const j = (1.35 * v) / (1 / m + 1 / OWL_MASS);
       const knock = w ? Math.max(12, w.knockback * 0.95) : Math.min(25, (j / OWL_MASS) * 1.35);
       if ((tv > 4 || flung || falling) && amount >= 3) {
@@ -1847,7 +1858,7 @@ export class ChaosWorld {
         const cause = this.causes.add('hit', t.kind, NOBODY, parent, this.tick, 'owl', f.slot);
         const was = t.cause;
         this.hurt(f, {
-          prop: t.kind, amount: Math.min(130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
+          prop: t.kind, amount: Math.min(this.launched(t) ? this.rules.tuning!.thrown!.most : 130, amount), kind: w ? w.kind : falling && m > 3 ? 'crush' : t.kind === 'taxi' ? 'vehicle' : 'object', cause,
           dx: nx, dy: ny, knock, lift: w ? Math.min(9, w.lift) : falling ? Math.min(5, knock * 0.3) : Math.min(12, knock * 0.55), stun: w ? w.stun * 0.8 : Math.min(0.6, 0.15 + knock * 0.03), key: `t${t.id}`,
         });
         // Not here, or on its way back to where it came from.

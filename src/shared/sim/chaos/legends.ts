@@ -133,6 +133,7 @@ export class Legends {
     f.stats.swings++;
     f.decision = 'slamming a thunder maul';
     let did = false;
+    const tuned = world.rules.tuning?.maul;
     for (const o of world.living()) {
       if (o === f || abs(o.body.z - f.body.z) > maul.high || !world.reaches(f, o.body)) continue;
       const [dx, dy] = [o.body.x - x, o.body.y - y];
@@ -141,7 +142,7 @@ export class Legends {
       const k = 1 - 0.5 * (d / (r + 0.4));
       const direct = d < 0.95;
       did = world.hurt(o, {
-        amount: w.damage * k * (direct ? 1.45 : 1) * big, kind: direct ? 'crush' : w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx: dx + cos(f.aim) * 0.6 || 0.01, dy: dy + sin(f.aim) * 0.6, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, crit: direct,
+        amount: (direct && tuned ? (up ? tuned.plunge : tuned.direct) : world.guns.worth(w) * (direct ? 1.45 : 1)) * k * big, kind: direct ? 'crush' : w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx: dx + cos(f.aim) * 0.6 || 0.01, dy: dy + sin(f.aim) * 0.6, knock: w.knockback * k, lift: w.lift * k, stun: w.stun, crit: direct,
         key: `m${f.slot}`,
       }) > 0 || did;
     }

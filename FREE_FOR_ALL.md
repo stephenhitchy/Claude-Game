@@ -54,7 +54,11 @@ Nothing is deleted. Every older map and mode plays as before, and their tests sa
 | `npm run ffa` | Whole matches between computer players, counted. `npm run ffa -- deadletter players=8 rounds=8` |
 | `npm run arrivals` | Who can see whom, from every place to start |
 
-The server decides all of it. The protocol went from 20 to 21 (`m`, `st` and `ln` in a snapshot, `with` on a knock-out), so a page and a server have to be the same age, as always.
+The server decides all of it. The protocol went from 20 to 21 (`m`, `st` and `ln` in a snapshot, `with` on a knock-out), and to 22 with trials, so a page and a server have to be the same age, as always. An older page is told to reload.
+
+## Trials
+
+Numbers that are being tried and that the owner has not agreed to are **a setting in the room, and off** (`src/shared/sim/ffa/trials.ts`, "On trial" on the Rules page). With it off not one number is different, and a test says so. One button, "Set up the Dead Letter playtest", puts on everything he asked for at once: this map, his fourteen items, first to 10 in six minutes, and the trial that [COMBAT_C1.md](COMBAT_C1.md) recommends. When he has decided, what he keeps goes into `weapons.ts` or `supply.ts`, and the trial goes.
 
 ## Who gets the point
 

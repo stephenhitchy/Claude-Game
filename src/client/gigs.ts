@@ -108,6 +108,22 @@ export function gigLook(e: GigEvent): GigLook | null {
   const look = LOOKS[e.id]?.[e.s];
   return look?.size ? look : null;
 }
+/**
+ * One lever turns the whole of Dead Letter's sorter round, and it has four sides, so it says so four times in the same instant.
+ * That is one thing happening. The side nearest to whoever is looking says it, and these are the others, which keep it to
+ * themselves. Every one of them still turns its own arrows round.
+ */
+export function chorus(events: readonly RoundEvent[], map: string, me: { x: number; y: number } | null | undefined): ReadonlySet<RoundEvent> {
+  const quiet = new Set<RoundEvent>();
+  if (map !== 'deadletter') return quiet;
+  for (const s of [0, 1]) {
+    const all = events.filter((e): e is GigEvent => e.k === 'gig' && e.id === 'works' && e.s === s);
+    const far = (e: GigEvent) => (me ? Math.hypot(e.x / 100 - me.x, e.y / 100 - me.y) : 0);
+    const one = all.reduce<GigEvent | null>((a, e) => (a && far(a) <= far(e) ? a : e), null);
+    for (const e of all) if (e !== one) quiet.add(e);
+  }
+  return quiet;
+}
 
 /** Air coming up out of the ground: where, whether it is now, and how nearly. */
 export interface Vent {

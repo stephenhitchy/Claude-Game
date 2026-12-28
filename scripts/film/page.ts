@@ -22,6 +22,7 @@ import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
 import { Hunter } from '../../src/shared/sim/ffa/hunter.ts';
+import { trialRules, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
 import { sees } from '../../src/shared/sim/sight.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
@@ -31,6 +32,7 @@ import { STAGED } from './staged.ts';
 import { gaze } from '../../src/client/gaze.ts';
 import { MEET_SCENES } from './meet.ts';
 import { FAME_SCENES } from './fame.ts';
+import { FIGHT_SCENES } from './fights.ts';
 import { OFFICE_SCENES } from './office.ts';
 import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
@@ -76,6 +78,7 @@ export interface Shot {
   /** Send the cash van at this second, whoever's turn it is. */
   van?: number;
   map?: MapId;
+  trial?: TrialId;
   /** 0 to 1. 0 leaves only what happens on the street. */
   music?: number;
   /** How many people are playing. */
@@ -129,7 +132,7 @@ async function open(shot: Shot): Promise<unknown> {
   const [head = '', arg = ''] = shot.scene.split(':');
   const [name, birds] = head.split('@');
   hire(birds);
-  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (FAME_SCENES[arg] ?? MEET_SCENES[arg] ?? OFFICE_SCENES[arg] ?? ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
+  const recipe = CHAINS[shot.scene]?.stage?.(shot.params!) ?? (name === 'staged' ? (FAME_SCENES[arg] ?? FIGHT_SCENES[arg] ?? MEET_SCENES[arg] ?? OFFICE_SCENES[arg] ?? ROPE_SCENES[arg] ?? STAGED[arg] ?? TRICK_SCENES[arg] ?? YARD_SCENES[arg])!() : undefined);
   if (recipe) shot = { ...shot, map: recipe.street.w.map.id };
   const studio = STUDIO[name!]?.(arg);
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? (slot === 0 && shot.star ? { color: 'tomato', hat: 'none', bird: shot.star as Look['bird'] } : undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
@@ -147,7 +150,7 @@ async function open(shot: Shot): Promise<unknown> {
       slots = round.scores().map((s) => s.slot);
     } else if (name === 'ffa') {
       const seed = shot.seed ?? 1;
-      const match = (round = new FreeForAll({ slots, seed, map: (shot.map ??= 'deadletter'), humor: 'clean' }));
+      const match = (round = new FreeForAll({ slots, seed, map: (shot.map ??= 'deadletter'), humor: 'clean', ...(shot.trial ? { rules: trialRules(shot.trial) } : {}) }));
       const about = (x: number, y: number) => match.world.underfoot(x, y);
       const bots = slots.map((i) => new Hunter(i, (a, b) => sees(about, a, b), makeRng(seed * 31 + i), 1.1));
       for (const b of bots) b.pads = match.world.map.pads.map(([x, y, z = 0]) => [x, y, z + 0.2] as const);

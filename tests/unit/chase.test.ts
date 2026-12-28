@@ -94,6 +94,17 @@ describe('the camera behind you', () => {
     settle(c, me(20, 20), 0);
     assert.ok(c.update(DT, me(20, 20), 0, 0.26, 7.8, wall, flat, false).x >= 18.4);
   });
+  test('thrown past a wall it comes in over a few frames and not in one, and it does get there', () => {
+    const wall = (x: number) => x < 18.5;
+    const c = new Chase();
+    const thrown = me(20, 20, 2, { ground: 0 });
+    settle(c, thrown, 0);
+    const xs: number[] = [];
+    for (let i = 0; i < 14; i++) xs.push(c.update(DT, thrown, 0, 0.26, 7.8, wall, flat, false).x);
+    assert.ok(xs[0]! < 17.8, `not all of it at once: ${xs[0]}`);
+    xs.reduce((a, b) => (assert.ok(b >= a - 0.02 && b - a < 1.5, `${a} to ${b} in one frame`), b));
+    assert.ok(xs[8]! >= 18.4, `there by the ninth: ${xs[8]}`);
+  });
   test('coming back at the other end of the street is a cut, and a step is not', () => {
     const c = new Chase();
     settle(c, me(5, 5), 0);

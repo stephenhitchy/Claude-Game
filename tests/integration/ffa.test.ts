@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import type { GameServer } from '../../src/server/app.ts';
+import { WEAPON_IDS } from '../../src/shared/sim/chaos/weapons.ts';
+import { PLAYTEST, ROSTER_OFF } from '../../src/shared/sim/ffa/trials.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { party, SimClient, sleep, testServer } from '../helpers/client.ts';
 
@@ -50,6 +52,25 @@ describe('Free-for-all over the network', () => {
     assert.ok(full.st!.length >= 3);
     assert.ok(full.o!.some((r) => r[0] === 296), 'and where the load is');
     [...cs, late].forEach((c) => c.close());
+  });
+
+  test('every room starts with nothing on trial, and only the host can put something there', async () => {
+    const [h, g] = (await party(srv.port, 2, { mode: 'ffa' })) as [SimClient, SimClient];
+    assert.equal(h.room!.settings.trial, 'none');
+    g.send({ t: 'settings', trial: 'heavy' });
+    h.send({ t: 'settings', trial: 'sideways' } as never);
+    await sleep(200);
+    assert.equal(h.room!.settings.trial, 'none');
+    // The one button, and what everybody is told about it.
+    h.send({ t: 'settings', ...PLAYTEST, off: [...PLAYTEST.off] });
+    await g.until(() => g.room!.settings.trial === PLAYTEST.trial, 'the playtest');
+    const { roundSeconds: _r, humor: _h, ...rest } = g.room!.settings;
+    assert.deepEqual(rest, { ...PLAYTEST, off: WEAPON_IDS.filter((id) => ROSTER_OFF.includes(id)) });
+    h.send({ t: 'start' });
+    await g.phase('playing');
+    assert.equal(g.room!.map, 'deadletter');
+    assert.equal(g.snaps.find((s) => s.full)!.m![0], 10);
+    [h, g].forEach((c) => c.close());
   });
 
   test('a client cannot ask for a limit that is not on the list', async () => {

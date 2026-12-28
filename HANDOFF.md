@@ -5,13 +5,13 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The newest branch is `feat/map-01-dead-letter`.** On 27 December 2026 the owner changed two things. **Free-for-all is the main mode**, with no money, rings or vans in it ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **And the maps start again**, one at a time, one phase at a time, stopping after each: Dead Letter is a
-playable greybox at the end of Phase B ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)), waiting for him. The old mode still plays and no old map is removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
+**`main` holds one README and nothing else. The newest branch is `feat/map-01-phase-c1`.** On 27 December 2026 the owner changed two things. **Free-for-all is the main mode**, with no money, rings or vans in it ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **And the maps start again**, one at a time, one phase at a time, stopping after each: Dead Letter is an
+approved greybox, and the first checkpoint of Phase C, combat, is built and waiting for him ([COMBAT_C1.md](COMBAT_C1.md), [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). The old mode still plays and no old map is removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
 
 **The newest work on the game itself is on `feat/phase-2.1-weapon-feel`**, built on ChatGPT's `feat/hall-power-audio`, so it has all of the audio up to there. It is part way through a long brief: read [WEAPON_FEEL.md](WEAPON_FEEL.md) next. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/map-01-dead-letter
+    git checkout feat/map-01-phase-c1
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -64,7 +64,9 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 30 | `feat/phase-2.0-hall-of-fame` | 27 | Fourteen items after famous ones in other games, serious ones ([HALL_OF_FAME.md](HALL_OF_FAME.md)) |
 | 29 | `feat/hall-power-audio` | Hall of Fame + footsteps | **ChatGPT's**: power cues, priority and stereo |
 | 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
-| 32, newest | `feat/map-01-dead-letter` | 31 | Free-for-all, and Dead Letter: Phase A (a design) and Phase B (a greybox to play it in) |
+| 32 | `feat/map-01-dead-letter` | 31 | Free-for-all, and Dead Letter: Phase A (a design) and Phase B (a greybox to play it in). **Approved** |
+| 33 | `feat/phase-2.2-more-feel` | 31 | Weapon feel, second milestone, and the item roster (`WEAPON_ROSTER.md`). **Beside 32, not under it: neither has the other.** Putting them together needs his word |
+| 34, newest | `feat/map-01-phase-c1` | 32 | Combat checkpoint C1: trials that are off by default, the lab, the building in a fight ([COMBAT_C1.md](COMBAT_C1.md)). **Does not have 33** |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
@@ -95,6 +97,7 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 
 | He said | So |
 | --- | --- |
+| He "officially approve[s] the Phase B playable greybox and The Well layout". "Some weapons should genuinely be frightening to encounter." "Do not permanently apply experimental balance changes to production defaults until I review them." | [COMBAT_C1_BRIEF.md](COMBAT_C1_BRIEF.md), whole. Everything new about damage and where weapons come up is a **trial**, and off |
 | "The main combat experience will now be a dedicated free-for-all deathmatch." "Do not implement capture ring locations on Dead Letter." "I want quality to determine when this phase is complete" | FREE_FOR_ALL.md, and his two messages whole in [FREE_FOR_ALL_BRIEF.md](FREE_FOR_ALL_BRIEF.md). **He approved The Well** |
 | "We are restarting the multiplayer map lineup." "The environment should take itself seriously." "I would rather spend several sessions getting one exceptional map right" | [MAP_DESIGN_STANDARDS.md](MAP_DESIGN_STANDARDS.md), and Dead Letter one phase at a time |
 | Weapons with "very similar mechanics / feelings" to the most famous ones in games, and then: "They should be cool more so than funny" | Fourteen of them, **with no jokes in them** (HALL_OF_FAME.md). Everything else stays silly |

@@ -414,6 +414,24 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **136. Computer players may not cheat.** `Hunter` knows what it has seen, heard or been hit by. The one before knew where everybody was, and a map tested by something like that says nothing about how long people take to find each other.
 
+## Combat, checkpoint C1 (27 December 2026)
+
+**137. A number that is being tried is a setting in the room, and off.** He wants to compare, and nothing may change for good before he says so. So `rules.tuning` and `rules.stock` say what is different, `ffa/trials.ts` gives a few of those a name, and a host picks one. With none picked nothing is different, and a test says so. When he has decided, the winners go into `weapons.ts` and `supply.ts` and the trial is deleted. Two sets of numbers for ever would be worse than either.
+
+**138. Configurations are compared on the same draws.** Same places, same dice, same players, different rules, and the difference is taken match by match. It keeps luck in where people start out of it, and helps less than hoped: after the first blow two matches have little in common (a margin of 0.07 where separate draws would give 0.08). So it is the 32 matches that count. The old bench is still there for the map; it now passes harder hits on, which it never did.
+
+**139. Heavy is about doing it properly.** Only the hard version of a hit is worth more: right under the Maul, from above, stuck to somebody, in the air, something that weighs a lot. The rim, the hip shot, the empty Caster and everything in Utility stayed where they were.
+
+**140. The Maul from the floor went to 120, and not to 165.** At 165 it finished 29% to 31% of everybody, held a tenth of the time. That is one weapon and thirteen others.
+
+**141. A machine that moves takes what is stuck in it along.** Ropes, charges, arrows; the load and parcels. It is what they already said they did.
+
+**142. One lever, one caption.** By the side nearest to whoever is looking. The rules still say it four times, because all four sides have to turn.
+
+**143. The camera is only gentler while you are being thrown.** Everywhere would be better indoors and is a change to something he approved. He can have it if he asks.
+
+**144. The load is left alone.** It hits nobody who is paying attention (you can notice it a whole second late), so as a weapon it is weak, and as a wall it is good. Making it quicker is a separate question with a separate test.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

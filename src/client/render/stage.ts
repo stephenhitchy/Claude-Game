@@ -34,7 +34,7 @@ import { neonWord, NEON_HEIGHT } from './neon.ts';
 import { drawOwl, drawLoot, screenAngle } from './owl.ts';
 import { nearestOwl, nearestThreat, threatsIn } from './senses.ts';
 import { drawRing } from './ring.ts';
-import { gigLook, marks, nowMap } from '../gigs.ts';
+import { chorus, gigLook, marks, nowMap } from '../gigs.ts';
 import { drawOmens, drawOverhead } from './showtime.ts';
 import { midnightAt } from '../gigs.ts';
 import { drawArmor, drawBoulder, drawDark, drawDog, drawLever, drawMagnet, drawPress, drawWheel, drawPassage, drawRides, drawSpinner, drawTurning } from './fittings.ts';
@@ -1089,6 +1089,7 @@ export class Stage implements StageLike {
   private play(events: RoundEvent[], world: WorldView, look: (slot: number) => Look, mine: number, calm: boolean): void {
     const { fx } = this;
     const at = (slot: number) => world.owls.find((o) => o.slot === slot);
+    const quiet = chorus(events, this.map.id, at(mine));
     for (const e of events) {
       this.signals.hear(e, world.owls);
       switch (e.k) {
@@ -1102,7 +1103,7 @@ export class Stage implements StageLike {
           if (e.id === 'flytrap') this.chewing.set(e.n ?? -1, e.s ? 0 : this.time + 3);
           if (e.id === 'ghost') this.haunted = { id: e.n ?? -1, until: this.time + (e.s ? 0.25 : 1.5) };
           if (e.id === 'cavein') for (let i = 0; i < 16; i++) fx.dust(x + Math.sin(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16), y + Math.cos(i * 2.4) * ((e.n ?? 300) / 100) * Math.sqrt(i / 16));
-          const g = gigLook(e);
+          const g = quiet.has(e) ? null : gigLook(e);
           if (!g) break;
           fx.number(x, y, z + 1.5, g.text, g.color, g.size * 1.25);
           if (g.ring) fx.shockwave(x, y, g.ring, g.color);

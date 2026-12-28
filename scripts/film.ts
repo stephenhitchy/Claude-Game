@@ -6,6 +6,7 @@
  *   npm run film -- walk                  idle, walk, attack:pan, damage, deaths:a,b,c
  * Options:
  *   --map=casino            which map, by its id (MAPS.md)
+ *   --trial=well            for `ffa`: the owner's fourteen items, with a trial on (none, heavy, well: COMBAT_C1.md)
  *   --van=0                 send the cash van at this second
  *   --music=0.6             how loud the band is; 0 for none
  *   --duck=2                drop the duck off the casino at this second (The Strip)
@@ -57,6 +58,7 @@ const shot: Shot = {
   ...(opt.pitch ? { pitch: Number(opt.pitch) } : {}),
   ...(opt.players ? { players: Number(opt.players) } : {}),
   ...(opt.map ? { map: opt.map as Shot['map'] } : {}),
+  ...(opt.trial ? { trial: opt.trial as Shot['trial'] } : {}),
   ...(opt.music ? { music: Number(opt.music) } : {}),
   ...(opt.duck ? { duck: Number(opt.duck) } : {}),
   ...(opt.van ? { van: Number(opt.van) } : {}),
