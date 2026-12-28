@@ -25,7 +25,7 @@
 ## What he has to decide
 
 1. **The greybox.** Go on to Phase C, or change something first.
-2. **300 health and first to 20.** Between computer players nobody has ever reached 20 in six minutes (FREE_FOR_ALL.md, "Do the numbers work").
+2. **300 health and first to 20.** Between computer players nobody has ever reached 20 in six minutes. I would start with harder hits, which is very nearly 240 health, and first to 10. Both are already in the room settings (FREE_FOR_ALL.md, "Do the numbers work").
 3. **Whether a new room starts on free-for-all.** One word in `server/room.ts`.
 4. **Textures and stored light**, before Phase D. DECISIONS.md 126.
 
@@ -45,6 +45,8 @@ DECISIONS.md 128 to 136. "What changed from the approved design, and why" in DEA
 
 - **Low cover between 0.6 and 1.9.** It shows a head that cannot be hit.
 - **Trenches 1 deep**, for the same reason.
+- **Slopes out of the Well on four sides.** They ended in a lip. Now one slope that finishes, and a jump anywhere else.
+- **Fewer platforms for two players.** Four instead of six made the longest waits shorter (one in ten took over 11 to 14 s to meet, against 27) and eliminations no more frequent. 30 matches each, so the first may be luck. An empty platform with no reason to be empty is a worse thing to explain, so all six stay on.
 - **A cleverer way of choosing where people start**, without moving the places. It barely helped (DECISIONS.md 131).
 - **A shorter or longer time out than 3 seconds.** 1.5 gave 0.68 eliminations a player a minute and 5 gave 0.60, against 0.59. Nothing to choose, so his number stays.
 - **Closing part of the map for two players.** Tried in Phase A, and worse.

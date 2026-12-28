@@ -304,6 +304,8 @@ async function open(shot: Shot): Promise<unknown> {
     });
     // By the results the round has stopped, and only the ending moves.
     view = shot.room === 'results' ? { ...view, events: [] } : play.step(shot.speed / shot.fps);
+    // The staged scenes run on the older mode's street, which has coins in it. This map is never played for coins, so nobody should be shown any.
+    if (shot.map === 'deadletter') (view.world as { loot: unknown[] }).loot = [];
     if (view.events.length) {
       for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);

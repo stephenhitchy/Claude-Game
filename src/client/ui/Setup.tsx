@@ -229,6 +229,10 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
             <Choice label="At most" value={s.match} disabled={!isHost} onPick={(match) => net.settings({ match })} options={MINUTES_FFA.map((id) => ({ id, name: clock(id) }))} />
             <p>Whoever has the most by then. If that is two people, they settle it.</p>
           </div>
+          <div className="setup-choice">
+            <Choice label="Hits" value={s.hits} disabled={!isHost} onPick={(hits) => net.settings({ hits })} options={[{ id: 1, name: 'Normal' }, { id: 1.25, name: 'Harder' }, { id: 1.5, name: 'Hardest' }]} />
+            <p>{s.hits === 1 ? 'Everybody has 300 health, and it takes some getting through.' : s.hits === 1.25 ? 'A quarter harder. About the same as having 240 health.' : 'Half as hard again. About the same as having 200 health.'}</p>
+          </div>
         </>
       ) : (
       <div className="setup-choice">

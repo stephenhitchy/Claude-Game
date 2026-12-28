@@ -128,15 +128,24 @@ if (files.length) {
   const soft = (g: number[]) => g.map((_, i) => { const [x, y] = [i % cols, Math.floor(i / cols)]; let t = 0, m = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const [X, Y] = [x + a, y + b]; if (X < 0 || Y < 0 || X >= cols || Y >= rows) continue; const k = a && b ? 0.5 : a || b ? 0.75 : 1.5; t += g[Y * cols + X]! * k; m += k; } return t / m; });
   const LEVEL = [[0, 1], [2], [3]] as const, TITLE = ['The ground, the Well and the trenches', 'Upstairs', 'The crane walk'];
   const under = (l: number) => LEVEL[l]!.map((k) => shapes(k, true)).join('').replace(/fill="#(d5dee2|c79a5b|bfe9f2)"/g, 'fill="#8fa3b0"');
-  const peak = [...Array(3).keys()].flatMap((l) => soft(sum('stay', l))).filter((v) => v > 0).sort((a, b) => a - b);
-  const top = peak[Math.floor(peak.length * 0.985)]!;
   const sheet = (l: number, body: string, label: string) => page(W + 1.2, D + 1.2, rect(-0.6, -0.6, W + 0.6, D + 0.6, NIGHT) + body, `${label}. ${TITLE[l]}`);
-  const heat = (l: number) => { const g = soft(sum('stay', l)); return g.map((v, i) => (v < top * 0.02 ? '' : rect((i % cols) * cell, Math.floor(i / cols) * cell, (i % cols) * cell + cell + 0.02, Math.floor(i / cols) * cell + cell + 0.02, STEPS[Math.min(5, Math.floor((v / top) ** 0.7 * 6))]!))).join(''); };
+  /** One rectangle for each run of the same shade, so that a picture is tens of kilobytes and not hundreds. */
+  const paint = (g: number[], top: number, steps: readonly string[]): string => {
+    const shade = (i: number) => (g[i]! < top * 0.02 ? -1 : Math.min(5, Math.floor((g[i]! / top) ** 0.7 * 6)));
+    let o = '';
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols;) {
+      const c = shade(y * cols + x), from = x;
+      while (x < cols && shade(y * cols + x) === c) x++;
+      if (c >= 0) o += rect(from * cell, y * cell, x * cell + 0.02, y * cell + cell + 0.02, steps[c]!);
+    }
+    return o;
+  };
+  const most = (k: 'stay' | 'shot') => { const all = [0, 1, 2].flatMap((l) => soft(sum(k, l))).filter((v) => v > 0).sort((a, b) => a - b); return all[Math.floor(all.length * 0.985)]!; };
+  const WARM = ['#3a2f2a', '#5c4429', '#85602a', '#b4822e', '#dcab4d', '#f6dc9b'];
   for (let l = 0; l < 3; l++) {
-    writeFileSync(`${to}/moves-${l}.svg`, sheet(l, heat(l) + `<g opacity=".5">${under(l)}</g>`, 'Where hunting computer players spent their time'));
-    // Who was standing where when somebody else went out, and where that somebody was.
-    const dots = (k: 'died' | 'shot', c: string, ring: boolean) => { const g = sum(k, l); return g.map((v, i) => (v ? `<circle cx="${n((i % cols + 0.5) * cell)}" cy="${n((Math.floor(i / cols) + 0.5) * cell)}" r="${n(0.17 + 0.13 * Math.sqrt(v))}" ${ring ? `fill="none" stroke="${c}" stroke-width=".12"` : `fill="${c}" fill-opacity=".8"`}/>` : '')).join(''); };
-    writeFileSync(`${to}/fights-${l}.svg`, sheet(l, `<g opacity=".55">${under(l)}</g>` + dots('shot', GUN, true) + dots('died', RED, false), 'Where owls went out, solid, and where whoever did it stood, rings'));
+    writeFileSync(`${to}/moves-${l}.svg`, sheet(l, paint(soft(sum('stay', l)), most('stay'), STEPS) + `<g opacity=".5">${under(l)}</g>`, 'Where hunting computer players spent their time'));
+    const out = sum('died', l).map((v, i) => (v ? `<circle cx="${n((i % cols + 0.5) * cell)}" cy="${n((Math.floor(i / cols) + 0.5) * cell)}" r="${n(0.14 + 0.1 * Math.sqrt(v))}" fill="${RED}"/>` : '')).join('');
+    writeFileSync(`${to}/fights-${l}.svg`, sheet(l, paint(soft(sum('shot', l)), most('shot'), WARM) + `<g opacity=".5">${under(l)}</g><g stroke="${NIGHT}" stroke-width=".08">${out}</g>`, 'Where people were standing when they hit somebody, and red dots where somebody went out'));
   }
   // Every place to start, and how often each was used.
   const count = (k: 'startsAt' | 'backsAt') => { const t = map.spawns.map((_, i) => all.reduce((a, b) => a + (b.maps[k]?.[i] ?? b.maps[k]?.[String(i)] ?? 0), 0)); const s = t.reduce((a, b) => a + b, 0) || 1; return t.map((v) => (100 * v) / s); };

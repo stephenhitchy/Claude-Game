@@ -11,7 +11,7 @@ The main mode from here on: everybody against everybody, first to a number of el
 | Players | 2 to 8 | 2 to 8 | |
 | Wins | First to 20 | First to 20. 10, 15, 25 and 30 in the room settings | See "Do the numbers work" |
 | Length | 6 minutes at most | 6. 3, 4, 5 and 8 in the room settings | |
-| Health | 300 | 300, no slow healing | |
+| Health | 300 | 300, no slow healing | "Hits: Harder" in the room settings is nearly the same as 240 |
 | Out for | 3 s | 3 s, and the replay is cut to fit | |
 | Protected | 2 s, gone when you attack | The same | |
 | Starts with | Standard melee | Bare wing, 12 a hit (it was 9) | |
@@ -76,11 +76,42 @@ Both pick from places written by hand and checked by a test, on the server, and 
 
 ## Do the numbers work
 
-@@NUMBERS@@
+Computer players that hunt, on Dead Letter, 27 December 2026. Eight players unless it says otherwise, ten to thirty matches each. "Rate" is eliminations a player a minute, give or take 0.04. The first row is **your numbers with nothing of mine added**.
+
+| | Rate | Winner after six minutes | Nothing in your wings |
+| --- | --- | --- | --- |
+| Exactly as asked | 0.61 | 6.7, and never more than 9 | 73% of the time |
+| **As it ships** (a stronger bare wing, more ammunition, supply that follows the crowd, no Zero Hour) | **0.78** | 8.6, once 16 | 55% |
+| The same with **240 health** | **1.04** | 10.5, at most 14 | 53% |
+
+| Players | 2 | 4 | 6 | 8 |
+| --- | --- | --- | --- | --- |
+| Rate, as it ships | 0.50 | 0.62 | 0.75 | 0.78 |
+| With 240 health | 0.59 | 0.82 | not run | 1.04 |
+| Winner after six minutes, as it ships | 3.8 | 5.8 | 7.8 | 8.6 |
+
+What I make of each number you gave:
+
+| | Verdict | Why |
+| --- | --- | --- |
+| **First to 20** | **Too many** | In 70 matches nobody got there, and one in 70 got past 11. Every match ends on the clock, so the number on the bar means nothing. **10** is reached before time with eight in about three matches of four, once the hits are harder |
+| **300 health** | **Too much** | A third more eliminations at 240 with four or eight, a fifth more with two, and still nobody gone within five seconds of coming back. 300 is five hits with the maul or twenty-five with a bare wing. 240 is four, or twenty |
+| Six minutes | Right | Long enough for the lead to change two or three times with eight. With two it is about four eliminations, which is short of a story: 8 is in the settings |
+| Three seconds out | Right | 1.5 gave 0.68 and 5 gave 0.60, against 0.59 on the same day's map. No reason to move it |
+| Two seconds of protection | Right | Gone the moment you attack, and hardly anybody dies early |
+| Standard melee to start with | Right, and it was too weak | At 9 a hit it takes 34 hits. At 12 it takes 25 |
+| No slow healing | Right | People get back 142 a minute from the crosses against 386 lost. That is a reason to go somewhere, and hiding is not |
+| One off for your own | Right | 2 to 6% of the time |
+
+**What these cannot say**: people aim differently, hold grudges, and will find each other sooner or later than this. If friends turn out twice as quick, 20 is right after all. Both are settings in the room (First to, and Hits), so it can be tried both ways in one evening.
 
 ## What I would do differently
 
-@@DISAGREE@@
+1. **240 health and first to 10**, to begin with. A limit that is a little low ends a match on somebody's shot. One that is too high ends every match on a clock. Yours are still what it starts with: they were yours to give and are yours to change.
+2. **Do not put it on the older maps yet.** They were built round rings in the middle of open streets. It runs on all of them, and it is the wrong first impression of it.
+3. **A strong place should have nothing in it.** You asked whether Control and the break room gave too much. I took the weapon out of Control and left a view and a lever, and now almost nobody goes there: 2% of the time. That is an answer to the question, and it went too far. Phase C should give it a reason that is not a weapon.
+4. **"Minor damage must not steal credit" will feel wrong to somebody.** The one who fires last and gets an assist will say so. The feed names what it was given for ("bat, off the edge"), which is the best I can do about it.
+5. **Tied after a minute of sudden death, it is shared.** You did not say. Two people hiding from each other is not an ending.
 
 ## Not done
 

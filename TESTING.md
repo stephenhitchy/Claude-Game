@@ -23,6 +23,9 @@ block nothing.
 
 | Area | How |
 | --- | --- |
+| Free-for-all: points, the limit, sudden death, protection, who gets the point for a fall, a scratch, a load or a chain, where people start and come back | Unit (`ffa`, `blame`), network (`ffa`), browser (`ffa.spec`) |
+| Dead Letter: the sorter and its parcels the same on the server and on every screen, both ways round; the load; the lift; floors, walls and glass against fists, shots and blasts | Unit (`depot`) |
+| Dead Letter's nine shortcuts, forty tries each | `npx tsx scripts/ffa/climbs.ts`, by hand |
 | Classic rules: movement, bumps, taxi, pickups, timing, replay | Unit |
 | Combat: reach, wind-up, interrupts, death, respawn, fairness | Unit |
 | Health: nothing takes a third of it at once, food and its clock, the edge, ten seconds out | Unit (`health`) |

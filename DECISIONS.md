@@ -402,7 +402,7 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **130. Who gets the point is decided from two books.** The log of causes says what led to what. The ledger says how much and how far. Neither alone is right: a chain cannot see that somebody else did most of the sending, and a ledger cannot see that a barrel hit a man who hit a man (FREE_FOR_ALL.md).
 
-**131. Protection from a bad arrival is in the places, not the choosing.** 60 random draws scored seven ways made little difference while half the pairs of places could see each other. Moving the places took it from 52% to 2% at the start for eight.
+**131. Protection from a bad arrival is in the places, not the choosing.** 60 random draws scored seven ways made little difference while half the pairs of places could see each other. Moving the places took it from 52% to 3% at the start for eight.
 
 **132. The trenches are 1.9 deep after all.** At 1 deep the camera was free and a head stuck out that could not be shot. That is a lie about the rules, and a tight camera is only a nuisance. So: nothing to hide behind between 0.6 and 1.9, anywhere.
 

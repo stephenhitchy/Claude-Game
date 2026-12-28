@@ -20,7 +20,7 @@ export const MODES: Record<ModeId, (o: RoundOptions) => Round> = {
   ffa: ({ seconds, slots, seed, settings, map, health }) =>
     new FreeForAll({
       seconds, slots, seed, map, limit: settings.limit, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks },
-      rules: { ...(health ? { health } : {}), flap: settings.flap, supply: settings.supply, off: settings.off },
+      rules: { ...(health ? { health } : {}), damage: settings.hits, flap: settings.flap, supply: settings.supply, off: settings.off },
     }),
   classic: (o) => new LastSlice(o),
   mayhem: ({ seconds, slots, seed, settings, map, health }) =>

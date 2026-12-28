@@ -57,6 +57,8 @@ describe('Free-for-all over the network', () => {
     h.send({ t: 'settings', limit: 1 } as never);
     await sleep(200);
     assert.equal(h.room!.settings.limit, 20);
+    h.send({ t: 'settings', hits: 1.25 });
+    await h.until(() => h.room!.settings.hits === 1.25, 'harder hits');
     h.close();
   });
 });

@@ -6,7 +6,9 @@ An online party game for 2 to 8 friends, played in a desktop browser with a
 mouse and keyboard, or a controller. On your own, fill the street with regulars. No install, no accounts, no cost. It all happens over one
 night in a miniature city full of owls.
 
-**Playable now:** *Fowl Play*. Somebody has spilled a fortune in Hoot Loot outside
+**The main game: free-for-all.** Everybody against everybody, first to a number of eliminations, and it counts however you arranged it. Being made for it, one at a time: [Dead Letter](DEAD_LETTER.md), a mail depot at half past two in the morning, which you can play as a greybox.
+
+**Also playable:** *Fowl Play*, the older one. Somebody has spilled a fortune in Hoot Loot outside
 The Roost. Hold the most when time runs out. There are frying pans, bats,
 explosive ducks and a button nobody should press. Pick from eight owls, from
 Mochi (fragile) to Pablo (definitely an owl). Everything breaks, everything

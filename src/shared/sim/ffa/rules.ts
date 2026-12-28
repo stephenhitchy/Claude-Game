@@ -18,7 +18,10 @@ export const LIMITS_FFA = [10, 15, 20, 25, 30] as const;
 export type KillLimit = (typeof LIMITS_FFA)[number];
 export const MINUTES_FFA = [180, 240, 300, 360, 480] as const;
 export type MatchSeconds = (typeof MINUTES_FFA)[number];
-export const FFA_DEFAULT: { limit: KillLimit; seconds: MatchSeconds } = { limit: 20, seconds: 360 };
+/** How hard everything hits. 1.25 against 300 is nearly the same match as 1 against 240 (a cross still gives back 100), and no health bar has to be told. */
+export const HITS_FFA = [1, 1.25, 1.5] as const;
+export type HitsFfa = (typeof HITS_FFA)[number];
+export const FFA_DEFAULT: { limit: KillLimit; seconds: MatchSeconds; hits: HitsFfa } = { limit: 20, seconds: 360, hits: 1 };
 
 /**
  * What there is to pick up goes by how many are picking. Two people in a building stocked for eight are never short of

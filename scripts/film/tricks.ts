@@ -18,11 +18,11 @@ export const TRICK_SCENES: Record<string, () => Staged> = {
   /* Dead Letter, which is a greybox: the shapes and the rules are real, and nothing else is. */
   /** Somebody has gone down for the good one. Somebody else is standing next to a lever. */
   load: on('deadletter', 4, (s) => {
-    s.put(0, 20.7, 12.9, 100, 7.6); s.put(1, 14.4, 17.9, 100, 2.18); s.put(2, 20.6, 20.4, 100, 1.9); s.put(3, 9.6, 15, 100, 0);
+    s.put(0, 20.7, 12.9, 100, 7.6); s.put(1, 14.4, 17.9, 100, 2.18); s.put(2, 7.5, 18.7, 100, 5.5); s.put(3, 9.6, 15, 100, 0);
   }, { 0: [wait(1.7, { aim: PI * 0.75 }), press(attack, 0), wait(9, { aim: PI * 0.75 })], 1: [wait(0.3), go(15.4, 16.2), go(17.3, 14.9, 0.25), wait(9, { aim: 0 })] }),
   /** The belts go one way until somebody would rather they did not. The parcels have no opinion. */
   sorter: on('deadletter', 4, (s) => {
-    s.put(0, 25.9, 18.7, 100, 1.9); s.put(1, 13.2, 11.5, 100, 2.18); s.put(2, 23.5, 15.4, 100, 2.18); s.put(3, 28.8, 21, 100, 1.9);
+    s.put(0, 25.9, 18.7, 100, 1.9); s.put(1, 13.2, 11.5, 100, 2.18); s.put(2, 23.5, 15.4, 100, 2.18); s.put(3, 7.5, 18.9, 100, 5.5);
   }, { 0: [wait(2.6, { aim: -PI / 2 }), press(attack, -PI / 2), wait(9, { aim: -PI / 2 })], 1: [wait(12, { aim: 0 })], 2: [wait(12, { aim: PI / 2 })] }),
   /** Up the lockers, through the ceiling, up to the crane, onto the load, and down on top of it all. No stairs. */
   lockers: on('deadletter', 3, (s) => {

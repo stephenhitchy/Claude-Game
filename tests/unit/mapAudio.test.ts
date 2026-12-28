@@ -3,11 +3,15 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Crossing, MapSound, beds, hazardCue, hazardMix, toolCue, toolMix, paKeys } from '../../src/client/mapAudio.ts';
 import { ACTS } from '../../src/shared/sim/round.ts';
+import { type MapId, MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 
 test('all thirteen beds and 25 map cues ship with matching filenames', () => {
-  assert.equal(Object.keys(beds).length, 13);
-  for (const key of Object.keys(beds)) {
+  // A greybox has nothing recorded for it, and says so with a gain of nothing. Everywhere else does.
+  const recorded = Object.entries(beds).filter(([, gain]) => gain > 0).map(([id]) => id);
+  assert.equal(recorded.length, 13);
+  assert.deepEqual(Object.keys(beds).filter((id) => !recorded.includes(id)), Object.keys(MAPS).filter((id) => MAPS[id as MapId].greybox));
+  for (const key of recorded) {
     const b = readFileSync(new URL('../../src/client/foley/bed-' + key + '.mp3', import.meta.url));
     assert.ok(b.length > 50000 && b.length < 160000);
   }

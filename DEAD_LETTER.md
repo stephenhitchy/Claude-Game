@@ -33,17 +33,17 @@ Ways out are counted by the game's own route finder: on foot, then by dropping. 
 | Room | Why anybody goes | Why anybody leaves | Ways out | Time |
 | --- | --- | --- | --- | --- |
 | **Sorting hall** | Everything crosses it. The one place big enough for a bat to be itself | No weapon, no healing, seen from upstairs on three sides | 8, 7 up | 17% |
-| **Sorter** | A floor that moves you: 8.8 tiles a second with it, 2 against it. Five parcels to hide behind that will not wait | Whoever is at a lever can turn it round | 4 off the side, 2 up | 12% |
-| **The Well** | **The premium weapon** | You are below everybody, under a load | 3 on foot, 4 up | 5% |
-| **Trenches** | A heal, and the way under the fight that nobody upstairs can see into | A corridor. A blast in one is a bad place to be | 6, 7 up | 5% |
-| **Hand sorting** | A weapon, and the freight lift up into Control | Four doors | 4, 9 up | 8% |
+| **Sorter** | A floor that moves you: 8.8 tiles a second with it, 2 against it. Five parcels to hide behind that will not wait | Whoever is at a lever can turn it round | 2 on foot, 4 off the side, 2 up | 12% |
+| **The Well** | **The premium weapon** | You are below everybody, under a load | 5 on foot, 4 up | 5% |
+| **Trenches** | A heal, and the way under the fight that nobody upstairs can see into | A corridor. A blast in one is a bad place to be | 7, 7 up | 5% |
+| **Hand sorting** | A weapon, and the freight lift up into Control | Four doors | 4, 7 up | 8% |
 | **Lockers** | A heal, and a climb into the break room | Two doors | 2, 6 up | 4% |
 | **Customs** | **The full heal**, two rooms and a corner from the Well | It takes a while to come back. Stairs behind you | 4, 5 up | 5% |
 | **Workshop** | The back way: yard, trench, stairs and hall all meet | Nothing to have | 7, 8 up | 6% |
 | **Plant** | A weapon. A belt that takes people out through the wall | The belt | 6, 1 up | 9% |
 | **Yard** | Two weapons and a heal, outside. The long line, broken by trailers | Tight for the camera. The gap in the fence | 4 | 12% |
 | **Break room** | A weapon upstairs | Its heal is downstairs, through the hole | 2, and 6 drops | 5% |
-| **Control** | Sees the hall through three windows that break. **A lever for the sorter and nothing else** | No weapon, no healing, a lift that opens in the floor behind you | 3, and 10 drops | 3% |
+| **Control** | Sees the hall through three windows that break. **A lever for the sorter and nothing else** | No weapon, no healing, a lift that opens in the floor behind you | 3, and 9 drops | 3% |
 | **Galleries** | The way round upstairs | | 3 and 5, 9 or 10 drops | 2% each |
 | **Crane walk** | A heal in full view, the lever for the load, the fastest way across | Everybody can see you | 2, and 11 drops | 2% |
 
@@ -53,7 +53,7 @@ Ways out are counted by the game's own route finder: on foot, then by dropping. 
 | --- | --- | --- |
 | Rings on the plan | None | He said so |
 | Trenches 1 deep, 1.13 of room under the sorter | 1.9 deep, 2.06 of room, 2.4 wide | **An owl is drawn 1.7 to 2.0 tall and hit to 1.3.** At 1 deep a head stuck out that could not be shot, and went through the belt. The camera pays for it |
-| The Well, a pit with a step | A bowl, 0.95 deep, sloping on every side | Nobody gets stuck in it, and computer players can walk out |
+| The Well, a pit with a step | 0.95 deep. A slope out on the south side that ends level with the belt, a trench at three corners, and one plain jump anywhere else | The first slopes ended level with the floor, and stopped everybody dead against the edge of the belt. Found by trying it forty times |
 | Low cover, 1.2 to 1.4 | None between 0.6 and 1.9 | The same head |
 | Upstairs at 4.6 | 3.6 above the floor, as before. The numbers moved because nothing may be lower than 0 | |
 | A weapon **and** a lookout in Control | A lever | You asked whether Control and the break room gave too much. Control gave a view, a weapon and the sorter. Now you come to look, or to pull, and go |
@@ -63,15 +63,20 @@ Ways out are counted by the game's own route finder: on foot, then by dropping. 
 
 ### Getting about
 
-| | How |
-| --- | --- |
-| Up on foot | Three stairs (workshop, plant, customs), then two to the crane walk |
-| Up by skill | The lockers: two hops, then a flap through the hole into the break room |
-| Up by timing | The freight lift, 2.4 s, into the back of Control |
-| Over by timing | On to a parcel as it passes, and off the top of it |
-| Down | Over any rail, through Control's windows, off the crane on to the load while it lies there |
-| Under | Three trenches into the Well |
-| Hanging on | A flap within reach of a ledge gets you on to it. There is no separate climbing |
+| | How | Worked, of 40 tries |
+| --- | --- | --- |
+| Up on foot | Three stairs (workshop, plant, customs), then two to the crane walk | |
+| Up by skill | The lockers: two hops, then a jump through the hole into the break room | 40 |
+| Up by skill | From the scanner's roof, through a broken window into Control | 40 |
+| Up by timing | The freight lift, 2.4 s, into the back of Control | |
+| On to a parcel | Against the belt, and up as it arrives. 1.65 higher than the belt, and it takes you with it | 40 |
+| Out of a trench | Over the side, anywhere, with one jump | 40, both of them |
+| Out of the Well | Up the south slope and on to the sorter | 40 |
+| In from the yard | Up into a trailer | 40 |
+| Down | Off the crane walk on to the platform in the Well, or on to the load, which hangs level with the walk and holds you | 40 |
+| Down | West gallery, over the rail, on to the sorter | 40 |
+
+A script presses the buttons (`npx tsx scripts/ffa/climbs.ts`), starting half a tile and two seconds differently each time. So the shapes allow it. How it feels is for people. **There is no hanging from ledges and no separate climb**: you jump, flap, and if your feet are within 0.28 of the top you are on it. That has been the rule on every map, and a real mantle would be a change to movement everywhere, so I have not made one.
 
 ## What moves
 
