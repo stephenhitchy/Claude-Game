@@ -110,7 +110,7 @@ export class Supply {
         // Nothing moves it but somebody taking it.
         if (t && t.pad === i && t.held < 0) return void Object.assign(t, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
         p.thing = -1;
-        p.left = this.level.back * (p.good ? GOOD.wait : 1);
+        p.left = (this.world.rules.refill ?? this.level.back) * (p.good ? GOOD.wait : 1);
         this.dirty = true;
         return;
       }
@@ -161,6 +161,7 @@ export class Supply {
     const t = world.spawn(id as ThingKind, p.x, p.y, p.z, NOBODY);
     if (!t) return null;
     Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
+    if (world.rules.ammo && w.damage > 0 && w.charges > 2) t.charges = Math.round(t.charges * world.rules.ammo);
     p.thing = t.id;
     p.left = 0;
     this.dirty = true;

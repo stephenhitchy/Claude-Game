@@ -143,6 +143,8 @@ export class KillCam {
     readonly e: KillEvent,
     private readonly calm: boolean,
     private readonly on: { events(e: RoundEvent[]): void; card(c: OutCard | null): void },
+    /** Seconds out altogether. Ten is enough for a film. Three is enough to be told who. */
+    private readonly out = RESPAWN,
   ) {
     this.show('down');
   }
@@ -159,7 +161,7 @@ export class KillCam {
     // The news that you are out can arrive before the news of how long for.
     if (left === null) return void ((this.counting || this.quiet > 0.6) && this.stop());
     this.counting = true;
-    const t = RESPAWN - left;
+    const t = this.out - left;
     if (t < DOWN) return;
     if (left < BACK) this.show('back');
     else if (!this.film && this.card?.scene === 'down') {

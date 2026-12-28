@@ -45,7 +45,7 @@ export function Highlights({ room, card, tv }: { room: RoomView; card: ReelCard;
             <strong>{row?.name ?? 'Somebody who left'}</strong>
             <span>{named(room, h.line)}</span>
           </p>
-          {card.paid ? <div className="reel-bonus">{`+${h.bonus}`}</div> : null}
+          {card.paid && h.bonus ? <div className="reel-bonus">{`+${h.bonus}`}</div> : null}
         </div>
       </section>
       {tv ? null : (

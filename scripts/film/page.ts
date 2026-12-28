@@ -20,6 +20,9 @@ import { DOOR } from '../../src/shared/sim/chaos/doorman.ts';
 import { homeOf } from '../../src/shared/sim/homes.ts';
 import { Loiterer } from '../../src/shared/sim/loiter.ts';
 import { Mayhem } from '../../src/shared/sim/mayhem.ts';
+import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
+import { Hunter } from '../../src/shared/sim/ffa/hunter.ts';
+import { sees } from '../../src/shared/sim/sight.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundEvent } from '../../src/shared/sim/round.ts';
 import { CHAINS, type Params } from '../../tests/helpers/chains.ts';
@@ -136,12 +139,19 @@ async function open(shot: Shot): Promise<unknown> {
     play = studio;
     slots = studio.owls.map((_o, i) => i);
   } else {
-    let round: Mayhem;
+    let round: Mayhem | FreeForAll;
     let think: Think;
     if (recipe) {
       round = recipe.street.m;
       think = (_v, _l, _g, tick) => new Map(Object.entries(recipe.inputs(tick)).map(([k, v]) => [Number(k), { x: 0, y: 0, dash: false, ...v }]));
       slots = round.scores().map((s) => s.slot);
+    } else if (name === 'ffa') {
+      const seed = shot.seed ?? 1;
+      const match = (round = new FreeForAll({ slots, seed, map: (shot.map ??= 'deadletter'), humor: 'clean' }));
+      const about = (x: number, y: number) => match.world.underfoot(x, y);
+      const bots = slots.map((i) => new Hunter(i, (a, b) => sees(about, a, b), makeRng(seed * 31 + i), 1.1));
+      for (const b of bots) b.pads = match.world.map.pads.map(([x, y, z = 0]) => [x, y, z + 0.2] as const);
+      think = (view, loot, gear, _tick, ways, toys) => new Map(bots.map((b, i) => [i, b.think(view, loot, TICK_DT, gear, ways, toys)]));
     } else {
       const seed = shot.seed ?? 1;
       if (shot.room === 'lobby') {
@@ -158,7 +168,7 @@ async function open(shot: Shot): Promise<unknown> {
         };
       }
     }
-    play = new LocalRound(round, think);
+    play = new LocalRound<Mayhem | FreeForAll>(round, think);
   }
   const room = {
     code: 'FILM42', phase: shot.room === 'lobby' ? 'lobby' : shot.room === 'results' ? 'results' : 'playing', hostId: null, watchers: 0, round: 1, startsAt: 0, endsAt: null,
@@ -294,6 +304,8 @@ async function open(shot: Shot): Promise<unknown> {
     });
     // By the results the round has stopped, and only the ending moves.
     view = shot.room === 'results' ? { ...view, events: [] } : play.step(shot.speed / shot.fps);
+    // The staged scenes run on the older mode's street, which has coins in it. This map is never played for coins, so nobody should be shown any.
+    if (shot.map === 'deadletter') (view.world as { loot: unknown[] }).loot = [];
     if (view.events.length) {
       for (const s of stages) s.onEvents(view.events, source());
       view.events.forEach(hear);

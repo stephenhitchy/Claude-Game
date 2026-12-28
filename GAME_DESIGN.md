@@ -13,7 +13,13 @@
 The world: a miniature city block at night. Players are night owls trying to
 get into a club called The Roost.
 
-## Fowl Play: Mayhem (the default)
+## Free-for-all (the main mode)
+
+The owner, 27 December 2026. Everybody against everybody: first to a number of eliminations, or most of them when the time is up. A fall, a machine or a thing you threw counts the same as a shot. No money, no rings, no vans. The rules, who gets the point, and what has been measured: [FREE_FOR_ALL.md](FREE_FOR_ALL.md). The first map made for it is [Dead Letter](DEAD_LETTER.md).
+
+**Everything below about money is the older mode**, which is kept, still plays, and is still what a new room starts on until he says to switch.
+
+## Fowl Play: Mayhem
 
 **Hoot Loot** is all over the street. Hold the most when time runs out. Other
 owls would like it, and there are weapons.

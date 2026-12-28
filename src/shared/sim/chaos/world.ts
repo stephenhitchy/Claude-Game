@@ -16,7 +16,7 @@ import { CashVan, VAN } from './van.ts';
 import { MAPS, type Spot, type StreetMap } from './maps.ts';
 import { PAD } from './pads.ts';
 import { Nav } from '../nav.ts';
-import { asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
+import { type Line, lineAt, asIs, blastOf, blocks, FIRST_LOOSE_ID, ROOTED, footprint, kindCode, movers, thingSpec, WALL_HEIGHT, type Placed, type ThingKind, type ThingSpec } from './things.ts';
 import { Block } from './block.ts';
 import { Brolly } from './brolly.ts';
 import { Geese } from './goose.ts';
@@ -306,6 +306,15 @@ export interface WorldHooks {
   towed?(slot: number, by: number, what: 'towed' | 'walked' | 'biscuit'): void;
   /** A floor went, or came back. Anything lying on it should look down. */
   moved?(): void;
+  /** Where this one should appear, the first time or after that. Nothing, and the street decides, as it always has. */
+  place?(slot: number, first: boolean): Spot | null;
+  /** Who answers for a knock-out, and who helped. Nothing, and it is whoever acted last. `edge` is a fall with no floor at the end of it. */
+  answer?(f: Fighter, how: { cause: number; kind: DamageKind; edge: boolean }): Answer | null;
+}
+export interface Answer {
+  /** A slot, or -1 for nobody. The victim's own slot is their own doing. */
+  by: number;
+  assists: number[];
 }
 
 /** Is this the solid that piece of the map makes? */
@@ -383,6 +392,10 @@ export class ChaosWorld {
   /** Those of them that do not come and go. */
   private floors: Solid[] = [];
   private readonly moves: boolean;
+  /** The one line of belts here that things ride round on, if there is one, and which way it is going. */
+  private readonly lined: string | undefined;
+  line: Line | null = null;
+  private lineDirty = false;
   private readonly pits: boolean;
   /** Something here is on a slant. */
   readonly sloped: boolean;
@@ -418,7 +431,8 @@ export class ChaosWorld {
   ) {
     this.rng = makeRng(seed);
     this.env = { solids: [], gravity: GRAVITY, open: true, size: map, ...(map.gigs?.rides ? { rides: map.gigs.rides } : {}) };
-    this.moves = map.layout.some((p) => p.path);
+    this.moves = map.layout.some((p) => p.path) || !!map.gigs?.cargo;
+    this.lined = map.layout.find((p) => p.path?.line)?.path!.line;
     this.pits = map.layout.some((p) => p.pit);
     this.sloped = map.layout.some((p) => p.slope);
     this.flows = map.layout.some((p) => p.path || p.belt || p.spring || p.gust);
@@ -444,7 +458,7 @@ export class ChaosWorld {
       old.away = false;
       return;
     }
-    const [x, y, z = 0] = this.spawns[slot % this.spawns.length]!;
+    const [x, y, z = 0] = this.hooks.place?.(slot, true) ?? this.spawns[slot % this.spawns.length]!;
     this.fighters.set(slot, {
       slot, body: { ...makeBody(x, y, Math.atan2(this.map.d / 2 - y, this.map.w / 2 - x)), z, floor: z }, hp: this.rules.health, away: false, dead: 0, plunge: 0,
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
@@ -496,7 +510,8 @@ export class ChaosWorld {
     this.env.gravity = this.gravity;
     this.env.tick = this.tick;
     this.env.flap = this.rules.flap !== false;
-    if (this.moves) this.solids = [...this.still, ...(this.moving = movers(this.map.layout, this.tick))];
+    if (this.lined) this.runLine();
+    if (this.moves) this.solids = [...this.still, ...(this.moving = this.movingNow())];
 
     this.tethers.step();
     for (const f of this.fighters.values()) this.stepFighter(f, f.away ? NO_INPUT : (inputs.get(f.slot) ?? NO_INPUT));
@@ -765,7 +780,7 @@ export class ChaosWorld {
       const behind = Math.cos(t.body.a - Math.atan2(dy, dx)) > 0.7;
       const crit = w.id !== 'wing' && (height(t.body) > 0.25 || behind);
       const did = this.hurt(t, {
-        amount: w.damage * giant * (crit ? 1.4 : 1), kind: w.kind, cause: this.causes.add('hit', w.id, NOBODY, act, this.tick, 'owl', t.slot),
+        amount: (w.id === 'wing' ? this.rules.wing ?? w.damage : w.damage) * giant * (crit ? 1.4 : 1), kind: w.kind, cause: this.causes.add('hit', w.id, NOBODY, act, this.tick, 'owl', t.slot),
         dx, dy, knock: w.knockback * giant * (crit ? 1.25 : 1), lift: w.lift, stun: w.stun, crit, key: `m${f.slot}`,
       });
       if (did) landed = true;
@@ -969,7 +984,7 @@ export class ChaosWorld {
     let amount = h.amount * this.rules.damage;
     if (by === t.slot) amount *= this.chaos.selfDamage;
     // Picking on the same owl over and over stops paying.
-    const g = by >= 0 ? t.grudge.get(by) : undefined;
+    const g = by >= 0 && this.rules.grudges !== false ? t.grudge.get(by) : undefined;
     if (g && g.times >= 2 && by !== t.slot && this.tick - g.tick < secs(25)) amount *= 0.6;
     // There is a great deal of them to get through.
     const vast = t.big > 0;
@@ -1062,9 +1077,10 @@ export class ChaosWorld {
 
   private kill(t: Fighter, how: { cause: number; kind: DamageKind; speed: number }, within = 3): void {
     if (t.dead > 0) return;
-    const by = this.creditFor(t, how.cause, within);
-    const helpers = new Set(this.causes.hands(how.cause));
-    for (const [slot, r] of t.recent) if (this.tick - r.tick < secs(6) && r.damage >= 10) helpers.add(slot);
+    const answer = this.hooks.answer?.(t, { cause: how.cause, kind: how.kind, edge: within === Infinity });
+    const by = answer ? answer.by : this.creditFor(t, how.cause, within);
+    const helpers = new Set(answer ? answer.assists : this.causes.hands(how.cause));
+    if (!answer) for (const [slot, r] of t.recent) if (this.tick - r.tick < secs(6) && r.damage >= 10) helpers.add(slot);
     helpers.delete(by);
     helpers.delete(t.slot);
     const assists = [...helpers].filter((s) => this.fighters.has(s));
@@ -1105,10 +1121,11 @@ export class ChaosWorld {
   }
 
   private respawn(f: Fighter): void {
-    // The safest corner wins: far from owls, live ducks and hazards.
-    let best: Spot = this.spawns[0]!;
+    // The safest corner wins: far from owls, live ducks and hazards. Unless the mode has somewhere in mind.
+    const told = this.hooks.place?.(f.slot, false);
+    let best: Spot = told ?? this.spawns[0]!;
     let bestScore = -Infinity;
-    for (const p of this.spawns) {
+    if (!told) for (const p of this.spawns) {
       // The roof it was on may not be there any more.
       if (!standable(this.about(p[0], p[1]), p[0], p[1], p[2] ?? 0, BODY_RADIUS, this.map)) continue;
       let score = 7 + this.rng() * 1.5;
@@ -1324,8 +1341,9 @@ export class ChaosWorld {
    * Put one broken, moved or missing piece of the street back, if nobody is in
    * the way. Rounds never do this: what you break in a round stays broken.
    */
-  tidy(): boolean {
+  tidy(only: (p: Placed) => boolean = () => true, near = 1.2): boolean {
     for (const [id, p] of this.map.layout.entries()) {
+      if (!only(p)) continue;
       if (p.gives?.on === 'fallen') continue;
       const t = this.things.get(id);
       if (t && !t.broken && !t.tireLost && Math.hypot(t.x - p.x, t.y - p.y) < 0.6 && Math.abs(t.z - (p.z ?? 0)) < 0.1) {
@@ -1338,7 +1356,7 @@ export class ChaosWorld {
       if (!p.size && p.z && this.floorAt(p.x, p.y, p.z + 0.1) < p.z - 0.1) continue;
       const size = p.size ?? t?.spec.rect;
       const room = size ? Math.hypot(size.w, size.d) / 2 : (t?.spec.radius ?? 0.5);
-      if (this.living().some((f) => Math.hypot(f.body.x - p.x, f.body.y - p.y) < room + 1.2)) continue;
+      if (this.living().some((f) => Math.hypot(f.body.x - p.x, f.body.y - p.y) < room + near)) continue;
       this.place(id, p.kind, p.x, p.y, p.z ?? 0, p.fixed, p).dirty = true;
       this.gone = this.gone.filter((g) => g !== id);
       this.rebuildSolids();
@@ -1359,12 +1377,26 @@ export class ChaosWorld {
     this.slabs = this.still.filter((_s, i) => up[i]!.spec.slab);
     this.floors = this.still.filter((_s, i) => up[i]!.spec.slab && up[i]!.kind !== 'gate');
     this.nearby = new Nearby(this.still);
-    if (this.moves) this.moving = movers(this.map.layout, this.tick);
+    if (this.moves) this.moving = this.movingNow();
     this.solids = [...this.still, ...this.moving];
     // Somebody may be in the middle of going through the thing that just broke.
     if (this.mid) this.surround(this.mid);
     this.layoutTick++;
     this.hooks.moved?.();
+  }
+
+  private movingNow(): Solid[] {
+    const load = this.machines?.cargo?.solid();
+    return [...movers(this.map.layout, this.tick, this.line), ...(load ? [load] : [])];
+  }
+  /** Somebody has sent the belts the other way, or they have remembered which way they go. What is on them goes with them. */
+  private runLine(): void {
+    const dir = this.machines.works.gone(this.lined!) ? -1 : 1;
+    const { line, tick } = this;
+    if (line ? line.dir === dir : dir === 1) return;
+    // As of the last tick, which was the last one that went the old way.
+    this.line = { dir, at: tick - 1, shift: line ? lineAt(line, tick - 1) : 0 };
+    this.lineDirty = true;
   }
 
   /** What somebody at this height would be standing on here. Leave the height out for whatever rain would hit. */
@@ -2511,6 +2543,10 @@ export class ChaosWorld {
     if (full || this.talliesDirty) {
       snap.kd = [...this.fighters.values()].map((f) => [f.slot, f.stats.kills, f.stats.deaths]);
       if (!full) this.talliesDirty = false;
+    }
+    if (this.line && (full || this.lineDirty)) {
+      snap.ln = [this.line.shift, this.line.at, this.line.dir];
+      if (!full) this.lineDirty = false;
     }
     const g = this.chaos.gravity * this.floaty.scale;
     if (this.tethers.ties.length || this.tethers.shots.length) snap.ro = this.tethers.rows();

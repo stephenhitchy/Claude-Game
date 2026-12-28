@@ -515,6 +515,16 @@ export class Stage implements StageLike {
       });
     }
   }
+  /** Where you are, in a building with floors above floors. Null anywhere else. */
+  private within: { x: number; y: number; z: number } | null = null;
+  /** How much of a floor or a wall to draw: nothing of what is above you, and hardly any of a wall between you and whoever is watching. */
+  private veil(s: RectSolid | undefined): number {
+    const at = this.within;
+    if (!at || !s) return 1;
+    if ((s.z ?? 0) > at.z + 1) return 0;
+    const [x, y] = [Math.max(s.x, Math.min(s.x + s.w, at.x)), Math.max(s.y, Math.min(s.y + s.d, at.y))];
+    return topOf(s, x, y) > at.z + 1.4 && x + y > at.x + at.y + 0.3 ? 0.2 : 1;
+  }
   /** The floors on this street, where they are drawn this frame. */
   private slabs: RectSolid[] = [];
   /** Those, and everything else with a top you can stand on. */
@@ -525,7 +535,7 @@ export class Stage implements StageLike {
     if (floor > 0.2) for (const s of this.stands) if (topOf(s, x, y) <= floor + 0.1 && outside(s, x, y) < 0.7) key = Math.max(key, this.onTop(s, isoX(x, y), x + y));
     return key + more;
   }
-  private strips(items: Drawable[], sp: Sprite, solid: RectSolid, dx = 0, dy = 0): void {
+  private strips(items: Drawable[], sp: Sprite, solid: RectSolid, dx = 0, dy = 0, faint = 1): void {
     const { c } = this;
     const w = sp.canvas.width / sp.s;
     const n = Math.max(2, Math.round(w / 0.8));
@@ -538,7 +548,11 @@ export class Stage implements StageLike {
       const col = sp.ox + (px + pw / 2) / sp.s;
       items.push({
         key: this.slabs.includes(solid) ? this.slabDepth(solid, col + dx) : stripDepth(solid, col),
-        draw: () => c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, dx + sp.ox + px / sp.s, dy + sp.oy, pw / sp.s, sp.canvas.height / sp.s),
+        draw: () => {
+          c.globalAlpha = faint;
+          c.drawImage(sp.canvas, px, 0, pw, sp.canvas.height, dx + sp.ox + px / sp.s, dy + sp.oy, pw / sp.s, sp.canvas.height / sp.s);
+          c.globalAlpha = 1;
+        },
       });
     }
   }
@@ -550,6 +564,9 @@ export class Stage implements StageLike {
         ? this.demo.looks[slot % this.demo.looks.length]!
         : (src.room?.players.find((p) => p.slot === slot)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' });
     const mine = src.room?.players.find((p) => p.id === src.you)?.slot ?? -1;
+    const you = this.map.storeys ? world.owls.find((o) => o.slot === mine) : undefined;
+    if (!this.map.storeys) this.within = null;
+    else if (you && you.dead <= 0) this.within = { x: you.x, y: you.y, z: you.z };
 
     const champs = src.room?.phase === 'results' ? (src.room.results?.winners ?? []) : [];
     const won = (slot: number) => champs.includes(src.room?.players.find((p) => p.slot === slot)?.id ?? '');
@@ -754,7 +771,8 @@ export class Stage implements StageLike {
       }
       if (placed?.size) {
         const sp = solid && this.fixture(t, placed);
-        if (sp) this.strips(items, sp, solid, isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y, t.z) - isoY(placed.x, placed.y, placed.z ?? 0));
+        const faint = this.veil(solid);
+        if (sp && faint) this.strips(items, sp, solid, isoX(t.x, t.y) - isoX(placed.x, placed.y), isoY(t.x, t.y, t.z) - isoY(placed.x, placed.y, placed.z ?? 0), faint);
         continue;
       }
       if (t.kind === 'post') {

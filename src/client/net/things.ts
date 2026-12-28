@@ -1,5 +1,7 @@
 import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
-import { along, blocks, footprint, layoutSolids, movers, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { CARGO, LOAD_ID, loadSolid, MOODS } from '../../shared/sim/chaos/cargo.ts';
+import { blocks, carried, footprint, layoutSolids, type Line, movers, THING_KINDS, type ThingKind } from '../../shared/sim/chaos/things.ts';
+import { TICK_DT } from '../../shared/constants.ts';
 import type { Solid } from '../../shared/sim/arena.ts';
 import { footing } from '../../shared/sim/ground.ts';
 import { THING_STATE, type ThingRow } from '../../shared/sim/round.ts';
@@ -59,10 +61,15 @@ export class ThingStore {
   private readonly tracks = new Map<number, Track>();
   map: StreetMap = MAPS.corner;
   solids: Solid[] = layoutSolids(() => 'ok');
+  /** Which way the belts are going, if anybody has ever turned them round. */
+  line: Line | null = null;
+  /** The round tick of the last word about the load. */
+  private loadAt = 0;
 
   reset(map: StreetMap = this.map): void {
     this.map = map;
     this.tracks.clear();
+    this.line = null;
     map.layout.forEach((p, id) => {
       const s = { n: 0, x: p.x, y: p.y, z: p.z ?? 0, a: 0 };
       this.tracks.set(id, { id, kind: p.kind, samples: [s], state: p.fixed ? THING_STATE.fixed : 0, fuse: 0, fuseAt: 0, goneAt: Infinity });
@@ -70,7 +77,20 @@ export class ThingStore {
     this.solids = layoutSolids(() => 'ok', map.layout);
   }
 
-  apply(rows: readonly ThingRow[], gone: readonly number[], n: number, full: boolean): void {
+  /** Everything that is somewhere else every tick: floors on the clock, what rides on the belts, and whatever is on the end of the crane. */
+  moving(tick: number): Solid[] {
+    const out = movers(this.map.layout, tick, this.line);
+    const at = this.map.gigs?.cargo;
+    const load = at && this.tracks.get(LOAD_ID);
+    const s = load?.samples.at(-1);
+    if (!at || !load || !s) return out;
+    const mood = MOODS[load.state >> 10] ?? 'up';
+    const solid = loadSolid(at, mood === 'wind' ? Math.min(at.z, s.z + CARGO.up * TICK_DT * Math.max(0, tick - this.loadAt)) : s.z, mood);
+    if (solid) out.push(solid);
+    return out;
+  }
+
+  apply(rows: readonly ThingRow[], gone: readonly number[], n: number, full: boolean, tick = 0): void {
     if (full) {
       for (const [id] of this.tracks) if (id >= this.map.layout.length && !rows.some((r) => r[0] === id)) this.tracks.delete(id);
     }
@@ -80,6 +100,7 @@ export class ThingStore {
       const s: Sample = { n, x: x / 100, y: y / 100, z: z / 100, a: a / 100 };
       if (!t && state & THING_STATE.fixed) street = true;
       if (!t) this.tracks.set(id, (t = { id, kind: THING_KINDS[kind]!, samples: [], state, fuse: 0, fuseAt: 0, goneAt: Infinity }));
+      if (id === LOAD_ID) this.loadAt = tick;
       const last = t.samples.at(-1);
       // It sat still for a while: start the move from just now, not from then.
       if (last && n - last.n > SNAP_MS * 1.6) t.samples = [{ ...last, n: n - SNAP_MS }];
@@ -124,7 +145,7 @@ export class ThingStore {
   /** Everything as it stood at server time t, with the moving floors where they are at a round tick. */
   view(t: number, tick = 0): ThingView[] {
     const out: ThingView[] = [];
-    const floors = this.map.tall ? [...this.solids, ...movers(this.map.layout, tick)] : this.solids;
+    const floors = this.map.tall ? [...this.solids, ...this.moving(tick)] : this.solids;
     for (const [id, k] of this.tracks) {
       if (t >= k.goneAt) {
         this.tracks.delete(id);
@@ -134,7 +155,7 @@ export class ThingStore {
       const path = this.map.layout[id]?.path;
       if (path) {
         const p = this.map.layout[id]!;
-        const m = along(path, tick);
+        const m = carried(path, tick, this.line);
         out.push({ id, kind: k.kind, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z, a: 0, fixed: true, broken: false, dented: false, thrown: false, giant: false, fuse: 0, vx: m.vx, vy: m.vy });
         continue;
       }

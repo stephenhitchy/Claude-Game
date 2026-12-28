@@ -43,6 +43,8 @@ export class Larder {
   private readonly snacks: Snack[] = [];
   private next = SPILT_ID;
   private dirty = true;
+  /** How many times longer than usual everything takes to come back. */
+  slow = 1;
 
   constructor(food: ReadonlyArray<Spot>, feast: Spot | undefined) {
     const add = ([x, y, z = 0]: Spot, kind: number) => this.snacks.push({ id: this.snacks.length, kind, x, y, z, wait: SNACKS[kind]!.first, left: Infinity });
@@ -78,7 +80,7 @@ export class Larder {
       if (!who && s.left > 0) continue;
       this.dirty = true;
       if (s.id >= SPILT_ID) this.snacks.splice(i, 1);
-      else s.wait = SNACKS[s.kind]!.back;
+      else s.wait = SNACKS[s.kind]!.back * this.slow;
     }
     return out;
   }

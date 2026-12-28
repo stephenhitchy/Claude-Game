@@ -6,7 +6,8 @@ which branch is newest. Then [PROGRESS.md](PROGRESS.md) for the current state an
 ## Permission, set by the owner
 
 - **Never merge, deploy, buy or publish without his say-so.** Pushing to a branch and opening a pull request is fine.
-- **No racing and no other new mode** until he has approved all of Phase 1.95. One checkpoint at a time, then stop and show him.
+- **Maps are made one at a time, one phase at a time.** Stop after each phase and wait for him (MAP_DESIGN_STANDARDS.md, DEAD_LETTER_PROGRESS.md). Never delete an old one.
+- **Free-for-all is the main mode** (his words, 27 December): no money, rings or vans in it, and nothing of the old mode deleted ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). No racing and no other new mode. One checkpoint at a time, then stop and show him.
 - **Custom audio belongs to ChatGPT.** Keep its recordings, cue map, playback and build step as they are, and never replace one with a synthesized sound. New moments go in [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
 - **Do not change how far the bat sends people**, or anything else HANDOFF.md lists as approved.
 - Not without asking: React Three Fiber, Drei, react-three-rapier, Blender MCP, Lemo-Opuscar.
@@ -22,6 +23,7 @@ will see. The short version of the rest:
   waits for it and phone tests are optional.
 - **Be random and funny.** He gives creative freedom and wants it used: things that interact in ways nobody expects,
   rare weapons often, everything that knocks people about over the top.
+- **Places are serious; owls are not.** Believable, worn, lit like somewhere real (ART_DIRECTION.md, first half). The next two lines are from before that and are about what happens, not how it looks.
 - **Every map is a place of its own**: its own shape, a different number of levels, rooms and walls that divide it, and
   as many tricks no other map has as it can hold (MAPS.md).
 - **Comedy is the point, not a coat of paint.** Every mode, including the
@@ -54,6 +56,10 @@ will see. The short version of the rest:
 | `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
+| `npm run ffa -- deadletter players=8 rounds=8` | Whole free-for-all matches between computer players that hunt, and everything counted |
+| `npm run arrivals` | Who can see whom from every starting place |
+| `npx tsx scripts/ffa/plans.ts deadletter docs/dead-letter out.json` | Floor plans, sections and heatmaps from the map itself |
+| `npm run film -- ffa --map=deadletter --players=8 --you=0 --camera=behind` | A free-for-all match in the real renderer |
 | `npm run film -- round --map=casino --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
 | `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |
@@ -64,7 +70,7 @@ will see. The short version of the rest:
 | `npm run pads -- check` | Every platform on every map: level, clear, reachable. `-- move yard 9.1 6.4` finds it a better place |
 | `npm run falls -- 2 8` | How many go over the edge on each map, and who gets the credit |
 | `npm run previews -- yard` | A new picture of a map for the setup screen; `items` for the items; nothing for all of them |
-| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
+| `npm run portable` | The whole game in one HTML file, server included: you and seven regulars. `-- --start=ffa:deadletter` to open on a mode and a map, `-- --yard` for a tour of 65 scenes. **This is how the owner plays it** |
 | `npm run baseline -- after` | Film the same four fights every time, and count what hides you |
 | `npm run sheet` | Character sheets: cast, all sides, silhouettes, faces |
 | `npm run models -- casino` | Rebuild one 3D model from `scripts/models`; without a name, all of them, which takes minutes |

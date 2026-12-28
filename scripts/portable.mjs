@@ -5,6 +5,7 @@ import { itemAudio } from './foley.mjs';
  * it is you and seven regulars. Three.js comes from a public copy of the npm
  * package; all the rest is inside.
  *   npm run portable [-- --out=after-hours.html]
+ *   npm run portable -- --start=ffa:deadletter    the same, with the room already set to a mode and a map
  *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
  *   npm run portable -- --range   every weapon, somebody to try it on, slow motion and numbers
  *   npm run portable -- --flat    the game without its 3D view, so it needs neither Three.js nor the internet. For tests
@@ -19,6 +20,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const yard = process.argv.includes('--yard');
 const flat = process.argv.includes('--flat');
 const range = process.argv.includes('--range');
+const [mode, map] = process.argv.find((a) => a.startsWith('--start='))?.slice(8).split(':') ?? [];
 const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (range ? 'after-hours-range.html' : yard ? 'after-hours-yard.html' : flat ? 'after-hours-flat.html' : 'after-hours.html');
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).dependencies.three;
 const cdn = `https://cdn.jsdelivr.net/npm/three@${version}`;
@@ -44,7 +46,7 @@ const options = {
       },
     },
   ],
-  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"' },
+  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"', 'process.env.START': JSON.stringify(mode ? JSON.stringify({ t: 'settings', mode, ...(map ? { map } : {}) }) : '') },
 };
 const { outputFiles } = await esbuild.build(options);
 const code = outputFiles[0].text.replaceAll('</script', '<\\/script');
@@ -123,7 +125,7 @@ await writeFile(out, `<!doctype html>
 ${look}
 ${page.css}
 </style>
-<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.min.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
 </head><body>
 ${page.body}
 ${models.join('\n')}

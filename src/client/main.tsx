@@ -10,6 +10,7 @@ import { bindPad, pollPad, rumble } from './gamepad.ts';
 import { face, gaze } from './gaze.ts';
 import { bindControls, clearInput, holding, letMouseGo, pointer, readInput, view } from './input.ts';
 import { boot, game, tape } from './net/connection.ts';
+import { outFor } from '../shared/sim/ffa/rules.ts';
 import { MAPS } from '../shared/sim/chaos/maps.ts';
 import { KillCam, Reel, showing } from './reel.ts';
 import { clampZoom } from './render3d/view.ts';
@@ -60,7 +61,7 @@ function knockedOut(e: KillEvent): void {
       app.set({ out });
       if (!out) showing.out = null;
     },
-  });
+  }, outFor(room.settings.mode));
 }
 function verdict(): void {
   const { room, you } = app.get();

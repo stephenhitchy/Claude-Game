@@ -1,6 +1,10 @@
 # Progress
 
-Last updated 27 December 2026. **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
+Last updated 27 December 2026.
+
+**Free-for-all is the main mode, and it plays** ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **Dead Letter is a greybox you can play it in, at the end of Phase B and waiting for the owner** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Do not start Phase C, final art, or another map without his word.
+
+**Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
@@ -57,6 +61,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
+0. **His answer about the greybox**, and about 300 health and first to 20 (FREE_FOR_ALL.md). Then Phase C of Dead Letter and only that. It comes before everything below, and replaces 3.
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**
 3. **The Penthouse**, the third flagship ([MAP_QUALITY.md](MAP_QUALITY.md)). The Scrapyard and Quiet Hours have had their first pass, and he is happy with the first.

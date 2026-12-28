@@ -172,6 +172,8 @@ export const THINGS = {
   arrow: { a: 'an arrow', mass: 0.12, radius: 0.08, height: 0.1, bounce: 0, drag: 9, hp: Infinity, value: 0, hurt: 0, ttl: 8, was: 'bow' },
   bees: { a: 'a swarm of hornets', mass: 0.1, radius: 0.3, height: 0.7, bounce: 0, drag: 0, hp: Infinity, value: 0, hurt: 0, was: 'hive' },
   chopper: { a: 'a gunship', mass: 200, radius: 0.4, height: 0.1, bounce: 0, drag: 0, hp: Infinity, value: 0, hurt: 0, was: 'gunship' },
+  /** What is on the end of a crane (cargo.ts). */
+  load: { a: 'a pallet of mail', mass: 200, radius: 1.3, height: 1.95, bounce: 0, drag: 30, hp: Infinity, value: 0, hurt: 1, rect: { w: 3, d: 2.2 } },
 } as const satisfies Record<string, ThingSpec>;
 
 export type ThingKind = keyof typeof THINGS;
@@ -221,7 +223,7 @@ export interface Placed {
   leg?: string;
   stands?: string;
   /** What it is made to look like. */
-  look?: 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector' | 'gondola' | 'pad' | 'med';
+  look?: 'grey' | 'office' | 'container' | 'bridge' | 'stairs' | 'boards' | 'beam' | 'parking' | 'stone' | 'pillar' | 'billboard' | 'grate' | 'fan' | 'water' | 'board' | 'float' | 'awning' | 'belt' | 'tile' | 'quay' | 'hull' | 'pit' | 'mushroom' | 'log' | 'trunk' | 'ruin' | 'thatch' | 'rock' | 'cart' | 'shack' | 'panel' | 'gallery' | 'shelf' | 'dining' | 'conservatory' | 'bed' | 'wall' | 'door' | 'crack' | 'trapdoor' | 'rotten' | 'plate' | 'glass' | 'hedge' | 'shingle' | 'bath' | 'stove' | 'crate' | 'girder' | 'totem' | 'idol' | 'root' | 'nugget' | 'tin' | 'leaf' | 'blowhole' | 'flags' | 'mire' | 'ice' | 'lock' | 'sand' | 'slide' | 'castle' | 'stud' | 'slab' | 'cement' | 'mixer' | 'digger' | 'loo' | 'plane' | 'wing' | 'engine' | 'seat' | 'tower' | 'apron' | 'butte' | 'sandstone' | 'dust' | 'quicksand' | 'grave' | 'bull' | 'well' | 'trestle' | 'rockstep' | 'chip' | 'felt' | 'rail' | 'marble' | 'vault' | 'gold' | 'roulette' | 'playfield' | 'bumper' | 'target' | 'phone' | 'wash' | 'scrap' | 'tires' | 'bus' | 'kennel' | 'ejector' | 'gondola' | 'pad' | 'med';
   paint?: string;
   /** Starts fixed to the ground or a wall. */
   fixed: boolean;
@@ -268,6 +270,8 @@ export interface Path {
   /** Round and round instead: corners, from where the map put it, and tiles a second. `go` and `wait` are then not used. */
   loop?: ReadonlyArray<readonly [x: number, y: number]>;
   pace?: number;
+  /** Part of a line that can be sent the other way: the name of the gate whose belts it is sitting on. Only for a `loop`. */
+  line?: string;
   /** Round and round the other way: a wheel this big, standing on its edge along y, starting from the bottom. `pace` is then radians a second. */
   wheel?: number;
 }
@@ -285,7 +289,8 @@ function roundAbout(p: Path, tick: number): { x: number; y: number; z: number; v
     rounds.set(loop, far);
   }
   const all = far.at(-1)!;
-  const at = ((tick * TICK_DT + (p.from ?? 0)) * pace) % all;
+  // A line that has spent long enough in reverse is somewhere before it started.
+  const at = ((((tick * TICK_DT + (p.from ?? 0)) * pace) % all) + all) % all;
   let i = 0;
   while (at >= far[i + 1]!) i++;
   const [a, b] = [loop[i]!, loop[(i + 1) % loop.length]!];
@@ -310,6 +315,20 @@ export function along(p: Path, tick: number): { x: number; y: number; z: number;
   const v = (k - was) / TICK_DT;
   const [x, y, z] = [p.x ?? 0, p.y ?? 0, p.z ?? 0];
   return { x: x * k, y: y * k, z: z * k, vx: x * v, vy: y * v, vz: z * v };
+}
+
+/** Which way a line is going, how many ticks ahead of the clock it is, and as of when. Backwards is one thing happening, so it is sent once. */
+export interface Line {
+  shift: number;
+  at: number;
+  dir: 1 | -1;
+}
+export const lineAt = (l: Line, tick: number): number => l.shift - (l.dir < 0 ? 2 * (tick - l.at) : 0);
+/** The same as `along`, for something that may be on a line. */
+export function carried(p: Path, tick: number, line?: Line | null): ReturnType<typeof along> {
+  if (!p.line || !line) return along(p, tick);
+  const m = along(p, tick + lineAt(line, tick));
+  return line.dir < 0 ? { ...m, vx: -m.vx, vy: -m.vy, vz: -m.vz } : m;
 }
 
 /** Heavy, and only attached to the street because nobody has been rude enough yet. */
@@ -374,14 +393,14 @@ export function footprint(p: Pick<Placed, 'kind' | 'x' | 'y'> & Partial<Placed>)
   return { kind: 'circle', prop: 'lamp', x: p.x, y: p.y, r: s.radius, h: p.size?.h ?? s.height, ...z };
 }
 const tricksOf = (p: Partial<Placed>) => ({
-  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.when ? { when: p.when } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}), ...(p.slip ? { slip: p.slip } : {}), ...(p.turns ? { turns: p.turns } : {}),
+  ...(p.look === 'glass' ? { clear: true } : {}),  ...(p.pit ? { pit: true } : {}), ...(p.spring ? { spring: p.spring } : {}), ...(p.belt ? { vel: { ...p.belt, z: 0 } } : {}), ...(p.when ? { when: p.when } : {}), ...(p.gust ? { gust: p.gust } : {}), ...(p.slow ? { slow: p.slow } : {}), ...(p.slip ? { slip: p.slip } : {}), ...(p.turns ? { turns: p.turns } : {}),
 });
 /** The moving floors of a street, where they are at this tick. */
-export function movers(layout: readonly Placed[], tick: number): Solid[] {
+export function movers(layout: readonly Placed[], tick: number, line?: Line | null): Solid[] {
   const out: Solid[] = [];
   for (const p of layout) {
     if (!p.path) continue;
-    const m = along(p.path, tick);
+    const m = carried(p.path, tick, line);
     const s = footprint({ ...p, x: p.x + m.x, y: p.y + m.y, z: (p.z ?? 0) + m.z });
     if (s.kind === 'rect') s.vel = { x: m.vx, y: m.vy, z: m.vz };
     out.push(s);

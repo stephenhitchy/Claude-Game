@@ -8,7 +8,7 @@ import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
-import { HEALTH, MAYHEM_RULES, RESPAWN } from '../../shared/sim/chaos/settings.ts';
+import { HEALTH, MAYHEM_RULES } from '../../shared/sim/chaos/settings.ts';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
 import { POST } from '../../shared/sim/chaos/post.ts';
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
@@ -22,7 +22,9 @@ import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
 import { app, useApp } from '../store.ts';
 import { tip } from '../tips.ts';
+import { outFor } from '../../shared/sim/ffa/rules.ts';
 import { Gunner, ZeroHour } from './Fame.tsx';
+import { FullBoard, MatchBar } from './Ffa.tsx';
 import { me, useFrame } from './frame.ts';
 import { Minimap } from './Minimap.tsx';
 import { Cap, Coin, Gear, Owl } from './parts.tsx';
@@ -31,26 +33,28 @@ const STICK_RADIUS = 52;
 
 export function Hud({ room, tv, board }: { room: RoomView; tv: boolean; board: boolean }) {
   const { banner, feed } = useNews(room);
-  const mayhem = room.settings.mode === 'mayhem';
+  // Everything with weapons in it. What is counted, and how, is the only difference between them here.
+  const mayhem = room.settings.mode !== 'classic';
+  const ffa = room.settings.mode === 'ffa';
   const out = useApp((s) => s.out);
   return (
     <main className={`hud${tv ? ' hud-tv' : ''}${out ? ` hud-out out-${out.scene}` : ''}`}>
       {mayhem && !tv && !out && room.phase === 'playing' ? <Gunner /> : null}
       {tv ? null : <Touch mayhem={mayhem} />}
       <div className="middle">
-        <Clock room={room} />
-        {tv || room.phase !== 'playing' ? null : <Aim room={room} />}
+        {ffa ? <MatchBar room={room} tv={tv} tell={hudBanner} /> : <Clock room={room} />}
+        {tv || ffa || room.phase !== 'playing' ? null : <Aim room={room} />}
       </div>
-      {tv ? null : <Purse room={room} />}
-      <Scores room={room} tv={tv} />
+      {tv || ffa ? null : <Purse room={room} />}
+      {ffa && !tv ? null : <Scores room={room} tv={tv} />}
       {/* The Corner fits on one screen, more or less. The Strip does not. */}
-      {!tv && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
+      {!tv && !ffa && room.map !== 'corner' && room.phase === 'playing' ? <Minimap room={room} /> : null}
       {mayhem ? <Feed room={room} feed={feed} /> : null}
       {mayhem && !tv && !out ? <Alarm /> : null}
       {mayhem && room.phase === 'playing' ? <ZeroHour room={room} /> : null}
       {mayhem && !tv ? <Kit room={room} out={out !== null} /> : null}
       {out && !tv ? <Out room={room} card={out} /> : null}
-      {board && room.phase === 'playing' ? <Board room={room} /> : null}
+      {board && room.phase === 'playing' ? ffa ? <FullBoard room={room} /> : <Board room={room} /> : null}
       {room.phase === 'countdown' ? <Countdown room={room} tv={tv} mayhem={mayhem} /> : null}
       {banner && room.phase === 'playing' ? (
         <p key={banner.id} className={`banner ${banner.tone}`} role="status">
@@ -468,9 +472,10 @@ function Out({ room, card }: { room: RoomView; card: OutCard }) {
   const { e, scene } = card;
   const ring = useRef<HTMLDivElement | null>(null);
   const n = useRef<HTMLElement | null>(null);
+  const all = outFor(room.settings.mode);
   useFrame(() => {
-    const s = (game.combat.find((r) => r[0] === game.slot)?.[9] ?? RESPAWN * 1000) / 1000;
-    ring.current?.style.setProperty('--left', (s / RESPAWN).toFixed(3));
+    const s = (game.combat.find((r) => r[0] === game.slot)?.[9] ?? all * 1000) / 1000;
+    ring.current?.style.setProperty('--left', (s / all).toFixed(3));
     const text = String(Math.max(1, Math.ceil(s)));
     if (n.current && n.current.textContent !== text) n.current.textContent = text;
   });
@@ -485,8 +490,10 @@ function Out({ room, card }: { room: RoomView; card: OutCard }) {
         </p>
       ) : null}
       <div ref={ring} className="out-ring">
-        <strong ref={n}>{RESPAWN}</strong>
+        <strong ref={n}>{all}</strong>
       </div>
+      {/* Three seconds is not long enough for a film, but it is long enough to be told. */}
+      {all < 5 ? <p className="out-who">{e.by >= 0 && e.by !== e.p ? <><small>Out to</small> <strong style={{ '--c': colorOf(room, e.by) }}>{nameOf(room, e.by)}</strong></> : <small>Nobody else to blame</small>}</p> : null}
     </section>
   );
 }
@@ -621,7 +628,7 @@ function Aim({ room }: { room: RoomView }) {
 function Board({ room }: { room: RoomView }) {
   const you = useApp((s) => s.you);
   const live = useLive(() => ({ s: game.latest.map((r) => [r[0], r[9]] as const), k: game.tallies }));
-  const mayhem = room.settings.mode === 'mayhem';
+  const mayhem = room.settings.mode !== 'classic';
   const rows = room.players
     .map((p) => ({ p, score: live.s.find((r) => r[0] === p.slot)?.[1] ?? 0, k: live.k.find((r) => r[0] === p.slot) }))
     .sort((a, b) => b.score - a.score);
@@ -678,7 +685,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
       <strong key={n} aria-live="assertive">
         {n}
       </strong>
-      <p>Hold the most Hoot Loot when time runs out.{mayhem ? ' The rings pay best.' : ''}</p>
+      <p>{room.settings.mode === 'ffa' ? `Everybody for themselves. First to ${room.settings.limit}.` : `Hold the most Hoot Loot when time runs out.${mayhem ? ' The rings pay best.' : ''}`}</p>
       {hint ? (
         <p className="here">
           <span>{MAPS[room.map].name}</span>

@@ -283,7 +283,7 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 [aria-checked='true'] > span.switch::before { transform: translateX(18px); background: var(--ink); }
 
 .setup-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 26px; align-content: start; }
-.modes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .modes button { padding: 13px 18px 14px; border-radius: 14px; background: var(--night); color: #fff; text-align: left; border: 3px solid transparent; line-height: 1.25; }
 .modes strong { display: block; font: 400 26px/1.15 var(--display); }
 .modes span { font-size: 15px; color: #cdd6f5; }
@@ -333,6 +333,34 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 .aim-gold { background: var(--ticket); color: var(--ink); }
 .aim-fight { background: var(--rose); color: var(--ink); }
 .aim-alarm { background: #ff3b4e; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+
+/* Free-for-all: you, the clock, and whoever is in front. One bar, and it is the only one. */
+.match { display: flex; align-items: stretch; gap: 4px; color: #fff; }
+.match-you, .match-them, .match-mid { background: rgba(16, 20, 28, .82); border-radius: 8px; font-variant-numeric: tabular-nums; }
+.match-you, .match-them { width: 148px; display: flex; align-items: center; gap: 9px; padding: 0 11px; overflow: hidden; }
+.match-you { justify-content: flex-end; }
+.match-you strong { font: 400 34px/1 var(--display); }
+.match-you span { font: 400 18px/1 var(--display); color: #b9c2d0; }
+.match-you.leading span { color: var(--ticket); }
+.match-you.up strong { animation: got 320ms ease-out; }
+.match-you.down strong { animation: ouch 380ms ease-out; }
+.match-them { border-right: 4px solid var(--c); }
+.match-them strong { font: 400 26px/1 var(--display); }
+.match-them span { font-weight: 700; font-size: 14px; color: #c9d1dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-mid { min-width: 112px; padding: 6px 12px 5px; display: grid; justify-items: center; }
+.match-mid strong { font: 400 30px/1 var(--display); white-space: nowrap; }
+.match-mid strong.late { color: #ff7d86; }
+.match-mid small { font-size: 12px; font-weight: 700; color: #b9c2d0; white-space: nowrap; }
+.match-sudden .match-mid { background: #a3202e; }
+.match-sudden .match-mid small { color: #ffe3e3; }
+.board.board-ffa { width: min(94vw, 860px); z-index: 5; }
+.board-ffa td:first-child { white-space: nowrap; }
+.board-ffa th, .board-ffa td { padding-left: 8px; padding-right: 8px; }
+.board-ffa td:first-child i { display: inline-block; width: 20px; font-style: normal; color: var(--mute); }
+.board-ffa td strong { font: 400 22px/1 var(--display); }
+.out-who { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); margin: 0; padding: 7px 15px; border-radius: 8px; background: rgba(16, 20, 28, .82); color: #fff; font-size: 20px; white-space: nowrap; }
+.out-who small { color: #b9c2d0; font-size: 15px; font-weight: 700; }
+.out-who strong { color: color-mix(in srgb, var(--c) 62%, #fff); }
 
 /* Top left: what you have, and where that leaves you. */
 .purse {
@@ -875,6 +903,12 @@ p.again { display: block; text-align: center; }
   .minimap { top: calc(var(--top) + 126px); }
   .hud-tv .scores { top: var(--top); }
   .clock { font-size: 44px; min-width: 122px; }
+  .match-you, .match-them { width: 178px; }
+  .match-you strong { font-size: 42px; }
+  .match-them strong { font-size: 32px; }
+  .match-mid { min-width: 138px; }
+  .match-mid strong { font-size: 38px; }
+  .match-mid small { font-size: 13px; }
   .banner { font-size: 38px; top: calc(var(--top) + 98px); }
 }
 /* Setting up on something narrow: the picture on top, and everything else in fewer columns. */

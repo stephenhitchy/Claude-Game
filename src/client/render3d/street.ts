@@ -122,6 +122,8 @@ export class Street {
   /** Parked cars, one tin of paint each. */
   private readonly paint: Map<string, ToyMaterial>;
   private readonly tall: ToyMaterial;
+  /** A window in a place that has no art yet. Once it has, the art knows what glass looks like. */
+  private readonly window = new MeshStandardMaterial({ color: '#a9c6d4', transparent: true, opacity: 0.2, roughness: 0.1, depthWrite: false });
   /** Wreckage, from just now to a while ago. */
   private readonly ash: ToyMaterial[];
   private readonly soft: Texture;
@@ -563,7 +565,7 @@ export class Street {
       const g = made ?? (land?.size ? slabGeometry(land) : t.kind === 'post' || t.kind === 'plank' ? partGeometry(t.kind, thingSpec(t.kind).height) : this.model(geo));
       if (!g) return;
       const own = special ? toyMaterial({ mains: true, rim: 0.3 }) : null;
-      const mesh = new Mesh(g, own ?? (t.broken && t.kind !== 'window' ? this.ash[0]! : land?.size || t.kind === 'post' ? this.tall : TALL.has(t.kind) ? this.grown : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
+      const mesh: Mesh = new Mesh(g, own ?? (!made && land?.look === 'glass' ? this.window : t.broken && t.kind !== 'window' ? this.ash[0]! : land?.size || t.kind === 'post' ? this.tall : TALL.has(t.kind) ? this.grown : t.kind === 'car' ? this.paint.get(carPaint(t.id))! : this.near));
       mesh.castShadow = t.kind !== 'window' && t.kind !== 'peel';
       mesh.receiveShadow = true;
       if (made) throwShadow(mesh, slabGeometry(land!));
@@ -741,6 +743,11 @@ export class Street {
       const breath = !mood && !calm ? 1 + 0.03 * Math.sin(this.time * 1.8) : 1;
       mesh.scale.set(1.3, 1.3 * breath, 1.3);
       if (v > 4 && !calm && Math.random() < dt * 16) this.fx.dust(t.x, t.y);
+      return;
+    }
+    if (t.kind === 'load') {
+      // Shivers while the brake is going, and leaves the rest to gravity.
+      if (t.mode === 1 && !calm) mesh.rotation.z = 0.02 * Math.sin(this.time * 40);
       return;
     }
     if (t.kind === 'chandelier') {

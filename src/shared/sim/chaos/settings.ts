@@ -115,5 +115,13 @@ export interface CombatRules {
   off?: readonly WeaponId[];
   /** A second jump in the air. On, unless told otherwise. */
   flap?: boolean;
+  /** What a slap from a bare wing takes off, if not the usual. */
+  wing?: number;
+  /** Seconds before a platform has something else on it, if not what `supply` says. */
+  refill?: number;
+  /** How much more there is in what comes off a platform, for anything with more than a couple of goes in it. */
+  ammo?: number;
+  /** Knocking the same owl out over and over does less and less. On, unless told otherwise. */
+  grudges?: boolean;
 }
 export const MAYHEM_RULES: CombatRules = { health: HEALTH, respawn: RESPAWN, spawnShield: 2.2, damage: 1 };

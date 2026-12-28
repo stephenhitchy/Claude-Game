@@ -4,6 +4,7 @@ import type { ThingRow } from '../round.ts';
 import { NOBODY } from './causes.ts';
 import type { Spot } from './maps.ts';
 import { along, kindCode, type Path } from './things.ts';
+import { Cargo, type Load } from './cargo.ts';
 import { type Building, Works } from './works.ts';
 import type { ChaosWorld, Fighter, Thing } from './world.ts';
 
@@ -40,6 +41,10 @@ export interface Gigs extends Building {
   flytrap?: { reach: number };
   /** Hangs over the middle of a room until somebody pulls the bell. */
   chandelier?: { x: number; y: number; z: number; r: number };
+  /** Hangs from a crane until somebody pulls its name (cargo.ts). */
+  cargo?: Load;
+  /** Where somebody waits for a lift, and where it lets them out. The lift itself is in the layout. For anybody working out a route. */
+  lifts?: ReadonlyArray<{ at: readonly [x: number, y: number, z: number]; to: readonly [x: number, y: number, z: number] }>;
   /** The furniture is not empty. Seconds between ideas. */
   poltergeist?: { every: readonly [number, number] };
   /** A big wheel, for drawing. What you stand on is in the layout. */
@@ -94,6 +99,7 @@ export class Machines {
   private seen = { claw: '', ball: '', chandelier: '' };
   /** Doors, levers, passages and whatever is rolling down the corridor. */
   readonly works: Works;
+  readonly cargo: Cargo | null;
   /** Outside, while everybody waits, it only comes if somebody puts a coin in. */
   asleep = false;
   /** Towards the end of the night everything goes off by itself, one thing after another. */
@@ -120,6 +126,7 @@ export class Machines {
 
   constructor(private readonly world: ChaosWorld) {
     this.works = new Works(world);
+    this.cargo = world.map.gigs?.cargo ? new Cargo(world, world.map.gigs.cargo) : null;
     const { claw, ball, water, chandelier, poltergeist, flytrap } = world.map.gigs ?? {};
     if (chandelier) this.chandelier = { x: chandelier.x, y: chandelier.y, z: chandelier.z, v: 0, mood: 'up', t: 0, cause: NOBODY };
     if (poltergeist) this.haunt = { t: poltergeist.every[0], thing: NOBODY, owl: NOBODY };
@@ -141,6 +148,7 @@ export class Machines {
     this.stepTraps();
     this.stepHaunt();
     this.works.step();
+    this.cargo?.step();
     this.stepWild();
     for (const [id, p] of this.pressed) {
       const t = this.world.things.get(id);
@@ -776,6 +784,7 @@ export class Machines {
     if (this.ball) add('ball', BALL_ID, this.ball, 0);
     if (this.chandelier) add('chandelier', CHANDELIER_ID, this.chandelier, this.chandelier.mood === 'creak' ? 1 : 0);
     out.push(...this.works.rows(full));
+    if (this.cargo) out.push(...this.cargo.rows(full));
     return out;
   }
 }

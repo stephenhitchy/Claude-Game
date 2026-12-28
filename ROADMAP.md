@@ -12,7 +12,8 @@ Each phase ends playable and tested. **Nothing has been merged yet**: every phas
 | 1.7 | The full 3D cast, exaggerated animation, customisation | Done |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, display, readability | Done |
 | 1.9 | Interactive lobby, bigger map, multiplayer playtesting | Built. Never played by two people |
-| 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | **Now** |
+| **FFA** | **Free-for-all as the main mode** (FREE_FOR_ALL.md), and one exceptional map for it at a time (DEAD_LETTER_PROGRESS.md) | **Now.** Playable in a greybox. Dead Letter is at the end of Phase B, waiting for him |
+| 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | Paused for the above |
 | 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | First milestone built: Magnum, Sunlance, Maul, Zero Hour |
 | 2.0 | The Hall of Fame: fourteen items after famous ones in other games (HALL_OF_FAME.md). A number, not Phase 2 | Built. Sounds to come |
 | 2 | Sabotage Speedway: one full course | **Not until the owner approves all of 1.95** |

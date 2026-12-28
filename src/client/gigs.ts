@@ -46,6 +46,7 @@ const LOOKS: Record<string, readonly GigLook[]> = {
   ],
   cavein: [{ text: 'CAVE IN', color: '#ffb38a', size: 1.05, ring: 3.2, kick: 0.8 }],
   bell: [{ text: 'DING DONG', color: GOLD, size: 0.7 }],
+  load: [{ text: 'SKREEEE', color: '#ffe9ae', size: 0.8 }, { text: 'WHUMP', color: '#ffffff', size: 1.4, ring: 4, kick: 1, sparks: 10 }],
   chandelier: [{ text: 'CREEEAK', color: '#ffe9ae', size: 0.7 }, { text: 'CRASH', color: '#ffffff', size: 1.3, ring: 4, kick: 1, sparks: 46 }],
   ghost: [{ text: 'OOOOOOH', color: '#a8e8ff', size: 0.55 }, { text: 'BOO', color: '#a8e8ff', size: 0.7, kick: 0.2 }],
   slam: [{ text: 'SLAM', color: '#ffffff', size: 0.8, kick: 0.3, sparks: 8 }],

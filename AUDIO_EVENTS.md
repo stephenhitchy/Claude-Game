@@ -181,3 +181,41 @@ These are not round events. `sfx` in `audio.ts` has a name for each, so that a s
 A direct loose prop collision passes its kind to the accepted hit event as optional `t` (the same index as clank). Old object hits without it play a short bonk. The impact starts on damage, never on throw. An umbrella deflection makes its own sound. Replay and live play use the same handler.
 
 Eight short recordings cover tin, heavier metal, wood, rubber, soft objects, splats, heavy solids and a fallback bonk. Vehicle and piano impacts reuse their existing recordings. Weapon hits such as pan clang and bat crack keep their own cues. Stronger hits lower pitch and raise volume. Two reserved voices keep the focused player's impacts audible if debris fills the other four. The Crowd slider still handles owl reactions.
+
+## Free-for-all and Dead Letter (27 December 2026)
+
+For ChatGPT. **These happen now. Most are silent, and the four marked rough are placeholders of mine, there because a warning nobody hears is not a warning.** The map has no recording of its own, so `mapAudio.ts` gives it level 0. Every existing recording stays as it is. A `gig` has a place `x, y, z` in hundredths of a tile.
+
+### The match
+
+| What happens | Event | When, and how long | Now |
+| --- | --- | --- | --- |
+| **You got somebody** | `kill`, `by` is you | On contact. `via` is there when it was not what they died of: `what` `edge`, `via` `bat` | The knock-out sound everybody hears. Wants one that is only yours, short, under everything |
+| You helped | `kill`, you are in `with` | The same moment | Nothing |
+| **You are one away** | none: `score` is the limit less 1 | Once each | Nothing |
+| Somebody else is one away | none, the same way | Once each | Nothing |
+| You take the lead, or lose it | none: the client compares places | Not in the first 30 s, and not more than once in 5 | Nothing |
+| **Sudden death** | none: `m[1]` in the snapshot goes to 1 | Up to 60 s. The clock on the bar turns into the words | Nothing. Wants a sting, and a bed under the minute |
+| A minute, then ten seconds | none: the clock | | What the old mode has |
+
+### The map
+
+| What happens | Event | When, and how long | Now |
+| --- | --- | --- | --- |
+| **The sorter is about to turn round** | `gig`, `works`, 0 | 0.9 s of warning. **Four at once, one for each side**: the code plays one | rough |
+| It turns | `gig`, `works`, 1 | For 7 s, everything on it goes the other way | rough, as in The Canal |
+| It turns back | `gig`, `works`, 2 | | rough, as in The Canal |
+| A lever is pulled | `gig`, `lever`, 0 | On contact | recorded, as everywhere |
+| **The load is let go** | `gig`, `load`, 0, at the floor under it | 0.95 s of creaking before it moves | rough |
+| **It lands** | `gig`, `load`, 1, at the floor. `n` is half its width | On contact. 130 to whoever is under it. The biggest sound in this map | rough |
+| It is wound back up | `gig`, `load`, 2 | 7 s after landing, 1.5 tiles a second, about 3.5 s | rough |
+| The sorter runs | none, a loop by distance | Always. 3.4 tiles a second. **It should tell you where the hall is from anywhere** | Nothing |
+| Parcels go round on it | none: worked out from the clock | Five | Nothing |
+| The freight lift, up and down | none: worked out from the clock | 2.4 s of travel, 2.6 s of waiting | Nothing |
+| The overflow belt takes somebody out | `fx`, `over`, as everywhere | | As everywhere |
+| Glass in Control breaks | `gig`, as on other maps | | As elsewhere |
+| Rain, thunder, indoors and out | none. South of y 24 is outside | | Nothing. No weather is drawn yet either |
+
+**What it should feel like**: big, old, still running. Heavy things sound heavy. Nothing here is a joke; the owls are.
+
+**Planned, not made**: a scanner that notices an owl; the truck that leaves (4 s of beeping, then doors, then gone); footsteps by surface (concrete, steel, belt, wet asphalt, grating); an empty platform about to fill, in its last 3 s.

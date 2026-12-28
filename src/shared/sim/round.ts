@@ -138,6 +138,8 @@ export interface KillEvent {
   f: number;
   /** {v} victim, {k} killer, {w} the thing. Filled in on the client. */
   line?: string;
+  /** Free-for-all: whoever helped. */
+  with?: number[];
 }
 
 export interface Certificate {
@@ -182,6 +184,11 @@ export const ACTS = ['open', 'shut', 'block', 'send', 'catch', 'broke', 'board',
   'shot', 'scope', 'charge', 'beam', 'draw', 'loose', 'stuck', 'punch', 'slam', 'suck', 'grip', 'fling', 'gulp', 'pop', 'vanish', 'seen', 'swarm', 'sting', 'air', 'toll', 'last'] as const;
 export type ActId = (typeof ACTS)[number];
 
+/** Free-for-all: [first to this many, 1 once it has gone to sudden death]. */
+export type MatchRow = [limit: number, sudden: 0 | 1];
+/** Free-for-all, for the scoreboard. Accuracy is a percentage, or -1 for somebody who has not swung at anything yet. */
+export type StatRow = [slot: number, kills: number, deaths: number, assists: number, damage: number, world: number, accuracy: number, streak: number, best: number];
+
 /** [phase, x, y, percent of the money still inside] */
 export type VanRow = [number, number, number, number];
 
@@ -212,10 +219,15 @@ export interface RoundSnapshot {
   f?: SnackRow[];
   /** Milliseconds until there is something on each platform, in the order the map lists them, when that has changed. 0 is now. */
   pd?: number[];
+  /** A line of belts has been turned round, or back: how many ticks ahead of the clock it was, at which tick, and which way it goes now. */
+  ln?: [shift: number, at: number, dir: number];
   /** Gravity multiplier when it is not 1. */
   g?: number;
   /** [slot, eliminations, deaths], sent when they change. */
   kd?: Array<[number, number, number]>;
+  /** Free-for-all only: what it takes to win, when that changes, and everybody's numbers, at most twice a second. */
+  m?: MatchRow;
+  st?: StatRow[];
 }
 
 export interface SlotScore {
@@ -230,6 +242,11 @@ export interface SlotScore {
   property?: number;
   /** How much of the score came from highlights. */
   bonus?: number;
+  /** Free-for-all: helping, eliminations by way of the building, percent on target or -1, and the longest run. */
+  assists?: number;
+  world?: number;
+  accuracy?: number;
+  streak?: number;
 }
 export type HighlightId = 'deaths' | 'damage' | 'kills';
 /** One award with a film of it. Ticks, not pictures: every browser has already seen the round. */

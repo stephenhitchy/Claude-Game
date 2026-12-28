@@ -1,6 +1,8 @@
 # Maps
 
-Thirteen of them. Each is a floor plan (`src/shared/sim/chaos/<id>.ts`), art sculpted from that same plan
+Thirteen of them, all from before free-for-all became the main mode, and **Dead Letter**, a greybox (34 x 29, floors at 0, 0.9, 1.9, 5.5 and 7.6), which has its own pages: [DEAD_LETTER.md](DEAD_LETTER.md). It is left out of Auto, has no ring places, and has none of the art that this page says every map has. New maps follow [MAP_DESIGN_STANDARDS.md](MAP_DESIGN_STANDARDS.md).
+
+Each of the thirteen is a floor plan (`src/shared/sim/chaos/<id>.ts`), art sculpted from that same plan
 (`scripts/models/<id>.ts`, `npm run models -- <id>`), and a plain version for the flat view (`client/plan.ts`).
 `npm test` checks every one: nothing overlaps, everywhere can be walked to, nowhere is a trap, nobody arrives in front
 of something that is coming, rings land where people can get to them, and each has at least two tricks no other has.
