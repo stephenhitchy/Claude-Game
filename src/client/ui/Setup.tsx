@@ -77,7 +77,7 @@ const CROWDS = { few: '2 or 3', some: '4 or 5', many: '6 to 8' } as const;
 /** "2 to 5 players", from which of the three lists it is on. */
 function crowd(id: MapId): string {
   const on = goodWith(id);
-  if (on.length === 3) return 'Any number of players';
+  if (on.length === 3 || !on.length) return 'Any number of players';
   return `Best with ${on.length === 2 ? (on[0] === 'few' ? '2 to 5' : '4 to 8') : CROWDS[on[0] ?? 'some']} players`;
 }
 

@@ -77,6 +77,8 @@ It does not ride parcels, wait under the load for anybody, use the crane on purp
 
 *Lighter is where more people were standing when they hit somebody. Red: somebody went out here. The row along the bottom is people going over the yard's fence, all along it and not only at the gap. Upstairs: [fights-1](docs/dead-letter/fights-1.svg), [fights-2](docs/dead-letter/fights-2.svg).*
 
+**Ways they take**, of every time somebody went from one room to another, eight players: hall to sorter 19%, sorter to Well 9%, then hall to plant, trenches, workshop, hand sorting and trench to Well at 5% each, and nothing else over 4%. Under the fight by trench is 14% of all of it. Lockers to break room, by the hole or the crates, is 3%.
+
 ### Arriving
 
 ![How often each place was used](docs/dead-letter/starts.svg)

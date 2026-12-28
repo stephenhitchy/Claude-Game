@@ -35,7 +35,7 @@
 - **The map**, four floors and two ways under and over the middle, every room with a reason to go and a reason to leave.
 - **Three things that move**: a sorter that turns round, parcels that go round on it, and a container on the crane that somebody can drop. Also a freight lift, and a belt out through the wall.
 - **Tools**: `npm run ffa`, `npm run arrivals`, `scripts/ffa/plans.ts`, and film scenes `load`, `sorter`, `lockers`, `freight`, `fence`.
-- **For the overhead camera**: floors above you are taken off, on this map only.
+- **For the overhead camera and the flat view**: floors above you are taken off, and walls in front of you go thin, on this map only.
 
 ## Decisions since Phase A
 
@@ -57,7 +57,7 @@ DECISIONS.md 128 to 136. "What changed from the approved design, and why" in DEA
 
 - `Hunter` cannot use the best of the map: no riding parcels, no baiting under the load.
 - The map has no ambience, no weather and no recorded sound for its machinery (AUDIO_EVENTS.md).
-- In the flat 2D view the floors are drawn over each other, as they are on every map with an upstairs.
+- In the flat 2D view, tall things now and then come out in strips where they stand in front of a belt. It can be played and read.
 
 ## What the owner has said
 

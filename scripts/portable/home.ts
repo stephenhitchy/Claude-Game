@@ -43,7 +43,9 @@ class HomeSocket {
   send(data: string): void {
     if (this.readyState !== 1) return;
     lobby.receive(this.conn, data);
-    if ((JSON.parse(data) as { t?: string }).t === 'create') lobby.receive(this.conn, JSON.stringify({ t: 'regulars', n: REGULARS }));
+    if ((JSON.parse(data) as { t?: string }).t !== 'create') return;
+    lobby.receive(this.conn, JSON.stringify({ t: 'regulars', n: REGULARS }));
+    if (process.env.START) lobby.receive(this.conn, process.env.START);
   }
   close(): void {
     if (this.readyState > 1) return;

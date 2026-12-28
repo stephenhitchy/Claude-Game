@@ -147,7 +147,7 @@ export function FullBoard({ room }: { room: RoomView }) {
                 <td>{s?.[3] ?? 0}</td>
                 <td>{s?.[4] ?? 0}</td>
                 <td>{s?.[5] ?? 0}</td>
-                <td>{s && s[6] >= 0 ? `${s[6]}%` : 'none yet'}</td>
+                <td>{s && s[6] >= 0 ? `${s[6]}%` : ''}</td>
                 <td>{s?.[8] ?? 0}</td>
               </tr>
             );

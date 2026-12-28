@@ -283,7 +283,7 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 [aria-checked='true'] > span.switch::before { transform: translateX(18px); background: var(--ink); }
 
 .setup-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 26px; align-content: start; }
-.modes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .modes button { padding: 13px 18px 14px; border-radius: 14px; background: var(--night); color: #fff; text-align: left; border: 3px solid transparent; line-height: 1.25; }
 .modes strong { display: block; font: 400 26px/1.15 var(--display); }
 .modes span { font-size: 15px; color: #cdd6f5; }
@@ -353,7 +353,8 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 .match-mid small { font-size: 12px; font-weight: 700; color: #b9c2d0; white-space: nowrap; }
 .match-sudden .match-mid { background: #a3202e; }
 .match-sudden .match-mid small { color: #ffe3e3; }
-.board-ffa { width: min(94vw, 860px); }
+.board.board-ffa { width: min(94vw, 860px); z-index: 5; }
+.board-ffa td:first-child { white-space: nowrap; }
 .board-ffa th, .board-ffa td { padding-left: 8px; padding-right: 8px; }
 .board-ffa td:first-child i { display: inline-block; width: 20px; font-style: normal; color: var(--mute); }
 .board-ffa td strong { font: 400 22px/1 var(--display); }
