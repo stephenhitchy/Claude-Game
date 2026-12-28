@@ -21,7 +21,7 @@ duck that is not as attached to its roof as it looks. Mind the taxi.
 | Move, aim | WASD, mouse |
 | Attack, throw | Left click, right click |
 | Jump, and hold to glide | Space |
-| Dash, or dive in the air | Shift |
+| Dash. In the air: dodge (free-for-all) or dive (Mayhem) | Shift |
 | Pick up, use item | E, Q |
 | Zoom | Mouse wheel |
 | Taunt, scoreboard, settings | T, Tab, Esc |

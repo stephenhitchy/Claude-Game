@@ -56,6 +56,7 @@ will see. The short version of the rest:
 | `npm run bots -- CODE 3` | Send 3 bots into a room, for testing alone |
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
+| `npm run record -- hands --out=hands.mp4` | Films the built game itself, with everything on the screen, the real server and real keys. Slow (4 s a frame), staged, silent. `--dry` first: who is where, in a second |
 | `npm run ffa -- deadletter players=8 rounds=8` | Whole free-for-all matches between computer players that hunt, and everything counted |
 | `npm run lab -- name=A players=4,8 rounds=32 hits=1 trial=none` | Hundreds of matches on every core, one line of JSON each, the same draw whatever the rules. Then `npx tsx scripts/ffa/lab-report.ts A B`, and `weapons=8` for weapon by weapon (COMBAT_C1.md) |
 | `npx tsx scripts/ffa/arsenal.ts trial=heavy hits=1` | What one hit of everything does to somebody standing still |

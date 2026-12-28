@@ -100,7 +100,7 @@ He asked for a higher jump on 26 December, after playing. `npm run jump` measure
 | Too early before landing | about 120 ms | 4 ticks, 133 ms |
 
 - **Space jumps, and holding it glides**: a slower fall for up to 0.87 s, filled up again by landing, taken away by being hit.
-  **Shift dashes.** In the air, a dash is a dive. On a controller A jumps and X dashes. Touch has a Jump button.
+  **Shift dashes.** In the air, a dash is a dive in Mayhem, and **in free-for-all it is another dash**: one until you land, whichever way you are pushing, level ([COMBAT_C2.md](COMBAT_C2.md)). On a controller A jumps and X dashes. Touch has a Jump button.
 - **Panic Flap: jump again in the air**, once until you land. It is worth the same height whenever you press it on the way up, stops a fall dead on the
   way down, and turns you a bit. Holding the first press never sets it off: that is a glide. It uses up half the glide, or the two together were flying
   (1.8 s and 9.7 tiles; now 1.5 s and 8.1). After a hit it works once the stun is over, and then the victim still goes 87% as far as the bat meant, flapping the other way

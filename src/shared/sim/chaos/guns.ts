@@ -165,7 +165,8 @@ export class Guns {
     if (f.cool > 0 && f.draw <= 0) return false;
     if (held) {
       // Held from before does not count, or it would go off again by itself.
-      if (f.draw <= 0 && !(pressed & BUTTON.attack) && w.primary === 'charge') return false;
+      if (f.draw <= 0 && !(pressed & BUTTON.attack) && !f.eager && w.primary === 'charge') return false;
+      f.eager = false;
       if (f.draw <= 0) {
         this.tell(w.primary === 'charge' ? 'charge' : 'draw', f, f.body, round(w.windup * 100));
         f.safe = f.taunt = 0;

@@ -77,6 +77,8 @@ export class Tricks {
     const strong = f.big > 0 ? LIFT_BIG : LIFT;
     for (const t of world.things.values()) {
       if (t.held >= 0 || t.drive || Math.abs(t.z - f.body.z) > 1 || t.spec.slab || t.spec.mass > strong || t.flight > 0 || t.kind === 'statue' || t.kind === 'van' || t.kind === 'bouncer') continue;
+      // A weapon is for using, and there is a button for that. It is this one, and it has already been asked (`grab` in world.ts).
+      if (world.rules.arcade && t.spec.weapon) continue;
       if (t.fixed && !(f.big > 0 && this.rooted(t))) continue;
       if (t.broken && t.fixed) continue;
       const box = rectOf(t);

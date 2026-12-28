@@ -28,8 +28,10 @@ const AIR_ACCEL = 31;
 const AIR_BRAKE = 15;
 /** And when you ask for nothing: whatever you left with, for a while. */
 const AIR_DRIFT = 7;
-/** What is left of a dash once you jump out of it. */
+/** What is left of a dash once you jump out of it, or once one up here has run out. */
 const LEAP = 9;
+/** The most that a dash in the air changes the mind of somebody who was sent there, or who is on the end of a rope. */
+const SAVE = 5;
 /** A glide: how fast you still fall, how hard the wings bite, and how many ticks of it there are. */
 export const GLIDE_FALL = 2.3;
 const FLAP = 78;
@@ -72,6 +74,8 @@ export interface Body {
   glide: number;
   /** The one panic flap has been spent. Landing gives it back. */
   spent: boolean;
+  /** So has the one dash in the air. A floor gives it back, and nothing else does: not a wall, not a bounce, not a wire. */
+  dashed: boolean;
   /** Off the ground on purpose: steers, lands on its feet, and does not leave over the railing. */
   hop: boolean;
   /** The jump button was down last tick. */
@@ -88,6 +92,8 @@ export interface Body {
 export const aloft = (b: Body): boolean => b.z > b.floor + 0.015 || b.vz !== 0;
 /** How far the feet are from the floor. Not the same as z on a roof. */
 export const height = (b: Body): number => Math.max(0, b.z - b.floor);
+/** Dashing with their feet on the ground, which is the kind that goes through people. The kind in the air is for getting out of the way. */
+export const charging = (b: Body): boolean => b.dash > 0 && !b.dashed;
 /** Off the ground by enough that a bare-winged attack is a belly flop. */
 export const HIGH = 0.85;
 /** Get it off the floor by at least this much, for whatever happens next. */
@@ -175,6 +181,8 @@ export interface MoveEnv {
   open?: boolean;
   /** Pressing jump again in the air does something. The host can turn it off. */
   flap?: boolean;
+  /** Dashing in the air goes along instead of down, once. Free-for-all. */
+  airdash?: boolean;
   /** Whoever this is has an umbrella, and holding the other button puts it up. */
   brolly?: boolean;
   /** The buttons that slow them down while they are held: a scope, a bow, something that takes a moment. */
@@ -198,7 +206,7 @@ export const CLASSIC_ENV: MoveEnv = { solids: ARENA.solids, gravity: GRAVITY };
 export const NO_INPUT: Input = { x: 0, y: 0, dash: false };
 
 export function makeBody(x: number, y: number, a = Math.PI / 4): Body {
-  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, spent: false, hop: false, held: false, wings: false, ride: 0, rode: 0, rest: 0 };
+  return { x, y, vx: 0, vy: 0, a, dash: 0, cool: 0, stun: 0, z: 0, vz: 0, floor: 0, coyote: 0, buffer: 0, glide: GLIDE, spent: false, dashed: false, hop: false, held: false, wings: false, ride: 0, rode: 0, rest: 0 };
 }
 
 /**
@@ -267,6 +275,8 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
       b.coyote = COYOTE;
       b.glide = GLIDE;
       b.spent = false;
+      // One that was still going when the floor arrived is finished on foot. It still goes through nobody.
+      if (b.dash <= 0) b.dashed = false;
     } else b.coyote = b.vz > 0 ? 0 : Math.max(0, b.coyote - 1);
     if (b.buffer > 0 && b.coyote > 0 && b.stun <= 0) {
       const on = under?.on?.kind === 'rect' ? under.on : undefined;
@@ -275,7 +285,10 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
         const v = Math.hypot(b.vx, b.vy) || 1;
         b.vx *= Math.min(1, LEAP / v);
         b.vy *= Math.min(1, LEAP / v);
+        b.dash = 0;
       }
+      // Off a floor, that is another one. Off nothing, in the moment after a ledge, it is the same time in the air.
+      if (!aloft(b)) b.dashed = false;
       if (go) {
         b.vx += go.x;
         b.vy += go.y;
@@ -289,14 +302,24 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   }
 
   if (up) {
-    b.dash = 0;
+    if (!b.dashed || b.stun > 0) b.dash = 0;
+    if (env.airdash && input.dash && b.stun <= 0 && !b.dashed && !brolly) sidestep(b, ix, iy, mag, input.aim, env);
     b.stun = Math.max(0, b.stun - dt);
     // Not in the last half a tile. Down there the button means the next jump.
     b.wings = jump && b.stun <= 0 && b.vz <= 0 && b.glide > 0 && b.z - b.floor > NEARLY;
     const speed = Math.hypot(b.vx, b.vy);
     // It takes most of the hurry out of being thrown, and then you are only somebody with an umbrella.
     if (brolly && !b.hop && speed < FLUNG) b.hop = true;
-    if ((b.hop || b.wings || brolly) && b.stun <= 0) {
+    const going = b.dash > 0;
+    if (going) b.dash = Math.max(0, b.dash - dt);
+    if (going && b.hop && !env.pulls?.length) {
+      const [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+      const along = Math.max(DASH_SPEED, b.vx * c + b.vy * s);
+      // Over. What is left of it is what is left of the other kind when you jump.
+      const v = b.dash > 0 || along > DASH_SPEED + 0.01 ? along : LEAP;
+      b.vx = c * v;
+      b.vy = s * v;
+    } else if ((b.hop || b.wings || brolly) && b.stun <= 0) {
       // Up here on purpose, so the stick still means something.
       const dx = ix * RUN_SPEED - b.vx;
       const dy = iy * RUN_SPEED - b.vy;
@@ -329,6 +352,7 @@ export function stepBody(b: Body, input: Input, dt: number, env: MoveEnv = CLASS
   } else {
     if (input.dash && b.cool <= 0 && b.dash <= 0 && !brolly) {
       if (mag > 0.15) b.a = Math.atan2(iy, ix);
+      else if (env.airdash && Number.isFinite(input.aim)) b.a = input.aim!;
       b.dash = DASH_TIME;
       b.cool = DASH_COOLDOWN;
     }
@@ -409,6 +433,25 @@ function panic(b: Body, ix: number, iy: number): void {
   b.buffer = 0;
   // Those are the same wings. Half the glide is gone, or the two together would be flying.
   b.glide = Math.min(b.glide, GLIDE / 2);
+}
+
+/**
+ * Shift, with nothing underneath: the way you are going, or the way you are looking if you are not going anywhere. Along, and
+ * never up or down. Somebody who jumped goes where they said. Somebody who was sent has some of it taken off them and is
+ * still on their way, and so is anybody on a rope, because the other end of it has not gone anywhere.
+ */
+function sidestep(b: Body, ix: number, iy: number, mag: number, aim: number | undefined, env: MoveEnv): void {
+  b.a = mag > 0.15 ? Math.atan2(iy, ix) : Number.isFinite(aim) ? aim! : b.a;
+  b.dash = DASH_TIME;
+  b.dashed = true;
+  if (b.hop && !env.pulls?.length) return;
+  const [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+  const along = Math.max(DASH_SPEED, b.vx * c + b.vy * s);
+  const [dx, dy] = [c * along - b.vx, s * along - b.vy];
+  const k = Math.min(1, SAVE / (Math.hypot(dx, dy) || 1));
+  b.vx += dx * k;
+  b.vy += dy * k;
+  if (Math.hypot(b.vx, b.vy) < RUN_SPEED * 0.8) b.hop = true;
 }
 
 /** The middle of a floor, whatever shape it is. */

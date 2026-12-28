@@ -5,11 +5,12 @@ import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/
 import type { Solid } from '../../shared/sim/arena.ts';
 import { PAD } from '../../shared/sim/chaos/pads.ts';
 import { pew } from '../../shared/sim/chaos/rides.ts';
+import { reachFor, TAKE } from '../../shared/sim/chaos/reach.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { opaque, outside, topOf, wallAt } from '../../shared/sim/ground.ts';
-import { beneath, BUTTON, CLASSIC_ENV, CLING, fizzed, fizzWay, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
+import { aloft, beneath, BUTTON, CLASSIC_ENV, CLING, fizzed, fizzWay, GRAVITY, height, HIGH, makeBody, stepBody, unpackAir, HOPS, SPENT, WINGS, type Body, type Input, type MoveEnv } from '../../shared/sim/movement.ts';
 import { CHEST, type Pull } from '../../shared/sim/rope.ts';
-import { ANCHOR_KINDS, FLAG_AWAY, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow, type MatchRow, type StatRow } from '../../shared/sim/round.ts';
+import { ANCHOR_KINDS, FLAG_AWAY, FLAG_DASHED, FLAG_SAFE, STATUS, type CombatRow, type LootRow, type PrizeRow, type ShowRow, type VanRow, type PlayerRow, type RopeEnd, type RopeRow, type RoundEvent, type SnackRow, type TaxiRow, type ZoneRow, type MatchRow, type StatRow } from '../../shared/sim/round.ts';
 import { type ShowView, showView } from '../shows.ts';
 import { ServerClock } from './clock.ts';
 import { ThingStore, type ThingView } from './things.ts';
@@ -86,6 +87,19 @@ export interface OwlView {
   vz?: number;
   /** Has used its panic flap since it last stood on anything. */
   flapped?: boolean;
+  /** Dashing with nothing underneath: along, out of the way of something. */
+  sidestep?: boolean;
+}
+/** What E would take from here, for the words on the screen. */
+export interface Offer {
+  thing: number;
+  id: WeaponId;
+  uses: number;
+  giant: boolean;
+  /** What would be put down for it, if anything. */
+  instead: WeaponId | null;
+  /** Seconds before it is gone, or null if it is going nowhere. */
+  left: number | null;
 }
 /** Something to eat, or where there will be in `wait` seconds. */
 export interface SnackView {
@@ -278,6 +292,9 @@ export class GameClient {
   private swingCool = 0;
   private swingFull = 1;
   private swungAt = -1e9;
+  /** Which input attack was last pressed on, and which one E last swapped a weapon on, and what for. */
+  private firedOn = -1;
+  private swap = { on: -1, at: -1e9, from: 0 };
 
   /** Forget the round, e.g. on a new connection. Sequence numbers restart too. */
   reset(): void {
@@ -299,6 +316,8 @@ export class GameClient {
     this.env = CLASSIC_ENV;
     this.gravity = 1;
     this.swingCool = 0;
+    this.firedOn = -1;
+    this.swap = { on: -1, at: -1e9, from: 0 };
     this.things.reset(this.map);
     this.round = -1;
     this.seq = 0;
@@ -339,7 +358,7 @@ export class GameClient {
       if (s.m) this.match = s.m;
       if (s.st) this.stats = s.st;
       if (s.o || s.gone || s.full) this.things.apply(s.o ?? [], s.gone ?? [], s.n, !!s.full, s.k);
-      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, flap: !s.nf, size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
+      this.env = { solids: this.things.solids, gravity: GRAVITY * this.gravity, open: true, flap: !s.nf, ...(s.ar ? { airdash: true } : {}), size: this.map, ...(this.map.gigs?.rides ? { rides: this.map.gigs.rides } : {}) };
     }
 
     // Learn how late snapshots tend to arrive, and draw others that far back.
@@ -472,7 +491,12 @@ export class GameClient {
       this.acc -= TICK_MS;
       const i = this.readInput();
       if (this.mayhem) i.lag = Math.round(this.renderLag + this.clock.rtt / 2);
+      // No mouse, and no way to go: the way they face, on both ends of the wire.
+      if (this.env.airdash && i.dash) i.aim ??= this.body.a;
       const s = this.seq++;
+      const fresh = (i.buttons ?? 0) & ~this.pressed;
+      if (fresh & BUTTON.attack) this.firedOn = s;
+      if (this.env.airdash && fresh & BUTTON.interact) this.reached(s, now);
       this.pending.push({ s, i });
       if (this.pending.length > 90) this.pending.shift();
       this.prev = { ...this.body };
@@ -485,13 +509,39 @@ export class GameClient {
     }
   }
 
+  /** The same question the server is about to ask itself, of the same street (reach.ts). Null if there is nothing, or this is not free-for-all. */
+  offer(now = Date.now()): Offer | null {
+    const b = this.body;
+    const q = this.combat.find((r) => r[0] === this.slot);
+    if (!this.env.airdash || !b || !q || q[9] > 0 || b.stun > 0 || q[8] & STATUS.calling) return null;
+    const code = (n: number, charges: number, giant = false) => { const id = weaponFromCode(n); return id && { id, charges, giant }; };
+    const hand = code(q[4], q[5], (q[8] & STATUS.giant) !== 0);
+    const solids = this.at(this.tick).solids;
+    const near = solids.filter((s) => outside(s, b.x, b.y) < TAKE.arm + 1);
+    const { best } = reachFor(this.things.arms(this.clock.now(now)), { x: b.x, y: b.y, z: b.z, hand, item: code(Math.floor(q[6] / 10), q[6] % 10) }, true, () => near, (t) => ({ free: t.still, charges: t.uses, giant: t.giant, loose: t.left }));
+    if (!best) return null;
+    const id = thingSpec(best.kind).weapon!;
+    return { thing: best.id, id, uses: best.uses, giant: best.giant, left: best.left, instead: weapon(id).slot === 'item' ? weaponFromCode(Math.floor(q[6] / 10)) : (hand?.id ?? null) };
+  }
+  /** E. If it is about to swap what is in your wings, the attack button stops being about the old one now and not in a round trip's time. */
+  private reached(s: number, now: number): void {
+    const o = this.offer(now);
+    if (o?.instead && weapon(o.id).slot !== 'item') this.swap = { on: s, at: performance.now(), from: weaponCode(o.instead) };
+  }
+  /** Holding attack down since before a swap, which the new one takes no notice of. */
+  private get stale(): boolean {
+    return (this.pressed & BUTTON.attack) !== 0 && this.firedOn < this.swap.on;
+  }
+
   /** Start your own swing on the click. The server still decides what it hits. */
   private predictSwing(i: Input): void {
     this.swingCool = Math.max(0, this.swingCool - TICK_DT);
     this.aim = i.aim ?? this.aim;
     const q = this.combat.find((r) => r[0] === this.slot);
+    // Between one weapon and the next there is nothing to swing.
+    if (this.firedOn < this.swap.on || (q && q[4] === this.swap.from && performance.now() - this.swap.at < 400)) return;
     // Wings full, or in the air with nothing in them: that click is a throw or a flop, and the server's to call.
-    if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
+    if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && !this.env.airdash && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
     // These go off when the button has been held for long enough, or when it is let go, and the server is the one counting.
     if (w.primary === 'charge' || w.primary === 'draw' || q[8] & STATUS.calling || (w.primary === 'punt' && (i.buttons ?? 0) & BUTTON.alt)) return;
@@ -582,6 +632,7 @@ export class GameClient {
       away: (flags & FLAG_AWAY) !== 0,
       score: q[9],
       cool: q[7] / 1800,
+      sidestep: q[6] > 0 && (flags & FLAG_DASHED) !== 0,
       combat: !!c1,
       z: c1 ? ((c0 ?? c1)[1] + (c1[1] - (c0 ?? c1)[1]) * f) / 100 : 0,
       hp: c1 ? c1[3] : null,
@@ -610,7 +661,9 @@ export class GameClient {
       v.a = now.a;
       v.dash = now.dash > 0;
       v.stun = now.stun > 0;
-      v.cool = now.cool / 1.8;
+      // Up here it is another dash, and there is one of them.
+      v.cool = this.env.airdash && aloft(now) ? (now.dashed ? 1 : 0) : now.cool / 1.8;
+      v.sidestep = now.dash > 0 && now.dashed;
       const mine = this.combat.find((r) => r[0] === this.slot);
       if (mine) {
         v.z = this.prev.z + (now.z - this.prev.z) * m + this.errZ;
@@ -622,7 +675,7 @@ export class GameClient {
         v.itemCharges = mine[6] % 10;
         Object.assign(v, stateOf(mine), { gliding: now.wings || now.ride > 0, ride: now.ride, wind: now.glide * TICK_DT, hopping: now.hop, vz: now.vz, flapped: now.spent });
         if (this.playing) v.aim = this.aim;
-        if (this.playing && v.weapon) v.aiming = now.stun <= 0 && (this.pressed & (weapon(v.weapon).steady ?? 0)) !== 0;
+        if (this.playing && v.weapon) v.aiming = now.stun <= 0 && !this.stale && (this.pressed & (weapon(v.weapon).steady ?? 0)) !== 0;
         if (this.playing && v.weapon === 'umbrella') v.sheltered = (this.pressed & BUTTON.alt) !== 0 && now.stun <= 0 && this.swingCool <= 0;
       }
       v.score = this.latest.find((r) => r[0] === this.slot)?.[9] ?? v.score;
@@ -686,6 +739,7 @@ function toBody(r: PlayerRow, q?: CombatRow): Body {
     b.z = q[1] / 100;
     b.vz = q[2] / 100;
     unpackAir(b, q[11]);
+    b.dashed = (r[10] & FLAG_DASHED) !== 0;
   }
   return b;
 }

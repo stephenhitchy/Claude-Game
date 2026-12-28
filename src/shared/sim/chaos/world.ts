@@ -1,10 +1,10 @@
 import { TICK_DT, TICK_HZ } from '../../constants.ts';
 import { ARENA, type Solid } from '../arena.ts';
-import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf } from '../ground.ts';
-import { aloft, blowing, BODY_RADIUS, BUTTON, gone, GRAVITY, height, HIGH, LIP, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
+import { floorBetween, footing, Nearby, outside, OWL_HEIGHT, REACH, standable, topOf, wallAt } from '../ground.ts';
+import { aloft, blowing, BODY_RADIUS, BUTTON, charging, gone, GRAVITY, height, HIGH, LIP, makeBody, middle, NO_INPUT, packAir, resolveStatics, running, sideways, stepBody, type Body, type Input, type MoveEnv } from '../movement.ts';
 import { makeRng, type Rng } from '../rng.ts';
 import {
-  FLAG_AWAY, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
+  FLAG_AWAY, FLAG_DASHED, FLAG_SAFE, STATUS, THING_STATE, ZONE_KINDS,
   type CombatRow, type PlayerRow, type RoundEvent, type RoundSnapshot, type ThingRow, type ZoneKind, type ZoneRow,
 } from '../round.ts';
 import { CauseLog, NOBODY, type CauseKind } from './causes.ts';
@@ -31,6 +31,7 @@ import { Supply } from './supply.ts';
 import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
+import { reachFor, type Standing, TAKE } from './reach.ts';
 import { serious, weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
@@ -45,6 +46,8 @@ const SPENT = { knock: 0.75, lift: 0.4 };
 const RESTS = 0.12;
 const c100 = (n: number) => Math.round(n * 100);
 const secs = (s: number) => Math.round(s * TICK_HZ);
+/** Seconds between picking something up and it doing anything. */
+const FITTING = 0.15;
 
 export interface Held {
   id: WeaponId;
@@ -138,6 +141,10 @@ export interface Fighter {
   trail: Array<{ x: number; y: number }>;
   /** What is over their head: a thing's id, or -1. */
   carry: number;
+  /** Free-for-all: the tick they last took something, whether attack was pressed while there was still a wait to sit out, and whether it has been down since before a swap. */
+  took: number;
+  eager: boolean;
+  stale: boolean;
   /** Seconds left of balloons, of a song, of being sick of songs, and of being enormous. */
   float: number;
   dance: number;
@@ -249,6 +256,8 @@ export interface Thing {
   rest: number;
   /** Which platform it is waiting on, or -1. Nothing but a pair of wings moves it from there. */
   pad: number;
+  /** The tick it is gone at, for what was put down or died with in free-for-all, and nothing puts that off. -1 is everything else. */
+  until: number;
 }
 /** Its footprint, if it has corners, and how tall it is. */
 export const rectOf = (t: Thing): { w: number; d: number } | undefined => t.placed?.size ?? t.spec.rect;
@@ -464,7 +473,7 @@ export class ChaosWorld {
       safe: this.rules.spawnShield, grit: 0, hand: null, item: null, cool: 0, itemCool: 0, swing: null, press: 0, aim: 0, lag: 0,
       buttons: 0, taunt: 0, ticking: 0, tickingCause: NOBODY, thrown: NOBODY, thrownFrom: { x, y, tick: 0 }, airTicks: 0, lifeDamage: 0,
       bornAt: this.tick, decision: 'showing up', recent: new Map(), grudge: new Map(), lastHurt: new Map(), trail: [],
-      carry: -1, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, label: 0, tag: 0, tagBy: NOBODY, signedFor: '', signedUntil: 0, ads: 0, draw: 0, bloom: 0, grip: -1, guard: 0, unseen: 0, glimpse: 0, air: -1, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
+      carry: -1, took: -99, eager: false, stale: false, float: 0, dance: 0, sweaty: 0, big: 0, flop: NOBODY, pump: 0, clashed: -99, aboard: -1, seat: { x: 0, y: 0 }, boarded: -99, caught: false, shelter: 0, caughtWind: false, label: 0, tag: 0, tagBy: NOBODY, signedFor: '', signedUntil: 0, ads: 0, draw: 0, bloom: 0, grip: -1, guard: 0, unseen: 0, glimpse: 0, air: -1, hookHeld: false, fizz: 0, fizzing: NOBODY, peak: z, stood: z, flopRest: 0, stats: newStats(),
     });
   }
   removeFighter(slot: number): void {
@@ -510,6 +519,7 @@ export class ChaosWorld {
     this.env.gravity = this.gravity;
     this.env.tick = this.tick;
     this.env.flap = this.rules.flap !== false;
+    this.env.airdash = !!this.rules.arcade;
     if (this.lined) this.runLine();
     if (this.moves) this.solids = [...this.still, ...(this.moving = this.movingNow())];
 
@@ -568,8 +578,8 @@ export class ChaosWorld {
     const flung = b.stun > 0 || (wasUp && f.thrown !== NOBODY);
     const dashing = b.dash > 0;
     this.env.onImpact = flung ? (speed, nx, ny) => this.slam(f, speed, nx, ny) : undefined;
-    // Diving is a dash with nothing under it.
-    const dive = input.dash && wasUp && b.stun <= 0 && f.flop === NOBODY;
+    // Diving is a dash with nothing under it. Not in free-for-all, where it is still a dash.
+    const dive = !this.rules.arcade && input.dash && wasUp && b.stun <= 0 && f.flop === NOBODY;
     this.surround(b);
     this.env.pulls = this.tethers.pullsOn(f.slot);
     this.env.brolly = f.hand?.id === 'umbrella';
@@ -639,22 +649,21 @@ export class ChaosWorld {
     const pressed = buttons & ~f.buttons;
     f.buttons = buttons;
     if (f.body.stun > 0) {
-      f.swing = null;
       f.press = 0;
-      this.washer.drop(f);
-      this.brolly.drop(f);
-      this.guns.drop(f);
-      this.grip.drop(f);
+      this.unhand(f);
       if (f.carry >= 0) this.tricks.release(f);
       return;
     }
+    // E first. Whatever else is pressed at the same moment is meant for what they are about to be holding.
+    const asked = !!this.rules.arcade && (pressed & BUTTON.interact) !== 0 && this.grab(f, true);
+    if (this.rules.arcade) buttons = this.trigger(f, buttons, pressed);
     if (f.carry >= 0 && this.tricks.carried(f)) {
       if (buttons & BUTTON.attack && f.cool <= 0) this.tricks.hurl(f);
       else if (pressed & BUTTON.interact) this.tricks.release(f);
       return;
     }
     // With something in hand you swing it, wherever you are. With nothing, you have yourself.
-    if (!f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
+    if (!this.rules.arcade && !f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
     if (f.flop !== NOBODY) return this.washer.drop(f);
     if (this.brolly.work(f, buttons) || this.washer.work(f, buttons, pressed) || this.guns.work(f, buttons, pressed) || this.grip.work(f, buttons, pressed)) return;
     if (f.swing) {
@@ -693,7 +702,9 @@ export class ChaosWorld {
       this.emit({ k: 'taunt', p: f.slot });
     }
     const reached = (pressed & BUTTON.interact) !== 0;
-    if (this.pickup(f, reached) || !reached) return;
+    if (asked) return;
+    if (this.rules.arcade ? this.grab(f, false) : this.pickup(f, reached)) return;
+    if (!reached) return;
     // With nothing here to pick up, there may be something to get into.
     if (f.aboard < 0 && !this.rides.hail(f)) this.tricks.lift(f);
   }
@@ -921,6 +932,89 @@ export class ChaosWorld {
     ODDITIES[id].run(this, slot, cause);
   }
 
+  /** Lets go of whatever the buttons were in the middle of. */
+  private unhand(f: Fighter): void {
+    f.swing = null;
+    f.eager = false;
+    this.washer.drop(f);
+    this.brolly.drop(f);
+    this.guns.drop(f);
+    this.grip.drop(f);
+  }
+  /**
+   * What the attack button means. A press while there is still a wait to sit out (getting hold of something, letting a charge
+   * go, the one after a shot) is kept until it is over, for as long as they keep holding it down: the wait is as long as it was,
+   * and the press is not lost. One from before a swap was for the last weapon, and does nothing with this one until they let go.
+   */
+  private trigger(f: Fighter, buttons: number, pressed: number): number {
+    const held = (buttons & BUTTON.attack) !== 0;
+    if (!held || pressed & BUTTON.attack) f.stale = false;
+    if (!held) f.eager = false;
+    else if (f.cool > 0 && pressed & BUTTON.attack) f.eager = true;
+    return f.stale ? buttons & ~BUTTON.attack : buttons;
+  }
+  private readonly standing = (t: Thing): Standing => ({
+    free: t.held < 0 && t.hover < 0 && t.fuse <= 0 && t.flight <= 0 && Math.hypot(t.vx, t.vy) <= TAKE.still, charges: t.charges, giant: t.mut === 'giant',
+    loose: t.until < 0 ? null : (t.until - this.tick) * DT,
+  });
+  private readonly beside = (x: number, y: number): readonly Solid[] => this.about(x, y);
+  /** What E would take from here, and what the screen is saying it would. */
+  inReach(f: Fighter, asked = true): { best: Thing | null; yet: boolean } {
+    const of = (h: Held | null) => h && { id: h.id, charges: h.charges, giant: h.mut === 'giant' };
+    return reachFor(this.things.values(), { x: f.body.x, y: f.body.y, z: f.body.z, hand: of(f.hand), item: of(f.item) }, asked, this.beside, this.standing);
+  }
+  /** E, or walking over one with nothing in that wing. Whether that is all the press was for. */
+  private grab(f: Fighter, asked: boolean): boolean {
+    // The same press, twice. It does not pick up the dustbin either.
+    if (asked && this.tick - f.took < secs(TAKE.again)) return true;
+    if (!asked && (height(f.body) > 0.3 || (f.hand && f.item))) return false;
+    const { best, yet } = this.inReach(f, asked);
+    if (!best) return asked && yet;
+    const id = best.spec.weapon!;
+    const next: Held = { id, charges: best.charges, mut: best.mut };
+    const item = weapon(id).slot === 'item';
+    const last = item ? f.item : f.hand;
+    if (f.carry >= 0) this.tricks.release(f);
+    // It leaves the street before the old one arrives, so there is always room for the old one.
+    this.remove(best);
+    if (last) this.setDown(last, f.body, best);
+    if (item) {
+      f.item = next;
+      f.press = 0;
+    } else {
+      this.unhand(f);
+      f.hand = next;
+      f.cool = Math.max(f.cool, FITTING);
+      // Still holding the button down from the last one.
+      f.stale = !!last && (f.buttons & BUTTON.attack) !== 0;
+    }
+    f.took = this.tick;
+    f.decision = `picking up ${weapon(id).a}`;
+    this.emit({ k: 'take', p: f.slot, w: weaponCode(id) });
+    return true;
+  }
+  /**
+   * What somebody was holding, where they were when they stopped. It does not bounce off anywhere, and it is there for four
+   * seconds whoever is standing next to it. `or` is where the other one was, if there is no floor under this one.
+   */
+  private setDown(h: Held, b: { x: number; y: number; z: number }, or: { x: number; y: number; z: number } | null, aside = 0): void {
+    let at = { x: b.x, y: b.y, z: b.z };
+    if (or) {
+      // Hanging over an edge, it goes back from it until it is not. A slope is a floor, and so is the foot of a step.
+      const firm = (x: number, y: number): typeof at | null => {
+        const z = this.floorAt(x, y, b.z + 0.1);
+        if (b.z - z > TAKE.up || this.sunk({ x, y, z })) return null;
+        return [[0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12]].every(([dx, dy]) => this.floorAt(x + dx!, y + dy!, b.z + 0.1) > z - 0.13) ? { x, y, z } : null;
+      };
+      let found: typeof at | null = null;
+      for (let k = 0; k < 1 && !found; k += 0.125) found = firm(b.x + (or.x - b.x) * k, b.y + (or.y - b.y) * k);
+      at = found ?? { x: or.x, y: or.y, z: or.z };
+    }
+    const { x, y, z } = at;
+    if (aside && wallAt(this.about(x + aside, y), x + aside, y, z, 0.15)) aside = 0;
+    const t = this.spawn(h.id as ThingKind, x + aside, y, z, NOBODY, true)!;
+    Object.assign(t, { charges: h.charges, mut: h.mut, ttl: Infinity, until: this.tick + secs(TAKE.lasts), floor: this.floorAt(x + aside, y, z + 0.1) });
+  }
   private pickup(f: Fighter, swap: boolean): boolean {
     if (height(f.body) > 0.3) return false;
     let best: Thing | null = null;
@@ -942,7 +1036,7 @@ export class ChaosWorld {
       if (f.hand) this.dropGear(f, f.hand);
       f.hand = held;
       f.swing = null;
-      f.cool = Math.max(f.cool, 0.15);
+      f.cool = Math.max(f.cool, FITTING);
     }
     f.decision = `picking up ${weapon(w).a}`;
     this.remove(best);
@@ -961,6 +1055,14 @@ export class ChaosWorld {
     t.ttl = this.supply.waits(h.id);
   }
   private dropHeld(f: Fighter): void {
+    if (this.rules.arcade) {
+      // Side by side, so that both of them can be seen.
+      const both = f.hand && f.item ? 0.3 : 0;
+      if (f.hand) this.setDown(f.hand, f.body, null, -both);
+      if (f.item) this.setDown(f.item, f.body, null, both);
+      f.hand = f.item = null;
+      return;
+    }
     if (f.hand) this.dropGear(f, f.hand);
     if (f.item) this.dropGear(f, f.item);
     f.hand = f.item = null;
@@ -1267,7 +1369,7 @@ export class ChaosWorld {
   /** Dashing bumps, as in Classic, and flung owls take others with them. */
   private shoulder(a: Fighter, b: Fighter, nx: number, ny: number): void {
     const into = (a.body.vx - b.body.vx) * nx + (a.body.vy - b.body.vy) * ny;
-    if (a.body.dash > 0 || a.fizz > 0) {
+    if (charging(a.body) || a.fizz > 0) {
       const cause = a.fizz > 0 ? this.causes.add('hit', 'soda', NOBODY, a.fizzing, this.tick, 'owl', b.slot) : this.causes.add('dash', 'shoulder', a.slot, NOBODY, this.tick);
       if (!this.hurt(b, { amount: 7, kind: 'slap', cause, dx: nx, dy: ny, knock: 9.5, lift: 3, stun: 0.3, key: `b${a.slot}` })) return;
       a.body.dash = 0;
@@ -1316,19 +1418,19 @@ export class ChaosWorld {
       // What was here when we got here stays here.
       ttl: placed ? Infinity : (spec.ttl ?? Infinity), fuse: 0, flight: 0, slant: 0, bounces: 0, grace: 0, graceSlot: -1, charges: spec.weapon ? weapon(spec.weapon).charges : 0,
       mut: 'none', drive: null, legs: 0, loot: 0, cool: 0, spin: 0, held: -1, hover: -1, float: 0, alive: 0, master: -1, rocket: 0, burn: 0, scorch: NOBODY, live: false, jolt: NOBODY,
-      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1,
+      alarm: 0, offended: NOBODY, emptied: 0, inside: null, dirty: false, tireLost: false, placed: placed?.size ? placed : null, floor: 0, rest: -1, pad: -1, until: -1,
     };
     this.things.set(id, t);
     return t;
   }
 
-  /** New object in the street, or null when the street is full. */
-  spawn(kind: ThingKind, x: number, y: number, z: number, cause: number): Thing | null {
+  /** New object in the street, or null when the street is full. `must` is somebody's own, and there is always room for that: it is not a new one. */
+  spawn(kind: ThingKind, x: number, y: number, z: number, cause: number, must = false): Thing | null {
     if (this.things.size >= this.map.layout.length + LIMITS.extras) {
       // Make room by tidying away the oldest bit of litter.
       const old = [...this.things.values()].find((t) => t.id >= FIRST_LOOSE_ID && t.held < 0 && (t.kind === 'can' || t.kind === 'peel' || t.kind === 'tire' || t.kind === 'boot'));
-      if (!old) return null;
-      this.remove(old);
+      if (!old && !must) return null;
+      if (old) this.remove(old);
     }
     const r = thingSpec(kind).radius;
     const t = this.place(this.nextThing++, kind, Math.max(r, x), Math.max(r, y), Math.max(0, z), false);
@@ -1491,6 +1593,8 @@ export class ChaosWorld {
       if (t.kind === 'duck' && Math.floor(t.fuse * 3) !== beat) this.emit({ k: 'squeak', id: t.id, x: c100(t.x), y: c100(t.y) });
       if (t.fuse <= 0) return this.detonate(t);
     }
+    // By the clock, whoever is standing over it. Unless somebody has set it off since.
+    if (t.until >= 0 && this.tick >= t.until && t.fuse <= 0 && t.flight <= 0) return this.retire(t);
     if (t.fixed || t.kind === 'van' || t.held >= 0 || t.pad >= 0) return;
     if (t.hover >= 0) return this.grip.hover(t);
     if (t.kind === 'arrow' || ((t.kind === 'comet' || t.kind === 'hive') && t.graceSlot >= 0 && (t.fuse > 0 || t.flight > 0))) {
@@ -1878,7 +1982,7 @@ export class ChaosWorld {
         if (!this.things.has(t.id)) return;
       } else {
         // The owl ran into it: a kick, or a flying owl clearing a table.
-        const jk = (1.5 * v) / (1 / m + 1 / (OWL_MASS * (b.dash > 0 ? 1.6 : 1)));
+        const jk = (1.5 * v) / (1 / m + 1 / (OWL_MASS * (charging(b) ? 1.6 : 1)));
         t.vx -= (jk / m) * nx;
         t.vy -= (jk / m) * ny;
         if (v > 6) t.vz = Math.max(t.vz, 2.2);
@@ -2516,7 +2620,7 @@ export class ChaosWorld {
       const b = f.body;
       p.push([
         f.slot, c100(b.x), c100(b.y), c100(b.vx), c100(b.vy), c100(b.a), Math.round(b.dash * 1000), Math.round(b.cool * 1000), Math.round(b.stun * 1000),
-        score(f.slot), (f.safe > 0 ? FLAG_SAFE : 0) | (f.away ? FLAG_AWAY : 0),
+        score(f.slot), (f.safe > 0 ? FLAG_SAFE : 0) | (f.away ? FLAG_AWAY : 0) | (b.dashed ? FLAG_DASHED : 0),
       ]);
       const status =
         (f.ticking > 0 ? STATUS.ticking : 0) | (f.taunt > 0 ? STATUS.taunting : 0) | (f.grit > 0 ? STATUS.grit : 0) |
@@ -2563,6 +2667,7 @@ export class ChaosWorld {
     if (this.tethers.ties.length || this.tethers.shots.length) snap.ro = this.tethers.rows();
     if (g !== 1) snap.g = Math.round(g * 100) / 100;
     if (this.rules.flap === false) snap.nf = 1;
+    if (this.rules.arcade) snap.ar = 1;
     const van = this.van.thing;
     const show = this.shows.row();
     if (show) snap.h = show;
@@ -2581,6 +2686,8 @@ export class ChaosWorld {
       (t.burn > 0 ? THING_STATE.burning : 0) | (t.live ? THING_STATE.live : 0) | (t.float > 0 ? THING_STATE.floating : 0) | (t.alive > 0 ? THING_STATE.alive : 0) | (t.alarm > 0 ? THING_STATE.alarm : 0) | (t.kind === 'honker' ? this.geese.sign(t) << 10 : t.hover >= 0 ? (t.hover + 1) << 10 : t.kind === 'chopper' ? (t.master + 1) << 10 : 0);
     // The taxi's angle is the way it is heading; everything else spins.
     const a = t.kind === 'taxi' && (t.vx || t.vy) ? Math.atan2(t.vy, t.vx) : t.a % (Math.PI * 200);
-    return [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];
+    const row: ThingRow = [t.id, kindCode(t.kind), c100(t.x), c100(t.y), c100(t.z), c100(a), state, Math.max(0, Math.round(t.fuse * 1000))];
+    if (this.rules.arcade && t.spec.weapon) row.push(Number.isFinite(t.charges) ? t.charges : 0, ...(t.until >= 0 ? [Math.max(0, Math.round((t.until - this.tick) * DT * 1000))] : []));
+    return row;
   }
 }

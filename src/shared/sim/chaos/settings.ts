@@ -142,6 +142,12 @@ export interface CombatRules {
   off?: readonly WeaponId[];
   /** A second jump in the air. On, unless told otherwise. */
   flap?: boolean;
+  /**
+   * How free-for-all is played: E takes weapons and swaps them, always the one the screen says it will, and what is put down or
+   * died with lies where it fell for four seconds (reach.ts); and Shift in the air goes along, once, instead of down (movement.ts).
+   * Everywhere else is as it was.
+   */
+  arcade?: boolean;
   /** What a slap from a bare wing takes off, if not the usual. */
   wing?: number;
   /** Seconds before a platform has something else on it, if not what `supply` says. */

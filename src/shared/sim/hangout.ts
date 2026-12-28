@@ -22,8 +22,8 @@ export class Hangout extends Mayhem {
   /** People who are always here. Their fidgeting keeps nobody awake. */
   regulars: ReadonlySet<number> = new Set();
 
-  constructor(o: { slots: number[]; seed: number; map?: MapId; flap?: boolean; off?: readonly WeaponId[] }) {
-    super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 3, supply: 'generous', luck: 0.3, flap: o.flap, off: o.off } });
+  constructor(o: { slots: number[]; seed: number; map?: MapId; flap?: boolean; off?: readonly WeaponId[]; arcade?: boolean }) {
+    super({ seconds: Infinity, map: o.map, slots: o.slots, seed: o.seed, chaos: { ...CHAOS.party.settings, events: 0, weirdness: 0 }, humor: 'clean', rules: { ...MAYHEM_RULES, respawn: 1.6, spawns: DOORSTEP, weapons: 3, supply: 'generous', luck: 0.3, flap: o.flap, off: o.off, ...(o.arcade ? { arcade: true } : {}) } });
     this.world.machines.asleep = true;
     if (this.world.machines.claw) this.world.machines.claw.t = Infinity;
     if (this.world.machines.ball) this.world.machines.ball.swing = 0;

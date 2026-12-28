@@ -61,6 +61,10 @@ stage began. Geese, beam, shadow and marks are all worked out from it (`client/s
 owl's last number. Bad air is a zone, `gas`. The boulder, the dog and the magnet are rows (ids 293, 294 and 295); what mood the last two are in, and whose dog it is, sits above bit 10 of `state`
 (`mode` in `net/things.ts`). Spinners, the press, the big wheel, midnight and anything on a `clock` are worked out from the tick. New `gig` ids: MAPS.md and `client/gigs.ts`.
 
+**Free-for-all's hands and feet** (protocol 23). `ar: 1` in every snapshot of a match that has them. A weapon's row says two more things at the end: how many goes are left in it and, if somebody put it down or died with it,
+how many milliseconds it has. Flag 4 on an owl's row is a dash in the air already used; its 32-bit number was full. What E would take is **worked out twice from the same function** (`sim/chaos/reach.ts`): by the server when somebody
+presses it, and by the page every frame, for the words on the screen (`GameClient.offer`). `arcade.test.ts` presses E from all round the platform with every one of the fourteen and compares.
+
 **Food** (protocol 11) is `f`: id, kind, place and milliseconds until it is back, sent when any of it changes. Ids from 100 are spilt and do not come back.
 
 **Highlights** (protocol 10) travel with the results as ticks: whose, from when to when, and one line. The film is what the browser kept of the

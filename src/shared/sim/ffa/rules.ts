@@ -31,7 +31,7 @@ export const FFA_DEFAULT: { limit: KillLimit; seconds: MatchSeconds; hits: HitsF
 export const crowd = (n: number): { refill: number; heal: number } => ({ refill: Math.max(9, 22 - 1.5 * n), heal: Math.max(1, Math.min(4, 8 / Math.max(1, n))) });
 
 /** `wing` and `ammo` are the two things that are not as they are in Mayhem. FREE_FOR_ALL.md says why. */
-export const FFA_RULES: CombatRules = { health: FFA.health, respawn: FFA.respawn, spawnShield: FFA.shield, damage: 1, grudges: false, wing: 12, ammo: 1.6 };
+export const FFA_RULES: CombatRules = { health: FFA.health, respawn: FFA.respawn, spawnShield: FFA.shield, damage: 1, grudges: false, wing: 12, ammo: 1.6, arcade: true };
 /** Everybody at once is ten points for one button. Not here, until somebody has thought about it. */
 export const FFA_OFF: readonly WeaponId[] = ['zerohour'];
 

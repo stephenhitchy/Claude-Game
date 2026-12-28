@@ -244,3 +244,16 @@ What they have in common: **the biggest hits in the game sound like every other 
 
 **When several come together**: `kill`, then the gold platform, then an exceptional hit, then warnings (creaking, charging), then everything else. Warnings are never dropped for loudness: they are what makes the big hits fair.
 
+## Hands and feet in free-for-all, checkpoint C2A (27 December 2026)
+
+For ChatGPT. **No recording, cue, level or build step was changed, and nothing was synthesized.** What is played today is what was played before; where a moment is new, that is said.
+
+| What happens | Event, and how to tell | When | Today | Wanted |
+| --- | --- | --- | --- | --- |
+| **A dash in the air** | No event, like the one on the ground: `dash` on the owl goes up, and `sidestep` with it | The press, on your own screen; when it is drawn, on everybody else's | `feel-dash`, the ground one | Something with more air and no feet in it, 0.2 s. Medium |
+| No dash left | You pressed it, off the floor, and `sidestep` did not follow (`cool` is 1) | The press | Nothing | Dry and small, yours only, or nothing. Low |
+| **A swap** | `take` for somebody who had something in that wing already | The tick it happens | The pickup sound | One that has a thing being put down in it as well. Medium |
+| What was put down | The same tick. Its row says `left` | The same tick | Nothing | Part of the one above |
+| About to go | `left` on the thing under 1 | The last second of four. It fades and blinks | Nothing | Quiet, near it only, or nothing. Low |
+| Gone | `fx`, `poof`, where it was | At four seconds | The usual poof | That will do |
+| Two of them after one weapon, and it was not you | You pressed E, and within 0.3 s `take` came for somebody else beside you | At that `take` | Nothing | Short, yours only. Low |

@@ -11,7 +11,7 @@ Every number says where it came from: **measured** (on the rules, or in matches 
 3. **"Harder hits" is the thing that makes matches quicker**: 0.96 to 1.19 eliminations each a minute with four players, 1.19 to 1.45 with eight. But it makes everything harder, so nothing is special, and it is where most of the deaths with no answer come from. **It should not be added to D**: a Sunlance into a wall would then kill from full.
 4. **The Thunder Maul is the most powerful thing in the game already.** It finishes 21% of everybody at the damage it has now. D brings it to 15% while making it hit harder.
 5. **The bat was not touched, and it does put people on the gallery**: one hit in six, once they are down to half their health.
-6. **Nobody has played any of this.** It is all computer players. The checklist below is the next real test.
+6. **Nobody had played any of this when it was written.** It is all computer players. The owner has since, once ([COMBAT_C2.md](COMBAT_C2.md)); which build and which settings are not confirmed, so none of the numbers below have been checked against a person.
 
 ## Try it
 
@@ -374,7 +374,7 @@ For ChatGPT: twelve moments with when, how many layers and what outranks what, i
 
 ## Checks
 
-On this branch, 27 December 2026: types clean, 1,062 unit and network tests, the production build, and every browser test (38 passed, 2 skipped as they always are: phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest by itself. One browser test failed once while the lab was using the whole machine, and passed when it was run again on its own machine time. **None of it had a graphics card, speakers, or people.**
+On this branch, 27 December 2026: types clean, 927 unit and network tests (this page said 1,062 at first, which had counted the 135 groups they are in as well), the production build, and every browser test (38 passed, 2 skipped as they always are: phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest by itself. One browser test failed once while the lab was using the whole machine, and passed when it was run again on its own machine time. **None of it had a graphics card, speakers, or people.**
 
 ## When people play it
 

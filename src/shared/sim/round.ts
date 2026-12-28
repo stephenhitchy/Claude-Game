@@ -31,6 +31,8 @@ export interface Round {
 export type PlayerRow = [number, number, number, number, number, number, number, number, number, number, number];
 export const FLAG_SAFE = 1;
 export const FLAG_AWAY = 2;
+/** Free-for-all: has dashed in the air since they last stood on anything. */
+export const FLAG_DASHED = 4;
 /** [id, x, y, value, height if not on the ground]; positions are x100. */
 export type LootRow = [id: number, x: number, y: number, v: number, z?: number];
 /** [id, kind, x, y, height, ms until there is one]; x, y and height are x100. Kinds are in food.ts; ids from 100 are not places, only somebody's lunch. */
@@ -43,8 +45,11 @@ export type TaxiRow = [number, number, number, number];
 /** And a fourteenth, for whoever has something round them that goes before they do. */
 export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?, number?];
 export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512, sheltered: 1024, fizzing: 2048, labelled: 4096, tagged: 8192, aiming: 16384, unseen: 32768, calling: 65536, tolling: 131072 } as const;
-/** [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. */
-export type ThingRow = [number, number, number, number, number, number, number, number];
+/**
+ * [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. In free-for-all a weapon says two more things about
+ * itself: how many goes are left in it, and, if it was put down or died with, how many milliseconds it has left.
+ */
+export type ThingRow = [id: number, kind: number, x: number, y: number, z: number, a: number, state: number, fuse: number, uses?: number, left?: number];
 export const THING_STATE = { broken: 1, fixed: 2, thrown: 4, dented: 8, giant: 16, burning: 32, live: 64, floating: 128, alive: 256, alarm: 512 } as const;
 /** [id, kind, x, y, radius, live, height]; x100. */
 export type ZoneRow = [id: number, kind: number, x: number, y: number, r: number, live: number, z?: number];
@@ -215,6 +220,8 @@ export interface RoundSnapshot {
   ro?: RopeRow[];
   /** No panic flaps tonight. Said every time, like gravity, so nobody has to remember. */
   nf?: 1;
+  /** Free-for-all's hands and feet (`arcade` in settings.ts). Said every time, for the same reason. */
+  ar?: 1;
   /** Food, when any of it comes, goes or falls. */
   f?: SnackRow[];
   /** Milliseconds until there is something on each platform, in the order the map lists them, when that has changed. 0 is now. */

@@ -276,7 +276,7 @@ function ControlSettings() {
         <h3>With a controller</h3>
         <p>Plug it in and press something. Left stick walks, right stick aims.</p>
         <dl>
-          {([['A', 'Jump, again to flap, hold to glide'], ['X', 'Dash, or dive in the air'], ['RT', 'Attack'], ['LT or Y', 'Throw'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
+          {([['A', 'Jump, again to flap, hold to glide'], ['X', 'Dash. In the air: dodge or dive'], ['RT', 'Attack'], ['LT or Y', 'Throw'], ['B', 'Pick up or swap'], ['RB', 'Use item'], ['LB', 'Taunt'], ['Hold View', 'Scoreboard'], ['Menu', 'Settings']] as const).map(([k, what]) => (
             <div key={k}>
               <dt><kbd>{k}</kbd></dt>
               <dd>{what}</dd>

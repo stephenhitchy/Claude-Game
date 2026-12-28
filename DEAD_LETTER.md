@@ -114,7 +114,7 @@ Worth proving, for three reasons: it starts with a hit on a conveyor, which is a
 
 Said plainly, worst first. The numbers are in [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md).
 
-1. **Nobody has played it.** Computer players that hunt are a better stand-in than the ones that collected coins, and still a stand-in. They never laugh, plan or bear a grudge.
+1. **The owner has played it once** (27 December 2026; which build, and with how many people, is not confirmed). Everything measured here is computer players. Ones that hunt are a better stand-in than the ones that collected coins, and still a stand-in. They never laugh, plan or bear a grudge.
 2. **Upstairs is passed through, not fought over.** Control, the galleries and the crane walk are 11% of everybody's time between them, and the lift and the levers do not change that.
 3. **The camera is tight.** In the trenches it comes in to 2.3 tiles, in the yard to 2.8, against 4.3 when free. One pose in five it is close enough that your own owl fades.
 4. **Two players** still spend a third of their time with nobody in sight.

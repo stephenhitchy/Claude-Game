@@ -1,13 +1,13 @@
 # Dead Letter: where it stands
 
-**Phase B, the playable greybox: approved. Phase C, checkpoint C1, combat: built, waiting for the owner** ([COMBAT_C1.md](COMBAT_C1.md)). **Do not start another checkpoint, final art, or another map until he says so**, in words about it.
+**Phase B, the playable greybox: approved. Phase C: the owner has played it once, and took C1 as a starting point for testing, its balance provisional ([COMBAT_C1.md](COMBAT_C1.md)). Checkpoint C2A, controls and pickups: built, waiting for him** ([COMBAT_C2.md](COMBAT_C2.md)). **Do not start C2B, C2C, another checkpoint, final art, or another map until he says so**, in words about it.
 
 | Phase | State |
 | --- | --- |
 | A. Research and design | Done and approved, 27 December 2026: **The Well** |
 | A.1. What free-for-all changes | Done: [FREE_FOR_ALL.md](FREE_FOR_ALL.md) |
 | B. Playable greybox | Done and approved, 27 December 2026 |
-| **C. Combat, movement and gameplay validation** | **C1, combat identity, power and pacing: built, not yet approved.** What C2 is, he has not said |
+| **C. Combat, movement and gameplay validation** | C1, combat identity, power and pacing: taken as a starting point, not yet approved as balance. **C2A, E, fire and Shift: built, waiting.** C2B (finding a weapon) and C2C (being thrown about) are written down in [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md) and **not started** |
 | D. Art direction vertical slice | |
 | E. Signature interactions | Three are prototyped already, because he asked for that in B |
 | F. Full environment art | |
@@ -16,7 +16,7 @@
 
 ## Branch
 
-C1 is on `feat/map-01-phase-c1`, a draft pull request into the next one. Phases A and B are `feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. Pull request 32 into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map or mode is changed or removed.**
+C2A is on `feat/map-01-phase-c2a`, a draft pull request into C1's. C1 is on `feat/map-01-phase-c1`, a draft pull request into the next one. Phases A and B are `feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. Pull request 32 into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map or mode is changed or removed.**
 
 ## Read, in this order
 
@@ -39,7 +39,7 @@ C1 is on `feat/map-01-phase-c1`, a draft pull request into the next one. Phases 
 
 ## Decisions since Phase A
 
-DECISIONS.md 128 to 144. "What changed from the approved design, and why" in DEAD_LETTER.md is the list for the map.
+DECISIONS.md 128 to 150. "What changed from the approved design, and why" in DEAD_LETTER.md is the list for the map.
 
 ## Rejected on the way
 

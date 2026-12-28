@@ -176,7 +176,8 @@ ones a map (`health` and `full` in `PLACES`), always in the same places. In code
 
 - **E picks up** the nearest loose thing up to a mailbox in weight. Click throws it, E puts it down. Being hit makes you drop it.
   Lit ducks keep ticking. Raccoons object after 1.3 seconds.
-- **Attack in the air**, with bare wings or a dash, is a belly flop, worth what it fell. With a weapon it is a swing.
+- **Attack in the air**, with bare wings or a dash, is a belly flop, worth what it fell. With a weapon it is a swing. **Not in free-for-all**, where a slap is a slap and Shift goes along.
+- **In free-for-all E takes weapons first** and swaps the one you have, and the screen says which before you press it. What you put down stays where you stood for four seconds. All of that: [COMBAT_C2.md](COMBAT_C2.md).
 - **Two swings that meet** clash: both bounce off, nobody is hurt, and one weapon may go flying. Then not again for 2.5
   seconds, or two people who mash would never hurt each other.
 

@@ -1022,7 +1022,11 @@ export class Stage3 implements StageLike {
       this.fx.low = floor;
       if (!this.falling.has(o.slot) && (!o.unseen || me)) this.blob(blobs++, o.x, o.y, up, a.persona.tall * 0.42 * puffed, floor);
       if (!src.calm) {
-        if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
+        if (o.sidestep) {
+          // Nothing to kick up but itself.
+          if (Math.random() < dt * 70) this.fx.wake(o.x, o.y, o.z + 0.4);
+          if (Math.random() < dt * 22) this.fx.feathers(o.x, o.y, o.z - 0.2, colorHex(look.color), 1, Math.atan2(-o.vy, -o.vx), 1);
+        } else if (o.dash && Math.random() < dt * 50) this.fx.dust(o.x, o.y);
         else if (a.footfall && Math.random() < 0.55) this.fx.dust(o.x, o.y, 1, '#6d6896');
         // The faster you were sent, the more of it you leave behind.
         const sent = up > 0.4 && !o.hopping && !o.gliding;
