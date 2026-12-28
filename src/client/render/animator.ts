@@ -231,6 +231,7 @@ export class Animator {
       // In charge of it. That leaves the wings free for hitting people.
       if (this.swing) return this.swing.id === 'button' ? 'pressing' : 'attacking';
       if (this.tossT > 0) return 'throwing';
+      if (o.sidestep) return 'dashing';
       return o.gliding ? 'gliding' : 'jumping';
     }
     if (this.flat > 0) return 'flattened';

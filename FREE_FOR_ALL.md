@@ -2,7 +2,7 @@
 
 The main mode from here on: everybody against everybody, first to a number of eliminations. His words, whole: [FREE_FOR_ALL_BRIEF.md](FREE_FOR_ALL_BRIEF.md). The map made for it: [DEAD_LETTER.md](DEAD_LETTER.md). What the matches measured: [DEAD_LETTER_TESTING.md](DEAD_LETTER_TESTING.md).
 
-**It is playable, on its own, next to the old mode.** In a room: Free-for-all, then Dead Letter. Mayhem is still what a new room starts on, because that is one line to change and his to change (`server/room.ts`). Nobody has played it. Everything below about pace comes from computer players.
+**It is playable, on its own, next to the old mode.** In a room: Free-for-all, then Dead Letter. Mayhem is still what a new room starts on, because that is one line to change and his to change (`server/room.ts`). The owner has played it once (27 December 2026, COMBAT_C2.md). Everything below about pace comes from computer players.
 
 ## The rules
 
@@ -49,12 +49,13 @@ Nothing is deleted. Every older map and mode plays as before, and their tests sa
 | `ffa/round.ts` | The match: points, sudden death, stock, statistics, films |
 | `ffa/blame.ts` | Who gets the point |
 | `ffa/places.ts` | Where you start and where you come back |
+| `chaos/reach.ts` | What E takes, for the server and for the words on the screen |
 | `ffa/hunter.ts` | The computer player. It knows only what it has seen, heard or been hit by |
 | `src/client/ui/Ffa.tsx` | The bar at the top, and the board on Tab |
 | `npm run ffa` | Whole matches between computer players, counted. `npm run ffa -- deadletter players=8 rounds=8` |
 | `npm run arrivals` | Who can see whom, from every place to start |
 
-The server decides all of it. The protocol went from 20 to 21 (`m`, `st` and `ln` in a snapshot, `with` on a knock-out), and to 22 with trials, so a page and a server have to be the same age, as always. An older page is told to reload.
+The server decides all of it. The protocol went from 20 to 21 (`m`, `st` and `ln` in a snapshot, `with` on a knock-out), to 22 with trials, and to 23 with what E and Shift do here ([COMBAT_C2.md](COMBAT_C2.md)), so a page and a server have to be the same age, as always. An older page is told to reload.
 
 ## Trials
 

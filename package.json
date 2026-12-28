@@ -26,6 +26,7 @@
     "models": "tsx scripts/models/build.ts",
     "sheet": "tsx scripts/sheet.ts",
     "film": "tsx scripts/film.ts",
+    "record": "tsx scripts/record.ts",
     "baseline": "tsx scripts/baseline.ts",
     "previews": "tsx scripts/previews.ts",
     "look": "tsx scripts/look.ts",

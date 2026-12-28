@@ -1,7 +1,7 @@
 import { TICK_DT } from '../../constants.ts';
 import type { RectSolid, Solid } from '../arena.ts';
 import { bottomOf, floorBetween, outside, topOf } from '../ground.ts';
-import { aloft, middle, running } from '../movement.ts';
+import { aloft, charging, middle, running } from '../movement.ts';
 import { CHEST, type Pull, SNAPS, STRETCH, tug } from '../rope.ts';
 import { ANCHOR_KINDS, SNAP_WHYS, type RopeEnd, type RopeRow } from '../round.ts';
 import { LOAD_ID, LOAD_SIZE } from './cargo.ts';
@@ -581,7 +581,7 @@ export class Tethers {
       const share = part(g, o);
       const pull: Pull = { x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, rest: t.rest, share, ...(t.reel?.ledge && f ? { climb: true } : {}) };
       if (f) {
-        const dash = f.body.dash > 0;
+        const dash = charging(f.body);
         // Run it tight, and then throw yourself at it. Once hurts it. Twice and it is off.
         if (dash && !e.dashing && over > -0.7 && t.by !== f.slot) t.strain += 0.5;
         e.dashing = dash;

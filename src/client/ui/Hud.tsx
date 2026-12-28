@@ -10,13 +10,14 @@ import { MAPS } from '../../shared/sim/chaos/maps.ts';
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { HEALTH, MAYHEM_RULES } from '../../shared/sim/chaos/settings.ts';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
+import { TAKE } from '../../shared/sim/chaos/reach.ts';
 import { POST } from '../../shared/sim/chaos/post.ts';
 import { BIG, FLOAT } from '../../shared/sim/chaos/tricks.ts';
 import { FEATHER, PRIZE_STATE } from '../../shared/sim/prize.ts';
 import { playRing, sfx, unlock } from '../audio.ts';
 import { gaze, turnBy } from '../gaze.ts';
 import { type Action, clearInput, hold, prompt, queueDash, setTouchAttack, setTouchJump, stick } from '../input.ts';
-import type { OwlView } from '../net/game.ts';
+import type { Offer, OwlView } from '../net/game.ts';
 import type { OutCard } from '../reel.ts';
 import { game } from '../net/connection.ts';
 import { showAim, showView } from '../shows.ts';
@@ -332,6 +333,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
         </div>
       ) : null}
       {loose && !out ? <p className="look-hint">Click to look around</p> : null}
+      {out ? null : <Reach pad={pad} />}
       <div className="kit">
         <div ref={vitals} className="vitals" style={{ '--c': colorHex(look.color) }}>
           <div className="mugshot">
@@ -410,6 +412,39 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** What is in it, in the words for that kind of thing. */
+const uses = (id: WeaponId, n: number): string => {
+  const w = weapon(id);
+  const what = w.slot === 'item' ? 'use' : w.primary === 'charge' ? 'charge' : w.primary === 'draw' ? 'arrow' : w.primary === 'shoot' ? 'shot' : w.primary === 'swing' ? 'hit' : 'use';
+  return n === 1 ? `last ${what}` : `${n} ${what}s`;
+};
+/**
+ * What E is about to do, over whatever the server is about to be asked. Named by the same rule that decides it, so there is no
+ * such thing as pressing E next to a Sunlance and getting a chair.
+ */
+function Reach({ pad }: { pad: boolean }) {
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const bar = useRef<HTMLElement | null>(null);
+  useFrame(() => {
+    const o = game.offer();
+    if (o?.left != null) bar.current?.style.setProperty('--left', Math.max(0, Math.min(1, o.left / TAKE.lasts)).toFixed(3));
+    if (o?.thing === offer?.thing && o?.uses === offer?.uses && o?.instead === offer?.instead) return;
+    setOffer(o);
+  });
+  if (!offer) return null;
+  const w = weapon(offer.id);
+  return (
+    <p className="reach" data-testid="reach" data-weapon={offer.id} data-uses={offer.uses} style={{ '--c': RARITY[w.rarity].color }}>
+      <kbd>{prompt('interact', pad)}</kbd>
+      <span>
+        {offer.instead ? <>swap {weapon(offer.instead).name} for</> : 'take'} <strong>{offer.giant ? `Giant ${w.name}` : w.name}</strong>
+      </span>
+      <em>{uses(offer.id, offer.uses)}</em>
+      {offer.left === null ? null : <i ref={bar} />}
+    </p>
   );
 }
 
@@ -696,10 +731,10 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
         <>
           <p className="touch-only">{behind ? 'Drag on one side to run. On the other, drag to look round and tap to attack.' : `Drag on one side to run. Tap the other side to ${mayhem ? 'attack, jump or dash' : 'dash'}.`}</p>
           <p className="keys-only">
-            {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, again to flap, hold it to glide</> : null}, {key('dash')} dash
+            {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, again to flap, hold it to glide</> : null}, {key('dash')} dash{room.settings.mode === 'ffa' ? ', once more in the air' : null}
             {mayhem ? (
               <>
-                , mouse {behind ? 'looks round' : 'aims'}, {key('attack')} attack, {key('alt')} throw, {key('interact')} grab anything loose, {key('item')} use item
+                , mouse {behind ? 'looks round' : 'aims'}, {key('attack')} attack, {key('alt')} throw, {key('interact')} {room.settings.mode === 'ffa' ? 'take or swap a weapon, or grab anything loose' : 'grab anything loose'}, {key('item')} use item
               </>
             ) : null}
           </p>
@@ -864,7 +899,9 @@ export function Touch({ mayhem }: { mayhem: boolean }) {
     dash.current?.classList.toggle('wait', cool > 0.02);
     if (!o || !mayhem) return;
     const w = o.weapon ? weapon(o.weapon) : null;
-    const next = o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send', sit: 'Sit', address: 'Stick', sic: 'Send', scope: 'Aim', suck: 'Pull' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
+    // There is one button for both, so a weapon in reach has it for as long as it is in reach.
+    const near = game.offer();
+    const next = near ? (['interact', near.instead ? 'Swap' : 'Take'] as const) : o.carry !== undefined && o.carry >= 0 ? (['interact', 'Drop'] as const) : w?.secondary ? (['alt', { waddle: 'Set', pump: 'Pump', throw: 'Throw', shelter: 'Hide', self: 'Up', cling: 'Hold on', shove: 'Send', sit: 'Sit', address: 'Stick', sic: 'Send', scope: 'Aim', suck: 'Pull' }[w.secondary]] as const) : (['interact', 'Grab'] as const);
     if (next[1] !== can.word || o.item !== can.item) setCan({ act: next[0], word: next[1], item: o.item });
   });
 

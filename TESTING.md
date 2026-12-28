@@ -26,6 +26,11 @@ block nothing.
 | Free-for-all: points, the limit, sudden death, protection, who gets the point for a fall, a scratch, a load or a chain, where people start and come back | Unit (`ffa`, `blame`), network (`ffa`), browser (`ffa.spec`) |
 | Dead Letter: the sorter and its parcels the same on the server and on every screen, both ways round; the load; the lift; floors, walls and glass against fists, shots and blasts | Unit (`depot`) |
 | Five things the building does to a fight, each played again without the building's help; charges and arrows that go with what they are stuck in; every trial, and that nothing is on trial by default | Unit (`fights`) |
+| Free-for-all's E, what is left behind, a finger already on the trigger; all fourteen items; two asking at once; a full street | Unit (`hands`) |
+| The dash in the air: every direction, level, once, over ledges, walls, lifts, belts, ropes and after a bat; and that Mayhem still dives | Unit (`dodge`) |
+| The same two from the far end of a connection: the real client against a real match, and that what the screen offers is what E takes | Unit (`arcade`) |
+| A button held down while one message in five goes missing: a charge goes on, and a glide is not a flap | Real sockets (`hands`) |
+| Two people in two browsers reach for one Sunlance, swap, fire, take what was left, watch the rest go, and play again, one of them with other keys | Browser (`hands.spec`). It runs the server itself, so that it can say where everybody stands |
 | One caption for the four sides of the sorter, and all four with their arrows the right way round | Unit (`depot`) |
 | Two people on two computers, in 3D, one behind and one above: a whole match, the same result on both, and the same rules after Play again | Browser (`deep-pair.spec`). About a minute on a quiet machine |
 | Dead Letter's nine shortcuts, forty tries each | `npx tsx scripts/ffa/climbs.ts`, by hand |

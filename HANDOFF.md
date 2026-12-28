@@ -5,13 +5,13 @@ whole page, then [AGENTS.md](AGENTS.md) (commands and rules), then "Next" in [PR
 
 ## Before anything else
 
-**`main` holds one README and nothing else. The newest branch is `feat/map-01-phase-c1`.** On 27 December 2026 the owner changed two things. **Free-for-all is the main mode**, with no money, rings or vans in it ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **And the maps start again**, one at a time, one phase at a time, stopping after each: Dead Letter is an
-approved greybox, and the first checkpoint of Phase C, combat, is built and waiting for him ([COMBAT_C1.md](COMBAT_C1.md), [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). The old mode still plays and no old map is removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
+**`main` holds one README and nothing else. The newest branch is `feat/map-01-phase-c2a`.** On 27 December 2026 the owner changed two things. **Free-for-all is the main mode**, with no money, rings or vans in it ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **And the maps start again**, one at a time, one phase at a time, stopping after each: Dead Letter is an
+approved greybox. **He has played it once.** He took the first checkpoint of Phase C as a starting point for testing, with its balance provisional ([COMBAT_C1.md](COMBAT_C1.md)), and sent three prompts for the second. The first of those, C2A, controls and pickups, is built and waiting for him ([COMBAT_C2.md](COMBAT_C2.md), [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). **C2B and C2C each need his own word.** The old mode still plays and no old map is removed or changed. **Places now look mature and believable, not like toys** ([ART_DIRECTION.md](ART_DIRECTION.md)); where this page says otherwise about maps, that wins.
 
 **The newest work on the game itself is on `feat/phase-2.1-weapon-feel`**, built on ChatGPT's `feat/hall-power-audio`, so it has all of the audio up to there. It is part way through a long brief: read [WEAPON_FEEL.md](WEAPON_FEEL.md) next. Check branch names on GitHub because parallel work can change PR numbering.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git checkout feat/map-01-phase-c1
+    git checkout feat/map-01-phase-c2a
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
@@ -66,7 +66,8 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
 | 32 | `feat/map-01-dead-letter` | 31 | Free-for-all, and Dead Letter: Phase A (a design) and Phase B (a greybox to play it in). **Approved** |
 | 33 | `feat/phase-2.2-more-feel` | 31 | Weapon feel, second milestone, and the item roster (`WEAPON_ROSTER.md`). **Beside 32, not under it: neither has the other.** Putting them together needs his word |
-| 34, newest | `feat/map-01-phase-c1` | 32 | Combat checkpoint C1: trials that are off by default, the lab, the building in a fight ([COMBAT_C1.md](COMBAT_C1.md)). **Does not have 33** |
+| 34 | `feat/map-01-phase-c1` | 32 | Combat checkpoint C1: trials that are off by default, the lab, the building in a fight ([COMBAT_C1.md](COMBAT_C1.md)). **Does not have 33** |
+| 35, newest | `feat/map-01-phase-c2a` | 34 | C2A: E, fire and Shift in free-for-all, after his first playtest ([COMBAT_C2.md](COMBAT_C2.md)). **Does not have 33 either** |
 
 **Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
@@ -97,6 +98,7 @@ His two briefs are here whole: [PHASE_BRIEF.md](PHASE_BRIEF.md) and [TERRAIN_BRI
 
 | He said | So |
 | --- | --- |
+| After playing it: "Accept the C1 work as a starting point for testing". "The current balance remains provisional". "A usable weapon must never enter the generic prop carry path." "My playtest problem was being repeatedly thrown around without a chance to decide anything." | [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md), whole. Three checkpoints, **one at a time, on his word each time**. The last sentence is C2C's, and nothing about knockback has been changed yet |
 | He "officially approve[s] the Phase B playable greybox and The Well layout". "Some weapons should genuinely be frightening to encounter." "Do not permanently apply experimental balance changes to production defaults until I review them." | [COMBAT_C1_BRIEF.md](COMBAT_C1_BRIEF.md), whole. Everything new about damage and where weapons come up is a **trial**, and off |
 | "The main combat experience will now be a dedicated free-for-all deathmatch." "Do not implement capture ring locations on Dead Letter." "I want quality to determine when this phase is complete" | FREE_FOR_ALL.md, and his two messages whole in [FREE_FOR_ALL_BRIEF.md](FREE_FOR_ALL_BRIEF.md). **He approved The Well** |
 | "We are restarting the multiplayer map lineup." "The environment should take itself seriously." "I would rather spend several sessions getting one exceptional map right" | [MAP_DESIGN_STANDARDS.md](MAP_DESIGN_STANDARDS.md), and Dead Letter one phase at a time |

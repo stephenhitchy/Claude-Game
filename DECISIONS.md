@@ -432,6 +432,18 @@ is a rope with a winch, worked out in the same code on both ends, so it does not
 
 **144. The load is left alone.** It hits nobody who is paying attention (you can notice it a whole second late), so as a weapon it is weak, and as a wall it is good. Making it quicker is a separate question with a separate test.
 
+**145. One switch for how free-for-all is played, not five.** `arcade` in its rules: E, what is left behind, the trigger, Shift. They were asked for together, they were tested together, and half of them without the other half is a game nobody has asked for. Mayhem does not have it.
+
+**146. The screen and the server ask the same function what E takes.** Not two that agree. The page has the same street, and says what it will be before it is pressed. When they can differ, by somebody else having been quicker, the server is right.
+
+**147. Nobody can have a thing for the first 0.3 seconds that it is on the floor.** Two people press E for a Sunlance, one gets it, and the other's press would have been good for a used bat instead, and their own weapon gone. And two taps are not two swaps.
+
+**148. What somebody is holding down belongs to what they were holding.** After a swap, nothing goes off until they let go. A press since then counts even if it came too early. It is about the press, and not about the button being down. **And a message that comes late is not a finger that has let go** (`takeInputs` in `room.ts`, free-for-all only: the other two modes keep what they had).
+
+**149. The dash in the air goes past people.** The one on the ground is an attack that moves you. This one is a way of not being there, so it does nothing to anybody and protects nobody.
+
+**150. After a hit the dash takes some of the flight back, and not control of it.** At most 5 tiles a second of change. With 6, a bat's victim got their feet back in mid-air and the hit was worth half: 9.7 tiles of 17.8. With 5 it is 13.3. What the bat does until they can press anything is untouched.
+
 ## Tools we looked at
 
 Judged on whether the game would be materially better this week. The npm

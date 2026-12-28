@@ -9,6 +9,7 @@ import { ROOTED, thingSpec, type Placed, type ThingKind } from '../../shared/sim
 import { BigDuck } from './bigDuck.ts';
 import { CAR_PAINT, carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
+import { TAKE } from '../../shared/sim/chaos/reach.ts';
 import { weapon } from '../../shared/sim/chaos/weapons.ts';
 import { TAXI } from '../../shared/sim/lastSlice.ts';
 import { GRUDGES } from '../../shared/sim/chaos/goose.ts';
@@ -556,7 +557,7 @@ export class Street {
       if (q) this.drop(t.id, q);
       return;
     }
-    const special = t.kind === 'taxi' || t.kind === 'van' || t.fuse > 0;
+    const special = t.kind === 'taxi' || t.kind === 'van' || t.fuse > 0 || t.left !== undefined;
     const key = `${geo}${special ? '!' : ''}`;
     if (!q || q.key !== key) {
       if (q) this.drop(t.id, q);
@@ -848,6 +849,13 @@ export class Street {
       }
     }
     if (t.dented && t.kind !== 'taxi') mesh.scale.y *= 0.9;
+    if (t.left !== undefined && t.fuse <= 0) {
+      // Somebody left it there, and it is not staying. The last second of it comes and goes, and mostly goes.
+      const k = Math.min(1, t.left / TAKE.fades);
+      const on = k >= 1 || calm || Math.sin(this.time * 24) > -0.3;
+      q.own!.toy.uFade.value = k >= 1 ? 1 : (0.2 + 0.8 * k) * (on ? 1 : 0.35);
+      if (q.edge) q.edge.visible = k >= 1 || (on && k > 0.4);
+    }
     if (t.fuse > 0) {
       // It is about to go off, and says so louder the nearer it gets.
       const beat = Math.sin(this.time * (t.fuse < 0.6 ? 46 : t.fuse < 1.3 ? 26 : 14)) > 0;

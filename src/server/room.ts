@@ -289,7 +289,7 @@ export class Room {
           if (patch.off) patch.off = WEAPON_IDS.filter((id) => id !== 'wing' && patch.off!.includes(id));
           this.settings = { ...this.settings, ...patch };
           // People find out what jumping does out here.
-          if (this.round instanceof Hangout) Object.assign(this.round.world.rules, { flap: this.settings.flap, off: this.settings.off });
+          if (this.round instanceof Hangout) Object.assign(this.round.world.rules, { flap: this.settings.flap, off: this.settings.off, arcade: this.settings.mode === 'ffa' });
           // Everyone waits on the street the round will use, so they can look round it first.
           if (this.outside() !== this.map) {
             this.hangAbout();
@@ -393,7 +393,7 @@ export class Room {
   /** Put everybody outside, on a fresh street. */
   private hangAbout(now = Date.now()): void {
     this.map = this.outside();
-    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map, flap: this.settings.flap, off: this.settings.off });
+    this.round = new Hangout({ slots: [...this.players.values()].map((p) => p.slot), seed: randomInt(2 ** 31), map: this.map, flap: this.settings.flap, off: this.settings.off, arcade: this.settings.mode === 'ffa' });
     this.newScene();
     this.nextTickAt = now + TICK_MS;
     // Players must hear about the lobby before the first look at it.
@@ -487,7 +487,9 @@ export class Room {
       }
       if (next) {
         p.ack = next.s;
-        p.held = { ...next.input, dash: false, buttons: 0 };
+        // Late is not let go. In free-for-all whatever was down stays down, or a hiccup would call off a charge and the finger that
+        // never moved would count as a new press after it.
+        p.held = { ...next.input, dash: false, buttons: this.settings.mode === 'ffa' ? next.input.buttons : 0 };
         p.heldFor = 0;
         out.set(p.slot, next.input);
       } else if (++p.heldFor <= HOLD_TICKS) {

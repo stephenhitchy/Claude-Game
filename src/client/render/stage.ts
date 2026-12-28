@@ -8,6 +8,7 @@ import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { PERCH } from '../../shared/sim/chaos/mascot.ts';
 import { carPaint } from '../carPaint.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
+import { TAKE } from '../../shared/sim/chaos/reach.ts';
 import { blocks, footprint, type Placed, ROOTED, THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITY, weapon, weaponFromCode } from '../../shared/sim/chaos/weapons.ts';
 import { type Jet, Signals } from '../signals.ts';
@@ -850,7 +851,14 @@ export class Stage implements StageLike {
           items.push({ key: t.x + t.y, draw: () => { c.save(); c.globalAlpha = alpha; drawLoose(c, t.kind, t, this.time); c.restore(); } });
           continue;
         }
-        items.push({ key: this.depth(t.x, t.y, floor, (t.z - floor) * 0.3 + (t.kind === 'peel' ? -0.6 : 0)), draw: () => this.raise(floor, () => drawLoose(c, t.kind, { ...t, z: t.z - floor }, this.time)) });
+        items.push({ key: this.depth(t.x, t.y, floor, (t.z - floor) * 0.3 + (t.kind === 'peel' ? -0.6 : 0)), draw: () => {
+          // Left behind by somebody, and nearly out of time.
+          const k = t.left === undefined ? 1 : Math.min(1, t.left / TAKE.fades);
+          c.save();
+          if (k < 1) c.globalAlpha = (0.2 + 0.8 * k) * (Math.sin(this.time * 24) > -0.3 ? 1 : 0.35);
+          this.raise(floor, () => drawLoose(c, t.kind, { ...t, z: t.z - floor }, this.time));
+          c.restore();
+        } });
         continue;
       }
       if (t.kind === 'bouncer') {

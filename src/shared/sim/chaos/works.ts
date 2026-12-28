@@ -1,7 +1,7 @@
 import { TICK_DT } from '../../constants.ts';
 import type { Ride, Solid } from '../arena.ts';
 import { outside, OWL_HEIGHT, topOf } from '../ground.ts';
-import { aloft, blowing, height } from '../movement.ts';
+import { aloft, blowing, charging, height } from '../movement.ts';
 import type { ThingRow } from '../round.ts';
 import { NOBODY } from './causes.ts';
 import { Scrap, type Scrapyard } from './scrap.ts';
@@ -201,7 +201,7 @@ export class Works {
         if (f) this.warn(g, world.note('break', 'floor', NOBODY, f.thrown));
       } else if (g.p.look === 'stud') {
         // Straight through it, if you mean it.
-        const f = world.living().find((o) => o.body.dash > 0 && this.beside(g.s, o.body, 0.5));
+        const f = world.living().find((o) => charging(o.body) && this.beside(g.s, o.body, 0.5));
         if (f) this.open(g, world.note('dash', 'wall', f.slot, f.thrown), f);
       }
       return;
