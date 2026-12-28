@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { balcony, belts, cover, FIGHT_SCENES } from '../../scripts/film/fights.ts';
+import { play as lab } from '../../scripts/ffa/match.ts';
 import type { Staged } from '../../scripts/film/staged.ts';
 import { on, press, type Step, wait } from '../../scripts/film/yard.ts';
 import { FFA_RULES } from '../../src/shared/sim/ffa/rules.ts';
@@ -100,7 +101,7 @@ describe('what is stuck in a machine goes where the machine goes', () => {
 });
 
 describe('trials', () => {
-  const lab = (trial: keyof typeof TRIALS, damage = 1) => {
+  const round = (trial: keyof typeof TRIALS, damage = 1) => {
     const t = TRIALS[trial];
     return new FreeForAll({ slots: [0, 1], seed: 3, map: 'corner', humor: 'clean', rules: { damage, ...(t.tuning ? { tuning: t.tuning } : {}), ...(t.stock ? { stock: t.stock } : {}) } });
   };
@@ -109,7 +110,7 @@ describe('trials', () => {
     assert.equal(FFA_RULES.stock, undefined);
     assert.equal(FFA_RULES.damage, 1);
     assert.deepEqual(TRIALS.none, { name: TRIALS.none.name, blurb: TRIALS.none.blurb });
-    const m = lab('none');
+    const m = round('none');
     for (const id of WEAPON_IDS) assert.equal(m.world.guns.worth(weapon(id)), weapon(id).damage);
   });
   test('the same buttons twice: the heavy one hits harder, and nobody goes from full to nothing in one blow', () => {
@@ -121,7 +122,7 @@ describe('trials', () => {
   });
   test('harder hits really are harder, by as much as it says', () => {
     const m = [1, 1.25, 1.5].map((damage) => {
-      const w = lab('none', damage).world;
+      const w = round('none', damage).world;
       const t = w.fighters.get(1)!;
       t.safe = 0;
       return w.hurt(t, { amount: 100, kind: 'object', cause: w.note('hit', 'magnum', 0, -1), dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'x' }) && 300 - t.hp;
@@ -152,5 +153,23 @@ describe('trials', () => {
   });
   test('every trial has a name and says what it is', () => {
     for (const id of TRIAL_IDS) assert.ok(TRIALS[id].name && TRIALS[id].blurb.length > 10);
+  });
+});
+
+describe('the lab', () => {
+  const small = { players: 4, n: 3, seconds: 40, limit: 99 } as const;
+  test('the same draw is the same match, and harder hits reach it', () => {
+    const [a, b, c] = [lab(small), lab(small), lab({ ...small, hits: 1.25 })];
+    assert.deepEqual(a, b);
+    assert.notDeepEqual(a.damage, c.damage);
+    // Until somebody is hit it is the same match, whatever hits are worth.
+    assert.equal(a.first, c.first);
+  });
+  test('only the fourteen turn up, and everything it counts adds up', () => {
+    const r = lab({ ...small, players: 8, seconds: 60 });
+    assert.ok(Object.keys(r.sent).every((id) => ROSTER.includes(id as WeaponId)));
+    assert.equal(r.outs.filter((o) => o.by >= 0 && o.by !== o.p).length, [...r.order.join('')].filter((k) => k === 'k').length);
+    assert.equal(r.scores.reduce((x, y) => x + y, 0), r.outs.reduce((n, o) => n + (o.by >= 0 && o.by !== o.p ? 1 : -1), 0));
+    assert.ok(r.bare <= r.alive);
   });
 });

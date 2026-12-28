@@ -6,6 +6,7 @@ import { itemAudio } from './foley.mjs';
  * package; all the rest is inside.
  *   npm run portable [-- --out=after-hours.html]
  *   npm run portable -- --start=ffa:deadletter    the same, with the room already set to a mode and a map
+ *   npm run portable -- --playtest    the same, set up for the Dead Letter playtest (COMBAT_C1.md)
  *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
  *   npm run portable -- --range   every weapon, somebody to try it on, slow motion and numbers
  *   npm run portable -- --flat    the game without its 3D view, so it needs neither Three.js nor the internet. For tests
@@ -46,7 +47,7 @@ const options = {
       },
     },
   ],
-  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"', 'process.env.START': JSON.stringify(mode ? JSON.stringify({ t: 'settings', mode, ...(map ? { map } : {}) }) : '') },
+  define: { __ITEM_AUDIO__: itemAudio, 'process.env.NODE_ENV': '"production"', 'process.env.MODELS': '"/models"', 'process.env.PLAYTEST': JSON.stringify(process.argv.includes('--playtest') ? '1' : ''), 'process.env.START': JSON.stringify(mode ? JSON.stringify({ t: 'settings', mode, ...(map ? { map } : {}) }) : '') },
 };
 const { outputFiles } = await esbuild.build(options);
 const code = outputFiles[0].text.replaceAll('</script', '<\\/script');

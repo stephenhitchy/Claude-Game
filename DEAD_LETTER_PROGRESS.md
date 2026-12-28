@@ -1,13 +1,13 @@
 # Dead Letter: where it stands
 
-**Phase B, the playable greybox: built, waiting for the owner.** You can choose it in a room and play free-for-all on it. **Do not start Phase C, final art, or another map until he says so**, in words about it.
+**Phase B, the playable greybox: approved. Phase C, checkpoint C1, combat: built, waiting for the owner** ([COMBAT_C1.md](COMBAT_C1.md)). **Do not start another checkpoint, final art, or another map until he says so**, in words about it.
 
 | Phase | State |
 | --- | --- |
 | A. Research and design | Done and approved, 27 December 2026: **The Well** |
 | A.1. What free-for-all changes | Done: [FREE_FOR_ALL.md](FREE_FOR_ALL.md) |
-| **B. Playable greybox** | **Built, 27 December 2026. Not yet approved** |
-| C. Combat and movement validation | Not started, not approved |
+| B. Playable greybox | Done and approved, 27 December 2026 |
+| **C. Combat, movement and gameplay validation** | **C1, combat identity, power and pacing: built, not yet approved.** What C2 is, he has not said |
 | D. Art direction vertical slice | |
 | E. Signature interactions | Three are prototyped already, because he asked for that in B |
 | F. Full environment art | |
@@ -16,7 +16,7 @@
 
 ## Branch
 
-`feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. Pull request 32 into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map or mode is changed or removed.**
+C1 is on `feat/map-01-phase-c1`, a draft pull request into the next one. Phases A and B are `feat/map-01-dead-letter`, from `feat/phase-2.1-weapon-feel` at `a1deb80` (PR 31), which has the Hall of Fame (PR 30), weapon feel and ChatGPT's audio up to PR 29. Pull request 32 into `feat/phase-2.1-weapon-feel`, as a draft. **Not merged, not deployed. No old map or mode is changed or removed.**
 
 ## Read, in this order
 
@@ -24,8 +24,8 @@
 
 ## What he has to decide
 
-1. **The greybox.** Go on to Phase C, or change something first.
-2. **300 health and first to 20.** Between computer players nobody has ever reached 20 in six minutes. I would start with harder hits, which is very nearly 240 health, and first to 10. Both are already in the room settings (FREE_FOR_ALL.md, "Do the numbers work").
+1. **The trial**: heavier power weapons that only come up in the Well. Keep it, keep part of it, or not. COMBAT_C1.md.
+2. **Pull request 33** has the second weapon feel milestone and is not in this branch. He says when the two are put together. Until then the big hits do not look as big as they are.
 3. **Whether a new room starts on free-for-all.** One word in `server/room.ts`.
 4. **Textures and stored light**, before Phase D. DECISIONS.md 126.
 
@@ -39,7 +39,7 @@
 
 ## Decisions since Phase A
 
-DECISIONS.md 128 to 136. "What changed from the approved design, and why" in DEAD_LETTER.md is the list for the map.
+DECISIONS.md 128 to 144. "What changed from the approved design, and why" in DEAD_LETTER.md is the list for the map.
 
 ## Rejected on the way
 
@@ -62,8 +62,9 @@ DECISIONS.md 128 to 136. "What changed from the approved design, and why" in DEA
 ## What the owner has said
 
 - 27 December: the brief. Quality before speed. One phase, then stop.
+- 27 December, evening: **he approves the greybox and The Well**, "extremely happy with the direction", and asks for C1. Weapons of clearly different power, some of them frightening; no permanent change to balance before he has seen it; stop after C1.
 - 27 December: **free-for-all is the main mode. The Well is approved. No capture rings on it.** Prototype the conveyor, the moving cover and one more. "I want quality to determine when this phase is complete."
 
 ## Next checkpoint
 
-His answer. Then Phase C: people play it, the measures in DEAD_LETTER_TESTING.md are met or argued with, and nothing is decorated.
+His answer about C1. Then, if he agrees, people play it with the checklist in COMBAT_C1.md, and what they say decides C2. Nothing is decorated.

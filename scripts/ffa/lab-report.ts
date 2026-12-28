@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WEAPONS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { POWER } from '../../src/shared/sim/ffa/trials.ts';
 import type { Row } from './match.ts';
 
 const names = process.argv.slice(2).filter((a) => !a.includes('='));
@@ -32,6 +33,7 @@ const fights = (r: Row) => r.duels.filter((d) => Math.max(d.toFirst, d.toSecond)
 const settled = (r: Row) => fights(r).filter((d) => d.end === 'first' || d.end === 'second');
 /** Everybody's own string of knock-outs (k) and deaths (d), cut into lives. */
 const lives = (r: Row) => r.order.flatMap((o) => o.split('d').map((l) => l.length));
+const power = (e: { w: string }) => (POWER as readonly string[]).includes(e.w);
 const winner = (r: Row) => r.scores.indexOf(Math.max(...r.scores));
 const LINES: Line[] = [
   ['matches', (rs) => rs.length, 0],
@@ -61,6 +63,10 @@ const LINES: Line[] = [
   ['   the building, by a lever', (rs) => 100 * mean(rs.flatMap((r) => r.outs.map((o) => +(o.by >= 0 && !o.direct && !o.w)))), 1, '%'],
   ['   nobody\'s doing but their own', (rs) => 100 * mean(rs.flatMap((r) => r.outs.map((o) => +(o.by < 0 || o.by === o.p)))), 1, '%'],
   ['with a power weapon in hand', (rs) => 100 * mean(rs.flatMap((r) => r.outs.filter((o) => o.by >= 0).map((o) => +o.power))), 0, '%'],
+  ['power weapons taken, each, a match: the winner', (rs) => mean(rs.map((r) => r.equips.filter((e) => power(e) && e.slot === winner(r)).length)), 2],
+  ['   and everybody else', (rs) => mean(rs.map((r) => r.equips.filter((e) => power(e) && e.slot !== winner(r)).length / (r.players - 1))), 2],
+  ['time with a power weapon in somebody\'s wings', (rs) => mean(rs.map((r) => (100 * sum(r.equips.filter(power).map((e) => e.secs))) / r.secs / r.players)), 1, '%'],
+  ['trips to the gold platform that paid, a minute', (rs) => mean(rs.map((r) => r.equips.filter((e) => e.good).length / (r.secs / 60))), 2],
   ['changes of leader', (rs) => mean(rs.map((r) => r.leads)), 1],
   ['first place, points', (rs) => mean(rs.map((r) => Math.max(...r.scores))), 1],
   ['last place, points', (rs) => mean(rs.map((r) => Math.min(...r.scores))), 1],
