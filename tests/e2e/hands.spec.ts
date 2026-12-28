@@ -7,7 +7,7 @@ import { AURUM, weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons
 import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { KEYMAP } from '../../src/client/keymap.ts';
 import type { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
-import { aloft } from '../../src/shared/sim/movement.ts';
+import { aloft, BUTTON } from '../../src/shared/sim/movement.ts';
 import { createRoom, joinByLink, player, watchForErrors } from './helpers.ts';
 
 /**
@@ -171,12 +171,17 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   await host.keyboard.press('KeyE');
   await expect.poll(() => f.hand?.id).toBe('aurum');
   await agrees(host, 0);
+  const fired = f.stats.swings;
   await host.mouse.down();
   await expect(host.locator('.arms-name')).toContainText('Reloading');
   await expect(host.locator('.disc-hand em')).toHaveText('0');
-  await expect.poll(() => f.hand?.charges, { intervals: [50] }).toBeGreaterThan(0);
+  // Two rounds were left. The third shot proves held fire resumed after the automatic reload.
+  await expect.poll(() => f.stats.swings, { intervals: [50] }).toBeGreaterThan(fired + 2);
   await host.mouse.up();
-  await expect.poll(() => f.hand!.charges).toBeLessThan(AURUM.magazine);
+  // The server can still be finishing a shot after mouse.up(). Compare the HUD to the settled magazine.
+  await expect.poll(() => !(f.buttons & BUTTON.attack) && !f.swing && f.cool <= 0).toBe(true);
+  expect(f.hand!.charges).toBeGreaterThan(0);
+  expect(f.hand!.charges).toBeLessThan(AURUM.magazine);
   await agrees(host, 0);
   await host.keyboard.press('KeyR');
   await expect(host.locator('.arms-name')).toContainText('Reloading');
