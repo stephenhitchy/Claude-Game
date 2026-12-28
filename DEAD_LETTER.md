@@ -26,6 +26,13 @@ Star: premium weapon. Diamonds: the five others. Crosses: healing, and the ringe
 
 White: how tall an owl is drawn. Red box: the part that can be hit.
 
+| | | |
+| --- | --- | --- |
+| ![](docs/dead-letter/greybox-match.jpg) | ![](docs/dead-letter/greybox-load.jpg) | ![](docs/dead-letter/greybox-hall.jpg) |
+| A real match between computer players, from one player's camera | Staged: the load is about to come down | Staged: on the crane walk, over the hall |
+
+All three are the game's own renderer. Film more with `npm run film -- ffa --map=deadletter --players=8 --seed=3 --you=7 --camera=behind --from=16 --seconds=15`, or `staged:load`, `sorter`, `lockers`, `freight`, `fence`.
+
 ### Every room, and what it is for now that there is nothing to capture
 
 Ways out are counted by the game's own route finder: on foot, then by dropping. Time is each room's share of everybody's, eight computer players.

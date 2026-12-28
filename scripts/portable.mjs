@@ -125,7 +125,7 @@ await writeFile(out, `<!doctype html>
 ${look}
 ${page.css}
 </style>
-<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.min.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
 </head><body>
 ${page.body}
 ${models.join('\n')}

@@ -23,7 +23,7 @@ It does not ride parcels, wait under the load for anybody, use the crane on purp
 | Players | 2 | 4 | 6 | 8 | For Phase C |
 | --- | --- | --- | --- | --- | --- |
 | Matches | 30 | 16 | 12 | 12 | |
-| **First blow**: middle, and one in ten takes longer than | 4.8 s, 32 s | 4.8 s, 6.0 s | 2.8 s, 3.7 s | 2.4 s, 2.7 s | 8 s, 15 s for two |
+| **First blow**: middle, and one in ten takes longer than | 4.8 s, 32 s | 4.8 s, 6.0 s | 2.8 s, 3.7 s | 2.4 s, 2.7 s | For two: 5 s, 15 s |
 | Between one fight and the next: middle, and one in ten | 6.4 s, 16 s | 6.0 s, 16 s | 5.3 s, 12 s | 5.1 s, 12 s | 9 in 10 under 10 s at eight |
 | **Eliminations a player a minute** (give or take 0.04) | **0.50** | **0.62** | **0.75** | **0.78** | 0.9 at eight |
 | The same, with Phase A's players and layout | 0.28 | 0.40 | 0.39 | 0.55 | |

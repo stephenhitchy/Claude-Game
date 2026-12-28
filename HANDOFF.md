@@ -170,7 +170,7 @@ Node 24 is what GitHub uses; 22 works. `npm ci`, then:
 | Check types, unit and network tests, and build | `npm run check` |
 | Run the browser tests | `npm run test:e2e` (first time `npx playwright install chromium`) |
 | Play | `npm run dev`, then `npm run bots -- CODE 7`, or add computer players in the lobby |
-| Make the file he plays on his phone | `npm run portable`, and `npm run portable -- --yard` for the tour of 65 scenes. Send both with their names unchanged |
+| Make the file he plays on his phone | `npm run portable` (`-- --start=ffa:deadletter` opens on a mode and a map), and `npm run portable -- --yard` for the tour of 65 scenes. Send both with their names unchanged |
 | Film | `npm run film -- staged:claw --you=1` for one scene, `-- round --map=casino --you=0` for a round. Needs ffmpeg |
 | Take pictures | the same with `--still=2,5` |
 | Compare before and after | `npm run baseline -- before`, then `-- after` |
