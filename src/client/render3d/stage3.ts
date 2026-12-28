@@ -1203,7 +1203,10 @@ export class Stage3 implements StageLike {
           const by = weaponFromCode(e.w);
           if (by && GOES_OFF.has(e.s)) {
             if (by !== 'gunship') act(e.p)?.fired(by);
-            if (e.p === mine) this.recoil.fire(FEEL[by].view);
+            if (e.p === mine) {
+              overlay.sights.fired(by);
+              this.recoil.fire(FEEL[by].view);
+            }
           }
           if (by === 'maul' && e.s === 'slam' && e.p === mine) {
             // The ground counts as hitting something.

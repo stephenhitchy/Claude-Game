@@ -81,7 +81,7 @@ export function reachFor<T extends Lying>(things: Iterable<T>, me: Taker, asked:
     let d = Math.hypot(t.x - me.x, t.y - me.y);
     if (d >= (asked ? TAKE.arm + spec.radius * 0.5 : TAKE.near)) continue;
     const it = of(t);
-    if (!it.free) continue;
+    if (!it.free || (it.charges <= 0 && weapon(spec.weapon).secondary === 'throw')) continue;
     // No better than the one they have got. Only if there is nothing else.
     if (mine && mine.id === spec.weapon && it.charges <= mine.charges && it.giant === mine.giant) d += 10;
     if (d >= near || !clear(about, me, t)) continue;

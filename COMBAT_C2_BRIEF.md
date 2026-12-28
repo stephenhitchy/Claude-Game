@@ -1,6 +1,6 @@
 # Checkpoint C2: what the owner asked for
 
-Kept whole, as it arrived on 27 December 2026, so that nobody has to rely on a summary of it. It holds three prompts, to be given one at a time. **C2A was begun on his word the same evening. C2B and C2C each need his own go-ahead, and this file is not it.** What was built is in [COMBAT_C2.md](COMBAT_C2.md).
+Kept whole, as it arrived on 27 December 2026, so that nobody has to rely on a summary of it. It holds three prompts, to be given one at a time. **Update on 28 December. The owner authorized C2B only.** First read [the revised weapon and supply rules](COMBAT_C2.md). They supersede the original four-weapon gold list and finite ammo assumptions below. The original requests follow unchanged. What was built is in [COMBAT_C2.md](COMBAT_C2.md).
 
 ---
 

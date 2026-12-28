@@ -1,13 +1,13 @@
 # Dead Letter: where it stands
 
-**Phase B, the playable greybox: approved. Phase C: the owner has played it once, and took C1 as a starting point for testing, its balance provisional ([COMBAT_C1.md](COMBAT_C1.md)). Checkpoint C2A, controls and pickups: built, waiting for him** ([COMBAT_C2.md](COMBAT_C2.md)). **Do not start C2B, C2C, another checkpoint, final art, or another map until he says so**, in words about it.
+**Phase B is approved.** C1 balance remains provisional. The owner has requested the weapon changes after C2A and authorized C2B. Begin the [supply comparison](COMBAT_C2.md) from `feat/map-01-ffa-ammo`. Stop after C2B for review.
 
 | Phase | State |
 | --- | --- |
 | A. Research and design | Done and approved, 27 December 2026: **The Well** |
 | A.1. What free-for-all changes | Done: [FREE_FOR_ALL.md](FREE_FOR_ALL.md) |
 | B. Playable greybox | Done and approved, 27 December 2026 |
-| **C. Combat, movement and gameplay validation** | C1, combat identity, power and pacing: taken as a starting point, not yet approved as balance. **C2A, E, fire and Shift: built, waiting.** C2B (finding a weapon) and C2C (being thrown about) are written down in [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md) and **not started** |
+| **C. Combat, movement and gameplay validation** | C2A controls and persistent weapons implemented. C2B supply trial next. Wait for separate approval before C2C. |
 | D. Art direction vertical slice | |
 | E. Signature interactions | Three are prototyped already, because he asked for that in B |
 | F. Full environment art | |

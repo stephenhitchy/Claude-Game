@@ -96,7 +96,7 @@ function arms(rs: Row[]): Arm[] {
     const [own, led] = [0, 1].map((i) => sum(rs.map((r) => r.damage[id]?.[i as 0 | 1] ?? 0))) as [number, number];
     const secs = id === 'wing' ? sum(rs.map((r) => r.bare)) : sum(q.map((e) => e.secs));
     const big = [0, 1, 2].map((i) => sum(rs.map((r) => r.big[id]?.[i as 0 | 1 | 2] ?? 0))) as [number, number, number];
-    return { id, took: q.length / each, share: 100 * secs / held, secs: q.length ? mean(q.map((e) => e.secs)) : 0, dealt: own + led, own: 100 * own / Math.max(1, own + led), kills: 100 * mine.length / outs.length, env: 100 * mean(mine.map((o) => +!o.direct)), perTake: mean(q.map((e) => e.dealt)), perLife: mean(q.map((e) => e.kills)), rate: (own + led) / (secs / 60), used: 100 * mean(q.map((e) => (e.full - e.left) / e.full)), all: mine.length, big };
+    return { id, took: q.length / each, share: 100 * secs / held, secs: q.length ? mean(q.map((e) => e.secs)) : 0, dealt: own + led, own: 100 * own / Math.max(1, own + led), kills: 100 * mine.length / outs.length, env: 100 * mean(mine.map((o) => +!o.direct)), perTake: mean(q.map((e) => e.dealt)), perLife: mean(q.map((e) => e.kills)), rate: (own + led) / (secs / 60), used: 100 * mean(q.filter((e) => Number.isFinite(e.attacks)).map((e) => +(e.attacks > 0))), all: mine.length, big };
   }).sort((a, b) => b.kills - a.kills);
 }
 
@@ -106,7 +106,7 @@ const cell = (v: number, digits = 1, unit = '') => (Number.isFinite(v) ? `${v.to
 if (args.weapons) {
   const p = Number(args.weapons);
   for (const d of data) {
-    console.log(`\n${d.name}, ${p} players\n${''.padEnd(20)} taken/min  held%   secs  dmg/take  elim/take  dmg/min held  used%  elim%  by building%  >=50% >=70% >=100%`);
+    console.log(`\n${d.name}, ${p} players\n${''.padEnd(20)} taken/min  held%   secs  dmg/take  elim/take  dmg/min held  fired%  elim%  by building%  >=50% >=70% >=100%`);
     for (const a of arms(d.rows.filter((r) => r.players === p))) console.log(`${WEAPONS[a.id as WeaponId].name.padEnd(20)} ${a.took.toFixed(2).padStart(8)} ${a.share.toFixed(1).padStart(6)} ${a.secs.toFixed(1).padStart(6)} ${cell(a.perTake, 0)} ${cell(a.perLife, 2)}  ${cell(a.rate, 0)}  ${cell(a.used, 0)} ${a.kills.toFixed(1).padStart(6)} ${cell(a.env, 0)}      ${a.big.map((b) => String(b).padStart(5)).join(' ')}`);
   }
 } else {

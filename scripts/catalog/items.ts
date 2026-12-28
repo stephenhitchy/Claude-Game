@@ -352,7 +352,7 @@ export const BUILT: Record<WeaponId, Built> = {
   },
   aurum: {
     status: 'Implemented',
-    primary: 'Hold it: nine or ten rounds a second, wandering more the longer you go on',
+    primary: 'Hold to fire. Spread grows with sustained fire. In free-for-all, reload manually or automatically after 32 shots. Reloading takes two seconds',
     secondary: 'Hold it to steady it. Half as near again, and you walk slowly',
     world: 'Breaks windows, bins, benches and lamps. Loose things are pushed about',
     items: 'Knocks a charge or a bottle off course. An umbrella stops it, for as long as the umbrella lasts',

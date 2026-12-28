@@ -14,7 +14,7 @@ const { attack, interact, jump } = BUTTON;
 const heard = (c: SimClient): RoundEvent[] => c.snaps.flatMap((s) => s.e ?? []);
 
 describe('holding a button down while the connection stutters', () => {
-  test('E and then fire, with one message in five missing: one swap, one beam, one charge', async (t) => {
+  test('E and then fire, with one message in five missing: one swap, one beam, unlimited uses', async (t) => {
     const srv = await serverFor(t, { forceRoundSeconds: 20, msgRate: 400, msgBurst: 800 });
     const cs = await party(srv.port, 2, { mode: 'ffa', map: 'deadletter' });
     const [h] = cs as [SimClient];
@@ -36,7 +36,7 @@ describe('holding a button down while the connection stutters', () => {
     }, 1000 / 30);
     await sleep(4200);
     clearInterval(timer);
-    assert.deepEqual([f.hand?.id, f.hand?.charges], ['lance', full - 1]);
+    assert.deepEqual([f.hand?.id, f.hand?.charges], ['lance', full]);
     const mine = heard(h).filter((e) => 'p' in e && e.p === f.slot);
     assert.deepEqual([mine.filter((e) => e.k === 'take').length, mine.filter((e) => e.k === 'act' && e.s === 'beam').length, mine.filter((e) => e.k === 'act' && e.s === 'lapse').length], [1, 1, 0]);
     cs.forEach((c) => c.close());

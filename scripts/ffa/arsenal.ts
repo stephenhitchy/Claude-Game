@@ -10,7 +10,7 @@ import { block } from '../../src/shared/sim/chaos/build.ts';
 import { NOBODY } from '../../src/shared/sim/chaos/causes.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import type { ThingKind } from '../../src/shared/sim/chaos/things.ts';
-import { weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { AURUM, weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
 import { TRIALS, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
@@ -34,7 +34,7 @@ class Bench {
   }
   give(id: WeaponId): void {
     const { charges } = weapon(id);
-    const h = { id, charges: charges > 2 && weapon(id).damage > 0 ? Math.round(charges * 1.6) : charges, mut: 'none' as const };
+    const h = { id, charges, mut: 'none' as const };
     if (weapon(id).slot === 'item') this.a.item = h;
     else this.a.hand = h;
   }
@@ -122,11 +122,11 @@ const rows = WAYS.map((w) => {
   const [open, wall] = [once(w, false), once(w, true)];
   const n = open.hit > 0 ? Math.ceil(300 / open.hit) : Infinity;
   const { charges, windup } = weapon(w.id);
-  const load = w.id === 'wing' ? Infinity : charges > 2 ? Math.round(charges * 1.6) : charges;
+  const load = w.id === 'aurum' ? AURUM.magazine : weapon(w.id).slot === 'item' ? charges : Infinity;
   const lead = w.id === 'lance' ? 1.5 : w.id === 'bow' ? w.every - 0.22 : w.id === 'sniper' && w.how !== 'from the hip' ? 0.2 : w.id === 'comet' ? 0.1 + 1.7 : w.throws ? 0.6 : windup;
-  return { id: w.id, name: weapon(w.id).name, how: w.how, hit: open.hit, share: Math.round(open.hit / 3), wall: wall.all, far: +open.far.toFixed(1), high: +open.high.toFixed(1), hits: n, ideal: +(lead + (n - 1) * w.every).toFixed(1), load, whole: Number.isFinite(load) ? Math.round(open.hit * load / (weapon(w.id).costs ?? 1)) : 0 };
+  return { id: w.id, name: weapon(w.id).name, how: w.how, hit: open.hit, share: Math.round(open.hit / 3), wall: wall.all, far: +open.far.toFixed(1), high: +open.high.toFixed(1), hits: n, ideal: +(lead + (n - 1) * w.every + (w.id === 'aurum' ? Math.floor((n - 1) / load) * AURUM.reload : 0)).toFixed(1), load, whole: Number.isFinite(load) ? Math.round(open.hit * load / (weapon(w.id).costs ?? 1)) : null };
 });
 console.log(`${trial.name}, hits x${hits}. 300 health, standing still.\n`);
-console.log('                                                  one hit  % of 300  + a wall   thrown  up    to finish   perfect   uses  a full one');
-for (const r of rows) console.log(`${r.name.padEnd(20)} ${r.how.padEnd(30)} ${String(r.hit).padStart(5)}  ${String(r.share).padStart(5)}%  ${String(r.wall).padStart(8)}  ${r.far.toFixed(1).padStart(6)}  ${r.high.toFixed(1).padStart(4)}  ${String(r.hits).padStart(6)}  ${r.ideal.toFixed(1).padStart(8)} s  ${String(r.load).padStart(5)}  ${String(r.whole).padStart(6)}`);
+console.log('                                                  one hit  % of 300  + a wall   thrown  up    to finish   perfect   mag/use   per mag');
+for (const r of rows) console.log(`${r.name.padEnd(20)} ${r.how.padEnd(30)} ${String(r.hit).padStart(5)}  ${String(r.share).padStart(5)}%  ${String(r.wall).padStart(8)}  ${r.far.toFixed(1).padStart(6)}  ${r.high.toFixed(1).padStart(4)}  ${String(r.hits).padStart(6)}  ${r.ideal.toFixed(1).padStart(8)} s  ${String(r.load).padStart(5)}  ${String(r.whole ?? '—').padStart(6)}`);
 if (args.json) writeFileSync(args.json, JSON.stringify(rows, null, 1));

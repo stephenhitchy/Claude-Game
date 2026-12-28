@@ -42,8 +42,8 @@ export type TaxiRow = [number, number, number, number];
 
 /** [slot, z, vz, health, weapon, charges, item, aim, status, respawnMs, id of the thing overhead or -1, what its feet are up to]; z, vz and aim are x100. The last is packAir in movement.ts. */
 /** A thirteenth, for whoever is in or on something that goes somewhere: its id. */
-/** And a fourteenth, for whoever has something round them that goes before they do. */
-export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?, number?];
+/** Fourteenth is guard. Fifteenth is the remaining server ticks during a rifle reload. */
+export type CombatRow = [number, number, number, number, number, number, number, number, number, number, number, number, number?, number?, number?];
 export const STATUS = { ticking: 1, taunting: 2, grit: 4, swinging: 8, giant: 16, triplets: 32, floating: 64, dancing: 128, big: 256, flopping: 512, sheltered: 1024, fizzing: 2048, labelled: 4096, tagged: 8192, aiming: 16384, unseen: 32768, calling: 65536, tolling: 131072 } as const;
 /**
  * [id, kind, x, y, z, angle, state, fuseMs]; distances and angle are x100. In free-for-all a weapon says two more things about

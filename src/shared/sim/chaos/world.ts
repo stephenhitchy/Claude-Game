@@ -32,7 +32,7 @@ import { Tethers } from './tether.ts';
 import { Washer } from './washer.ts';
 import { BIG, Tricks } from './tricks.ts';
 import { reachFor, type Standing, TAKE } from './reach.ts';
-import { serious, weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
+import { AURUM, serious, weapon, weaponCode, type DamageKind, type Mutation, type Rarity, type WeaponId, type WeaponSpec } from './weapons.ts';
 
 const DT = TICK_DT;
 const OWL_MASS = 2;
@@ -53,6 +53,8 @@ export interface Held {
   id: WeaponId;
   charges: number;
   mut: Mutation;
+  /** Server tick. Only the holder can finish a reload. Dropping a magazine preserves its rounds, never this timer. */
+  reloadAt?: number;
 }
 
 export interface FighterStats {
@@ -553,6 +555,10 @@ export class ChaosWorld {
       if (f.dead <= 0) this.respawn(f);
       return;
     }
+    if (f.hand?.reloadAt !== undefined && this.tick >= f.hand.reloadAt) {
+      f.hand.charges = AURUM.magazine;
+      delete f.hand.reloadAt;
+    }
     f.safe = Math.max(0, f.safe - DT);
     f.grit = Math.max(0, f.grit - DT);
     f.cool = Math.max(0, f.cool - DT);
@@ -662,6 +668,9 @@ export class ChaosWorld {
       else if (pressed & BUTTON.interact) this.tricks.release(f);
       return;
     }
+    const refill = this.rules.arcade && f.hand?.id === 'aurum' && (pressed & BUTTON.reload);
+    if (refill && !f.swing) this.reload(f.hand!);
+    if (f.hand?.reloadAt !== undefined) buttons &= ~BUTTON.attack;
     // With something in hand you swing it, wherever you are. With nothing, you have yourself.
     if (!this.rules.arcade && !f.hand && height(f.body) > HIGH && f.cool <= 0 && f.flop === NOBODY && pressed & BUTTON.attack && this.tricks.flop(f)) return;
     if (f.flop !== NOBODY) return this.washer.drop(f);
@@ -672,12 +681,14 @@ export class ChaosWorld {
         const alt = f.swing.alt;
         f.swing = null;
         this.act(f, alt);
+        // R during the one-tick rifle windup still counts. Finish that shot first.
+        if (refill && f.hand?.id === 'aurum') this.reload(f.hand);
       }
     } else if (f.cool <= 0 && f.press <= 0) {
       const w = this.wielded(f);
       const alt = (pressed & BUTTON.alt) !== 0 && w.secondary !== null && w.secondary !== 'pump' && w.secondary !== 'shelter' && w.secondary !== 'scope' && w.secondary !== 'suck';
       // One left is not enough rope. It is enough water.
-      const short = f.hand !== null && f.hand.charges < (w.costs ?? 1);
+      const short = !this.rules.arcade && f.hand !== null && f.hand.charges < (w.costs ?? 1);
       if (alt || (buttons & BUTTON.attack && !short && w.primary !== 'charge' && w.primary !== 'draw')) {
         f.swing = { left: alt ? 0.08 : w.windup, alt };
         f.cool = w.windup + w.cooldown;
@@ -858,8 +869,20 @@ export class ChaosWorld {
     return this.inArc(f, t.x, t.y, t.spec.radius, range, arc);
   }
 
+  private reload(h: Held): void {
+    if (h.charges < AURUM.magazine && h.reloadAt === undefined) h.reloadAt = this.tick + secs(AURUM.reload);
+  }
+
   useUp(f: Fighter, n = 1): void {
-    if (!f.hand || (f.hand.charges -= n) > 0) return;
+    if (!f.hand) return;
+    if (this.rules.arcade) {
+      if (f.hand.id === 'aurum') {
+        f.hand.charges = Math.max(0, f.hand.charges - n);
+        if (!f.hand.charges) this.reload(f.hand);
+      }
+      return;
+    }
+    if ((f.hand.charges -= n) > 0) return;
     this.emit({ k: 'fx', id: 'snap', x: c100(f.body.x), y: c100(f.body.y) });
     f.hand = null;
   }
@@ -903,15 +926,14 @@ export class ChaosWorld {
         t.flight = 1.5;
         t.slant = this.tricks.pitch(f, v, 0) ?? 0;
         t.bounces = this.chaos.ricochets;
-        t.charges = f.hand.charges - 1;
-        if (n > 1 && i > 0) t.charges = 0;
+        // A thrown FFA bat or pan is a live projectile, never a second pickup.
+        t.charges = this.rules.arcade || i > 0 ? 0 : f.hand.charges - 1;
         t.ttl = this.supply.waits(f.hand.id);
       }
       this.emit({ k: 'toss', p: f.slot, w: weaponCode(w.id as WeaponId), id: t.id });
     }
-    // A duck leaves the stack; anything else leaves your hand.
     if (w.primary === 'lob') this.useUp(f);
-    else f.hand = null;
+    else if (!this.rules.arcade) f.hand = null;
   }
 
   private pressButton(f: Fighter): void {
@@ -984,6 +1006,7 @@ export class ChaosWorld {
     } else {
       this.unhand(f);
       f.hand = next;
+      if (next.id === 'aurum' && !next.charges) this.reload(next);
       f.cool = Math.max(f.cool, FITTING);
       // Still holding the button down from the last one.
       f.stale = !!last && (f.buttons & BUTTON.attack) !== 0;
@@ -1583,6 +1606,7 @@ export class ChaosWorld {
 
   private stepThing(t: Thing): void {
     if (!this.things.has(t.id)) return;
+    if (this.rules.arcade && t.flight <= 0 && !t.charges && t.spec.weapon && weapon(t.spec.weapon).secondary === 'throw') return this.retire(t);
     if (t.alarm > 0) this.block.wail(t);
     if (t.held >= 0) this.tricks.ride(t);
     if (t.kind === 'chopper') return;
@@ -2631,7 +2655,9 @@ export class ChaosWorld {
       const n = f.hand?.charges ?? 0;
       q.push([
         f.slot, c100(b.z), c100(b.vz), Math.max(0, Math.round(f.hp)), weaponCode(f.hand?.id), Number.isFinite(n) ? n : 0, f.item ? weaponCode(f.item.id) * 10 + f.item.charges : 0,
-        c100(f.aim), status, Math.round(f.dead * 1000), f.carry, packAir(b), ...(f.guard > 0 ? ([f.aboard, Math.ceil(f.guard)] as const) : f.aboard >= 0 ? ([f.aboard] as const) : ([] as const)),
+        c100(f.aim), status, Math.round(f.dead * 1000), f.carry, packAir(b), ...(f.hand?.reloadAt !== undefined
+          ? ([f.aboard, Math.ceil(f.guard), f.hand.reloadAt - this.tick] as const)
+          : f.guard > 0 ? ([f.aboard, Math.ceil(f.guard)] as const) : f.aboard >= 0 ? ([f.aboard] as const) : ([] as const)),
       ]);
     }
     const snap: RoundSnapshot = { p, q };

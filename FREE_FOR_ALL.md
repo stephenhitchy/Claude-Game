@@ -20,7 +20,9 @@ The main mode from here on: everybody against everybody, first to a number of el
 | An assist | Counted, not scored | 40 damage or a real shove in the last few seconds | |
 | Tied at the end | Sudden death between the leaders | Next point wins, up to 60 s, then it is shared | |
 
-**Mine, not his**: the bare wing, 1.6 times the ammunition, platforms and heals that come back faster in a full room and slower in an empty one, Zero Hour left out, the 60 seconds, and what counts as an assist. All in `src/shared/sim/ffa/rules.ts`.
+**Weapons, updated 28 December 2026.** Keep your primary until you swap or die. Only the Rare Aurum has to reload. Its 32 rounds refill in two seconds, automatically on empty or on R, with unlimited reserves. Consumables still have limited uses. See [COMBAT_C2.md](COMBAT_C2.md).
+
+The bare wing, resupply timing, exclusion of Zero Hour, tiebreak length and assist rules remain in `src/shared/sim/ffa/rules.ts`.
 
 ## What the old mode does that this one does not
 

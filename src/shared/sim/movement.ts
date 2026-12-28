@@ -171,7 +171,7 @@ export interface Input {
   /** How far in the past this player sees others, ms. Capped by the server. */
   lag?: number;
 }
-export const BUTTON = { attack: 1, alt: 2, interact: 4, item: 8, taunt: 16, jump: 32 } as const;
+export const BUTTON = { attack: 1, alt: 2, interact: 4, item: 8, taunt: 16, jump: 32, reload: 64 } as const;
 
 /** What the street is like right now. Client and server must agree on it. */
 export interface MoveEnv {

@@ -4,10 +4,10 @@ import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TAKE } from '../../src/shared/sim/chaos/reach.ts';
 import { LIMITS } from '../../src/shared/sim/chaos/settings.ts';
 import { thingSpec, type ThingKind } from '../../src/shared/sim/chaos/things.ts';
-import { type Mutation, weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { AURUM, type Mutation, weapon, type WeaponId, WEAPON_IDS } from '../../src/shared/sim/chaos/weapons.ts';
 import type { Fighter, Thing } from '../../src/shared/sim/chaos/world.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
-import { ROSTER, trialRules } from '../../src/shared/sim/ffa/trials.ts';
+import { POWER, ROSTER, trialRules } from '../../src/shared/sim/ffa/trials.ts';
 import { BUTTON, type Input } from '../../src/shared/sim/movement.ts';
 import type { RoundEvent, ThingRow } from '../../src/shared/sim/round.ts';
 import { Street } from '../helpers/street.ts';
@@ -16,7 +16,8 @@ import { Street } from '../helpers/street.ts';
  * The owner's first playtest, as tests: E, what it leaves behind, and what a finger already on the trigger means. Everything
  * here is a real free-for-all match on Dead Letter with C1's Well trial, one input a tick, the way a room plays it.
  */
-const { attack, interact } = BUTTON;
+const { attack, interact, reload } = BUTTON;
+const lance = weapon('lance').charges;
 type Act = Partial<Input>;
 
 class Match {
@@ -88,17 +89,17 @@ describe('the Sunlance on the gold platform (reproduced on 2ebcfcb, where these 
     test(`E from ${dx} tiles to the side takes it, full, and leaves the bat`, () => {
       const m = beside(dx).tap();
       const f = m.owl();
-      assert.deepEqual([f.hand?.id, f.hand?.charges, f.carry], ['lance', 5, -1]);
+      assert.deepEqual([f.hand?.id, f.hand?.charges, f.carry], ['lance', lance, -1]);
       const [bat, ...more] = m.lying();
       assert.equal(more.length, 0);
       assert.deepEqual([bat?.spec.weapon, bat?.charges], ['bat', 5]);
     });
   }
   for (const n of [0, 1, 2, 3, 4, 5]) {
-    test(`fire pressed ${n} ${n === 1 ? 'tick' : 'ticks'} after E, and held, is one beam and one charge`, () => {
+    test(`fire pressed ${n} ${n === 1 ? 'tick' : 'ticks'} after E, and held, is one beam without consuming the weapon`, () => {
       const m = beside(0.65).run(150, (i) => ({ 0: { buttons: (i < 2 ? interact : 0) | (i >= n ? attack : 0) } }));
       assert.equal(m.beams(), 1);
-      assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges], ['lance', 4]);
+      assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges], ['lance', lance]);
     });
   }
 });
@@ -133,17 +134,17 @@ describe('a finger on the trigger', () => {
     const two = fired(next, 120, () => attack);
     assert.ok(one >= 0 && two + 5 >= Math.round(weapon('lance').cooldown * 30) + windup - 1, `${two + 5} ticks between the two`);
     next.run(120, () => ({ 0: { buttons: attack } }));
-    assert.deepEqual([next.beams(), next.owl().hand?.charges], [2, 3]);
+    assert.deepEqual([next.beams(), next.owl().hand?.charges], [2, lance]);
   });
   test('letting go calls it off, before it has started and after', () => {
     for (const until of [4, 9, 16]) {
       const m = beside(0.65).run(120, (i) => ({ 0: { buttons: (i < 2 ? interact : 0) | (i >= 2 && i < until ? attack : 0) } }));
-      assert.deepEqual([m.beams(), m.owl().hand?.charges], [0, 5], `let go at ${until}`);
+      assert.deepEqual([m.beams(), m.owl().hand?.charges], [0, lance], `let go at ${until}`);
     }
   });
   test('held down since before the swap, it was for the bat, and does nothing until it is let go', () => {
     const m = beside(0.65).run(150, (i) => ({ 0: { buttons: attack | (i === 20 || i === 21 ? interact : 0) } }));
-    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges, m.beams()], ['lance', 5, 0]);
+    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges, m.beams()], ['lance', lance, 0]);
     m.run(80, (i) => ({ 0: { buttons: i < 2 ? 0 : attack } }));
     assert.equal(m.beams(), 1);
   });
@@ -296,8 +297,11 @@ describe('E is for weapons, all fourteen of them', () => {
     m.hold(0, 'bat', 5);
     m.run(5, () => ({ 0: { buttons: BUTTON.alt } }));
     const [bat] = m.lying('bat');
-    assert.ok(!m.owl().hand);
+    assert.equal(m.owl().hand?.id, 'bat');
     assert.ok(bat && bat.flight > 0 && bat.until === -1);
+    assert.equal(bat.charges, 0);
+    m.run(60);
+    assert.equal(m.lying('bat').length, 0, 'a throw cannot duplicate a bat');
   });
 });
 
@@ -389,7 +393,7 @@ describe('what is left behind', () => {
     const thrown = m.lying('bat')[0]!;
     m.run(TAKE.lasts * 30 + 30);
     assert.ok([...m.w.things.values()].some((t) => t.pad === 0), 'the gold platform');
-    assert.ok(m.lying('pan').length === 1 && m.w.things.has(thrown.id));
+    assert.ok(m.lying('pan').length === 1 && !m.w.things.has(thrown.id));
     const lit = beside(0.65, 'maul');
     lit.owl().hand = { id: 'duck', charges: 2, mut: 'none' };
     lit.tap();
@@ -432,10 +436,10 @@ describe('what is left behind', () => {
     assert.deepEqual([m.owl().hand?.id, m.owl().carry, bin.held], ['lance', -1, -1], 'twice in a fifth of a second');
     m.run(12);
     m.tap();
-    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges, m.lying('lance')[0]?.charges], ['bat', 5, 5]);
+    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges, m.lying('lance')[0]?.charges], ['bat', 5, lance]);
     m.run(12);
     m.tap();
-    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges], ['lance', 5]);
+    assert.deepEqual([m.owl().hand?.id, m.owl().hand?.charges], ['lance', lance]);
     // However long they go on, there are two weapons and not three.
     for (let i = 0; i < 9; i++) m.run(12).tap();
     assert.equal(m.lying().length + 1, 2);
@@ -471,10 +475,10 @@ describe('what is left behind', () => {
     m.run(TAKE.lasts * 30 + 2);
     assert.equal(m.lying().length, 0);
   });
-  test('the screen is told how many goes are in it, and how long it has', () => {
+  test('the server sends pickup state and the exact time left on dropped weapons', () => {
     const m = beside(0.65);
     const gold = m.m.snapshot(true).o!.find((r) => r[8] !== undefined)!;
-    assert.deepEqual([gold[8], gold.length], [5, 9], 'five in it, and nobody counting');
+    assert.deepEqual([gold[8], gold.length], [lance, 9], 'the platform has no expiry');
     m.tick({ 0: { buttons: interact } });
     const [bat] = m.lying();
     const row = m.rows.find((r) => r[0] === bat!.id)!;
@@ -496,5 +500,116 @@ describe('Mayhem is as it was', () => {
     assert.ok(bat.until === -1 && bat.ttl > 10 && !s.w.things.has(t.id));
     assert.equal(s.m.snapshot(true).ar, undefined);
     assert.ok(s.m.snapshot(true).o!.every((r) => r.length === 8));
+  });
+});
+
+describe('free-for-all ownership and the Aurum magazine', () => {
+  const shooting = () => ({ 0: { buttons: attack } });
+  function equipped(id: WeaponId, n = weapon(id).charges): Match {
+    const m = new Match(2);
+    m.w.supply.idle = true;
+    m.put(0, 8, 26);
+    m.hold(0, id, n);
+    return m;
+  }
+
+  test('all hand weapons except the rifle survive spending more than their old allowance', () => {
+    for (const id of WEAPON_IDS) {
+      if (id === 'wing' || id === 'aurum' || weapon(id).slot !== 'weapon') continue;
+      const m = equipped(id);
+      const held = m.owl().hand;
+      m.w.useUp(m.owl(), weapon(id).charges + 1);
+      assert.equal(m.owl().hand, held, id);
+      assert.equal(m.owl().hand?.charges, weapon(id).charges, id);
+    }
+    const m = equipped('magnum', 1).run(150, shooting);
+    assert.ok(m.owl().stats.swings > 1);
+    assert.equal(m.owl().hand?.id, 'magnum');
+    assert.ok(!m.events.some(e => e.k === 'fx' && e.id === 'snap'));
+  });
+
+  test('32 rounds, a two-second pause even with fire held, then another magazine', () => {
+    const m = equipped('aurum');
+    const f = m.owl();
+    for (let i = 0; i < 200 && !f.hand?.reloadAt; i++) m.tick(shooting());
+    assert.deepEqual([f.hand?.id, f.hand?.charges, f.stats.swings], ['aurum', 0, 32]);
+    assert.equal(f.hand?.reloadAt, m.w.tick + 60);
+    assert.equal(m.m.snapshot(true).q?.find(r => r[0] === 0)?.[14], 60);
+    m.run(59, i => ({ 0: { buttons: attack | (i % 2 ? reload : 0) } }));
+    assert.deepEqual([f.hand?.charges, f.stats.swings], [0, 32]);
+    m.tick(shooting());
+    assert.equal(f.hand?.charges, 32);
+    assert.equal(f.hand?.reloadAt, undefined);
+    m.tick(shooting());
+    assert.deepEqual([f.hand?.charges, f.stats.swings], [31, 33]);
+    m.run(200, shooting);
+    assert.ok(f.stats.swings > 64);
+  });
+
+  test('R tops up a partial magazine, even on the tick of the shot, and does nothing at full', () => {
+    const m = equipped('aurum');
+    const f = m.owl();
+    m.tick({ 0: { buttons: reload } });
+    assert.equal(f.hand?.reloadAt, undefined);
+    m.tick(shooting());
+    m.tick({ 0: { buttons: reload } });
+    assert.deepEqual([f.hand?.charges, f.hand?.reloadAt], [31, m.w.tick + 60]);
+    m.run(60, () => ({ 0: { buttons: reload } }));
+    assert.deepEqual([f.hand?.charges, f.hand?.reloadAt, f.stats.swings], [32, undefined, 1]);
+    const full = equipped('aurum', 9);
+    full.tick({ 0: { buttons: attack | reload } });
+    full.run(59, shooting);
+    assert.deepEqual([full.owl().hand?.charges, full.owl().stats.swings], [9, 0]);
+    full.tick();
+    assert.equal(full.owl().hand?.charges, AURUM.magazine);
+  });
+
+  test('a swap preserves an empty magazine, never transfers a timer or refills the replacement', () => {
+    const m = equipped('aurum', 1).run(3, shooting);
+    assert.ok(m.owl().hand?.reloadAt);
+    m.lay('magnum', 8.75, 26);
+    m.tap(0, 12);
+    assert.equal(m.lying('aurum')[0]?.charges, 0);
+    const f = m.put(1, 8, 27);
+    m.tap(1);
+    assert.deepEqual([f.hand?.id, f.hand?.charges], ['aurum', 0]);
+    assert.equal(f.hand?.reloadAt, m.w.tick + 59);
+    m.run(58);
+    assert.equal(f.hand?.charges, 0);
+    m.tick();
+    assert.deepEqual([f.hand?.charges, f.hand?.reloadAt], [32, undefined]);
+    assert.deepEqual(m.owl().hand, { id: 'magnum', charges: weapon('magnum').charges, mut: 'none' });
+  });
+
+  test('a death ends a reload and drops the rounds still in the rifle. Items are finite', () => {
+    const m = equipped('aurum', 7);
+    const f = m.owl();
+    m.hold(0, 'aegis', 1);
+    m.run(45, () => ({ 0: { buttons: BUTTON.item | reload } }));
+    assert.equal(f.item, null);
+    assert.ok(f.hand?.reloadAt);
+    m.w.hurt(f, { amount: 999, kind: 'slap', cause: -1, dx: 1, dy: 0, knock: 0, lift: 0, stun: 0, key: 'out' });
+    assert.equal(f.hand, null);
+    m.run(25);
+    assert.equal(m.lying('aurum')[0]?.charges, 7);
+    m.run(300);
+    assert.equal(f.hand, null);
+  });
+
+  test('the Rare Aurum uses ordinary platforms in the Well. Other modes still use up their guns', () => {
+    const m = new Match();
+    assert.equal(weapon('aurum').rarity, 'rare');
+    assert.deepEqual(POWER, ['lance', 'sniper', 'maul']);
+    assert.deepEqual([...m.w.rules.stock!.ordinary!, ...POWER].sort(), [...ROSTER].sort());
+    m.w.rules.off = WEAPON_IDS.filter(id => id !== 'aurum');
+    assert.equal(m.w.supply.pick(0, false), 'aurum');
+    assert.equal(m.w.supply.pick(2, true), null);
+    const rifle = m.w.supply.fill(m.w.supply.pads[1]!, 1, 'aurum')!;
+    assert.equal(rifle.charges, 32);
+    const old = new Street();
+    old.give(0, 'aurum');
+    old.owl(0).hand!.charges = 1;
+    old.run(0.25, () => ({ 0: { buttons: attack | reload } }));
+    assert.equal(old.owl(0).hand, null);
   });
 });

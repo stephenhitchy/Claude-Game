@@ -659,6 +659,7 @@ export class Tricks {
       o.clashed = world.tick;
     }
     world.emit({ k: 'fx', id: 'clash', x: c100((f.body.x + t.body.x) / 2), y: c100((f.body.y + t.body.y) / 2) });
+    if (world.rules.arcade) return true;
     const loser = world.rng() < 0.5 ? f : t;
     if (loser.hand && world.rng() < 0.4) {
       const h = loser.hand;

@@ -156,9 +156,10 @@ export class Rides {
     const v = (all[0]!.spec.castors ? RIDE.chair.launch : RIDE.launch) * world.chaos.projectileSpeed;
     all.forEach((t, i) => this.go(t, f.aim, v - i * 0.6));
     f.stats.swings++;
-    f.hand = null;
-    // Both wings free from here on.
-    f.cool = 0.12;
+    if (!world.rules.arcade) {
+      f.hand = null;
+      f.cool = 0.12;
+    }
     f.decision = all[0]!.spec.castors ? 'sitting down on the job' : 'getting into a shopping cart';
     this.board(f, all[0]!);
     this.tell('board', f, all[0]!, Math.round(v * 100));
@@ -175,7 +176,7 @@ export class Rides {
       Object.assign(t, { grace: 0.6, graceSlot: f.slot });
     });
     f.stats.swings++;
-    f.hand = null;
+    if (!world.rules.arcade) f.hand = null;
     f.decision = all[0]!.spec.castors ? 'calling a meeting' : 'returning a shopping cart';
     this.tell('shove', f, all[0]!, Math.round(v * 100));
   }

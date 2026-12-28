@@ -13,6 +13,7 @@ export const ACTIONS = {
   attack: { name: 'Attack', keys: ['Mouse0'] },
   alt: { name: 'Throw', keys: ['Mouse2'] },
   interact: { name: 'Take, swap, grab or put down', keys: ['KeyE'] },
+  reload: { name: 'Reload Aurum Rifle (free-for-all)', keys: ['KeyR'] },
   item: { name: 'Use item', keys: ['KeyQ'] },
   taunt: { name: 'Taunt', keys: ['KeyT'] },
   scores: { name: 'Scoreboard', keys: ['Tab'] },
@@ -37,7 +38,7 @@ export function bind(custom: Bindings, a: Action, code: string): Bindings {
 }
 
 /** Goes up when a default moves to another key. */
-export const KEYMAP = 2;
+export const KEYMAP = 3;
 /** Where jump and dash go when somebody has already given their new keys to something else. */
 const SPARE = { jump: ['Space', 'KeyF', 'KeyC', 'AltLeft', 'KeyV'], dash: ['ShiftLeft', 'KeyC', 'KeyF', 'ControlLeft', 'KeyX'] } as const;
 
@@ -51,13 +52,21 @@ export function rekey<T extends { keys?: Partial<Record<string, string[]>>; keym
   const keys: Bindings = {};
   for (const a of ACTION_IDS) if (Array.isArray(saved.keys?.[a])) keys[a] = saved.keys[a].filter((k) => typeof k === 'string');
   // Space, picked by hand for the thing Space already did, is not a choice about jumping.
-  if (keys.dash?.every((k) => k === 'Space')) delete keys.dash;
+  if ((saved.keymap ?? 0) < 2 && keys.dash?.every((k) => k === 'Space')) delete keys.dash;
   for (const a of ['jump', 'dash'] as const) {
     if (keys[a]?.length) continue;
     delete keys[a];
     const taken = new Set(ACTION_IDS.filter((o) => o !== a && (keys[o] || (o !== 'jump' && o !== 'dash'))).flatMap((o) => keysOf(o, keys)));
     if (!ACTIONS[a].keys.some((k) => taken.has(k))) continue;
     keys[a] = [SPARE[a].find((k) => !taken.has(k)) ?? SPARE[a][0]];
+  }
+  // Respect an older player's choice of R for any action, including one after reload in ACTION_IDS.
+  if (!keys.reload) {
+    const busy = new Set(ACTION_IDS.filter((a) => a !== 'reload').flatMap((a) => keysOf(a, keys)));
+    if (busy.has('KeyR')) {
+      const free = ['KeyF', 'KeyC', 'KeyV', 'KeyG', 'KeyB', 'KeyN', 'KeyH', 'KeyZ'].find((k) => !busy.has(k));
+      keys.reload = free ? [free] : [];
+    }
   }
   return { ...saved, keys, keymap: KEYMAP };
 }

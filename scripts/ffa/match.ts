@@ -7,7 +7,7 @@ import { weapon, weaponFromCode, WEAPONS, type WeaponId } from '../../src/shared
 import type { Blow, Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { Hunter } from '../../src/shared/sim/ffa/hunter.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
-import { ROSTER_OFF, TRIALS, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
+import { POWER, ROSTER_OFF, TRIALS, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundSnapshot } from '../../src/shared/sim/round.ts';
 import { EYES, sees } from '../../src/shared/sim/sight.ts';
@@ -36,7 +36,7 @@ export interface Setup {
   map?: MapId;
   rules?: Partial<CombatRules>;
 }
-export interface Equip { w: WeaponId; slot: number; from: number; secs: number; good: boolean; dealt: number; own: number; hits: number; kills: number; env: number; full: number; left: number; end: 'empty' | 'swapped' | 'thrown' | 'died' | 'over' }
+export interface Equip { w: WeaponId; slot: number; from: number; secs: number; good: boolean; dealt: number; own: number; hits: number; kills: number; env: number; attacks: number; full: number; left: number; end: 'empty' | 'swapped' | 'thrown' | 'died' | 'over' }
 /** What finished somebody: the weapon behind it, and whether it was the weapon that did it or what the weapon led to. */
 export interface Out { t: number; by: number; p: number; what: string; via: string; w: WeaponId | null; direct: boolean; life: number; room: string; power: boolean;
   /** Seconds since they were last nearly whole, which is how long they had to do something about it. */
@@ -100,7 +100,7 @@ export function play(o: Setup): Row {
     }
     return { w: null, direct: false };
   };
-  const inHand: Array<{ ref: object | null; at: Equip | null; had: number }> = Array.from({ length: players }, () => ({ ref: null, at: null, had: 0 }));
+  const inHand: Array<{ ref: object | null; at: Equip | null; swings: number; had: number }> = Array.from({ length: players }, () => ({ ref: null, at: null, swings: 0, had: 0 }));
   /** Whatever they did with it, for as long as it can still be said to be that weapon's doing. */
   const lately = (slot: number, w: WeaponId): Equip | undefined => (inHand[slot]!.at?.w === w ? inHand[slot]!.at! : row.equips.findLast((e) => e.slot === slot && e.w === w && now() - e.from - e.secs < 8));
   const open = new Map<string, { /** Who struck first, and whom. */ a: number; b: number; from: number; last: number; to: [number, number] }>();
@@ -166,7 +166,7 @@ export function play(o: Setup): Row {
     const by = r.by;
     const gun = r.via && r.via !== r.what && r.via in WEAPONS ? (r.via as WeaponId) : w;
     const plain = direct && how.kind !== 'wall' && how.kind !== 'edge' && r.what in WEAPONS && gun === w;
-    row.outs.push({ t: +now().toFixed(1), by, p: t.slot, what: r.what, via: r.via, w: gun, direct: plain, life: +(now() - born).toFixed(1), room: roomAt(rooms, t.body.x, t.body.y, Math.max(0, t.body.z)), power: by >= 0 && ['lance', 'sniper', 'aurum', 'maul'].includes(armed[by] ?? ''), had: +(now() - whole[t.slot]!).toFixed(2) });
+    row.outs.push({ t: +now().toFixed(1), by, p: t.slot, what: r.what, via: r.via, w: gun, direct: plain, life: +(now() - born).toFixed(1), room: roomAt(rooms, t.body.x, t.body.y, Math.max(0, t.body.z)), power: by >= 0 && POWER.some((id) => id === armed[by]), had: +(now() - whole[t.slot]!).toFixed(2) });
     if (r.what === 'load' && load) load.killed++;
     row.order[t.slot] += 'd';
     if (by >= 0 && by !== t.slot) {
@@ -235,6 +235,10 @@ export function play(o: Setup): Row {
     }
     for (const f of world.fighters.values()) {
       const h = inHand[f.slot]!;
+      // Count completed attacks (including misses) against the weapon held at the start of the tick.
+      // Ammo deltas would miss every unlimited attack and go negative when a rifle reloads.
+      if (h.at) h.at.attacks += Math.max(0, f.stats.swings - h.swings);
+      h.swings = f.stats.swings;
       if (f.hand !== h.ref) {
         if (h.at) {
           Object.assign(h.at, { secs: +(t - h.at.from).toFixed(1), left: h.had, end: f.dead > 0 ? 'died' : f.hand ? 'swapped' : h.had > (weapon(h.at.w).costs ?? 1) ? 'thrown' : 'empty' });
@@ -243,7 +247,7 @@ export function play(o: Setup): Row {
         }
         h.ref = f.hand;
         const good = before[0]! >= 0 && world.supply.pads[0]!.thing < 0 && Math.hypot(f.body.x - map.pads[0]![0], f.body.y - map.pads[0]![1]) < 1.4;
-        h.at = f.hand ? { w: f.hand.id, slot: f.slot, from: t, secs: 0, good, dealt: 0, own: 0, hits: 0, kills: 0, env: 0, full: f.hand.charges, left: 0, end: 'over' } : null;
+        h.at = f.hand ? { w: f.hand.id, slot: f.slot, from: t, secs: 0, good, dealt: 0, own: 0, hits: 0, kills: 0, env: 0, attacks: 0, full: f.hand.charges, left: 0, end: 'over' } : null;
       }
       if (f.hand) h.had = f.hand.charges;
       if (f.dead > 0 || f.plunge > 0) continue;

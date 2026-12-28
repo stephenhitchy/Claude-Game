@@ -171,5 +171,7 @@ describe('the lab', () => {
     assert.equal(r.outs.filter((o) => o.by >= 0 && o.by !== o.p).length, [...r.order.join('')].filter((k) => k === 'k').length);
     assert.equal(r.scores.reduce((x, y) => x + y, 0), r.outs.reduce((n, o) => n + (o.by >= 0 && o.by !== o.p ? 1 : -1), 0));
     assert.ok(r.bare <= r.alive);
+    assert.ok(r.equips.some(e => e.attacks > 0));
+    assert.ok(r.equips.every(e => Number.isInteger(e.attacks) && e.attacks >= 0));
   });
 });

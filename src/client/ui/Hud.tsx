@@ -1,9 +1,10 @@
+import { TICK_HZ } from '../../shared/constants.ts';
 import { useEffect, useRef, useState } from 'react';
 import { colorHex } from '../../shared/looks.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { KillEvent, RoundEvent } from '../../shared/sim/round.ts';
 import { phrase } from '../../shared/sim/chaos/words.ts';
-import { RARITY, weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
+import { AURUM, RARITY, weapon, WEAPONS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { LAST_CALL_SECONDS } from '../../shared/sim/lastSlice.ts';
 import { VAN_PHASE } from '../../shared/sim/chaos/van.ts';
 import { MAPS } from '../../shared/sim/chaos/maps.ts';
@@ -229,7 +230,7 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
   const pocket = useRef<HTMLDivElement | null>(null);
   const spells = useRef(new Map<string, number>());
   const bars = useRef<HTMLUListElement | null>(null);
-  const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; item: WeaponId | null; itemCharges: number }>({ weapon: null, charges: 0, item: null, itemCharges: 0 });
+  const [kit, setKit] = useState<{ weapon: WeaponId | null; charges: number; reloading: boolean; item: WeaponId | null; itemCharges: number }>({ weapon: null, charges: 0, reloading: false, item: null, itemCharges: 0 });
   const [gain, setGain] = useState<{ id: number; n: number } | null>(null);
   const [got, setGot] = useState<{ n: number; id: WeaponId; first: boolean } | null>(null);
   const [load, setLoad] = useState<string | null>(null);
@@ -292,7 +293,8 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
       el?.classList.toggle('ready', k === 0);
     };
     wait(dash.current, Math.max(0, Math.min(1, o.cool)));
-    wait(hands.current, o.dead > 0 ? 0 : game.recovery);
+    const reloading = (o.reloadTicks ?? 0) / (AURUM.reload * TICK_HZ);
+    wait(hands.current, o.dead > 0 ? 0 : reloading || game.recovery);
     const now = performance.now();
     if (o.itemCharges < used.current.n && o.item) used.current = { n: o.itemCharges, at: now, lasts: weapon(o.item).cooldown * 1000 };
     used.current.n = o.itemCharges;
@@ -311,10 +313,12 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
     const over = o.carry !== undefined && o.carry >= 0 ? (game.things.kindOf(o.carry) ?? null) : null;
     if (over !== load) setLoad(over);
     if (!!o.seated !== inIt) setInIt(!!o.seated);
-    if (o.weapon !== kit.weapon || o.charges !== kit.charges || o.item !== kit.item || o.itemCharges !== kit.itemCharges) setKit({ weapon: o.weapon, charges: o.charges, item: o.item, itemCharges: o.itemCharges });
+    if (o.weapon !== kit.weapon || o.charges !== kit.charges || !!o.reloadTicks !== kit.reloading || o.item !== kit.item || o.itemCharges !== kit.itemCharges) setKit({ weapon: o.weapon, charges: o.charges, reloading: !!o.reloadTicks, item: o.item, itemCharges: o.itemCharges });
   });
   const hand: WeaponId = kit.weapon ?? 'wing';
   const w = weapon(hand);
+  const rifle = room.settings.mode === 'ffa' && hand === 'aurum';
+  const endless = room.settings.mode === 'ffa' && hand !== 'wing' && !rifle;
   const you = useApp((s) => s.you);
   const loose = useApp((s) => s.loose);
   const look = room.players.find((p) => p.id === you)?.look ?? { color: 'slate', hat: 'none', bird: 'mochi' };
@@ -369,7 +373,8 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
           <div className="arms-name">
             <strong style={load || hand === 'wing' ? undefined : { color: RARITY[w.rarity].color }}>{load ? phrase(load).replace(/^(a|an|the) /, '').replace(/^./, (c) => c.toUpperCase()) : hand === 'wing' ? 'Bare wing' : w.name}</strong>
             <span>
-              <kbd>{prompt('attack', pad)}</kbd> {load ? 'throw' : (VERB[hand] ?? VERB[w.primary] ?? 'use')}
+              {rifle && kit.reloading && !load ? <span role="status">Reloading…</span> : <><kbd>{prompt('attack', pad)}</kbd> {load ? 'throw' : (VERB[hand] ?? VERB[w.primary] ?? 'use')}</>}
+              {rifle && !kit.reloading && !load ? <> <kbd>{prompt('reload', pad)}</kbd> reload</> : null}
               {load || hand === 'wing' ? (
                 <>
                   {' '}
@@ -405,9 +410,9 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
           {/* A new one for every weapon, so that it lands every time. */}
           <div ref={hands} key={hand} className="disc disc-hand disc-in" style={hand === 'wing' ? undefined : { '--c': RARITY[w.rarity].color }}>
             <i className="sweep" />
-            <Pips n={hand === 'wing' ? 0 : kit.charges} of={w.charges ?? kit.charges} />
+            {!endless && <Pips n={hand === 'wing' ? 0 : kit.charges} of={w.charges ?? kit.charges} />}
             {hand === 'wing' ? <Fist /> : <Gear id={hand} size={94} charges={kit.charges} />}
-            {hand !== 'wing' && kit.charges > 0 && (w.charges ?? 0) > 1 ? <em>{kit.charges}</em> : null}
+            {endless ? <em aria-label="Unlimited uses">∞</em> : rifle || (hand !== 'wing' && kit.charges > 0 && (w.charges ?? 0) > 1) ? <em>{kit.charges}</em> : null}
           </div>
         </div>
       </div>
@@ -418,8 +423,9 @@ function Kit({ room, out }: { room: RoomView; out: boolean }) {
 /** What is in it, in the words for that kind of thing. */
 const uses = (id: WeaponId, n: number): string => {
   const w = weapon(id);
-  const what = w.slot === 'item' ? 'use' : w.primary === 'charge' ? 'charge' : w.primary === 'draw' ? 'arrow' : w.primary === 'shoot' ? 'shot' : w.primary === 'swing' ? 'hit' : 'use';
-  return n === 1 ? `last ${what}` : `${n} ${what}s`;
+  if (w.slot === 'item') return n === 1 ? 'last use' : `${n} uses`;
+  if (id === 'aurum') return `${n}/${AURUM.magazine} · unlimited reserve`;
+  return 'Unlimited uses';
 };
 /**
  * What E is about to do, over whatever the server is about to be asked. Named by the same rule that decides it, so there is no
@@ -437,7 +443,7 @@ function Reach({ pad }: { pad: boolean }) {
   if (!offer) return null;
   const w = weapon(offer.id);
   return (
-    <p className="reach" data-testid="reach" data-weapon={offer.id} data-uses={offer.uses} style={{ '--c': RARITY[w.rarity].color }}>
+    <p className="reach" data-testid="reach" data-weapon={offer.id} data-uses={w.slot === 'weapon' && offer.id !== 'aurum' ? 'unlimited' : offer.uses} style={{ '--c': RARITY[w.rarity].color }}>
       <kbd>{prompt('interact', pad)}</kbd>
       <span>
         {offer.instead ? <>swap {weapon(offer.instead).name} for</> : 'take'} <strong>{offer.giant ? `Giant ${w.name}` : w.name}</strong>
@@ -734,7 +740,7 @@ function Countdown({ room, tv, mayhem }: { room: RoomView; tv: boolean; mayhem: 
             {key('up')} {key('left')} {key('down')} {key('right')} run{mayhem ? <>, {key('jump')} jump, again to flap, hold it to glide</> : null}, {key('dash')} dash{room.settings.mode === 'ffa' ? ', once more in the air' : null}
             {mayhem ? (
               <>
-                , mouse {behind ? 'looks round' : 'aims'}, {key('attack')} attack, {key('alt')} throw, {key('interact')} {room.settings.mode === 'ffa' ? 'take or swap a weapon, or grab anything loose' : 'grab anything loose'}, {key('item')} use item
+                , mouse {behind ? 'looks round' : 'aims'}, {key('attack')} attack, {key('alt')} throw, {key('interact')} {room.settings.mode === 'ffa' ? 'take or swap a weapon, or grab anything loose' : 'grab anything loose'}, {key('item')} use item{room.settings.mode === 'ffa' ? <>, {key('reload')} reload rifle</> : null}
               </>
             ) : null}
           </p>

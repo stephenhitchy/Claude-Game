@@ -3,7 +3,7 @@ import { expect, test, type Page } from 'playwright/test';
 import { type GameServer, startServer } from '../../src/server/app.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { TAKE } from '../../src/shared/sim/chaos/reach.ts';
-import { weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { AURUM, weapon, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { KEYMAP } from '../../src/client/keymap.ts';
 import type { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
@@ -40,9 +40,9 @@ function put(slot: number, x: number, y: number): Fighter {
 }
 const lying = () => [...match().world.things.values()].filter((t) => t.spec.weapon && t.pad < 0);
 /** What this screen says its owl is holding. */
-const shown = async (page: Page) => [await page.locator('.arms-name strong').textContent(), Number((await page.locator('.disc-hand em').count()) ? await page.locator('.disc-hand em').textContent() : 1)];
+const shown = async (page: Page) => [await page.locator('.arms-name strong').textContent(), await page.locator('.disc-hand em').textContent()];
 const agrees = (page: Page, slot: number) =>
-  expect.poll(async () => JSON.stringify(await shown(page)), { message: 'the screen and the server agree about what is in their wings' }).toBe(JSON.stringify([weapon(owl(slot).hand!.id).name, owl(slot).hand!.charges]));
+  expect.poll(async () => JSON.stringify(await shown(page)), { message: 'the screen and the server agree about what is in their wings' }).toBe(JSON.stringify([weapon(owl(slot).hand!.id).name, owl(slot).hand!.id === 'aurum' ? String(owl(slot).hand!.charges) : '∞']));
 
 test('two browsers contest a pickup, swap a used weapon, fire at once, watch what is left expire, and play again', async ({ browser }) => {
   const at = { baseURL: `http://localhost:${PORT}`, viewport: { width: 1366, height: 768 } };
@@ -71,7 +71,7 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   for (const [i, p] of pages.entries()) {
     const words = p.getByTestId('reach');
     await expect(words).toContainText('Sunlance');
-    await expect(words).toContainText(`${full} charges`);
+    await expect(words).toContainText('Unlimited uses');
     await expect(words).toContainText(i ? 'swap Frying Pan for' : 'swap Baseball Bat for');
     await expect(words.locator('kbd')).toHaveText(i ? 'F' : 'E');
     // Looking away from each other, so that nobody is in anybody's way.
@@ -79,6 +79,7 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
     await agrees(p, i);
   }
 
+  const swings = [owl(0).stats.swings, owl(1).stats.swings];
   /* E on both at once, and the trigger straight after it, held down. */
   await Promise.all(pages.map(async (p, i) => {
     await p.keyboard.press(take[i]!);
@@ -90,9 +91,10 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   const left: WeaponId = won ? 'pan' : 'bat';
   expect(owl(lost).hand!.id, 'and the other one still has theirs').toBe(won ? 'bat' : 'pan');
   expect([owl(0).carry, owl(1).carry], 'nobody is carrying anything about').toEqual([-1, -1]);
-  await expect.poll(() => owl(won).hand?.charges, { message: 'the press that came straight after E is a beam', timeout: 8000 }).toBe(full - 1);
+  await expect.poll(() => owl(won).stats.swings, { message: 'the press that came straight after E is a beam', timeout: 8000 }).toBe(swings[won]! + 1);
   await pages[won]!.waitForTimeout(1500);
-  expect(owl(won).hand!.charges, 'one hold, one beam').toBe(full - 1);
+  expect(owl(won).stats.swings, 'one hold, one beam').toBe(swings[won]! + 1);
+  expect(owl(won).hand!.charges).toBe(full);
   for (const p of pages) await p.mouse.up();
   await agrees(pages[won]!, won);
   await agrees(pages[lost]!, lost);
@@ -110,7 +112,7 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   expect(lying().map((t) => [t.spec.weapon, t.charges])).toEqual([[left, 2]]);
   const words = pages[lost]!.getByTestId('reach');
   await expect(words).toHaveAttribute('data-weapon', left);
-  await expect(words).toHaveAttribute('data-uses', '2');
+  await expect(words).toHaveAttribute('data-uses', 'unlimited');
   await pages[lost]!.keyboard.press(take[lost]!);
   await expect.poll(() => [owl(lost).hand?.id, owl(lost).hand?.charges], { message: 'the enemy has it now' }).toEqual([left, 2]);
   await agrees(pages[lost]!, lost);
@@ -159,4 +161,26 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   await pages[0]!.keyboard.press('KeyE');
   await expect.poll(() => owl(0).hand?.id).toBe('sniper');
   await agrees(pages[0]!, 0);
+
+  // Start with two rounds so the test crosses both reload paths in a few seconds.
+  const host = pages[0]!;
+  for (const t of lying()) match().world.remove(t);
+  match().world.spawn('aurum', 9.05, 26, f.body.z, -1)!.charges = 2;
+  await expect(host.getByTestId('reach')).toContainText('2/32');
+  await expect.poll(() => match().world.tick - f.took).toBeGreaterThan(12);
+  await host.keyboard.press('KeyE');
+  await expect.poll(() => f.hand?.id).toBe('aurum');
+  await agrees(host, 0);
+  await host.mouse.down();
+  await expect(host.locator('.arms-name')).toContainText('Reloading');
+  await expect(host.locator('.disc-hand em')).toHaveText('0');
+  await expect.poll(() => f.hand?.charges, { intervals: [50] }).toBeGreaterThan(0);
+  await host.mouse.up();
+  await expect.poll(() => f.hand!.charges).toBeLessThan(AURUM.magazine);
+  await agrees(host, 0);
+  await host.keyboard.press('KeyR');
+  await expect(host.locator('.arms-name')).toContainText('Reloading');
+  await expect(host.locator('.disc-hand em')).toHaveText(String(AURUM.magazine));
+  await expect(host.locator('.arms-name')).not.toContainText('Reloading');
+  await agrees(host, 0);
 });

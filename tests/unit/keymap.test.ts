@@ -40,3 +40,12 @@ test('it happens once, and survives nonsense', () => {
   const swapped = bind(after({}), 'dash', 'Space');
   assert.equal(does('Space', swapped), 'dash');
 });
+
+test('R reloads unless the player already picked R for something else', () => {
+  assert.equal(does('KeyR', {}), 'reload');
+  const keys = rekey({ keymap: 2, keys: { taunt: ['KeyR'], dash: ['Space'], jump: ['KeyF'] } })!.keys;
+  assert.equal(does('KeyR', keys), 'taunt');
+  assert.equal(does('Space', keys), 'dash');
+  assert.equal(does('KeyF', keys), 'jump');
+  assert.equal(does(keysOf('reload', keys)[0]!, keys), 'reload');
+});
