@@ -84,7 +84,7 @@ In the air, `movement.ts` cleared a dash the moment there was one, and `world.ts
 | Your screen against the server | The real client and the real match, 1, 4 and 8 ticks apart: the dash starts on the press, is never taken back, and is never more than 0.12 of a tile out (`arcade.test.ts`) |
 | Two people | Two separate browsers and the real server, real keys and a real mouse (`tests/e2e/hands.spec.ts`): both press E for one Sunlance; one gets it; fire held straight after is one beam; the other keeps what they had; one takes what the other put down, with what was in it; what nobody wants is gone in four seconds; a dash in the air; the end, and the same again after Play again. After each step the display and the server hold the same thing. **Where everybody stands was arranged.** In the flat view, because there is no graphics card here |
 | Over real sockets | One message in five missing: one swap, one beam, one charge, and a held jump is still a glide (`tests/integration/hands.test.ts`) |
-| The rest | On 28 December 2026: types clean, all 998 unit and network tests, the production build, and every browser test: 39 passed, 2 skipped as they always are (phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest |
+| The rest | On 28 December 2026: types clean, all 998 unit and network tests (71 more than C1), the production build, and every browser test: 39 passed, 2 skipped as they always are (phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest |
 
 ### What it did to matches
 

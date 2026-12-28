@@ -374,7 +374,7 @@ For ChatGPT: twelve moments with when, how many layers and what outranks what, i
 
 ## Checks
 
-On this branch, 27 December 2026: types clean, 1,062 unit and network tests, the production build, and every browser test (38 passed, 2 skipped as they always are: phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest by itself. One browser test failed once while the lab was using the whole machine, and passed when it was run again on its own machine time. **None of it had a graphics card, speakers, or people.**
+On this branch, 27 December 2026: types clean, 927 unit and network tests (this page said 1,062 at first, which had counted the 135 groups they are in as well), the production build, and every browser test (38 passed, 2 skipped as they always are: phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest by itself. One browser test failed once while the lab was using the whole machine, and passed when it was run again on its own machine time. **None of it had a graphics card, speakers, or people.**
 
 ## When people play it
 
