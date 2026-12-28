@@ -31,6 +31,8 @@ const [scale, fps] = [Number(opt.scale ?? 0.75), Number(opt.fps ?? 30)];
 interface Hands { keys: string[]; mouse?: boolean; yaw: number; pitch?: number }
 interface Scene {
   seconds: number;
+  /** How many ticks after a parcel goes past the same place it starts, so that none of them is in front of the camera when it matters. */
+  phase?: number;
   /** Slot 0 is the browser. Everybody else is on the end of a wire. */
   players: string[];
   set(w: ChaosWorld, put: (slot: number, x: number, y: number) => Fighter): void;
@@ -50,8 +52,9 @@ const SCENES: Record<string, () => Scene> = {
     let hopped = -1;
     let fired = -1;
     let swung = -1;
+    let seen = -1;
     return {
-      seconds: 6.6, players: ['Stephen', 'Priya', 'Turbo', 'Mabel'],
+      seconds: 6.6, phase: 26, players: ['Stephen', 'Priya', 'Turbo', 'Mabel'],
       set(w, put) {
         // An arm's length and a bit to the side of the gold platform, which used to be too far.
         give(put(0, 18.62, 14.85), 'bat', 5);
@@ -70,11 +73,12 @@ const SCENES: Record<string, () => Scene> = {
         const mouse = t >= 1.42 && (fired < 0 || t < fired + 0.2);
         // Back out of the way, a little to the left, still looking the same way.
         if (fired >= 0 && t > fired + 0.35 && hopped < 0) {
-          if (me.body.x < 21.2) keys.push('KeyS');
+          if (me.body.x < 20.5) keys.push('KeyS');
           if (me.body.y < 15.3) keys.push('KeyA');
         }
-        const near = Math.hypot(turbo.body.x - me.body.x, turbo.body.y - me.body.y);
-        if (hopped < 0 && turbo.hand && near < 3.25) hopped = t;
+        // He has it, and he is coming.
+        if (seen < 0 && turbo.hand) seen = t;
+        if (hopped < 0 && seen >= 0 && t >= seen + 0.32) hopped = t;
         if (hopped >= 0 && t < hopped + 0.75) keys.push('KeyD');
         if (hopped >= 0 && t < hopped + 0.1) keys.push('Space');
         if (hopped >= 0 && t >= hopped + 0.2 && t < hopped + 0.28) keys.push('ShiftLeft');
@@ -116,7 +120,7 @@ SCENES.fade = () => ({
     const t = w.spawn('sniper', 8.6, 26.3, w.fighters.get(0)!.body.z, -1)!;
     t.charges = 3;
   },
-  you: (t) => ({ keys: t >= 0.3 && t < 0.4 ? ['KeyE'] : t > 0.5 && t < 0.85 ? ['KeyS'] : [], yaw: 0, pitch: 24 }),
+  you: (t) => ({ keys: t >= 0.3 && t < 0.4 ? ['KeyE'] : t > 0.5 && t < 0.85 ? ['KeyS', 'KeyD'] : [], yaw: 0, pitch: 24 }),
   them: () => ({}),
 });
 const scene = SCENES[name]!();
@@ -134,6 +138,7 @@ const say = (f: Fighter) => `${f.body.x.toFixed(1)},${f.body.y.toFixed(1)},${f.b
 if ('dry' in opt) {
   const m = new FreeForAll({ slots: scene.players.map((_, i) => i), seed: 5, map: 'deadletter', humor: 'clean', rules: trialRules(PLAYTEST.trial) });
   m.world.supply.idle = true;
+  for (let i = 0; i < (scene.phase ?? 0); i++) m.tick(new Map());
   scene.set(m.world, place(m.world));
   const keys = { KeyE: BUTTON.interact, Space: BUTTON.jump } as Record<string, number>;
   let was: string[] = [];
@@ -234,6 +239,9 @@ for (let ahead = 300, done = false; !done; ahead += 700) {
 }
 // The server may have got a little further than that already, and would wait for the film to catch up.
 (room as unknown as { nextTickAt: number }).nextTickAt = now;
+// One parcel after another, 7.6 tiles apart, at 3.4 tiles a second.
+const gap = (7.6 / 3.4) * 30;
+if (scene.phase !== undefined) while (Math.abs((w.tick % gap) - scene.phase) > 0.6) match().tick(new Map());
 stage();
 for (const f of w.fighters.values()) f.hp = w.rules.health;
 

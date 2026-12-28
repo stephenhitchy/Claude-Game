@@ -80,12 +80,46 @@ In the air, `movement.ts` cleared a dash the moment there was one, and `world.ts
 
 | | |
 | --- | --- |
-| The rules | CHECKS_RULES |
+| The rules | Everything above, one at a time, in a real free-for-all match with C1's Well trial (`hands.test.ts`, `dodge.test.ts`): all fourteen items from arm's length and closer; walls and floors; projectiles and lit charges; both of two people pressing E on the same tick; a street with no room left in it; the platform's own clock; the lift, the belts, ropes, ledges, a bat and the maul's way upstairs |
 | Your screen against the server | The real client and the real match, 1, 4 and 8 ticks apart: the dash starts on the press, is never taken back, and is never more than 0.12 of a tile out (`arcade.test.ts`) |
 | Two people | Two separate browsers and the real server, real keys and a real mouse (`tests/e2e/hands.spec.ts`): both press E for one Sunlance; one gets it; fire held straight after is one beam; the other keeps what they had; one takes what the other put down, with what was in it; what nobody wants is gone in four seconds; a dash in the air; the end, and the same again after Play again. After each step the display and the server hold the same thing. **Where everybody stands was arranged.** In the flat view, because there is no graphics card here |
-| The rest | CHECKS_REST |
+| Over real sockets | One message in five missing: one swap, one beam, one charge, and a held jump is still a glide (`tests/integration/hands.test.ts`) |
+| The rest | On 28 December 2026: types clean, all 998 unit and network tests, the production build, and every browser test: 39 passed, 2 skipped as they always are (phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest |
+
+### What it did to matches
+
+He asked for the balance to stay where it is, and no number was moved. But the controls are part of it, so the same 48 matches between computer players were played on `2ebcfcb` and on this, with four players and with eight (measured; C1's Well trial; computer players do not dash in the air).
+
+| | 4 players, before | after | 8 players, before | after |
+| --- | --- | --- | --- | --- |
+| Eliminations, each, a minute | 0.94 | 1.05 | 1.12 | 1.18 |
+| Time with bare wings | 44% | 38% | 49% | 43% |
+| Weapons picked up, each, a minute | 2.07 | 2.26 | 2.19 | 2.47 |
+| Reached ten before time | 17% | 27% | 77% | 88% |
+| Eliminations with a power weapon in hand | 35% | 36% | 31% | 27% |
+
+**A little quicker** (with four, 0.11 more each a minute, give or take 0.05). The likely reason is that they no longer walk about with a weapon over their heads; that was not taken apart. **C2B should start its comparison from this and not from C1's table.**
 
 ## What is not known
 
-UNKNOWN
+- **Nobody has held the controls.** Whether a dash of this length feels right, whether four seconds is right, and whether being hit still feels like being thrown about: people only. The last one is C2C.
+- No graphics card, no speakers and no real connection here. The film was made one frame at a time.
+- **Computer players do not dash in the air**, so nobody practising alone will meet one that does.
+- Two presses in the same thirtieth of a second go to whoever has the lower seat in the room. It is the same for everybody and it is not fair. It has to be that close to matter.
+- Something left on a belt goes where the belt goes. It was put down where you stood.
+- A weapon that is thrown and lands still lies about for 16 to 28 s. He asked for four for what is swapped or died with, so that is all that changed.
+- In a room on free-for-all with any map but Dead Letter the same rules hold. They were tested on Dead Letter and, for the bat, on The Scrapyard.
 
+## Try it
+
+1. **House rules, Free-for-all, "Set up the Dead Letter playtest".** With friends it has to be online, and it is not; alone, `after-hours.html` opens on it.
+2. With a part used bat, walk up to the side of the gold platform. Read what it says at the bottom. Tap E and hold fire at once: one beam, about a second and a half later.
+3. Have a friend take the bat. It should have what you left in it. Leave another one alone and count to four.
+4. Jump off a gallery, look at somebody, and tap Shift while holding A or D. Then again without landing: nothing. Then on the ground.
+5. Get hit by a bat, and tap Shift away from where you are going, as soon as you can.
+
+**What to say afterwards**: did E ever do something you did not mean; did holding fire ever do nothing; is the dash in the air too far, too short, or right.
+
+## How it was filmed
+
+`npm run record -- hands`: the built game in a browser, the real server, real key presses, everybody's clock held still between one frame and the next. **Staged**: where people stand and what they press is written down in `scripts/record.ts`. One take, no cuts, no sound.
