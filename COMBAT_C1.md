@@ -307,6 +307,22 @@ In each box: A, C, D.
 
 **What is on trial in D**: the gold platform has Sunlance, Longwatch, Aurum and Maul and nothing else; the other five have the other ten and never those. When it comes back is as it was: 1.5 times as long as the others, first at 12 seconds. So with eight players one comes up about every 15 seconds and with four about every 24, in one place, under the load, that everybody can see from three sides.
 
+**Two other ways, also tried**, 32 matches each:
+
+| | Reached 10 | Eliminations, each, a minute | With a power weapon in hand | Bare wings |
+| --- | --- | --- | --- | --- |
+| D, 4 players | 9 of 32, 5:50 | 0.99 | 35% | 43% |
+| **F**: Heavy, and only one of each of the four at a time, wherever it lands, 4 players | 11 of 32, 5:48 | 1.02 | 40% | 44% |
+| **G**: D, with "Generous" supply, 4 players | 11 of 32, 5:52 | 1.00 | 40% | 40% |
+| D, 8 players | 24 of 32, 5:02 | 1.12 | 31% | 49% |
+| F, 8 players | 21 of 32, 4:59 | 1.10 | 30% | 49% |
+| D, 2 players | 0 of 32, 6:03 | 0.73 | 48% | 33% |
+| G, 2 players | 0 of 32, 6:00 | 0.84 | 51% | 30% |
+
+**One of each at a time comes out the same as D, in every number.** So it is scarcity that does it, and not the place, and the matches cannot choose between the two. I would still take D: you know where to go, everybody else does too, and the Well gets a reason to exist. With one at a time a Sunlance turns up in the break room because it can. That is an opinion, and question 1 of the checklist is there to test it.
+
+**Refilling sooner helps two people** (0.12 more eliminations each a minute, give or take 0.08) **and does nothing for four.** It is the Supply setting there already is. Worth switching on for two.
+
 **The rules I would keep, if he likes D** (a suggestion):
 
 1. Power only from the gold platform, on Dead Letter. Other maps wait until he has seen this one.
@@ -356,6 +372,10 @@ For ChatGPT: twelve moments with when, how many layers and what outranks what, i
 - The same for a Comet Charge or an arrow stuck in the load or in a parcel. The charge's own description says that it goes with what it touches.
 - `npm run ffa` ignored harder hits.
 
+## Checks
+
+On this branch, 27 December 2026: types clean, 1,062 unit and network tests, the production build, and every browser test (38 passed, 2 skipped as they always are: phone layouts on a desktop). The one-file game was opened at the size of an iPhone and started on the playtest by itself. One browser test failed once while the lab was using the whole machine, and passed when it was run again on its own machine time. **None of it had a graphics card, speakers, or people.**
+
 ## When people play it
 
 1. **When the gold platform filled, did you go?** Did anybody else? Was it worth it?
@@ -374,7 +394,7 @@ For ChatGPT: twelve moments with when, how many layers and what outranks what, i
 - **Nobody has played it.** These are computer players. They aim too well with a Longwatch and too badly with nearly everything that takes imagination, they never swap a weapon they have for a better one, and they never jump in order to come down on somebody with a Maul: the 210 has only ever been measured on somebody standing still, and in the staged film.
 - **They use the building badly.** 2% to 3% of their time in Control, no traps, no baiting under the load. "Low" there means "not by these".
 - **Discards could not be measured** for the same reason: a computer player drops nothing until it is empty.
-- **How frightening something is** could not be measured at all. That is question 3 below.
+- **How frightening something is** could not be measured at all. That is question 3 above.
 - Two players: one match in ten still has a long wait for the first blow.
 - Whether any of this is fun.
 
