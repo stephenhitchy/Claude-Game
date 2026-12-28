@@ -177,6 +177,7 @@ Node 24 is what GitHub uses; 22 works. `npm ci`, then:
 | Play | `npm run dev`, then `npm run bots -- CODE 7`, or add computer players in the lobby |
 | Make the file he plays on his phone | `npm run portable` (`-- --start=ffa:deadletter` opens on a mode and a map), and `npm run portable -- --yard` for the tour of 65 scenes. Send both with their names unchanged |
 | Film | `npm run film -- staged:claw --you=1` for one scene, `-- round --map=casino --you=0` for a round. Needs ffmpeg |
+| Film the built game | `npm run build`, then `npm run record -- hands --dry` and without `--dry`. Everything on the screen, the real server and real keys, staged, silent, about four seconds a frame |
 | Take pictures | the same with `--still=2,5` |
 | Compare before and after | `npm run baseline -- before`, then `-- after` |
 
