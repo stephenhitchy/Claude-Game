@@ -3,6 +3,8 @@
  * weapon usually needs an entry here and a drawing. What the odd ones do to
  * people and to furniture is in tricks.ts.
  */
+/** The Aurum has unlimited reserve ammunition in free-for-all. Reload time is in seconds. */
+export const AURUM = { magazine: 32, reload: 2 } as const;
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
 /** `color` is the light round it, wherever it is. */
@@ -220,7 +222,7 @@ export const WEAPONS = {
     id: 'umbrella', name: 'Suspicious Umbrella', a: 'a suspicious umbrella',
     description: 'Closed, it is a stick with a point on it. Open, nothing gets in from the front, and the wind has opinions about you.',
     hint: 'Click pokes. Hold right click: nothing gets in from the front.',
-    counterplay: 'It has a front. Go round the back, or hit it until the ribs give up.',
+    counterplay: 'It only covers the front. Go round the back.',
     rarity: 'uncommon', category: 'standard', slot: 'weapon', primary: 'swing', secondary: 'shelter',
     damage: 16, thrown: 0, kind: 'object', knockback: 9, lift: 3.5, stun: 0.3, shove: 12,
     range: 1.95, arc: 0.95, windup: 0.09, cooldown: 0.5, charges: 9, throwSpeed: 0, weight: 7, muts: ['giant'], modes: ['mayhem'],
@@ -339,9 +341,9 @@ export const WEAPONS = {
   },
   magnum: {
     id: 'magnum', name: 'Midnight Magnum', a: 'a Midnight magnum',
-    description: 'Six rounds, and every one of them counts. It kicks like nothing else its size.',
-    hint: 'Click to fire. Six heavy shots.',
-    counterplay: 'There is half a second between shots, and there are only six.',
+    description: 'It kicks like nothing else its size.',
+    hint: 'Click to fire a heavy shot.',
+    counterplay: 'Use the gap between shots to close in.',
     rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: null,
     damage: 56, thrown: 0, kind: 'crack', knockback: 12.5, lift: 5, stun: 0.25, shove: 24,
     range: 16, arc: 0, windup: 0.04, cooldown: 0.56, charges: 6, throwSpeed: 0, weight: 9, muts: ['giant'], modes: ['mayhem'],
@@ -361,9 +363,9 @@ export const WEAPONS = {
     description: 'Solid gold, fully automatic, and as accurate as whoever is holding it.',
     hint: 'Hold click to fire. Hold right click to steady it.',
     counterplay: 'It climbs the longer they hold it down. Break the line of sight, and count to thirty-two.',
-    rarity: 'legendary', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
+    rarity: 'rare', category: 'standard', slot: 'weapon', primary: 'shoot', secondary: 'scope',
     damage: 15, thrown: 0, kind: 'object', knockback: 1.5, lift: 0, stun: 0, shove: 5,
-    range: 17, arc: 0, windup: 0.01, cooldown: 0.105, charges: 32, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
+    range: 17, arc: 0, windup: 0.01, cooldown: 0.105, charges: AURUM.magazine, throwSpeed: 0, weight: 9, muts: [], modes: ['mayhem'],
     gun: { spread: 0.02, steady: 0.008, settle: 0.12, scoped: 1.1, heats: 0.13, bloom: 0.12, kick: 0.35, loud: 1.5, zoom: 1.5 }, steady: 2,
   },
   aegis: {

@@ -34,7 +34,7 @@ How things work is in WEAPONS.md. What makes a noise is in AUDIO_EVENTS.md. When
 | **Veil Potion** | `veil` | Rare | Implemented |
 | **Midnight Magnum** | `magnum` | Rare | Implemented |
 | **Graviton Caster** | `graviton` | Rare | Implemented |
-| **Aurum Rifle** | `aurum` | Legendary | Implemented |
+| **Aurum Rifle** | `aurum` | Rare | Implemented |
 | **Aegis Flask** | `aegis` | Uncommon | Implemented |
 | **Piston Fist** | `piston` | Common | Implemented |
 | **Hornet Nest** | `hive` | Uncommon | Implemented |
@@ -55,6 +55,8 @@ How things work is in WEAPONS.md. What makes a noise is in AUDIO_EVENTS.md. When
 | Refund Receipt | `refund` (kept for it) | Legendary | Proposed |
 | Call Your Mother | `mother` (kept for it) | Legendary | Proposed |
 | Gambling Addiction | `gamble` (kept for it) | Legendary | Proposed |
+
+In free-for-all, hand weapons last until a swap or death. The Aurum reloads from unlimited reserves. Charge counts below apply to legacy modes and consumables.
 
 Damage is out of 300. Knockback is tiles a second along the ground, and up. The more hurt somebody is, the farther they go, up to 75% more.
 Picking an item up (`take`) and a platform filling up (`drop`, one sound for each rarity) have ChatGPT's recordings for all of them, so *Audio events* only lists the rest.
@@ -354,7 +356,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Mutations | giant |
 | With the world | Falling under it is slow, and you can steer. Fans, vents and explosions lift you. Stops water, songs, plungers and taxis, once. Metal: the magnet takes it |
 | With other items | What is thrown at it goes back to whoever threw it, and it is yours then. In a cart it is the nearest thing to a brake. A bang in the face is a way up |
-| Counterplay | It has a front. Go round the back, or hit it until the ribs give up. You cannot attack while it is open. |
+| Counterplay | It only covers the front. Go round the back. You cannot attack while it is open. |
 | Animations | Poke, opening, bracing, flinching as it is hit, drifting, turning inside out |
 | Audio events | `swing`, `hit`; `act` `open`, `shut`, `block`, `send`, `catch`, `broke` |
 | Audio now | Recorded spring, fabric, deflection and break cues on all six actions |
@@ -638,7 +640,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 
 ## Midnight Magnum (`magnum`)
 
-*Six rounds, and every one of them counts. It kicks like nothing else its size.*
+*It kicks like nothing else its size.*
 
 |  |  |
 | --- | --- |
@@ -653,7 +655,7 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 | Mutations | giant |
 | With the world | Breaks windows, bins, benches, lamps and car windows. Aims itself at somebody on another floor, or at whatever is lying there if there is nobody |
 | With other items | An umbrella stops it. Pushes a chair or a cart you are sitting in the other way |
-| Counterplay | There is half a second between shots, and there are only six. |
+| Counterplay | Use the gap between shots to close in. |
 | Animations | The kick, the flash, the smoke |
 | Audio events | `swing`, `act` `shot`, `hit` (`crack`) |
 | Audio now | **Stand-ins** in `sfx.act`. Waiting for recordings |
@@ -689,8 +691,8 @@ Picking an item up (`take`) and a platform filling up (`drop`, one sound for eac
 |  |  |
 | --- | --- |
 | Status | Implemented |
-| Rarity | Legendary |
-| Primary | Hold it: nine or ten rounds a second, wandering more the longer you go on |
+| Rarity | Rare |
+| Primary | Hold to fire. Spread grows with sustained fire. In free-for-all, reload manually or automatically after 32 shots. Reloading takes two seconds |
 | Secondary | Hold it to steady it. Half as near again, and you walk slowly |
 | Charges | 32 |
 | Damage | 15 |

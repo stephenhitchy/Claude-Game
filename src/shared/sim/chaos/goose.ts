@@ -98,7 +98,7 @@ export class Geese {
       if (at && foe) this.settle(t, this.minds.get(t.id)!, heard ? THEM : YOU, heard ? foe.slot : f.slot);
     }
     f.stats.swings++;
-    f.hand = null;
+    if (!world.rules.arcade) f.hand = null;
     f.decision = at ? 'introducing a goose' : 'relying on a goose';
   }
 

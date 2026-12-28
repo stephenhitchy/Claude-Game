@@ -1,4 +1,4 @@
-import { aimed, weapon } from '../../shared/sim/chaos/weapons.ts';
+import { aimed, weapon, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import type { OwlView, WorldView } from '../net/game.ts';
 import { gaze } from '../gaze.ts';
@@ -8,12 +8,15 @@ const { min, max, PI, hypot, atan2, sin, cos } = Math;
 
 /** What you are pointing at, for things that are pointed: a mark that opens up as you go on, or a lens in front of your face. From behind only. */
 export class Sights {
-  private had = 0;
   private heat = 0;
   /** Seconds it has been up. */
   private up = 0;
   private got = 0;
   private big = false;
+  /** Unlimited weapons fire without changing a counter. Use the same discharge as recoil. */
+  fired(id: WeaponId): void {
+    if (aimed(id)) this.heat = min(1, this.heat + (weapon(id).gun?.heats ?? 0.35));
+  }
   /** One of them has arrived. */
   landed(big: boolean): void {
     this.got = big ? 0.42 : 0.26;
@@ -29,8 +32,6 @@ export class Sights {
     const { gun } = spec;
     this.up = o.aiming ? this.up + dt : 0;
     this.got = max(0, this.got - dt);
-    if (o.charges < this.had) this.heat = min(1, this.heat + (gun?.heats ?? 0.35));
-    this.had = o.charges;
     this.heat = max(0, this.heat - dt / 0.42);
     const [x, y] = [w / 2, h / 2];
     const u = max(0.75, h / 1080);

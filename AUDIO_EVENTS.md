@@ -257,3 +257,7 @@ For ChatGPT. **No recording, cue, level or build step was changed, and nothing w
 | About to go | `left` on the thing under 1 | The last second of four. It fades and blinks | Nothing | Quiet, near it only, or nothing. Low |
 | Gone | `fx`, `poof`, where it was | At four seconds | The usual poof | That will do |
 | Two of them after one weapon, and it was not you | You pressed E, and within 0.3 s `take` came for somebody else beside you | At that `take` | Nothing | Short, yours only. Low |
+
+## Aurum reload (28 December 2026)
+
+In free-for-all, combat row index 14 counts down from 60 ticks during a reload. Entering that state with the Aurum equipped starts the reload. Returning to 32 rounds with the same rifle equipped completes it. Death and swaps can interrupt it. No new cue or synthesized sound was added. Existing shots, pickups and rarity cues use the current events.

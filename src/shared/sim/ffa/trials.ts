@@ -13,7 +13,7 @@ export const ROSTER: readonly WeaponId[] = ['magnum', 'sniper', 'aurum', 'maul',
 export const ROSTER_OFF: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'wing' && !ROSTER.includes(id));
 
 /** The ones people should be afraid of. */
-export const POWER: readonly WeaponId[] = ['lance', 'sniper', 'aurum', 'maul'];
+export const POWER: readonly WeaponId[] = ['lance', 'sniper', 'maul'];
 
 /** Harder hits from what ought to hit hard, and nothing else touched. */
 const HEAVY: Tuning = {
@@ -35,7 +35,7 @@ export interface Trial {
 export const TRIALS: Record<TrialId, Trial> = {
   none: { name: 'As they are', blurb: 'Every weapon as it has always been.' },
   heavy: { name: 'Heavy', blurb: 'The frightening ones are more frightening. Nothing else is any different.', tuning: HEAVY },
-  well: { name: 'Heavy, from the Well', blurb: 'Heavy, and the four worst of them only ever turn up on the gold platform in the middle.', tuning: HEAVY, stock: { premium: POWER, ordinary: ROSTER.filter((id) => !POWER.includes(id)) } },
+  well: { name: 'Heavy, from the Well', blurb: 'Heavy, and the Sunlance, Longwatch and Thunder Maul only turn up on the gold platform in the middle.', tuning: HEAVY, stock: { premium: POWER, ordinary: ROSTER.filter((id) => !POWER.includes(id)) } },
 };
 /** The fourteen, and whatever this trial changes. For films and tests: a room goes by its own switches. */
 export const trialRules = (id: TrialId): Partial<CombatRules> => {

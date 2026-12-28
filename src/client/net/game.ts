@@ -53,6 +53,7 @@ export interface OwlView {
   sheltered?: boolean;
   /** Looking down something, pulling something back, or holding a button until it goes off. */
   aiming?: boolean;
+  reloadTicks?: number;
   /** Not there. Their hat is. */
   unseen?: boolean;
   /** On the telephone to a helicopter. */
@@ -116,7 +117,8 @@ export const snacks = (rows: readonly SnackRow[], since: number): SnackView[] =>
 export const lifted = (o: Pick<OwlView, 'z' | 'ground'>): number => Math.max(0, o.z - (o.ground ?? 0));
 
 /** What a combat row says about somebody besides where they are and how they feel. */
-export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'labelled' | 'tagged' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped' | 'aiming' | 'unseen' | 'calling' | 'tolling' | 'guard'> => ({
+export const stateOf = (r: CombatRow): Pick<OwlView, 'carry' | 'aboard' | 'sheltered' | 'labelled' | 'tagged' | 'fizzing' | 'floating' | 'dancing' | 'big' | 'gliding' | 'ride' | 'wind' | 'flopping' | 'hopping' | 'vz' | 'flapped' | 'aiming' | 'reloadTicks' | 'unseen' | 'calling' | 'tolling' | 'guard'> => ({
+  reloadTicks: r[14] ?? 0,
   aiming: (r[8] & STATUS.aiming) !== 0, unseen: (r[8] & STATUS.unseen) !== 0, calling: (r[8] & STATUS.calling) !== 0, tolling: (r[8] & STATUS.tolling) !== 0, guard: r[13] ?? 0,
   carry: r[10] ?? -1, aboard: r[12] ?? -1, sheltered: (r[8] & STATUS.sheltered) !== 0, labelled: (r[8] & STATUS.labelled) !== 0, tagged: (r[8] & STATUS.tagged) !== 0, fizzing: (r[8] & STATUS.fizzing) !== 0, floating: (r[8] & STATUS.floating) !== 0, dancing: (r[8] & STATUS.dancing) !== 0, big: (r[8] & STATUS.big) !== 0,
   ride: ((r[11] ?? 0) >> 15) & 31,
@@ -544,7 +546,7 @@ export class GameClient {
     if (!q || q[9] > 0 || q[10] >= 0 || (!q[4] && !this.env.airdash && height(this.body!) > HIGH) || q[8] & STATUS.flopping || this.swingCool > 0 || this.body!.stun > 0 || !((i.buttons ?? 0) & BUTTON.attack)) return;
     const w = weapon(weaponFromCode(q[4]) ?? 'wing');
     // These go off when the button has been held for long enough, or when it is let go, and the server is the one counting.
-    if (w.primary === 'charge' || w.primary === 'draw' || q[8] & STATUS.calling || (w.primary === 'punt' && (i.buttons ?? 0) & BUTTON.alt)) return;
+    if (w.primary === 'charge' || w.primary === 'draw' || q[8] & STATUS.calling || q[14] || (w.primary === 'punt' && (i.buttons ?? 0) & BUTTON.alt)) return;
     this.swingCool = this.swingFull = w.windup + w.cooldown;
     this.swungAt = performance.now();
     this.onEvents([{ k: 'swing', p: this.slot!, w: weaponCode(w.id as WeaponId), a: Math.round(this.aim * 100) }]);

@@ -1,6 +1,26 @@
 # Combat on Dead Letter: checkpoint C2
 
-**What the owner asked for, whole: [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md).** It is three checkpoints and he gives the word for each. **C2A is built and waiting for him. C2B and C2C are not started.** The numbers C1 left are still provisional, and none of them moved here: damage, knockback, platforms, refill times and which weapons there are.
+## 28 December 2026 · Weapon changes after C2A
+
+From `feat/map-01-ffa-ammo` on C2A commit `e0f9b21`. The owner played again and asked for unlimited weapons, a reload for the assault rifle, Rare rarity and continuation into C2B. The exact build played and whether E or fire ever misbehaved remain unconfirmed.
+
+- In free-for-all, a primary lasts until you swap it or die. Throws still land hits. Throwing a bat or pan leaves no extra pickup. Separate consumables such as Aegis still run out. Swap and death drops last four seconds.
+- The Aurum Rifle has a 32-round magazine and unlimited reserves. Press R (remappable) or click the left stick to reload early. It reloads automatically when empty. The server counts 60 ticks, two seconds. Keep holding fire to resume. A dropped rifle keeps its rounds. Picking up an empty one starts a full reload. These settings are a starting point for testing.
+- Rare is the shared Aurum tier, including in Mayhem. Mayhem keeps its finite ammunition. In the Well trial, the rifle is now in the ordinary pool. The Sunlance, Longwatch and Thunder Maul stay on gold. Damage, recoil, knockback, map geometry, pad timers and audio assets are unchanged.
+- Try holding fire through two reloads, tapping R partway through a magazine, and swapping with an empty rifle. Check that the replacement fires normally and the old rifle still needs a reload. Verify the Sunlance fires once per hold and can charge again after release.
+
+## Claude · Continue C2B only
+
+The owner has authorized the C2B supply experiment. Branch from the verified tip of `feat/map-01-ffa-ammo` and follow the C2B section of [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md) with the following updates. Stop after C2B. No C2C, merge or deployment.
+
+1. Use the current fourteen pickups and the revised three-weapon gold pool above. Hold unlimited weapons, rifle reload, C2A controls and four-second drops constant. Keep the Well at 12 seconds initially and 24 after pickup at four players, independently of ordinary refills.
+2. Rerun all four conditions from this build. Use the same 12 four-player seeds for six versus eight total platforms crossed with 16 versus nine seconds for ordinary refills. Verify the workshop and customs coordinates in the original brief. Keep this host-selectable and leave the defaults alone.
+3. Count actual attacks for swapped-without-use. The lab records `Equip.attacks` from the simulation's swing counter, including misses. A reload does not count. An empty rifle becomes usable only after reloading. Track the three gold weapons together and the Aurum separately. Include failed pickups, censored waits and the other metrics in the brief.
+4. Verify the platform display, two clients and rematch. Return the settings, matched results, playable build, short traversal and resume line for review.
+
+## Original C2A report at e0f9b21
+
+The report below documents the earlier finite-use build. For the current rules and comparison baseline use the update above.
 
 Every number says where it came from: **measured** (on the rules), **tested** (in a browser, against the real server), **seen** (in a film or a picture) or **not checked**.
 
@@ -98,7 +118,7 @@ He asked for the balance to stay where it is, and no number was moved. But the c
 | Reached ten before time | 17% | 27% | 77% | 88% |
 | Eliminations with a power weapon in hand | 35% | 36% | 31% | 27% |
 
-**A little quicker** (with four, 0.11 more each a minute, give or take 0.05). The likely reason is that they no longer walk about with a weapon over their heads; that was not taken apart. **C2B should start its comparison from this and not from C1's table.**
+**A little quicker** (with four, 0.11 more each a minute, give or take 0.05). The likely reason is that they no longer walk about with a weapon over their heads; that was not taken apart. The new weapon rules require a fresh comparison.
 
 ## What is not known
 

@@ -475,3 +475,7 @@ anyway; that is noted where it mattered.
 - **Twelve players was in the brief and is not done.** Eight is in the lobby, the maps' starting places and the server. He decides.
 
 **To install when a session has npm access**: the real `@types` packages (see 7).
+
+## Weapon ownership after C2A (28 December 2026)
+
+The owner asked to keep primary weapons through attacks and give the Rare Aurum a reload. Its existing 32 rounds make one magazine. Two seconds is a provisional pause for opponents to move. The reload deadline belongs to the equipped weapon so a swap cannot block or refill its replacement. Keep numeric state finite on the wire. A thrown bat or pan is a projectile only in free-for-all because the owner keeps the weapon. Use the shared rarity and the Well's ordinary pool together so the rifle can actually appear on ordinary platforms. Re-measure supply in C2B before tuning.

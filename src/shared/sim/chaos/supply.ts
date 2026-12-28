@@ -177,7 +177,7 @@ export class Supply {
     if (!t) return null;
     Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
     const more = world.rules.tuning?.ammo?.[id] ?? world.rules.ammo;
-    if (more && w.damage > 0 && w.charges > 2) t.charges = Math.round(t.charges * more);
+    if (!world.rules.arcade && more && w.damage > 0 && w.charges > 2) t.charges = Math.round(t.charges * more);
     p.thing = t.id;
     p.left = 0;
     this.dirty = true;

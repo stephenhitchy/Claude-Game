@@ -59,6 +59,10 @@ describe('message validation', () => {
   test('accepts a real input and rejects tampered ones', () => {
     const base = { t: 'input', s: 1, x: 0.5, y: -1, d: 1 };
     assert.ok(ok(base));
+    assert.ok(ok({ ...base, b: 127 }));
+    assert.ok(!ok({ ...base, b: 128 }));
+    assert.ok(!ok({ ...base, b: 64, charges: 32 }));
+    assert.ok(!ok({ ...base, b: 64, reloadAt: 0 }));
     assert.ok(!ok({ ...base, x: 5 }));
     assert.ok(!ok({ ...base, x: null }));
     assert.ok(!ok({ ...base, d: 7 }));

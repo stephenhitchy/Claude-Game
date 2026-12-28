@@ -213,6 +213,19 @@ describe('what the screen says E will do is what E does', () => {
     g.run(6, () => ({ buttons: BUTTON.attack }));
     assert.ok(g.heard.some((e) => e.k === 'swing' && e.p === 0), 'and a new press does');
   });
+  test('a delayed client sees the real magazine and stops predicting attacks during a reload', () => {
+    const g = new Online(3);
+    g.put(0, 8, 26).hand = { id: 'aurum', charges: 2, mut: 'none' };
+    g.run(24, () => ({ buttons: BUTTON.attack }));
+    assert.equal(g.seen.charges, 0);
+    assert.ok(g.seen.reloadTicks! > 0);
+    g.heard.length = 0;
+    g.run(24, () => ({ buttons: BUTTON.attack }));
+    assert.ok(!g.heard.some(e => e.k === 'swing' && e.p === 0));
+    g.run(36);
+    assert.equal(g.seen.reloadTicks, 0);
+    assert.equal(g.seen.charges, 32);
+  });
   test('there is no such thing in Mayhem', () => {
     const g = new GameClient();
     assert.equal(g.offer(), null);

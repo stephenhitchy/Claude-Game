@@ -120,6 +120,7 @@ export class Brolly {
   private wear(f: Fighter, ribs: number, hard: number): boolean {
     const h = f.hand!;
     if (hard > 0) this.tell('block', f, round(hard));
+    if (this.world.rules.arcade) return true;
     h.charges -= ribs;
     if (h.charges > 0) return true;
     f.hand = null;

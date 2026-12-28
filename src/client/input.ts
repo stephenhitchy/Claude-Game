@@ -18,7 +18,7 @@ export function keyName(code: string | undefined): string {
 
 /** What the same thing is called on a controller. */
 const PAD: Record<Action, string> = {
-  up: 'Left stick', down: 'Left stick', left: 'Left stick', right: 'Left stick', attack: 'RT', alt: 'LT', jump: 'A', dash: 'X', interact: 'B', item: 'RB', taunt: 'LB', scores: 'View', menu: 'Menu',
+  up: 'Left stick', down: 'Left stick', left: 'Left stick', right: 'Left stick', attack: 'RT', alt: 'LT', jump: 'A', dash: 'X', interact: 'B', reload: 'LS', item: 'RB', taunt: 'LB', scores: 'View', menu: 'Menu',
 };
 /** What to tell somebody to press, on whatever they are holding. */
 export const prompt = (a: Action, inPad = app.get().pad): string => (inPad ? PAD[a] : keyName(keysFor(a)[0]));
@@ -102,7 +102,7 @@ export function readInput(aim: () => number | null): Input {
   const [x, y] = screenToWorld(stick.x + pad.x + on('right') - on('left'), stick.y + pad.y + on('down') - on('up'));
   const buttons =
     (on('attack') || touchAttack ? BUTTON.attack : 0) | (on('alt') ? BUTTON.alt : 0) | (on('interact') ? BUTTON.interact : 0) |
-    (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0) | (on('jump') || touchJump ? BUTTON.jump : 0);
+    (on('reload') ? BUTTON.reload : 0) | (on('item') ? BUTTON.item : 0) | (on('taunt') ? BUTTON.taunt : 0) | (on('jump') || touchJump ? BUTTON.jump : 0);
   // Classic has no weapons and no upstairs, so there a click is a dash, and so is a jump.
   const { room } = app.get();
   const classic = room?.settings.mode === 'classic' && room.phase !== 'lobby';

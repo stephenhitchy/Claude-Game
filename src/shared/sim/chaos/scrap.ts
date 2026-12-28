@@ -115,7 +115,7 @@ export class Scrap {
       f.trail = [];
       f.decision = 'standing where the cars go';
       // You went in with a frying pan.
-      if (f.hand && f.dead <= 0) {
+      if (!world.rules.arcade && f.hand && f.dead <= 0) {
         const id = this.better(f.hand.id);
         if (weapon(id).slot === 'weapon') {
           f.hand = { id, charges: weapon(id).charges, mut: f.hand.mut };

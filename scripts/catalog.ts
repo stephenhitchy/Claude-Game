@@ -36,6 +36,8 @@ ${table(
   ],
 )}
 
+In free-for-all, hand weapons last until a swap or death. The Aurum reloads from unlimited reserves. Charge counts below apply to legacy modes and consumables.
+
 Damage is out of 300. Knockback is tiles a second along the ground, and up. The more hurt somebody is, the farther they go, up to 75% more.
 Picking an item up (\`take\`) and a platform filling up (\`drop\`, one sound for each rarity) have ChatGPT's recordings for all of them, so *Audio events* only lists the rest.
 

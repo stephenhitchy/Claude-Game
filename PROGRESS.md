@@ -1,8 +1,8 @@
 # Progress
 
-Last updated 27 December 2026.
+Last updated 28 December 2026.
 
-**Free-for-all is the main mode, and it plays** ([FREE_FOR_ALL.md](FREE_FOR_ALL.md)). **Dead Letter is an approved greybox, and Phase C has begun: C1, combat, is a starting point for testing ([COMBAT_C1.md](COMBAT_C1.md)); what it proposes is a trial in the room settings, and off. The owner has played it once, and C2A, what E, fire and Shift do, is built and waiting for him** ([COMBAT_C2.md](COMBAT_C2.md), [DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Do not start C2B, C2C, final art, or another map without his word.
+**Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. C2B is next. Stop there for review.
 
 **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
@@ -61,7 +61,8 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
-0. **His answer about the greybox**, and about 300 health and first to 20 (FREE_FOR_ALL.md). Then Phase C of Dead Letter and only that. It comes before everything below, and replaces 3.
+0. **Run the C2B supply playtest** from the latest weapon branch. Use the C2B section of [the original brief](COMBAT_C2_BRIEF.md) with [the latest instructions](COMBAT_C2.md). Keep all other checkpoints on hold.
+
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**
 3. **The Penthouse**, the third flagship ([MAP_QUALITY.md](MAP_QUALITY.md)). The Scrapyard and Quiet Hours have had their first pass, and he is happy with the first.
