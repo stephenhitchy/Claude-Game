@@ -320,14 +320,30 @@ describe('Shift in a match', () => {
       assert.ok(!f.body.dashed || f.dead > 0);
     }
   });
-  test('the short way up with a maul is still there', () => {
-    const top = (dash: boolean) => {
+  test('the short way up with a maul is still there, and a dash on the way does not spoil it', () => {
+    // C1's way: over the edge of the gallery from the hall, off the kick of it, with the wings out at the end.
+    const top = (dash: number) => {
       const m = new Match();
-      const f = m.put(0, 12, 26);
+      const f = m.put(0, 9.6, 17, 1.9);
+      m.put(1, 30, 28);
       m.hold(0, 'maul');
-      m.run(60, (i) => ({ 0: { x: 0.2, buttons: (i < 2 ? BUTTON.jump : 0) | (i > 10 && i < 30 ? BUTTON.attack : 0), dash: dash && i === 34 } }));
-      return f;
+      let most = 0;
+      m.run(130, (i) => {
+        const t = i / 30 - 0.7;
+        const [dx, dy] = [6.6 - f.body.x, 16.6 - f.body.y];
+        const d = Math.hypot(dx, dy) || 1;
+        most = Math.max(most, f.body.z);
+        if (t < 0) return { 0: { aim: Math.PI } };
+        return { 0: {
+          ...(t > 0.35 && d > 0.3 ? { x: dx / d, y: dy / d, aim: Math.atan2(dy, dx) } : { aim: Math.PI }), dash: i === dash,
+          buttons: (t < 0.1 ? BUTTON.jump : 0) | (t > 0.2 && t < 0.3 ? BUTTON.attack : 0) | (t > 1.2 && t < 2.2 ? BUTTON.jump : 0),
+        } };
+      });
+      return { z: f.body.z, most };
     };
-    assert.ok(top(false).body.z > 0 && top(true).body.z > 0);
+    const [without, late, early] = [top(-1), top(58), top(40)];
+    assert.ok(without.z > 5, `${without.z.toFixed(1)}`);
+    assert.ok(late.z > 5 && early.z > 5, `${late.z.toFixed(1)} and ${early.z.toFixed(1)}`);
+    assert.ok(Math.max(late.most, early.most) < without.most + 0.05, 'and no higher for it');
   });
 });

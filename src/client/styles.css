@@ -667,6 +667,11 @@ span.switch::before { width: 20px; height: 20px; border-width: 0; left: 2px; top
 @media (pointer: coarse) {
   .kit { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--bottom) + 2px); gap: 6px; align-items: center; }
   .mugshot, .arms-name { display: none; }
+  /* The button for it is on the screen already, and says Take or Swap. */
+  .reach { bottom: calc(var(--bottom) + 46px); gap: 7px; padding: 3px 10px; border-width: 2px; font-size: 12px; }
+  .reach kbd { display: none; }
+  .reach strong { font-size: 16px; }
+  .reach em { font-size: 11px; }
   .health { margin: 0; }
   .hp { width: 164px; height: 30px; border-radius: 8px; font-size: 19px; }
   .hp .hp-marks { left: 0; }

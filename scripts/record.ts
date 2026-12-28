@@ -55,7 +55,8 @@ const SCENES: Record<string, () => Scene> = {
       set(w, put) {
         // An arm's length and a bit to the side of the gold platform, which used to be too far.
         give(put(0, 18.62, 14.85), 'bat', 5);
-        put(1, 13.4, 14.85);
+        // Where the crosshair is, and not where the owl is: the camera looks over a shoulder.
+        put(1, 13.4, 14.25);
         put(2, 17.7, 19.6);
         put(3, 30, 28);
         w.supply.fill(w.supply.pads[0]!, 0, 'lance');
@@ -73,15 +74,17 @@ const SCENES: Record<string, () => Scene> = {
           if (me.body.y < 15.3) keys.push('KeyA');
         }
         const near = Math.hypot(turbo.body.x - me.body.x, turbo.body.y - me.body.y);
-        if (hopped < 0 && turbo.hand && (near < 2.35 || turbo.swing)) hopped = t;
+        if (hopped < 0 && turbo.hand && near < 3.25) hopped = t;
         if (hopped >= 0 && t < hopped + 0.75) keys.push('KeyD');
         if (hopped >= 0 && t < hopped + 0.1) keys.push('Space');
         if (hopped >= 0 && t >= hopped + 0.2 && t < hopped + 0.28) keys.push('ShiftLeft');
         // Eyes on whoever has the bat now.
         const s = hopped < 0 ? 0 : Math.max(0, Math.min(1, (t - hopped - 0.3) / 0.6));
         const want = (Math.atan2(turbo.body.y - me.body.y, turbo.body.x - me.body.x) * 180) / Math.PI;
-        const off = ((want - 180 + 540) % 360) - 180;
-        return { keys, mouse, yaw: 180 + off * s * s * (3 - 2 * s), pitch: 13 };
+        // Until the shot, a shade to the left of straight ahead, which is where the crosshair finds somebody.
+        const straight = fired < 0 || t < fired + 0.4 ? 174 : Math.min(180, 174 + (t - fired - 0.4) * 20);
+        const off = ((want - straight + 540) % 360) - 180;
+        return { keys, mouse, yaw: straight + off * s * s * (3 - 2 * s), pitch: 13 };
       },
       them(slot, t, f, w) {
         const me = w.fighters.get(0)!;
@@ -201,9 +204,13 @@ while (room.phase !== 'playing') await pause(50);
 const match = () => room.round;
 const w = match().world;
 w.supply.idle = true;
-for (const t of [...w.things.values()]) if (t.spec.weapon) w.remove(t);
 const put = place(w);
-scene.set(w, put);
+/** Everybody where they start, and nothing lying about but what they start with. */
+const stage = () => {
+  for (const t of [...w.things.values()]) if (t.spec.weapon) w.remove(t);
+  scene.set(w, put);
+};
+stage();
 // The scenery takes a while to get here, and nothing starts without it.
 await page.locator('.kit').waitFor({ state: 'visible', timeout: 120_000 });
 for (let i = 0; i < 240 && !(await page.evaluate(() => (window as unknown as { afterHours?: { gaze: { on: boolean } } }).afterHours?.gaze.on)); i++) await pause(500);
@@ -227,7 +234,7 @@ for (let ahead = 300, done = false; !done; ahead += 700) {
 }
 // The server may have got a little further than that already, and would wait for the film to catch up.
 (room as unknown as { nextTickAt: number }).nextTickAt = now;
-scene.set(w, put);
+stage();
 for (const f of w.fighters.values()) f.hp = w.rules.health;
 
 const cdp = await context.newCDPSession(page);

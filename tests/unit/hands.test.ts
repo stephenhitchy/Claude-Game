@@ -330,6 +330,36 @@ describe('what is left behind', () => {
       assert.ok(Math.abs(jump.lying()[0]!.z - floor) < 0.02);
     }
   });
+  test('left on the lift, it goes up with the lift; left on a belt, it goes where the belt goes', () => {
+    const m = new Match();
+    m.w.supply.idle = true;
+    const lift = MAPS.deadletter.layout.find((p) => p.path && !p.path.loop && p.size)!;
+    // Wait for it to be down.
+    const low = (lift.z ?? 0) + lift.size!.h;
+    for (let i = 0; i < 600 && Math.abs(m.w.floorAt(lift.x, lift.y, low + 0.1) - low) > 0.01; i++) m.tick();
+    m.put(0, lift.x, lift.y, low);
+    m.hold(0, 'bat', 5);
+    m.lay('pan', lift.x + 0.5, lift.y).z = low;
+    m.tap(0, 1);
+    const [bat] = m.lying('bat');
+    assert.ok(bat);
+    let high = 0;
+    for (let i = 0; i < 100; i++) {
+      m.tick();
+      high = Math.max(high, bat.z);
+      assert.ok(Math.abs(bat.z - m.w.floorAt(bat.x, bat.y, bat.z + 0.1)) < 0.12, `tick ${i}`);
+    }
+    assert.ok(high > low + 0.5, `up to ${high.toFixed(1)} from ${low.toFixed(1)}`);
+    const belt = MAPS.deadletter.layout.find((p) => p.belt && p.size && p.size.w > 4)!;
+    const on = (belt.z ?? 0) + belt.size!.h;
+    m.put(0, belt.x, belt.y, on);
+    m.lay('sniper', belt.x + 0.4, belt.y).z = on;
+    m.tap(0, 0);
+    const [pan] = m.lying('pan');
+    const from = pan!.x;
+    m.run(20);
+    assert.ok(Math.abs(pan!.x - from) + Math.abs(pan!.y - belt.y) > 0.5, 'it is a belt');
+  });
   test('four seconds by the clock, whoever is standing over it, and not a tick more', () => {
     const m = beside(0.65);
     m.tick({ 0: { buttons: interact } });
