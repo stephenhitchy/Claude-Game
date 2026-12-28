@@ -221,7 +221,7 @@ function Tonight({ room, isHost, onOpen }: { room: RoomView; isHost: boolean; on
         </button>
         <button type="button" onClick={() => (sfx.tap(), onOpen('rules'))}>
           <small>House rules</small>
-          <strong>{s.mode === 'ffa' ? `Free-for-all, first to ${s.limit}` : `${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
+          <strong>{s.mode === 'ffa' ? `Free-for-all, first to ${s.limit}${s.trial === 'none' ? '' : ', on trial'}` : `${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
         </button>
       </div>
     </div>

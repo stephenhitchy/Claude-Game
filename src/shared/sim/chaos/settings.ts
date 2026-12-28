@@ -95,6 +95,33 @@ export const HEALTH = 300;
 /** Seconds out, all of them spent watching how it happened. */
 export const RESPAWN = 10;
 
+/**
+ * What some weapons are worth, in place of what weapons.ts says. **For trying things.** Nothing in the game sets it unless
+ * a host has picked a trial (ffa/trials.ts), and with nothing set every number is the one it always was.
+ */
+export interface Tuning {
+  /** What one hit takes off, before anything else is done to it. */
+  damage?: Partial<Record<WeaponId, number>>;
+  /** A gun that hits harder when they are off the ground: how much harder. */
+  airborne?: Partial<Record<WeaponId, number>>;
+  /** The Thunder Maul, right underneath it, and the same from above. It is worth what it was everywhere else. */
+  maul?: { direct: number; plunge: number };
+  /** The Comet Charge, on top of the blast, for whoever is wearing it. */
+  stuck?: number;
+  /** What a Graviton Caster throws: more for every bit of weight over `from`, and the most there is. */
+  thrown?: { from: number; per: number; most: number };
+  /** How many times as many goes at it, in place of the `ammo` that everything else gets. */
+  ammo?: Partial<Record<WeaponId, number>>;
+}
+/** What platforms may hand out, if not anything that is switched on. */
+export interface Stock {
+  /** The good platform, and all the others. */
+  premium?: readonly WeaponId[];
+  ordinary?: readonly WeaponId[];
+  /** The most of one of these there may be, on platforms and in people's wings together. */
+  atOnce?: Partial<Record<WeaponId, number>>;
+}
+
 /** Health and dying. Modes can hand the world different rules. */
 export interface CombatRules {
   health: number;
@@ -123,5 +150,8 @@ export interface CombatRules {
   ammo?: number;
   /** Knocking the same owl out over and over does less and less. On, unless told otherwise. */
   grudges?: boolean;
+  /** Trials only. See above. */
+  tuning?: Tuning;
+  stock?: Stock;
 }
 export const MAYHEM_RULES: CombatRules = { health: HEALTH, respawn: RESPAWN, spawnShield: 2.2, damage: 1 };

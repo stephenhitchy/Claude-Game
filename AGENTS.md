@@ -57,9 +57,14 @@ will see. The short version of the rest:
 | `npm run load -- 5` | Measure the server with 5 full rooms (Linux) |
 | `npm run chains` | Re-find the pinned chain reactions after a physics change |
 | `npm run ffa -- deadletter players=8 rounds=8` | Whole free-for-all matches between computer players that hunt, and everything counted |
+| `npm run lab -- name=A players=4,8 rounds=32 hits=1 trial=none` | Hundreds of matches on every core, one line of JSON each, the same draw whatever the rules. Then `npx tsx scripts/ffa/lab-report.ts A B`, and `weapons=8` for weapon by weapon (COMBAT_C1.md) |
+| `npx tsx scripts/ffa/arsenal.ts trial=heavy hits=1` | What one hit of everything does to somebody standing still |
+| `npx tsx scripts/ffa/building.ts` | What the load, the levers and the belts are fair about |
+| `npx tsx scripts/ffa/upstairs.ts` | How often a bat puts somebody upstairs |
+| `npx tsx scripts/ffa/camera-match.ts` | How often the camera behind you jumps, in real matches |
 | `npm run arrivals` | Who can see whom from every starting place |
 | `npx tsx scripts/ffa/plans.ts deadletter docs/dead-letter out.json` | Floor plans, sections and heatmaps from the map itself |
-| `npm run film -- ffa --map=deadletter --players=8 --you=0 --camera=behind` | A free-for-all match in the real renderer |
+| `npm run film -- ffa --map=deadletter --players=8 --you=0 --camera=behind` | A free-for-all match in the real renderer. `--trial=well` for a trial and the fourteen items |
 | `npm run film -- round --map=casino --you=0` | Film the real renderer to an mp4 (needs ffmpeg) |
 | `npm run film -- staged:climb --you=0` | One staged moment with real rules (`film/staged.ts`, `film/yard.ts`, `film/tricks.ts`) |
 | `npm run film -- round --map=manor --you=0 --camera=behind` | The same from behind them, which is how it is played now |

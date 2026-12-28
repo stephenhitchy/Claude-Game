@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { chorus, marks, nowMap } from '../../src/client/gigs.ts';
 import { ThingStore } from '../../src/client/net/things.ts';
 import { CARGO, LOAD_SIZE } from '../../src/shared/sim/chaos/cargo.ts';
 import { BELT, C, F, LOOP, M, S, W } from '../../src/shared/sim/chaos/deadletter.ts';
@@ -98,6 +99,30 @@ describe('the sorter', () => {
     assert.ok(rider.body.z > 3.5, 'still up there');
     const q = parcels(m.world.solids)[0]!;
     assert.ok(Math.hypot(rider.body.x - q.x - 0.6, rider.body.y - q.y - 0.6) < 0.5, 'and still on it');
+  });
+
+  test('one lever says one thing, by the side nearest whoever is looking, and all four sides turn their arrows round', () => {
+    const { m, run, events } = open();
+    run(1);
+    const way = () => marks(nowMap(map, [...m.world.things.values()].map((t) => ({ id: t.id, broken: t.broken }))), m.tickCount, 400).filter((q) => Math.abs(q.z - S) < 0.3);
+    // Away from the corners, which belong to one side or the other.
+    const side = (q: { x: number; y: number }) => (q.x > 13 && q.x < 22 ? (q.y < 14 ? 'north' : 'south') : q.y > 13 && q.y < 17 ? (q.x < 14 ? 'west' : 'east') : '');
+    const ways = () => new Map(way().map((q) => [side(q), q.a] as const).filter(([k]) => k));
+    const before = ways();
+    pull(m, 'sorter', 0);
+    run(2);
+    for (const s of [0, 1]) {
+      const all = events.filter((e) => e.k === 'gig' && e.id === 'works' && e.s === s);
+      assert.equal(all.length, 4, 'the rules say it four times, once for each side');
+      const said = (me: { x: number; y: number } | null) => all.filter((e) => !chorus(all, 'deadletter', me).has(e)) as Array<Extract<RoundEvent, { k: 'gig' }>>;
+      const [north, south] = [said({ x: 17, y: 9 }), said({ x: 19, y: 21 })];
+      assert.deepEqual([north.length, south.length, said(null).length], [1, 1, 1]);
+      assert.ok(north[0]!.y < 1300 && south[0]!.y > 1700, 'on your side of it');
+      assert.equal(chorus(all, 'yard', null).size, 0, 'and nothing is any different anywhere else');
+    }
+    const after = ways();
+    assert.equal(before.size, 4);
+    for (const [k, a] of before) assert.ok(Math.abs(Math.abs(Math.atan2(Math.sin(after.get(k)! - a), Math.cos(after.get(k)! - a))) - Math.PI) < 0.01, `${k} is the other way round`);
   });
 
   test('sent the wrong way by somebody, it is their belt', () => {

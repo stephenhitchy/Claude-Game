@@ -51,7 +51,7 @@ const [stay, pads, heals, by, whys, moods, routes, killsIn, deathsIn, startsAt, 
 for (let n = 0; n < rounds; n++) {
   const seed = seed0 * 1000 + n * 7919 + players;
   const rng = makeRng(seed ^ 0xb07);
-  const round = new FreeForAll({ seconds, limit, slots: Array.from({ length: players }, (_, i) => i), seed, map: id as MapId, humor: 'clean', rules: { health, respawn, ...(text('wing') ? { wing: arg('wing', 9) } : {}), ...(text('ammo') ? { ammo: arg('ammo', 1) } : {}), ...(text('ban') ? { off: text('ban')!.split(',') as 'pan'[] } : {}), ...(text('refill') ? { refill: arg('refill', 18) } : {}), ...(text('supply') ? { supply: text('supply') as 'generous' } : {}) } });
+  const round = new FreeForAll({ seconds, limit, slots: Array.from({ length: players }, (_, i) => i), seed, map: id as MapId, humor: 'clean', rules: { health, respawn, damage: arg('hits', 1), ...(text('wing') ? { wing: arg('wing', 9) } : {}), ...(text('ammo') ? { ammo: arg('ammo', 1) } : {}), ...(text('ban') ? { off: text('ban')!.split(',') as 'pan'[] } : {}), ...(text('refill') ? { refill: arg('refill', 18) } : {}), ...(text('supply') ? { supply: text('supply') as 'generous' } : {}) } });
   const { world } = round;
   const about = (x: number, y: number) => world.underfoot(x, y);
   const look = (a: readonly [number, number, number], b: readonly [number, number, number]) => sees(about, a, b);

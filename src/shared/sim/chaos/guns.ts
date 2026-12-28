@@ -217,7 +217,7 @@ export class Guns {
       if (h.owl) {
         who ??= h.owl;
         if (this.strike(h.owl, w, power, a, act)) landed = true;
-      } else if (h.thing) landed = this.knock(h.thing, w.damage * power, w.shove, a, act, w.id, f) || landed;
+      } else if (h.thing) landed = this.knock(h.thing, this.worth(w) * power, w.shove, a, act, w.id, f) || landed;
       if (h.wall || through-- <= 0) break;
     }
     if (landed) f.stats.hits++;
@@ -244,7 +244,7 @@ export class Guns {
       if (h.owl) {
         first ??= h.owl;
         if (this.strike(h.owl, w, 1, a, act)) landed = true;
-      } else if (h.thing) this.knock(h.thing, w.damage, w.shove, a, act, w.id, f);
+      } else if (h.thing) this.knock(h.thing, this.worth(w), w.shove, a, act, w.id, f);
       if (h.wall) end = h;
     }
     if (landed) f.stats.hits++;
@@ -286,6 +286,11 @@ export class Guns {
     return best;
   }
 
+  /** What a hit with that takes off, here. */
+  worth(w: WeaponSpec): number {
+    return this.world.rules.tuning?.damage?.[w.id as WeaponId] ?? w.damage;
+  }
+
   /** On an owl. */
   private strike(o: Fighter, w: WeaponSpec, power: number, a: number, act: number): boolean {
     const { world } = this;
@@ -294,7 +299,7 @@ export class Guns {
     // Several a second would be a leash. They lean on you instead.
     const light = w.knockback < 4;
     const did = world.hurt(o, {
-      amount: w.damage * power * (crit ? 1.35 : 1), kind: w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx, dy, knock: light ? 0 : w.knockback * (crit ? 1.2 : 1), lift: w.lift, stun: w.stun, crit,
+      amount: this.worth(w) * power * (crit ? world.rules.tuning?.airborne?.[w.id as WeaponId] ?? 1.35 : 1), kind: w.kind, cause: world.note('hit', w.id, NOBODY, act, 'owl', o.slot), dx, dy, knock: light ? 0 : w.knockback * (crit ? 1.2 : 1), lift: w.lift, stun: w.stun, crit,
       key: `s${this.shots++}`,
     });
     if (did && light && o.dead <= 0 && o.aboard < 0) {
@@ -340,7 +345,7 @@ export class Guns {
     t.dirty = true;
     const g = this.glue.get(t.id);
     if (g) return this.hold(t, g);
-    if (t.kind === 'arrow' && t.flight <= 0) return;
+    if (t.kind === 'arrow' && t.flight <= 0) return this.ride(t);
     t.grace = max(0, t.grace - DT);
     const fall = t.kind === 'arrow' ? GUNS.arrow.gravity : t.kind === 'comet' ? GUNS.comet.gravity : GUNS.hive.gravity;
     t.vz -= world.gravity * fall * DT;
@@ -369,6 +374,17 @@ export class Guns {
     if (owl) world.causes.incident(t.cause)?.hurt.add(owl.slot);
     this.tell('stuck', null, t, round(GUNS.comet.sticks * 100), owl?.slot, 'comet', t.graceSlot);
   }
+  /** Stuck in a part of the building that goes somewhere: a parcel, a lift, whatever is on the end of the crane. It goes too. */
+  private ride(t: Thing): void {
+    for (const q of this.world.solids) {
+      if (q.kind !== 'rect' || !q.vel || q.pit || !(q.vel.x || q.vel.y || q.vel.z) || outside(q, t.x, t.y) > 0.3 || t.z < bottomOf(q) - 0.3 || t.z > topOf(q, t.x, t.y) + 0.4) continue;
+      t.x += q.vel.x * DT;
+      t.y += q.vel.y * DT;
+      t.z += q.vel.z * DT;
+      break;
+    }
+    t.dirty = true;
+  }
   private hold(t: Thing, g: Glue): void {
     const { world } = this;
     const f = g.owl >= 0 ? world.fighters.get(g.owl) : undefined;
@@ -381,6 +397,7 @@ export class Guns {
       return;
     }
     if (on !== t) Object.assign(t, { x: on.x + g.dx, y: on.y + g.dy, z: on.z + g.dz });
+    else this.ride(t);
     // Icing. It comes off in water.
     if (world.zones.some((z) => (z.kind === 'puddle' || z.kind === 'geyser') && abs(z.z - on.z) < 0.6 && hypot(z.x - on.x, z.y - on.y) < z.r)) {
       this.tell('lapse', null, t, undefined, f?.slot, 'comet', t.graceSlot);
@@ -396,8 +413,8 @@ export class Guns {
     const w = weapon('comet');
     const f = g && g.owl >= 0 ? world.fighters.get(g.owl) : undefined;
     this.glue.delete(t.id);
-    if (f && world.active(f)) world.hurt(f, { amount: GUNS.comet.extra * big, kind: 'blast', cause: world.note('blast', 'comet', NOBODY, t.cause, 'owl', f.slot), dx: cos(f.aim), dy: sin(f.aim), knock: 3, lift: 3, stun: 0, key: `b${t.id}` });
-    world.addBlast(t.x, t.y, w.range * big, w.damage * big, t.cause, 'comet', t.z);
+    if (f && world.active(f)) world.hurt(f, { amount: (world.rules.tuning?.stuck ?? GUNS.comet.extra) * big, kind: 'blast', cause: world.note('blast', 'comet', NOBODY, t.cause, 'owl', f.slot), dx: cos(f.aim), dy: sin(f.aim), knock: 3, lift: 3, stun: 0, key: `b${t.id}` });
+    world.addBlast(t.x, t.y, w.range * big, this.worth(w) * big, t.cause, 'comet', t.z);
     world.remove(t);
   }
   private prick(t: Thing, hit: Hit): void {
@@ -411,7 +428,7 @@ export class Guns {
       const o = hit.owl;
       if (o.shelter > 0 && world.brolly.sends(o, t)) return;
       const full = t.scorch >= 1;
-      const did = world.hurt(o, { amount: w.damage * k * (full ? 1.15 : 1), kind: w.kind, cause: world.note('hit', 'bow', NOBODY, t.cause, 'owl', o.slot), dx: cos(a), dy: sin(a), knock: w.knockback * k, lift: w.lift * k, stun: w.stun * k, crit: full, key: `p${t.id}` });
+      const did = world.hurt(o, { amount: this.worth(w) * k * (full ? 1.15 : 1), kind: w.kind, cause: world.note('hit', 'bow', NOBODY, t.cause, 'owl', o.slot), dx: cos(a), dy: sin(a), knock: w.knockback * k, lift: w.lift * k, stun: w.stun * k, crit: full, key: `p${t.id}` });
       if (did && by) by.stats.hits++;
       if (did && t.burn > 0) world.addZone('fire', o.body.x, o.body.y, 0.7, 2.4, t.cause, o.body.z);
       return world.remove(t);

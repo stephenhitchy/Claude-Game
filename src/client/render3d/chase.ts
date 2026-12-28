@@ -25,6 +25,8 @@ const HEAD = 1.3;
 const SHOULDER = 0.55;
 /** With a wall at its back it looks over the top of you, not into the back of your head. This much higher, from close to. */
 const OVER = 0.55;
+/** While they are going somewhere they did not ask to go: how much of the way in it may come in one go, and how briskly it does the rest. */
+const SNAP = { over: 0.14, pace: 24 } as const;
 /** Nearer than the first of these and you start to go see-through; at the second you are mostly not there. */
 const THIN = { from: 2.1, to: 0.6, least: 0.12 } as const;
 export const solidness = (dist: number): number => Math.max(THIN.least, Math.min(1, THIN.least + ((1 - THIN.least) * (dist - THIN.to)) / (THIN.from - THIN.to)));
@@ -96,11 +98,14 @@ export class Chase {
   }
   private behind(dt: number, me: Subject, yaw: number, pitch: number, zoom: number, solid: Solidity, floorAt: (x: number, y: number, z: number) => number, calm: boolean, sight: number): Eye {
     const far = Math.hypot(me.x - this.x.x, me.y - this.y.x) > 7;
+    /** Somewhere it has not been before, so there is nowhere for it to come from. */
+    let fresh = false;
     if (!this.started || far) {
       [this.x.x, this.y.x, this.z.x] = [me.x, me.y, me.z];
       this.x.v = this.y.v = this.z.v = 0;
       this.room = 1;
       this.started = true;
+      fresh = true;
     }
     const up = Math.max(0, me.z - (me.ground ?? 0));
     const sent = up > (me.hopping || me.gliding ? 2.9 : 0.5);
@@ -139,8 +144,10 @@ export class Chase {
       room = (i - 1) / steps;
       break;
     }
-    // In at once, or it is inside the wall for a moment. Out again slowly.
-    this.room = room < this.room ? room : Math.min(room, this.room + dt * 1.6);
+    // In at once, or it is inside the wall for a moment. Out again slowly. Somebody who has been batted past a doorpost is the
+    // exception: all the way in, in one frame, is a cut, and they have lost sight of themselves. That takes a tenth of a second.
+    const drop = this.room - room;
+    this.room = drop > 0 ? room + ((sent || me.stun) && !fresh && drop > SNAP.over ? Math.max(0, drop - Math.max(SNAP.over, drop * (1 - Math.exp(-dt * SNAP.pace)))) : 0) : Math.min(room, this.room + dt * 1.6);
     const d = mix(dist, through ? 0.05 : Math.min(dist, 2.5)) * this.room;
     const [ex, ey, ez] = [px - c * cp * d, py - s * cp * d, head + sp * d];
     const most = OVER * Math.max(0, Math.min(1, (2.6 - d) / 1.7));

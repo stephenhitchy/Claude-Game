@@ -116,7 +116,7 @@ export class Supply {
       }
       p.left = Math.max(0, p.left - TICK_DT);
       if (p.left <= 0 && this.about < most) {
-        const id = this.pick(p.good ? GOOD.least : 0);
+        const id = this.pick(p.good ? GOOD.least : 0, p.good);
         if (id) this.fill(p, i, id);
       }
     });
@@ -131,11 +131,26 @@ export class Supply {
     for (const f of this.world.fighters.values()) if (f.hand?.id === id || f.item?.id === id) k *= ANOTHER;
     return k;
   }
+  /** What this platform may have, which is everything that is on unless a trial says otherwise. An empty shelf beats the wrong thing on it. */
+  private shelf(good: boolean): WeaponId[] {
+    const { stock } = this.world.rules;
+    const all = this.choices;
+    if (!stock) return all;
+    const only = good ? stock.premium : stock.ordinary;
+    return all.filter((id) => (!only || only.includes(id)) && this.around(id) < (stock.atOnce?.[id] ?? Infinity));
+  }
+  /** How many of these there are, lying about or in somebody's wings. */
+  private around(id: WeaponId): number {
+    let n = 0;
+    for (const t of this.world.things.values()) if (t.spec.weapon === id && t.fuse <= 0 && t.held < 0) n++;
+    for (const f of this.world.fighters.values()) if (f.hand?.id === id || f.item?.id === id) n++;
+    return n;
+  }
   /** What comes next: how good it is, then which, and both of them mind what has just been. `least` is the worst it may be, if there is anything that good. Null if everything is switched off. */
-  pick(least = 0): WeaponId | null {
+  pick(least = 0, good = false): WeaponId | null {
     const { rng, chaos, rules } = this.world;
     const odds = rarityOdds(rules.luck ?? chaos.weirdness);
-    const list = this.choices;
+    const list = this.shelf(good);
     if (!list.length) return null;
     const best = Math.max(...list.map((id) => RARITIES.indexOf(weapon(id).rarity)));
     const floor = chaos.weirdness > 0 ? Math.min(least, best) : 0;
@@ -161,7 +176,8 @@ export class Supply {
     const t = world.spawn(id as ThingKind, p.x, p.y, p.z, NOBODY);
     if (!t) return null;
     Object.assign(t, { mut, pad: i, ttl: Infinity, floor: p.z, dirty: true });
-    if (world.rules.ammo && w.damage > 0 && w.charges > 2) t.charges = Math.round(t.charges * world.rules.ammo);
+    const more = world.rules.tuning?.ammo?.[id] ?? world.rules.ammo;
+    if (more && w.damage > 0 && w.charges > 2) t.charges = Math.round(t.charges * more);
     p.thing = t.id;
     p.left = 0;
     this.dirty = true;

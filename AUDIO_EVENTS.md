@@ -202,7 +202,7 @@ For ChatGPT. **These happen now. Most are silent, and the four marked rough are 
 
 | What happens | Event | When, and how long | Now |
 | --- | --- | --- | --- |
-| **The sorter is about to turn round** | `gig`, `works`, 0 | 0.9 s of warning. **Four at once, one for each side**: the code plays one | rough |
+| **The sorter is about to turn round** | `gig`, `works`, 0 | 0.9 s of warning. **Four at once, one for each side, and it is one thing happening**: the code plays one, and since C1 shows one caption, by the side nearest to you (`chorus` in `src/client/gigs.ts`) | rough |
 | It turns | `gig`, `works`, 1 | For 7 s, everything on it goes the other way | rough, as in The Canal |
 | It turns back | `gig`, `works`, 2 | | rough, as in The Canal |
 | A lever is pulled | `gig`, `lever`, 0 | On contact | recorded, as everywhere |
@@ -219,3 +219,28 @@ For ChatGPT. **These happen now. Most are silent, and the four marked rough are 
 **What it should feel like**: big, old, still running. Heavy things sound heavy. Nothing here is a joke; the owls are.
 
 **Planned, not made**: a scanner that notices an owl; the truck that leaves (4 s of beeping, then doors, then gone); footsteps by surface (concrete, steel, belt, wet asphalt, grating); an empty platform about to fill, in its last 3 s.
+
+## Combat on Dead Letter, checkpoint C1 (27 December 2026)
+
+For ChatGPT. **Nothing here has a sound of its own yet, and I have not made any.** No recording, cue, level or build step was changed. The four captions that came up at once when the sorter turns are one now; the sound for it was already one.
+
+What they have in common: **the biggest hits in the game sound like every other hit.** With the heavy trial on (COMBAT_C1.md) a few of them take off two thirds of a full bar, and nobody near enough to run away can hear that that is what it was.
+
+| What happens | Event, and how to tell | When, exactly | How many, and how loud | Priority |
+| --- | --- | --- | --- | --- |
+| **An exceptional hit** | `hit`, `d` 150 or more. `by` is whose. `d` is after everything, so it is right for any settings | The tick it lands. The blow's own sound is 0 to 33 ms before it | Two or three layers under the weapon's own sound, not in place of it. Low, short, under 0.4 s. A different one for whoever it happened to | Over everything but `kill` |
+| Sunlance on somebody | `act`, `beam`, then `hit` with `m` `blast` in the same tick | 1.5 s after `charge` | It should be heard on the other side of the building | High |
+| Sunlance stopped before it fired | `act`, `charge`, and then a `hit` on the same person with no `beam` within 1.6 s | At that `hit` | One, falling. Good news for everybody else | Medium |
+| **Thunder Maul from above** | `act`, `slam`, and whoever slammed was off the floor; then `hit`, `m` `crush` | The wind-up is 0.4 s. The hit is the same tick as `slam` | Bigger than the same thing from the floor | High |
+| Thunder Maul, only the rim | `slam` and `hit` with `d` under 60 | Same tick | Smaller. People should learn from the sound that they were nearly under it | Medium |
+| Longwatch, somebody in the air | `hit`, `c` 1, `m` `crack`, from a Longwatch | Same tick as `shot` | One for the shooter only, dry | High, for the shooter |
+| Something heavy arrives | `hit`, `m` `object`, `t` is what it was | On contact | By weight: bin, mailbox, barrel, machine. The prop hits you have already are most of it | Medium |
+| Something sent back by a Return Label | `act`, `return` (`o` is who it goes back to, `n` how much), then `hit` on them | Same tick | One, on top. Smug | High |
+| **A power weapon comes up on the gold platform** | `drop`, and `w` is Sunlance, Longwatch, Aurum or Thunder Maul | `ms` before it lands | Heard everywhere. If the trial where only the Well has them is kept, **this is the most important sound in the mode**: it is what sends people down there | Over everything but `kill` |
+| Somebody has it | `take`, the same four | On contact | Heard in the hall and the galleries | High |
+| Somebody is being towed | `stuck`, `n` 2, then the rope's own row in the snapshot until `snap` | While it lasts, up to 6 s | A loop: rope under load, and boots on a belt | Low |
+| Going up with the load | The same, while `gig`, `load`, 2 is under way | About 3.5 s | The same loop, slower. No new event | Low |
+| Batted upstairs | Nothing yet. `back on the floor` is worked out by the client: off the floor below 4 and on it above 5 | On landing | If wanted, say so and there will be an event | Low |
+
+**When several come together**: `kill`, then the gold platform, then an exceptional hit, then warnings (creaking, charging), then everything else. Warnings are never dropped for loudness: they are what makes the big hits fair.
+

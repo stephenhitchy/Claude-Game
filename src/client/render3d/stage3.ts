@@ -56,7 +56,7 @@ import { BEAT, type Cue, Doorway, ending, Finale, LANDING as LANDED } from './fi
 import { Interiors } from './interiors.ts';
 import { Landings } from './landing.ts';
 import { Neighbours } from './neighbours.ts';
-import { gigLook, midnightAt } from '../gigs.ts';
+import { chorus, gigLook, midnightAt } from '../gigs.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { crowd, cutaway, footholds, lid, parting, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -1155,6 +1155,7 @@ export class Stage3 implements StageLike {
     const { signals } = this.street.extras;
     /** Whoever something better is being said about, just now. */
     const named = new Set(events.flatMap((e) => (e.k === 'act' && e.o !== undefined && e.s === 'scoop' ? [e.o] : [])));
+    const quiet = chorus(events, this.map.id, at(mine));
     for (const e of events) {
       signals.hear(e, world.owls);
       // Everything this event leaves on a floor goes on the floor it happened on.
@@ -1354,7 +1355,7 @@ export class Stage3 implements StageLike {
         }
         case 'gig': {
           this.street.hear(e);
-          const g = gigLook(e);
+          const g = quiet.has(e) ? null : gigLook(e);
           if (!g) break;
           const [x, y, z] = [e.x / 100, e.y / 100, e.z / 100];
           const me = at(mine);

@@ -151,6 +151,8 @@ export interface Subject {
   hopping?: boolean;
   gliding?: boolean;
   flapped?: boolean;
+  /** Not in charge of where they are going. */
+  stun?: boolean;
 }
 const DEAD_ZONE = 0.32;
 /** How far the picture runs ahead of you, and how far it leans toward the cursor, as a share of its height. Closer in, there is less to spare, so it has to look where you are going. */

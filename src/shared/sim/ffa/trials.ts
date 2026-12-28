@@ -1,0 +1,52 @@
+import type { CombatRules, Stock, Tuning } from '../chaos/settings.ts';
+import { WEAPON_IDS, type WeaponId } from '../chaos/weapons.ts';
+
+/**
+ * Things being tried, and nothing else. A trial is picked by a host, on purpose, or by `npm run lab`. With none picked, which
+ * is how every room starts, not one number in the game is different. Why each of these is what it is, and what happened, is
+ * in COMBAT_C1.md.
+ */
+
+/** The owner's fourteen for Dead Letter's greybox, and the bare wing, which is always there (WEAPON_ROSTER.md, pull request 33). */
+export const ROSTER: readonly WeaponId[] = ['magnum', 'sniper', 'aurum', 'maul', 'lance', 'graviton', 'bow', 'comet', 'piston', 'bat', 'pan', 'plunger', 'label', 'aegis'];
+/** The same, as the item switches put it: everything that is off. */
+export const ROSTER_OFF: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'wing' && !ROSTER.includes(id));
+
+/** The ones people should be afraid of. */
+export const POWER: readonly WeaponId[] = ['lance', 'sniper', 'aurum', 'maul'];
+
+/** Harder hits from what ought to hit hard, and nothing else touched. */
+const HEAVY: Tuning = {
+  damage: { lance: 225, magnum: 75 },
+  airborne: { sniper: 1.5 },
+  maul: { direct: 120, plunge: 210 },
+  stuck: 105,
+  thrown: { from: 1, per: 0.22, most: 230 },
+};
+
+export const TRIAL_IDS = ['none', 'heavy', 'well'] as const;
+export type TrialId = (typeof TRIAL_IDS)[number];
+export interface Trial {
+  name: string;
+  blurb: string;
+  tuning?: Tuning;
+  stock?: Stock;
+}
+export const TRIALS: Record<TrialId, Trial> = {
+  none: { name: 'As they are', blurb: 'Every weapon as it has always been.' },
+  heavy: { name: 'Heavy', blurb: 'The frightening ones are more frightening. Nothing else is any different.', tuning: HEAVY },
+  well: { name: 'Heavy, from the Well', blurb: 'Heavy, and the four worst of them only ever turn up on the gold platform in the middle.', tuning: HEAVY, stock: { premium: POWER, ordinary: ROSTER.filter((id) => !POWER.includes(id)) } },
+};
+/** The fourteen, and whatever this trial changes. For films and tests: a room goes by its own switches. */
+export const trialRules = (id: TrialId): Partial<CombatRules> => {
+  const { tuning, stock } = TRIALS[id];
+  return { off: ROSTER_OFF, ...(tuning ? { tuning } : {}), ...(stock ? { stock } : {}) };
+};
+
+/**
+ * Everything the owner asked to have on for a match with friends, in one press: Dead Letter, the fourteen, first to ten in six
+ * minutes, and the trial that COMBAT_C1.md recommends. It is a set of ordinary room settings, and any of them can be changed after.
+ */
+export const PLAYTEST = {
+  mode: 'ffa', map: 'deadletter', chaos: 'party', tweaks: {}, flap: true, supply: 'balanced', off: [...ROSTER_OFF], limit: 10, match: 360, hits: 1, trial: 'well',
+} as const satisfies { trial: TrialId } & Record<string, unknown>;

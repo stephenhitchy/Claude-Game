@@ -39,6 +39,7 @@
     "jump": "tsx scripts/jump.ts",
     "reach": "tsx scripts/reach.ts",
     "ffa": "tsx scripts/ffa/bench.ts",
+    "lab": "tsx scripts/ffa/lab.ts",
     "arrivals": "tsx scripts/ffa/arrivals.ts"
   },
   "dependencies": {

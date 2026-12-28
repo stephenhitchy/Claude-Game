@@ -55,7 +55,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [], limit: FFA_DEFAULT.limit, match: FFA_DEFAULT.seconds, hits: FFA_DEFAULT.hits };
+  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [], limit: FFA_DEFAULT.limit, match: FFA_DEFAULT.seconds, hits: FFA_DEFAULT.hits, trial: 'none' };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   /** The street people are standing on. */

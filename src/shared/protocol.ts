@@ -7,6 +7,7 @@ import { SUPPLY_IDS, type SupplyId } from './sim/chaos/supply.ts';
 import { WEAPON_IDS, type WeaponId } from './sim/chaos/weapons.ts';
 import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
 import { type KillLimit, HITS_FFA, type HitsFfa, LIMITS_FFA, type MatchSeconds, MINUTES_FFA } from './sim/ffa/rules.ts';
+import { TRIAL_IDS, type TrialId } from './sim/ffa/trials.ts';
 import type { Certificate, Highlight, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
 /** What a room can play. Rules for each live in `src/server/modes.ts`. */
@@ -43,7 +44,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
     map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(), flap: z.boolean().optional(), supply: z.enum(SUPPLY_IDS).optional(),
     off: z.array(z.enum(WEAPON_IDS as [WeaponId, ...WeaponId[]])).max(WEAPON_IDS.length).optional(),
-    limit: z.literal([...LIMITS_FFA]).optional(), match: z.literal([...MINUTES_FFA]).optional(), hits: z.literal([...HITS_FFA]).optional(),
+    limit: z.literal([...LIMITS_FFA]).optional(), match: z.literal([...MINUTES_FFA]).optional(), hits: z.literal([...HITS_FFA]).optional(), trial: z.enum(TRIAL_IDS).optional(),
   }),
   /** How many of the regulars the host would like. */
   z.strictObject({ t: z.literal('regulars'), n: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
@@ -119,6 +120,8 @@ export interface RoomSettings {
   match: MatchSeconds;
   /** And how hard everything hits. 1 is as it is in every other mode. */
   hits: HitsFfa;
+  /** Numbers being tried out, on Free-for-all only. 'none' is the game as it is, and is where every room starts. */
+  trial: TrialId;
 }
 export interface RoomView {
   code: string;
