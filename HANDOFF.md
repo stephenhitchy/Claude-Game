@@ -10,7 +10,7 @@ Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” 
 
 C2B stopped part of the way through on `feat/map-01-phase-c2b`, built on `feat/map-01-ffa-ammo` (draft PR 36). [COMBAT_C2.md](COMBAT_C2.md) says what was measured and what was left undone.
 
-Free-for-all is the main mode. The Dead Letter greybox is approved and combat balance is provisional. Keep the current cameras, maps, audio and C2A controls. Stop after the supply experiment and playable review build. C2C, final art, merging, deployment and publication still need the owner's approval.
+Free-for-all is the main mode. The Dead Letter greybox is approved and combat balance is provisional. Keep the current cameras, maps, audio and C2A controls. C2C, final art, merging, deployment and publication still need the owner's approval.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
     git switch feat/map-01-phase-c2b            # paused; only if he says to go on with Dead Letter
