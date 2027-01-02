@@ -2,6 +2,8 @@
 
 | Asset | Source | License |
 | --- | --- | --- |
+| `docs/bellcap-hollow/{creek,geode,caps}.png` | Original lighting and traversal concepts generated with OpenAI ImageGen on 1 January 2027. [Prompts](docs/bellcap-hollow/art.md) | Generated for this study, no third-party artwork supplied |
+| Bellcap Hollow interactive plans | Drawn in code from the original Phase A studies | Original |
 | `public/fonts/anton.woff` | Anton, The Anton Project Authors, subset to Latin | SIL OFL 1.1, `public/fonts/Anton-OFL.txt` |
 | `public/fonts/fira-*.woff` | Fira Sans, Mozilla Foundation and Telefonica, subset to Latin | SIL OFL 1.1, `public/fonts/FiraSans-OFL.txt` |
 | City, owls, props, neon lettering, icons | Drawn in code for this project | Original |

@@ -8,6 +8,17 @@
 - **Sounds start from `RoundEvent`s**, live and in replays. A hit is heard when it lands, not when it is wound up.
 - If gameplay changes an event, its line here changes in the same commit, and `tests/unit/itemAudio.test.ts` still passes.
 
+## Bellcap Hollow · planned only
+
+Phase A adds no sound files or runtime events. Preserve the current recordings. At the listening test, try these cues against the Sunlance charge, Aurum reload and a nearby dash.
+
+| Proposed moment | What to listen for |
+| --- | --- |
+| Coral bell | A short woody rise on the actual spring impulse. No launch cue on a walk across it. Locate the takeoff from around a bend. |
+| Blue shelf | A soft, firm footfall. No spring tail and no idle ping that gives away a stationary owl. |
+| Crossing above | Two dry board taps on timber, distinct from shallow water below. Use the existing footstep cadence. |
+| Beneath the ridge | Short, dark stone reflections. The turn into Drift should still leave a charged shot audible and directional. |
+
 ## Live and replay cues
 
 Owl reactions use the Crowd slider. Hit, taunt, over and kill events select the victim or actor by roster slot. Item and environment sounds use FX. See environmentAudio.ts for material groups and gains. Clanks on lids and pianos need at least 4.5 tiles per second. Piano destruction and fatal piano hits also trigger the chord, with a shared cooldown. Vehicle impacts use the crumple and horn. Wood and glass trigger on break. Wall and crush hits use the soft thud.

@@ -2,6 +2,10 @@
 
 Last updated 1 January 2027.
 
+## Next
+
+**Dead Letter production is on hold at the owner's request.** Preserve its playable build. Map 02 is [Bellcap Hollow](BELLCAP_HOLLOW.md), a larger free-for-all for six to eight. The [Phase A review](docs/bellcap-hollow/index.html) compares three layouts and recommends Lantern Bend. Wait for the owner's choice before Phase B. These studies live on local `codex/map-02-design`, based on audio checkpoint `17f88cb`. Nothing published.
+
 ## Dead Letter audio
 
 `codex/dead-letter-audio` adds 13 effects and one loop on top of the FFA ammo changes at `e905971`. Follow the rollers into the hall, try the sorter and crane levers, then listen for the bronze bell when a power weapon appears in the Well. In free-for-all, try a sideways dash after jumping, exchange a primary and reload the Aurum both with R and by holding fire through an empty magazine. A swap or knockout interrupts the reload. [Audio events](AUDIO_EVENTS.md) lists the cues and remaining requests.
@@ -10,7 +14,7 @@ The two-client browser test checks playback on the correct machines. The portabl
 
 ## Gameplay
 
-**Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. C2B is next. Stop there for review.
+**Free-for-all on Dead Letter is paused.** The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. [COMBAT_C2.md](COMBAT_C2.md) preserves the deferred comparison.
 
 **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
@@ -67,9 +71,9 @@ ChatGPT's. New moments that want a sound are listed in [AUDIO_EVENTS.md](AUDIO_E
 
 Twelve edited WAVs cover eleven pickups, including separate Double Plunger contacts. See `src/client/itemAudio.ts` for the cue map and gains. Restart the build after replacing WAVs. Check the mix during a crowded PC match and a highlight replay. The samples have been auditioned individually. Actual display-to-speaker latency is unmeasured.
 
-## Next
+## Deferred work
 
-0. **Run the C2B supply playtest** from the latest weapon branch. Use the C2B section of [the original brief](COMBAT_C2_BRIEF.md) with [the latest instructions](COMBAT_C2.md). Keep all other checkpoints on hold.
+0. **C2B supply playtest on hold.** The [original brief](COMBAT_C2_BRIEF.md) and [follow-up](COMBAT_C2.md) remain for reference.
 
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**

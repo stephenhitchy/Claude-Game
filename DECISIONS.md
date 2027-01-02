@@ -479,3 +479,9 @@ anyway; that is noted where it mattered.
 ## Weapon ownership after C2A (28 December 2026)
 
 The owner asked to keep primary weapons through attacks and give the Rare Aurum a reload. Its existing 32 rounds make one magazine. Two seconds is a provisional pause for opponents to move. The reload deadline belongs to the equipped weapon so a swap cannot block or refill its replacement. Keep numeric state finite on the wire. A thrown bat or pan is a projectile only in free-for-all because the owner keeps the weapon. Use the shared rarity and the Well's ordinary pool together so the rifle can actually appear on ordinary platforms. Re-measure supply in C2B before tuning.
+
+## Room for a second decision (1 January 2027)
+
+The owner paused Dead Letter as too small and asked for a whimsical layered forest with crystal caves and different colors of spring and platform mushrooms. [Bellcap Hollow](BELLCAP_HOLLOW.md) studies three plans at about triple the connected area. Keep the underlying combat rules constant so we can tell what spacing alone changes. Permit a longer trip between corners for this experiment. Measure time to the next fight, successful escapes and extra attackers before accepting that tradeoff.
+
+Lantern Bend is the recommendation for review. Its cave roof screens the premium weapon and its two timber spans give players a choice of approach. The Crown has shorter runs and slightly lower geometric exposure. Lantern Bend has fewer potential starts in sight and gives the chase camera more room. The owner chooses before Phase B.
