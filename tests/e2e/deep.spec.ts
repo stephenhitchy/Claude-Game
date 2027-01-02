@@ -247,14 +247,21 @@ test('from behind you: a click takes the mouse, the mouse turns you, and forward
   await page.keyboard.up('KeyW');
   const way = Math.atan2(to[2]! - from[2]!, to[1]! - from[1]!);
   expect(Math.abs(Math.atan2(Math.sin(way - yaw), Math.cos(way - yaw))), `went ${way.toFixed(2)}, facing ${yaw.toFixed(2)}`).toBeLessThan(0.9);
+  // And a round of its own for the mouse, or what is left of this one may be over before the click.
+  await page.getByRole('button', { name: /^Play again/ }).click({ timeout: 60_000 });
+  await w.until(() => w.room!.round > 2 && w.room!.phase === 'playing' && w.snaps.at(-1)!.k < 300, 'a third round', 30_000);
+  await expect.poll(async () => (await gaze(page)).on, { timeout: 20_000, intervals: [150] }).toBe(true);
   // Once a mouse is held, a pretend one goes there and straight back again, so the movement is handed over by hand, and all in one go.
   await page.mouse.click(480, 300);
   const turned = await page.evaluate(async () => {
     const { gaze: g } = (window as unknown as Hooked).afterHours;
     for (let i = 0; i < 100 && !document.pointerLockElement; i++) await new Promise((r) => setTimeout(r, 20));
-    await new Promise((r) => setTimeout(r, 150));
     const was = g.yaw;
-    for (let i = 0; i < 4; i++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 5 }));
+    // What a mouse says just after it is taken is not listened to, and how long that is depends on when the page next draws.
+    for (let i = 0; i < 20 && g.yaw === was; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      for (let n = 0; n < 4; n++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: 40, movementY: 5 }));
+    }
     return { held: !!document.pointerLockElement, on: g.on, by: g.yaw - was };
   });
   expect(turned.held, 'the click took the mouse').toBe(true);
