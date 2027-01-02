@@ -21,6 +21,7 @@ will see. The short version of the rest:
 - **A desktop browser is the platform.** Chrome, Edge and Firefox, with a
   mouse and keyboard. Touch still works and must not be removed, but nothing
   waits for it and phone tests are optional.
+- **Items: [WEAPON_ROSTER.md](WEAPON_ROSTER.md) decides, and wins over anything older, here too** (27 December 2026). Powerful, satisfying weapons, and comedy out of what happens next. No items that are one written joke. Seven are retired, eleven ideas cancelled, six waiting for a redesign. **No new weapons and no redesigns while maps are being designed.**
 - **Be random and funny.** He gives creative freedom and wants it used: things that interact in ways nobody expects,
   rare weapons often, everything that knocks people about over the top.
 - **Places are serious; owls are not.** Believable, worn, lit like somewhere real (ART_DIRECTION.md, first half). The next two lines are from before that and are about what happens, not how it looks.

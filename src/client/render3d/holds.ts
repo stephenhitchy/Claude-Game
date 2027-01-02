@@ -54,6 +54,8 @@ export interface Hold {
   elbows: readonly [readonly [number, number, number], readonly [number, number, number]];
   /** Where what comes out of it comes out, in the model. */
   muzzle: readonly [number, number, number];
+  /** It leaves altogether: over the shoulder with one hand, or over the head with both. */
+  lob?: 'one' | 'both';
 }
 const at = (x: number, y: number, z: number, pitch = 0, yaw = 0, roll = 0): Place => ({ x, y, z, pitch, yaw, roll });
 /** Clear of the coat, whoever is in it, and far enough out to be seen from behind them, if both arms go that far. */
@@ -80,6 +82,16 @@ const rifle: Omit<Hold, 'main' | 'other' | 'muzzle' | 'size'> = {
   elbows: [[-0.85, -0.6, -0.1], [0.45, -0.9, 0.1]],
 };
 
+/** Sitting on the flat of one hand, up by the shoulder, waiting to be somewhere else. */
+const lob: Omit<Hold, 'main' | 'size'> = {
+  hand: 'R', lob: 'one', muzzle: [0, 0.2, 0],
+  ready: (f) => at(-f.wide - 0.2, f.high - f.arm * 0.34, f.deep * 0.45 + f.arm * 0.42, 0, 0.12, -0.08),
+  run: (f) => at(-f.wide - 0.2, f.high - f.arm * 0.28, f.deep * 0.4 + f.arm * 0.36, 0.1, 0.12, -0.14),
+  aim: (f) => at(-f.wide - 0.2, f.high - f.arm * 0.16, f.deep * 0.4 + f.arm * 0.4, 0.08, 0.05, -0.1),
+  stance: { spineY: -0.14, headY: 0.12, legs: 0.1, spare: 0.12 },
+  using: { spineY: -0.22, headY: 0.2, legs: 0.2, spare: 0.4, crouch: 0.02 },
+  elbows: [[-0.7, -0.75, -0.1], [0.7, -0.5, -0.4]],
+};
 export const HOLDS: Partial<Record<WeaponId, Hold>> = {
   magnum: { ...pistol, size: 0.88, main: [0, 0.12, -0.13], muzzle: [0, 0.36, 0.74] },
   sniper: { ...rifle, size: 0.98, main: [0, 0.14, -0.04], other: [0, 0.2, 0.42], muzzle: [0, 0.345, 1.24] },
@@ -116,6 +128,21 @@ export const HOLDS: Partial<Record<WeaponId, Hold>> = {
     ready: (f) => at(-f.wide * 0.95, f.high - f.arm * 0.45, f.deep * 0.5 + f.arm * 0.4, 0.1, 0.1),
     aim: (f) => at(-f.wide * 0.8, f.high - f.arm * 0.22, f.deep * 0.4 + f.arm * 0.85),
     using: { spineY: 0.5, spineX: 0.12, headY: -0.46, legs: -0.3, crouch: 0.05, spare: 0.4 },
+  },
+  comet: { ...lob, size: 1, main: [0, 0.03, -0.03] },
+  duck: { ...lob, size: 0.98, main: [0, 0.03, -0.02] },
+  soda: { ...lob, size: 0.98, main: [0, 0.12, -0.05] },
+  disco: { ...lob, size: 0.98, main: [0, 0.03, -0.02] },
+  /** Both hands, well away from the holes in it. */
+  hive: {
+    size: 0.98, main: [-0.17, 0.12, -0.05], other: [0.17, 0.12, -0.05], hand: 'R', lob: 'both', muzzle: [0, 0.27, 0.2],
+    ready: (f) => at(-0.17, f.high - f.arm * 0.66, f.deep * 0.75 + f.arm * 0.5, 0.05),
+    run: (f) => at(-0.17, f.high - f.arm * 0.56, f.deep * 0.75 + f.arm * 0.46, 0.14),
+    aim: (f) => at(-0.17, f.high - f.arm * 0.56, f.deep * 0.75 + f.arm * 0.56, 0.05),
+    // As far from their face as it goes.
+    stance: { spineX: -0.09, headX: -0.06, legs: 0.08, crouch: 0.02 },
+    using: { spineX: -0.09, legs: 0.2, crouch: 0.03 },
+    elbows: [[-0.8, -0.6, -0.1], [0.8, -0.6, -0.1]],
   },
   /** The head of it lives behind the shoulder. Its swing is worked out in handling.ts. */
   maul: {

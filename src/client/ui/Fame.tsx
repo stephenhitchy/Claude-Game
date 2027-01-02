@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RoomView } from '../../shared/protocol.ts';
 import { LEGENDS } from '../../shared/sim/chaos/legends.ts';
+import { gaze } from '../gaze.ts';
 import { prompt } from '../input.ts';
 import { game } from '../net/connection.ts';
 import { app, isCalm, useApp } from '../store.ts';
@@ -15,10 +16,12 @@ export function Gunner() {
   const clock = useRef<HTMLElement | null>(null);
   const since = useRef(0);
   const [live, setLive] = useState(false);
+  const [warm, setWarm] = useState(false);
   const pad = useApp((s) => s.pad);
   useFrame(() => {
     const o = me();
     const on = !!o?.calling && o.dead <= 0;
+    if (gaze.warm !== warm) setWarm(gaze.warm);
     if (on !== live) {
       since.current = performance.now();
       setLive(on);
@@ -27,12 +30,11 @@ export function Gunner() {
   });
   if (!live) return null;
   return (
-    <div className="gunner">
+    <div className={`gunner${warm ? ' gunner-warm' : ''}`}>
       <i className="gun-corner a" />
       <i className="gun-corner b" />
       <i className="gun-corner c" />
       <i className="gun-corner d" />
-      <i className="gun-cross" />
       <div className="gunner-info">
         <strong>Nightjar</strong>
         <span>

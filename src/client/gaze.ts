@@ -10,6 +10,8 @@ export const gaze = {
   pitch: 0.26,
   /** How much closer everything is than usual. Through a scope, a small move of the mouse is a small move. */
   zoom: 1,
+  /** The picture is already the way a gunship sees it, so nobody has to put a filter on top. */
+  warm: false,
 };
 /** As far up and as far down as it goes. */
 export const PITCH = { least: -0.55, most: 1.05 } as const;

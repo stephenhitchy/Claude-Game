@@ -94,6 +94,8 @@ never wait for one.
 
 ## Dying: `render/deaths.ts` and `render3d/demise.ts`
 
+Twelve serious weapons throw a simulated body instead of playing one of these (`knockouts.ts`, WEAPON_FEEL.md). Everything below is for everything else.
+
 Each death is a **film**: a drawing function of time, 1.5 to 4.5 seconds long.
 It belongs to the spot where the owl died and keeps playing after the owl is
 back, so a joke can finish without anybody waiting for it.

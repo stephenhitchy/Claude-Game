@@ -30,6 +30,9 @@ export interface Doing {
   /** Nobody at the controls: stunned, thrown, upside down. */
   loose: boolean;
   size: number;
+  /** How hard a Graviton Caster is pulling: 0 not at all, 1 it has something. And whether the end of it is somewhere else. */
+  pull: number;
+  away: boolean;
   calm: boolean;
 }
 
@@ -38,6 +41,8 @@ const KEYS = ['x', 'y', 'z', 'pitch', 'yaw', 'roll'] as const;
 const STANCE = Object.keys(still()) as Array<keyof Stance>;
 /** How far through the maul's wind-up it starts to come down. */
 const TIP = 0.7;
+/** After letting go of something: the arm goes through, the hand is empty, and there is another one. */
+const [THROUGH, EMPTY, AGAIN] = [0.075, 0.4, 0.68];
 const { sin, cos, min, max, PI, abs, exp } = Math;
 
 export class Handling {
@@ -56,7 +61,11 @@ export class Handling {
   private shots = 0;
   /** Through the swing: seconds, and how long until it lands. */
   private swing: { t: number; hit: number; landed: boolean } | null = null;
+  /** Through a throw: seconds, how long until it is let go of, and how long ago that was. */
+  private pitch: { t: number; hit: number; gone: number } | null = null;
   private limp = 0;
+  /** How open the end of it is, for the one that opens. */
+  private wide = 0;
   private time: number;
   /** Heat in it, 0 to 1: how long somebody has been leaning on the trigger. */
   hot = 0;
@@ -124,6 +133,11 @@ export class Handling {
   get swinging(): boolean {
     return !!this.swing;
   }
+  /** An arm is on its way through, whether or not there is still anything in the hand. */
+  get throwing(): boolean {
+    const p = this.pitch;
+    return !!p && (p.gone < 0 ? p.t < p.hit + 0.3 : p.gone < EMPTY);
+  }
   /** What it weighs right now, for the legs. */
   get heft(): number {
     return this.hold ? this.feel.heft : 0;
@@ -139,8 +153,8 @@ export class Handling {
     this.quiet = 0;
     this.shots = 0;
     this.hot = 0;
-    this.swing = null;
-    this.drumAt = 0;
+    this.swing = this.pitch = null;
+    this.drumAt = this.wide = 0;
     for (const s of [this.back, this.up, this.round, this.over, this.drum]) s.still();
     if (!this.hold) return;
     const { kick } = this.feel;
@@ -171,6 +185,20 @@ export class Handling {
     this.since = 9;
     this.quiet = 0;
   }
+  /** Back it goes, to be let go of in `hit` seconds. */
+  windUp(hit: number): void {
+    this.pitch = { t: 0, hit: max(0.05, hit), gone: -1 };
+    this.since = 9;
+    this.quiet = 0;
+  }
+  /** And it is gone. */
+  release(): void {
+    if (!this.hold?.lob) return;
+    this.pitch ??= { t: 0.1, hit: 0.1, gone: -1 };
+    if (this.pitch.gone >= 0) return;
+    this.pitch.gone = this.since = this.quiet = 0;
+    this.chest.kick(-0.12 - 0.1 * this.feel.heft);
+  }
   /** Somebody walked into the other end of it. */
   connect(k: number): void {
     this.chest.kick(-0.05 * k);
@@ -197,6 +225,13 @@ export class Handling {
       }
       if (this.swing.t > this.swing.hit + this.feel.rest) this.swing = null;
     }
+    if (this.pitch) {
+      const p = this.pitch;
+      if (p.gone < 0) {
+        // Nobody has said it went. They have been wrong before.
+        if ((p.t += dt) > p.hit + 0.35) this.pitch = null;
+      } else if ((p.gone += dt) > AGAIN) this.pitch = null;
+    }
     const s = this.stance;
     const live = hold && !d.loose;
     const using = live && (d.aiming || this.since < this.feel.rest + 0.25);
@@ -208,6 +243,7 @@ export class Handling {
     }
     const over: Stance = { ...s };
     if (this.swing) this.lifting(over);
+    if (this.pitch) this.pitching(over);
     if (!live && this.limp > 0.9 && !hold) return;
     // Leaning into something that will not stop pushing back.
     const lean = this.id === 'aurum' ? this.hot * 0.13 : 0;
@@ -243,6 +279,27 @@ export class Handling {
     s.spineY += -0.22 * up * (1 - down) + 0.1 * bent;
     s.headX += 0.28 * up * (1 - down) - 0.62 * bent;
     s.legs += 0.1 * up + 0.42 * bent;
+  }
+
+  /** How far back, how far through, how far past, and how far home again. */
+  private stages(): { back: number; through: number; past: number; home: number } {
+    const { t, hit, gone } = this.pitch!;
+    return { back: settle(part(t, 0, hit), 1.6), through: gone < 0 ? 0 : settle(part(gone, 0, THROUGH), 1.8), past: gone < 0 ? 0 : smooth(part(gone, THROUGH * 0.8, 0.27)), home: gone < 0 ? 0 : smooth(part(gone, 0.32, AGAIN)) };
+  }
+  /** Shoulder back, foot forward, and then the whole of them goes after it. */
+  private pitching(s: Stance): void {
+    const { back, through, home } = this.stages();
+    const [a, b] = [back * (1 - through), through * (1 - home)];
+    const one = this.hold!.lob === 'one';
+    s.spineY += one ? -0.5 * a + 0.75 * b : 0;
+    s.hipY += one ? -0.18 * a + 0.22 * b : 0;
+    s.headY += one ? 0.45 * a - 0.62 * b : 0;
+    s.spineX += (one ? -0.16 : -0.34) * a + (one ? 0.34 : 0.52) * b;
+    s.headX += (one ? 0.1 : 0.2) * a - 0.3 * b;
+    s.hipX += -0.06 * a + 0.12 * b;
+    s.legs += 0.12 * a + 0.32 * b;
+    s.crouch += 0.02 * a + 0.055 * b;
+    s.spare += 0.5 * a - 0.2 * b;
   }
 
   /** Straight into the bones, after they have settled. A kick that has been smoothed is a nudge. */
@@ -296,6 +353,24 @@ export class Handling {
     }
   }
 
+  /** Over the shoulder, or over the head, and out of the front of that as far as an arm goes. */
+  private pitched(r: Place): void {
+    const f = this.frame;
+    const both = this.hold!.lob === 'both';
+    const { back, through, past, home } = this.stages();
+    const from = both ? { x: r.x, y: f.high + f.arm * 0.72, z: -f.deep * 0.1, pitch: 0.7, yaw: 0, roll: 0 } : { x: -f.wide - 0.24, y: f.high + f.arm * 0.4, z: -f.arm * 0.42, pitch: 0.9, yaw: 0.1, roll: -0.25 };
+    const to = both ? { x: r.x, y: f.high + f.arm * 0.3, z: f.deep * 0.5 + f.arm * 0.95, pitch: -0.5, yaw: 0, roll: 0 } : { x: -f.wide * 0.4, y: f.high + f.arm * 0.16, z: f.deep * 0.5 + f.arm * 1.05, pitch: -0.35, yaw: 0, roll: 0 };
+    const low = both ? { x: r.x, y: f.high - f.arm * 0.65, z: f.deep * 0.8 + f.arm * 0.6, pitch: -1, yaw: 0, roll: 0 } : { x: f.wide * 0.45, y: f.high - f.arm * 0.72, z: f.deep * 0.9 + f.arm * 0.36, pitch: -1, yaw: 0.4, roll: 0 };
+    for (const n of KEYS) {
+      let v = r[n] + (from[n] - r[n]) * back;
+      v += (to[n] - v) * through;
+      v += (low[n] - v) * past;
+      r[n] = v + (r[n] - v) * home;
+    }
+    // Up, over and down. A straight line from back there to out here goes through their head.
+    r.y += sin(through * PI) * f.arm * 0.3;
+  }
+
   /** Put it where it goes, and then put their hands on it. The body has finished moving. `hand` is a child of the root. */
   place(dt: number, d: Doing, hand: Group): void {
     const { hold, arms, now, feel } = this;
@@ -304,7 +379,8 @@ export class Handling {
     if (this.id !== 'maul') r.yaw += d.aim;
     else r.yaw += this.swing ? d.aim : max(-0.5, min(0.5, d.aim));
     if (this.swing) this.overhead(r);
-    const fast = this.swing ? 60 : this.since < 0.12 ? 42 : d.aiming ? 20 : 11 - 5 * feel.heft;
+    if (this.pitch) this.pitched(r);
+    const fast = this.swing || (this.pitch && this.pitch.gone < 0.35) ? 60 : this.since < 0.12 ? 42 : d.aiming ? 20 : 11 - 5 * feel.heft;
     const k = 1 - exp(-dt * fast);
     for (const n of KEYS) now[n] += (r[n] - now[n]) * k;
     const [back, up, round, over] = [this.back.step(dt), this.up.step(dt), this.round.step(dt), this.over.step(dt)];
@@ -331,6 +407,12 @@ export class Handling {
     const size = hold.size * d.size;
     const grown = this.built.scale.x + (size - this.built.scale.x) * (1 - exp(-dt * 16));
     this.built.scale.setScalar(grown);
+    const gone = this.pitch?.gone ?? -1;
+    if (gone >= 0 && gone < EMPTY) {
+      // The next one is on its way up from wherever they keep them.
+      this.built.visible = false;
+      this.built.scale.setScalar(0.25 * size);
+    } else this.built.visible = true;
     this.built.position.set(-hold.main[0] * grown, -hold.main[1] * grown, -hold.main[2] * grown);
     if (this.limp > 0.02) {
       // Nobody is holding this so much as attached to it.
@@ -400,6 +482,25 @@ export class Handling {
       for (let i = 0; i < 5; i++) b.set(`ring${i}`, 0, 0, this.drumAt * (i % 2 ? -1 : 1), 0, 0, 0.02 * k * sin(this.time * 8 + i));
       b.set('mouth', 0, 0, this.drumAt * 0.25, 0, 0, 0.05 * k - shut * 0.4);
       b.heat(d.aiming ? 0.12 + 0.95 * d.charge ** 1.4 : 0.1 + 0.75 * max(0, 1 - t / 1.6));
+    } else if (this.id === 'graviton') {
+      // It opens for what is coming, trembles while it has it, and shuts behind it on the way out.
+      const shut = t < 0.5 ? 0.24 * exp(-t * 9) * cos(t * 40) : 0;
+      this.wide += (d.pull - this.wide) * (1 - exp(-dt * 13));
+      const k = this.wide;
+      const buzz = d.calm ? 0 : k * 0.016 * sin(this.time * 80);
+      const open = 0.24 * k - shut + buzz;
+      b.set('left', 0, open).set('right', 0, -open);
+      this.drumAt += dt * (1 + 11 * k + 16 * exp(-t * 3));
+      const tip = 0.1 + 0.5 * k;
+      b.set('inner', tip * sin(this.drumAt), tip * cos(this.drumAt), 0, 0, 0, 0.03 * k);
+      b.set('outer', -tip * 0.8 * cos(this.drumAt * 1.3), tip * 0.8 * sin(this.drumAt * 1.3), 0, 0, 0, 0.05 * k - shut * 0.2);
+      b.set('core', this.drumAt, this.drumAt * 0.7, 0);
+      // What is at the end of it now is darker than that.
+      b.show('core', k < 0.5);
+    } else if (this.id === 'piston') {
+      b.show('fist', !d.away);
+      // Home, with a bang.
+      b.set('fist', 0, 0, 0, 0, 0, t > 0.5 && t < 0.8 ? -0.06 * sin(part(t, 0.5, 0.8) * PI) : 0);
     } else if (this.id === 'maul') {
       this.drumAt += dt * (1.2 + (this.swing ? 16 : 0));
       b.set('core', 0, 0, this.drumAt);

@@ -12,9 +12,10 @@ Each phase ends playable and tested. **Nothing has been merged yet**: every phas
 | 1.7 | The full 3D cast, exaggerated animation, customisation | Done |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, display, readability | Done |
 | 1.9 | Interactive lobby, bigger map, multiplayer playtesting | Built. Never played by two people |
-| **FFA** | **Free-for-all as the main mode** (FREE_FOR_ALL.md), and one exceptional map for it at a time (DEAD_LETTER_PROGRESS.md) | **Now.** Playable in a greybox. Dead Letter is at the end of Phase B, waiting for him |
+| **FFA** | **Free-for-all as the main mode** (FREE_FOR_ALL.md), and one exceptional map for it at a time | **Now.** Dead Letter's greybox is approved and paused. Bellcap Hollow is at layout review |
 | 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | Paused for the above |
-| 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | First milestone built: Magnum, Sunlance, Maul, Zero Hour |
+| 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | Done: all fourteen famous weapons, and twelve ways to be knocked out by them |
+| | The weapon rework: thirteen kept, six redesigned, two given to maps, seven retired (WEAPON_ROSTER.md) | **Planned, not started.** When he says so |
 | 2.0 | The Hall of Fame: fourteen items after famous ones in other games (HALL_OF_FAME.md). A number, not Phase 2 | Built. Sounds to come |
 | 2 | Sabotage Speedway: one full course | **Not until the owner approves all of 1.95** |
 | 3 | Minigame framework and three minigames | |

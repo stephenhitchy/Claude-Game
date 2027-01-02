@@ -1,5 +1,7 @@
 # Dead Letter: where it stands
 
+**Paused by the owner on 1 January 2027, C2B included.** Nothing below is to be continued until he says so. The unfinished C2B trial is on `feat/map-01-phase-c2b`.
+
 **Phase B is approved.** C1 balance remains provisional. The owner has requested the weapon changes after C2A and authorized C2B. Begin the [supply comparison](COMBAT_C2.md) from `feat/map-01-ffa-ammo`. Stop after C2B for review.
 
 | Phase | State |

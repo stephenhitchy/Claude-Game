@@ -1,23 +1,27 @@
 # Handoff
 
-Updated 28 December 2026. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
+Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
 
 ## Before anything else
 
-**Continue Dead Letter C2B only.** The owner asked for weapons to last until a swap or death, a reload for the Aurum and Rare rarity, then asked to continue C2B. Start a new branch from `feat/map-01-ffa-ammo`, built on C2A at `e0f9b21` (draft PR 35). Verify the head first. `main` contains only a README.
+**Dead Letter is paused, C2B included, since 1 January 2027.** Its map, audio, weapon handling, refill rules and bat knockback stay as they are. The unfinished C2B trial is saved on `feat/map-01-phase-c2b` and is not in here.
 
-Read [the follow-up and C2B instructions](COMBAT_C2.md) before [the original brief](COMBAT_C2_BRIEF.md). The rifle now uses ordinary platforms. Keep the new ownership and reload rules in every comparison. The remaining three gold weapons stay exclusive to the Well in that trial. Rerun the baseline. The previous ammo and power-weapon counts are historical.
+**This branch, `feat/phase-2.3-one-build`, is the newest build.** On 1 January 2027 the owner asked for pull request 33 (weapon feel, second milestone) to be combined with the newest build, `feat/map-01-ffa-ammo` (pull request 36). That is all it is, plus one repair to computer players. What was checked is in [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". **The steps after it (shooting, control after being hit, balance) are a proposal. Each needs his word.**
 
-Free-for-all is the main mode. The Dead Letter greybox is approved and combat balance is provisional. Keep the current cameras, maps, audio and C2A controls. Stop after the supply experiment and playable review build. C2C, final art, merging, deployment and publication still need the owner's approval.
+**Bellcap Hollow is the next map, and its layout is with the owner.** ChatGPT Codex leads it. Claude does not build it or any other map.
+
+Free-for-all is the main mode. No major balance change without discussing it with him first.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git switch -c feat/map-01-phase-c2b origin/feat/map-01-ffa-ammo
+    git switch feat/phase-2.3-one-build
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
 
 Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no new
 mode but free-for-all; one checkpoint at a time, then stop and show him.**
+
+**Items have a direction** (27 December 2026): [WEAPON_ROSTER.md](WEAPON_ROSTER.md) says what is kept, redesigned, retired and cancelled. **It is a plan.** Do not build any of it until he says so.
 
 ## What this is
 
@@ -65,13 +69,14 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 29 | `feat/hall-power-audio` | Hall of Fame + footsteps | **ChatGPT's**: power cues, priority and stereo |
 | 31 | `feat/phase-2.1-weapon-feel` | 29 | How weapons are held, kick, land and leave marks ([WEAPON_FEEL.md](WEAPON_FEEL.md)) |
 | 32 | `feat/map-01-dead-letter` | 31 | Free-for-all, and Dead Letter: Phase A (a design) and Phase B (a greybox to play it in). **Approved** |
-| 33 | `feat/phase-2.2-more-feel` | 31 | Weapon feel, second milestone, and the item roster (`WEAPON_ROSTER.md`). **Beside 32, not under it: neither has the other.** Putting them together needs his word |
-| 34 | `feat/map-01-phase-c1` | 32 | Combat checkpoint C1: trials that are off by default, the lab, the building in a fight ([COMBAT_C1.md](COMBAT_C1.md)). **Does not have 33** |
-| 35 | `feat/map-01-phase-c2a` | 34 | C2A: E, fire and Shift in free-for-all, after his first playtest ([COMBAT_C2.md](COMBAT_C2.md)). **Does not have 33 either** |
+| 33 | `feat/phase-2.2-more-feel` | 31 | The other famous weapons to the same standard, a different knock-out for each, and the item roster ([WEAPON_ROSTER.md](WEAPON_ROSTER.md)) |
+| 34 | `feat/map-01-phase-c1` | 32 | Combat checkpoint C1: trials that are off by default, the lab, the building in a fight ([COMBAT_C1.md](COMBAT_C1.md)) |
+| 35 | `feat/map-01-phase-c2a` | 34 | C2A: E, fire and Shift in free-for-all, after his first playtest ([COMBAT_C2.md](COMBAT_C2.md)) |
+| 36 | `feat/map-01-ffa-ammo` | 35 | Weapons kept until a swap or death, and a reload for the Aurum |
+| none | `feat/map-01-phase-c2b` | 36 | C2B, paused and unfinished. Not reviewed |
+| newest | `feat/phase-2.3-one-build` | 36 + 33 | **Both lines in one.** What he plays from here |
 
-**Newest follow-up** on `feat/map-01-ffa-ammo` goes into 35. It includes the owner's latest weapon rules and approval to start C2B. It does not include PR 33.
-
-**Two of us work on this now.** ChatGPT does the audio, Claude does gameplay and pictures (the owner, 26 December). Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
+**Two departments work on this** (the owner, 1 January 2027). **ChatGPT Codex leads maps, level design, environment art, lighting and all audio. Claude leads combat, weapons, movement, animation, physics, networking, bots, cameras, the HUD and performance**, and gives an independent critique of each map before a big step. Changes to shared systems are coordinated through him. Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
 
 - **Start new work on a new branch from the newest number**, with a pull request into it.
