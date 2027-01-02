@@ -8,7 +8,14 @@ Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” 
 
 **This branch, `feat/phase-2.3-one-build`, is the newest build.** On 1 January 2027 the owner asked for pull request 33 (weapon feel, second milestone) to be combined with the newest build, `feat/map-01-ffa-ammo` (pull request 36). That is all it is, plus one repair to computer players. What was checked is in [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". **The steps after it (shooting, control after being hit, balance) are a proposal. Each needs his word.**
 
-**Bellcap Hollow is the next map, and its layout is with the owner.** ChatGPT Codex leads it. Claude does not build it or any other map.
+**Codex's two branches are not in this build.** Both start from pull request 36 and were pushed on 1 January 2027:
+
+| Branch | Holds | Against this one |
+| --- | --- | --- |
+| `codex/dead-letter-audio` (17f88cb) | Dead Letter's sorting hall, warnings and free-for-all sounds | Clashes in two documents, no code |
+| `codex/map-02-design` (9e54f8d), which contains the one above | Bellcap Hollow: three studies, and a greybox of Lantern Bend, map id `lantern`. Its handoff says the owner chose that layout | Five documents, and one place in `stage3.ts`: keep both halves, and pass `above` to `street.update` |
+
+Combining them needs his word. ChatGPT Codex leads the map and its sound. Claude does not build it or any other map.
 
 Free-for-all is the main mode. No major balance change without discussing it with him first.
 
@@ -180,6 +187,7 @@ Node 24 is what GitHub uses; 22 works. `npm ci`, then:
 | To | Run |
 | --- | --- |
 | Check types, unit and network tests, and build | `npm run check` |
+| The same tests, when `npm test` stops at once with `AbortError` (its two printers sharing one file) | `node --import tsx --test --test-reporter=dot "tests/unit/*.test.ts" "tests/integration/*.test.ts"` |
 | Run the browser tests | `npm run test:e2e` (first time `npx playwright install chromium`) |
 | Play | `npm run dev`, then `npm run bots -- CODE 7`, or add computer players in the lobby |
 | Make the file he plays on his phone | `npm run portable` (`-- --start=ffa:deadletter` opens on a mode and a map), and `npm run portable -- --yard` for the tour of 65 scenes. Send both with their names unchanged |

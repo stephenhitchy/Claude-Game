@@ -84,8 +84,24 @@ The first half second belongs to the weapon and nothing in it is a joke. What th
 | 6. Bodies | **Done for the serious weapons**: twelve knock-outs and flinches. Not started: being knocked over and getting up again in a different way for each weapon |
 | 7. Sound | ChatGPT's. Pictures now say things the server does not know (`cues.ts`); nothing listens yet, and nothing plays a stand-in |
 | 8. Readability | **Mostly.** Clear crosshair, target brackets from the gunship, no captions over serious explosions, gold numbers for a critical, the last number struck out, coins that dim for three seconds after a blow. Outlines are not redone |
-| 9. Performance | Counted with 2, 4, 8 and 12 owls ([PROGRESS.md](PROGRESS.md)). Never timed on a real machine |
+| 9. Performance | Counted with 2, 4, 8 and 12 owls. Never timed on a real machine |
 | 10. Tools | The range (targets that go down in one hit, a few, or as many as ever), pose sheet, knock-out sheet, tests, this page |
+
+## One build
+
+1 January 2027, `feat/phase-2.3-one-build`. This work (pull request 33) and free-for-all (32, 34, 35, 36) grew apart from `feat/phase-2.1-weapon-feel` and are one again. Neither side lost anything.
+
+| What met | What was decided |
+| --- | --- |
+| Crosshair after a shot | A round from the Nightjar opens its own mark. Everything else goes through `sights.fired`, which is what unlimited weapons use |
+| The throwing arm, and weapons that are never used up | They agree: the Comet leaves the hand, the wing comes up empty, and the next one grows back into it |
+| Knock-outs | The same people go out, with the same film for each, by either set of rules. `tests/unit/kept.test.ts` |
+| The item roster | The plan's fourteen and the build's fourteen are the same fourteen, and a test says so |
+| Computer players | They no longer pick up a box on the way to a weapon, and put one down to take it. `tests/unit/hunter.test.ts`. From the paused C2B branch, and the only thing that is |
+
+`npm run film -- staged:ffa-comet` (or `ffa-out-comet`, for any famous weapon) plays a scene by free-for-all's rules.
+
+**Found, not changed:** whoever is knocked out is shown the overhead view, and on a map with storeys the floors above are left on (`lift` in `stage3.ts` only takes them off for people who play from overhead). Over 262 knock-outs by computer players, something solid stood between that view and the body in 62% on Dead Letter, 28% in the District and 5% in the forest. That is arithmetic along the line of sight, not a count of pictures. It is older than this branch, and it hides most of the twelve knock-outs from the person they happen to.
 
 ## Next
 

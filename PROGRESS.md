@@ -4,7 +4,7 @@ Last updated 1 January 2027.
 
 **One build.** Branch `feat/phase-2.3-one-build` puts pull request 33 (every famous weapon to the new standard, a knock-out for each, and the item roster) together with free-for-all as it was on `feat/map-01-ffa-ammo`: weapons kept until a swap or death, and a reload for the Aurum. What was checked: [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". What becomes of every item: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).
 
-**Dead Letter is paused, C2B included** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Bellcap Hollow is ChatGPT Codex's, and its layout is with the owner.
+**Dead Letter is paused, C2B included** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Bellcap Hollow is ChatGPT Codex's, on `codex/map-02-design`, and is not in this build.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
@@ -63,7 +63,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
-0. **Wait for the owner.** He has a proposed order for Claude's side: one build (done here), then shooting, then control after being hit, then balance. Each step needs his word, and so does the layout of Bellcap Hollow.
+0. **Wait for the owner.** He has a proposed order for Claude's side: one build (done here), then shooting, then control after being hit, then balance. Each step needs his word, and so does putting Codex's branches together with this one.
 
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**
