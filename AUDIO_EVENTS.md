@@ -39,7 +39,7 @@ A stride triggers the surface and one quiet character layer together for the loc
 
 ## Audio 5 — map ambience and interactive hazards
 
-All 13 maps have a repeating MP3 on FX. Only the current map decodes. The two Gate 13 announcements use Crowd during live play. They alternate after five seconds and every 43 seconds thereafter. Replays never start announcements.
+All 14 maps have a repeating MP3 on FX. Only the current map decodes. The two Gate 13 announcements use Crowd during live play. They alternate after five seconds and every 43 seconds thereafter. Replays never start announcements.
 
 The Scrapyard dog bite and magnet, the casino reels, the manor ghost, the flytrap, the barge horn and the airport turbine follow gig events. Airport passage zero is the engine. High Noon's whistle follows the lead rail car changing direction on the rendered clock. Other hazard stages retain their existing sounds.
 
@@ -184,7 +184,7 @@ Eight short recordings cover tin, heavier metal, wood, rubber, soft objects, spl
 
 ## Free-for-all and Dead Letter (27 December 2026)
 
-For ChatGPT. **These happen now. Most are silent, and the four marked rough are placeholders of mine, there because a warning nobody hears is not a warning.** The map has no recording of its own, so `mapAudio.ts` gives it level 0. Every existing recording stays as it is. A `gig` has a place `x, y, z` in hundredths of a tile.
+Updated 1 January 2027. The sorting hall, cargo, gold platform and heavy hits use the FX slider. The loop runs through the existing ambience channel, so a big shot briefly lowers the rollers while the bell and warnings stay clear. Each depot cue has its own voice. A replay cut or map change fades any remaining one-shots. A `gig` has a place `x, y, z` in hundredths of a tile.
 
 ### The match
 
@@ -202,14 +202,14 @@ For ChatGPT. **These happen now. Most are silent, and the four marked rough are 
 
 | What happens | Event | When, and how long | Now |
 | --- | --- | --- | --- |
-| **The sorter is about to turn round** | `gig`, `works`, 0 | 0.9 s of warning. **Four at once, one for each side, and it is one thing happening**: the code plays one, and since C1 shows one caption, by the side nearest to you (`chorus` in `src/client/gigs.ts`) | rough |
-| It turns | `gig`, `works`, 1 | For 7 s, everything on it goes the other way | rough, as in The Canal |
-| It turns back | `gig`, `works`, 2 | | rough, as in The Canal |
+| **The sorter is about to turn round** | `gig`, `works`, 0 | 0.9 s of warning. The four sides sound together once per stage. | `map-sorter` |
+| It turns | `gig`, `works`, 1 | For 7 s, everything on it goes the other way | `map-reverse` |
+| It turns back | `gig`, `works`, 2 | The short return clunk takes priority over the generic stone sound. | `map-reset` |
 | A lever is pulled | `gig`, `lever`, 0 | On contact | recorded, as everywhere |
-| **The load is let go** | `gig`, `load`, 0, at the floor under it | 0.95 s of creaking before it moves | rough |
-| **It lands** | `gig`, `load`, 1, at the floor. `n` is half its width | On contact. 130 to whoever is under it. The biggest sound in this map | rough |
-| It is wound back up | `gig`, `load`, 2 | 7 s after landing, 1.5 tiles a second, about 3.5 s | rough |
-| The sorter runs | none, a loop by distance | Always. 3.4 tiles a second. **It should tell you where the hall is from anywhere** | Nothing |
+| **The load is let go** | `gig`, `load`, 0, at the floor under it | 0.95 s of creaking before it moves | `map-creak` |
+| **It lands** | `gig`, `load`, 1, at the floor. `n` is half its width | On contact. 130 to whoever is under it. The biggest sound in this map | `map-load` |
+| It is wound back up | `gig`, `load`, 2 | 7 s after landing, 1.5 tiles a second, about 3.5 s | `map-winch` |
+| The sorter runs | Listener position and camera yaw relative to the center of the belt loop | Plays through the round, attenuated and panned toward the hall. | `bed-deadletter` |
 | Parcels go round on it | none: worked out from the clock | Five | Nothing |
 | The freight lift, up and down | none: worked out from the clock | 2.4 s of travel, 2.6 s of waiting | Nothing |
 | The overflow belt takes somebody out | `fx`, `over`, as everywhere | | As everywhere |
@@ -222,13 +222,11 @@ For ChatGPT. **These happen now. Most are silent, and the four marked rough are 
 
 ## Combat on Dead Letter, checkpoint C1 (27 December 2026)
 
-For ChatGPT. **Nothing here has a sound of its own yet, and I have not made any.** No recording, cue, level or build step was changed. The four captions that came up at once when the sorter turns are one now; the sound for it was already one.
-
-What they have in common: **the biggest hits in the game sound like every other hit.** With the heavy trial on (COMBAT_C1.md) a few of them take off two thirds of a full bar, and nobody near enough to run away can hear that that is what it was.
+The 1 January audio branch covers exceptional hits and power weapon arrivals. The remaining rows are requests. The list of premium weapons comes from `POWER` in `trials.ts`. The Rare Aurum now uses ordinary pads in the Well trial.
 
 | What happens | Event, and how to tell | When, exactly | How many, and how loud | Priority |
 | --- | --- | --- | --- | --- |
-| **An exceptional hit** | `hit`, `d` 150 or more. `by` is whose. `d` is after everything, so it is right for any settings | The tick it lands. The blow's own sound is 0 to 33 ms before it | Two or three layers under the weapon's own sound, not in place of it. Low, short, under 0.4 s. A different one for whoever it happened to | Over everything but `kill` |
+| **An exceptional hit** | `hit`, `d` 150 or more after modifiers | The tick it lands | `map-hurt` for the victim, `map-heavy` for everyone else, quieter for bystanders. Both last under 0.4 s and play under the weapon's own contact. | Dedicated voices |
 | Sunlance on somebody | `act`, `beam`, then `hit` with `m` `blast` in the same tick | 1.5 s after `charge` | It should be heard on the other side of the building | High |
 | Sunlance stopped before it fired | `act`, `charge`, and then a `hit` on the same person with no `beam` within 1.6 s | At that `hit` | One, falling. Good news for everybody else | Medium |
 | **Thunder Maul from above** | `act`, `slam`, and whoever slammed was off the floor; then `hit`, `m` `crush` | The wind-up is 0.4 s. The hit is the same tick as `slam` | Bigger than the same thing from the floor | High |
@@ -236,8 +234,8 @@ What they have in common: **the biggest hits in the game sound like every other 
 | Longwatch, somebody in the air | `hit`, `c` 1, `m` `crack`, from a Longwatch | Same tick as `shot` | One for the shooter only, dry | High, for the shooter |
 | Something heavy arrives | `hit`, `m` `object`, `t` is what it was | On contact | By weight: bin, mailbox, barrel, machine. The prop hits you have already are most of it | Medium |
 | Something sent back by a Return Label | `act`, `return` (`o` is who it goes back to, `n` how much), then `hit` on them | Same tick | One, on top. Smug | High |
-| **A power weapon comes up on the gold platform** | `drop`, and `w` is Sunlance, Longwatch, Aurum or Thunder Maul | `ms` before it lands | Heard everywhere. If the trial where only the Well has them is kept, **this is the most important sound in the mode**: it is what sends people down there | Over everything but `kill` |
-| Somebody has it | `take`, the same four | On contact | Heard in the hall and the galleries | High |
+| **A power weapon comes up on the gold platform** | `drop` at the first pad, Sunlance, Longwatch or Thunder Maul | At arrival with `ms` zero | `map-well` rings throughout Dead Letter. Other pads keep their rarity cues. | Dedicated voice |
+| Somebody has it | `take`, the same three | On contact | Heard in the hall and the galleries | High |
 | Somebody is being towed | `stuck`, `n` 2, then the rope's own row in the snapshot until `snap` | While it lasts, up to 6 s | A loop: rope under load, and boots on a belt | Low |
 | Going up with the load | The same, while `gig`, `load`, 2 is under way | About 3.5 s | The same loop, slower. No new event | Low |
 | Batted upstairs | Nothing yet. `back on the floor` is worked out by the client: off the floor below 4 and on it above 5 | On landing | If wanted, say so and there will be an event | Low |
@@ -246,18 +244,17 @@ What they have in common: **the biggest hits in the game sound like every other 
 
 ## Hands and feet in free-for-all, checkpoint C2A (27 December 2026)
 
-For ChatGPT. **No recording, cue, level or build step was changed, and nothing was synthesized.** What is played today is what was played before; where a moment is new, that is said.
+Updated 1 January 2027. `Footwork` and `Hands` follow the focused owl in live play and replays.
 
 | What happens | Event, and how to tell | When | Today | Wanted |
 | --- | --- | --- | --- | --- |
-| **A dash in the air** | No event, like the one on the ground: `dash` on the owl goes up, and `sidestep` with it | The press, on your own screen; when it is drawn, on everybody else's | `feel-dash`, the ground one | Something with more air and no feet in it, 0.2 s. Medium |
+| **A dash in the air** | `sidestep` rises during `dash`, including straight from a ground dash | Once on the focused owl | `feel-airdash`, 0.215 s of feathers and air | Done |
 | No dash left | You pressed it, off the floor, and `sidestep` did not follow (`cool` is 1) | The press | Nothing | Dry and small, yours only, or nothing. Low |
-| **A swap** | `take` for somebody who had something in that wing already | The tick it happens | The pickup sound | One that has a thing being put down in it as well. Medium |
-| What was put down | The same tick. Its row says `left` | The same tick | Nothing | Part of the one above |
+| **A swap** | Confirmed primary `take` with a primary already equipped, including a swap for the same weapon | On the matching hand update | `feel-setdown` under `feel-take`. A first pickup or a separate consumable keeps the pickup alone. | Done |
 | About to go | `left` on the thing under 1 | The last second of four. It fades and blinks | Nothing | Quiet, near it only, or nothing. Low |
 | Gone | `fx`, `poof`, where it was | At four seconds | The usual poof | That will do |
 | Two of them after one weapon, and it was not you | You pressed E, and within 0.3 s `take` came for somebody else beside you | At that `take` | Nothing | Short, yours only. Low |
 
 ## Aurum reload (28 December 2026)
 
-In free-for-all, combat row index 14 counts down from 60 ticks during a reload. Entering that state with the Aurum equipped starts the reload. Returning to 32 rounds with the same rifle equipped completes it. Death and swaps can interrupt it. No new cue or synthesized sound was added. Existing shots, pickups and rarity cues use the current events.
+In free-for-all, combat row index 14 counts down from 60 ticks during a reload. Entering that state with the Aurum equipped plays `feel-release`. Returning to a loaded magazine with the same rifle plays `feel-ready`. With the trigger held, the first shot can leave 31 rounds before the next snapshot. A death, swap, change of focus or replay cut cancels the pending confirmation. Both R and an empty magazine use this path.

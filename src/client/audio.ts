@@ -3,7 +3,7 @@ import { gaze } from './gaze.ts';
 import { detailCue, DetailAudio } from './detailAudio.ts';
 import { actionPitch, standby, standbyCue } from './standbyAudio.ts';
 import { Crossing, MapSound, hazardCue, hazardMix, toolCue, toolMix } from './mapAudio.ts';
-import { Footwork, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
+import { Footwork, Hands, arrivalCue, pickupCue, menuMix, moveMix, pickupMix, stockMix } from './feedbackAudio.ts';
 import type { StageSource } from './stageTypes.ts';
 import type { WorldView } from './net/game.ts';
 import { OwlAudio } from './owlAudio.ts';
@@ -24,6 +24,7 @@ import { app } from './store.ts';
 type Channel = 'fx' | 'crowd' | 'music';
 let ctx: AudioContext | null = null;
 let turning = { s: -1, t: -1000 };
+const hands = new Hands();
 let cast: OwlAudio | undefined;
 export function playCast(...args: Parameters<OwlAudio['play']>) {
   return cast?.play(...args);
@@ -70,7 +71,7 @@ export function unlock(): void {
     void items.load();
     const ambience = ctx.createGain();
     ambience.connect(ears.street).connect(bus.fx!);
-    locationAudio = new MapSound(ctx, ambience, bus.crowd!);
+    locationAudio = new MapSound(ctx, bus.fx!, bus.crowd!, ambience);
     power = new PowerAudio(ctx, bus.fx!, ambience);
     void power.load();
     hazards = new SampleBank(ctx, bus.fx!, hazardMix, 5);
@@ -262,13 +263,12 @@ export function movementAudio() {
   let track: Parameters<Crossing['update']>[0];
   const play = (key: keyof typeof moveMix) => {
     if (movement?.play(key)) return;
-    if (key === 'feel-dash') sfx.dash();
+    if (key === 'feel-dash' || (key === 'feel-airdash' && !movement?.play('feel-dash'))) sfx.dash();
     if (key === 'feel-flap') sfx.flap(true);
   };
   return (src: StageSource, world: WorldView) => {
     const live = src.room?.phase === 'playing' && !src.film;
     const map = src.room && (live || src.film || src.room.phase === 'countdown') ? src.room.map : undefined;
-    locationAudio?.update(map, live);
     if (tracked !== world.map) {
       tracked = world.map;
       track = tracked?.id === 'desert' ? tracked.layout.find(p => p.look === 'cart' && p.path?.loop)?.path : undefined;
@@ -277,9 +277,13 @@ export function movementAudio() {
     const player = src.scene !== 'title' && (src.film || src.room?.phase !== 'results')
       ? src.room?.players.find(p => p.id === src.you) : undefined;
     const owl = player && world.owls.find(o => o.slot === player.slot);
-    power?.frame(world.owls, src.camera === 'behind' && !src.film ? gaze.yaw : -Math.PI*.75,
+    const yaw = src.camera === 'behind' && !src.film ? gaze.yaw : -Math.PI*.75;
+    locationAudio?.update(map, live, owl, yaw, src.take);
+    power?.frame(world.owls, yaw,
       [src.scene,src.take,src.room?.phase,!!src.film].join('/'));
     steps.frame(owl, src.take, play);
+    hands.frame(src.room?.settings.mode === 'ffa' && (live || src.film) ? owl : undefined,
+      src.take, world.tick, cue => pickups?.play(cue));
     const ground = src.scene === 'lobby' ? 'lobby' : live || src.film ? map : undefined;
     details?.frame(ground, live, src.take, owl, world, player?.look.bird);
   };
@@ -862,10 +866,13 @@ export function playRing(k: number, state: 'fill' | 'fight'): void {
 /** Out of a pocket. What it does, it says for itself. */
 const SIPPED: ReadonlySet<string> = new Set(['aegis', 'veil', 'gunship', 'zerohour']);
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
+  // The heavy layer sits underneath the weapon's own confirmed contact.
+  if (map === 'deadletter' && locationAudio?.depot(e, me) && e.k !== 'hit') return;
   if (power?.play(e, me, all)) {
     if (e.k === 'act' && (e.s === 'slam' || e.s === 'beam' || e.s === 'last') && (e.p === me || e.o === me)) rumble(.5,140);
     return;
   }
+  hands.event(e, me);
   const pickup = pickupCue(e, me, all);
   if (pickup) {
     const score = e.k === 'grab' && pickup === 'feel-coin' ? scoreOf(e.p) : 0;
@@ -1203,7 +1210,7 @@ function gig(id: string, s: number, n: number): void {
     case 'spinner0':
       hiss({ from: 700, to: 2400, len: 0.1, gain: 0.5, attack: 0.03 });
       return tone({ f: 200, to: 60, type: 'square', at: 0.06, len: 0.16, gain: 0.5, attack: 0.001 });
-    // Rough ones, for ChatGPT to replace (AUDIO_EVENTS.md). A warning nobody can hear is not one.
+    // Keep a warning while the depot recordings decode.
     case 'sorter0':
       return [0, 0.3, 0.6].forEach((at) => tone({ f: 466, to: 440, type: 'square', at, len: 0.18, gain: 0.1 }));
     case 'load0':

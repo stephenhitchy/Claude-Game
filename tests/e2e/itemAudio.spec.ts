@@ -1,7 +1,7 @@
 import { powerLevels } from '../../src/client/powerAudio.ts';
 import { standby } from '../../src/client/standbyAudio.ts';
 import { detailFiles, distantKeys } from '../../src/client/detailAudio.ts';
-import { hazardMix, toolMix, paKeys } from '../../src/client/mapAudio.ts';
+import { beds, depotMix, hazardMix, toolMix, paKeys } from '../../src/client/mapAudio.ts';
 import { feedbackKeys } from '../../src/client/feedbackAudio.ts';
 import { impacts, machinery } from '../../src/client/environmentAudio.ts';
 import { owlKeys } from '../../src/client/owlAudio.ts';
@@ -27,15 +27,15 @@ test('the production build decodes each game WAV once on audio unlock', async ({
   await page.goto('/');
   await page.getByPlaceholder('Your name').click();
   await page.keyboard.press('Shift');
-  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(powerLevels).length + Object.keys(standby).length + detailFiles.length - distantKeys.length + Object.keys(mix).length + Object.keys(hazardMix).length + Object.keys(toolMix).length + paKeys.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
+  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(powerLevels).length + Object.keys(standby).length + detailFiles.length - distantKeys.length + Object.keys(mix).length + Object.keys(hazardMix).length + Object.keys(depotMix).length + Object.keys(toolMix).length + paKeys.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
 });
 
 test('a desktop AudioContext decodes every compressed map loop and distant cue', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'One browser pass across all maps');
   const { itemAudio } = await import('../../scripts/foley.mjs');
   const bank = JSON.parse(itemAudio) as Record<string, string>;
-  const beds = Object.entries(bank).filter(([key]) => key.startsWith('bed-'));
-  expect(beds).toHaveLength(13);
+  const loops = Object.entries(bank).filter(([key]) => key.startsWith('bed-'));
+  expect(loops).toHaveLength(Object.keys(beds).length);
   const far = distantKeys.map(k => ['detail-'+k, bank['detail-'+k]!] as [string,string]);
   const ok = await page.evaluate(async clips => {
     const ctx = new AudioContext();
@@ -46,6 +46,6 @@ test('a desktop AudioContext decodes every compressed map loop and distant cue',
       }
       return true;
     } finally { await ctx.close(); }
-  }, [...beds,...far]);
+  }, [...loops,...far]);
   expect(ok).toBe(true);
 });

@@ -1,17 +1,19 @@
 # Handoff
 
-Updated 28 December 2026. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
+Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
 
 ## Before anything else
 
-**Continue Dead Letter C2B only.** The owner asked for weapons to last until a swap or death, a reload for the Aurum and Rare rarity, then asked to continue C2B. Start a new branch from `feat/map-01-ffa-ammo`, built on C2A at `e0f9b21` (draft PR 35). Verify the head first. `main` contains only a README.
+**Audio checkpoint.** `codex/dead-letter-audio` builds on `feat/map-01-ffa-ammo` at `e905971`. The owner asked to continue audio. This branch adds the sorting hall, machinery and combat feedback described in [AUDIO_EVENTS.md](AUDIO_EVENTS.md). It leaves the map, simulation, weapon rules and protocol unchanged. To audition it, run `npm run portable -- --playtest --out=after-hours-dead-letter-audio.html`.
+
+**C2B remains the next gameplay checkpoint.** The owner asked for weapons to last until a swap or death, a reload for the Aurum and Rare rarity, then asked to continue C2B. Preserve the audio branch when continuing from this checkout. Verify the latest head first. `main` contains only a README.
 
 Read [the follow-up and C2B instructions](COMBAT_C2.md) before [the original brief](COMBAT_C2_BRIEF.md). The rifle now uses ordinary platforms. Keep the new ownership and reload rules in every comparison. The remaining three gold weapons stay exclusive to the Well in that trial. Rerun the baseline. The previous ammo and power-weapon counts are historical.
 
 Free-for-all is the main mode. The Dead Letter greybox is approved and combat balance is provisional. Keep the current cameras, maps, audio and C2A controls. Stop after the supply experiment and playable review build. C2C, final art, merging, deployment and publication still need the owner's approval.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git switch -c feat/map-01-phase-c2b origin/feat/map-01-ffa-ammo
+    git switch -c feat/map-01-phase-c2b codex/dead-letter-audio
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.

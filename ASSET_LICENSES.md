@@ -16,6 +16,8 @@
 | Hall of Fame `power-*.wav` | Original sound design using filtered noise, resonators, transients and existing After Hours foley, mono 24 kHz PCM | No samples from other games |
 | Detail effects `detail-*` including eight owl footsteps, the chair, label and goose | Original OpenAI Sound effects and existing After Hours foley edited and layered for movement, map details and items, 27 Dec 2026 | Generated assets, no external samples |
 | Prop impacts `hit-*.wav` | Edited and layered from the existing original After Hours recordings, 24 kHz mono PCM | No new external samples |
+| Dead Letter sorting hall, `bed-deadletter.mp3` | Original OpenAI Sound sorting depot ambience, filtered and crossfaded to a 14.1 s loop at 64 kbps, 1 Jan 2027 | Generated for After Hours, no third-party samples |
+| `map-{sorter,reverse,reset,creak,load,winch,well,heavy,hurt}.wav` and `feel-{airdash,setdown,release,ready}.wav` | Seven original OpenAI Sound effects for After Hours, trimmed, layered, pitched and mixed to mono 24 kHz PCM, 1 Jan 2027 | Generated for After Hours, no third-party samples |
 | Other effects | Synthesised in code (`src/client/audio.ts`) | Original |
 | Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |

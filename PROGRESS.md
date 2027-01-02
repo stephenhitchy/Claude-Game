@@ -1,6 +1,14 @@
 # Progress
 
-Last updated 28 December 2026.
+Last updated 1 January 2027.
+
+## Dead Letter audio
+
+`codex/dead-letter-audio` adds 13 effects and one loop on top of the FFA ammo changes at `e905971`. Follow the rollers into the hall, try the sorter and crane levers, then listen for the bronze bell when a power weapon appears in the Well. In free-for-all, try a sideways dash after jumping, exchange a primary and reload the Aurum both with R and by holding fire through an empty magazine. A swap or knockout interrupts the reload. [Audio events](AUDIO_EVENTS.md) lists the cues and remaining requests.
+
+The two-client browser test checks playback on the correct machines. The portable playtest starts in Dead Letter with the Well trial selected. Try three regulars for a four-player match. The Impacts slider controls all new recordings. The next listening check is whether the two warnings remain clear during a busy firefight on speakers and headphones.
+
+## Gameplay
 
 **Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. C2B is next. Stop there for review.
 
