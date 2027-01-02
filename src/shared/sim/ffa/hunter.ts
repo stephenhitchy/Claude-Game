@@ -1,7 +1,7 @@
 import { Bot, type Lying } from '../bot.ts';
 import { type WeaponId, weaponFromCode } from '../chaos/weapons.ts';
 import { areaOf, type Toy } from '../chaos/toys.ts';
-import { type Input, NO_INPUT } from '../movement.ts';
+import { BUTTON, type Input, NO_INPUT } from '../movement.ts';
 import type { Nav, Step } from '../nav.ts';
 import { FLAG_SAFE, type RoundSnapshot, STATUS } from '../round.ts';
 import { EYES } from '../sight.ts';
@@ -87,7 +87,14 @@ export class Hunter extends Bot {
     const out = this.meddle(this.fight(input, shown), snap);
     // Nobody with nothing in their wings waits their turn.
     if (!w && (out.buttons ?? 0) & 1) this.cool = Math.min(this.cool, 12 + Math.floor(this.random() * 7 * this.tipsy));
-    return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
+    let buttons = out.buttons ?? 0;
+    // On the way to a weapon is not the time to pick up a box, because with one over its head it can walk across a platform all
+    // day and get nothing. If it already has one, E is what the screen says, and E puts the box down and takes the weapon.
+    if (this.mood === 'arm') {
+      buttons &= ~BUTTON.interact;
+      if (my[10] >= 0 && this.n % 3 === 0 && Math.hypot(to[0] - at[0], to[1] - at[1]) < 0.9 && Math.abs(to[2] - at[2]) < 0.7) buttons |= BUTTON.interact;
+    }
+    return { ...out, buttons: buttons | this.spring(snap, ways) };
   }
 
   /** Halfway through a jump there is no floor to be routed from, so it goes by the one it is over. Heading straight for a thing two floors down is how you end up hopping about on top of it. */

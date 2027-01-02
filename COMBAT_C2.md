@@ -11,6 +11,8 @@ From `feat/map-01-ffa-ammo` on C2A commit `e0f9b21`. The owner played again and 
 
 ## Claude · Continue C2B only
 
+**Paused by the owner on 1 January 2027.** What was built and measured before that is on `feat/map-01-phase-c2b`, unfinished. The instructions below are kept for when he takes it up again.
+
 The owner has authorized the C2B supply experiment. Branch from the verified tip of `feat/map-01-ffa-ammo` and follow the C2B section of [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md) with the following updates. Stop after C2B. No C2C, merge or deployment.
 
 1. Use the current fourteen pickups and the revised three-weapon gold pool above. Hold unlimited weapons, rifle reload, C2A controls and four-second drops constant. Keep the Well at 12 seconds initially and 24 after pickup at four players, independently of ordinary refills.

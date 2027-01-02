@@ -37,6 +37,8 @@ const set = {
   held: 'magnum' as WeaponId,
   targets: 'still' as 'none' | 'still' | 'moving' | 'fighting',
   crowd: 4,
+  /** How much of it they take before they go. */
+  tough: 'weak' as 'one hit' | 'weak' | 'normal',
   ammo: true,
   quick: false,
   speed: 1 as (typeof SPEEDS)[number],
@@ -114,7 +116,8 @@ function idle(m: Mayhem, slot: number, tick: number): Input {
     f.hp = 300;
     away.set(slot, 0);
   }
-  if (far <= 0 && f.hp < 300) f.hp = Math.min(300, f.hp + 2);
+  const full = { 'one hit': 1, weak: 110, normal: 300 }[set.tough];
+  if (f.dead <= 0) f.hp = f.hp > full ? full : far <= 0 ? Math.min(full, f.hp + 2) : f.hp;
   return { x: d > 0.25 ? dx / d : 0, y: d > 0.25 ? dy / d : 0, dash: false, aim: Math.PI };
 }
 
@@ -293,6 +296,7 @@ async function main(): Promise<void> {
   }
   pick('magnum');
   choice('Targets', ['still', 'moving', 'fighting', 'none'] as const, () => set.targets, (v) => ((set.targets = v), reset()));
+  choice('They take', ['weak', 'one hit', 'normal'] as const, () => set.tough, (v) => (set.tough = v), (v) => ({ 'one hit': 'one hit', weak: 'a few hits', normal: 'as many as ever' })[v]);
   choice('Players', [2, 4, 8, 12] as const, () => set.crowd as 4, (v) => ((set.crowd = v), reset()));
   choice('Speed', SPEEDS, () => set.speed, (v) => (set.speed = v), (v) => (v === 1 ? 'normal' : `${v}x`));
   choice('Feedback', Object.keys(FEEDBACK) as Array<keyof typeof FEEDBACK>, () => set.feedback, (v) => (set.feedback = v));

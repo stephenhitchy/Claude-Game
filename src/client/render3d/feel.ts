@@ -123,18 +123,28 @@ const SPECIAL: Partial<Record<WeaponId, Partial<Feel>>> = {
     light: { color: '#a98bff', power: 1.8, reach: 11, life: 0.3 },
     flash: 0, smoke: 0, wave: 0.9, rest: 0.85,
   },
-  comet: { pause: { hit: 20, crit: 30, out: 50 }, wave: 0.5, heft: 0.2 },
-  hive: { pause: { hit: 0, crit: 0, out: 30 }, heft: 0.25 },
+  comet: { pause: { hit: 20, crit: 30, out: 50 }, wave: 0.5, heft: 0.2, view: { up: -1, side: 0.4, roll: 0.6, wide: 1.2, back: 0, hz: 4, ring: 0.55, shake: 0.08, speed: 10 } },
+  hive: { pause: { hit: 0, crit: 0, out: 30 }, heft: 0.25, view: { up: -1.4, side: 0, roll: 0, wide: 1, back: 0, hz: 3.4, ring: 0.55, shake: 0.06, speed: 8 } },
   gunship: { pause: { hit: 8, crit: 12, out: 40 }, view: { up: 0.5, side: 0.4, roll: 0.3, wide: 0.6, back: 0, hz: 6, ring: 0.6, shake: 0.18, speed: 18 } },
   zerohour: { pause: { hit: 0, crit: 0, out: 0 }, wave: 1, view: { up: 0, side: 0, roll: 0, wide: 12, back: 0, hz: 1.2, ring: 0.7, shake: 1, speed: 9 } },
-  /* The rest of the street. They were always funny. Now they are funny and heavy. */
-  bat: { heft: 0.3, pause: { hit: 45, crit: 60, out: 65 }, view: { up: 0.6, side: 1.4, roll: 1.4, wide: 2.5, back: 0, hz: 3.6, ring: 0.6, shake: 0.4, speed: 13 } },
-  pan: { heft: 0.3, pause: { hit: 38, crit: 50, out: 60 }, view: { up: 0.4, side: 1, roll: 1.2, wide: 1.5, back: 0, hz: 4.2, ring: 0.5, shake: 0.32, speed: 16 } },
-  plunger: { pause: { hit: 15, crit: 20, out: 35 } },
-  mic: { pause: { hit: 12, crit: 18, out: 35 } },
-  umbrella: { pause: { hit: 18, crit: 25, out: 40 } },
-  trolley: { heft: 0.6, pause: { hit: 30, crit: 40, out: 55 } },
-  chair: { heft: 0.4, pause: { hit: 25, crit: 35, out: 50 } },
+  /* The rest of the street. They were always funny. Now they are funny and heavy. `view` is what you get for connecting, or for letting go. */
+  // What the bat does to people is as it was, and so is what it does to the picture.
+  bat: { heft: 0.3, pause: { hit: 45, crit: 60, out: 65 } },
+  pan: { heft: 0.3, pause: { hit: 38, crit: 50, out: 60 }, view: { up: 1.6, side: 0.7, roll: 1.1, wide: 1.5, back: 0, hz: 5.5, ring: 0.42, shake: 0.32, speed: 19 } },
+  umbrella: { heft: 0.2, pause: { hit: 18, crit: 25, out: 40 }, view: { up: 0.5, side: 0.9, roll: 0.7, wide: 0.6, back: 0, hz: 5, ring: 0.55, shake: 0.16, speed: 15 } },
+  // Suction one way, and then the other.
+  plunger: { heft: 0.3, pause: { hit: 15, crit: 20, out: 35 }, view: { up: 1.1, side: 0.2, roll: 0.5, wide: -1.4, back: 0.08, hz: 3.8, ring: 0.45, shake: 0.18, speed: 11 } },
+  // Everything goes backwards except the noise.
+  mic: { heft: 0.2, pause: { hit: 12, crit: 18, out: 35 }, view: { up: 0.4, side: 0.2, roll: 0.5, wide: 5.5, back: 0.32, hz: 2.4, ring: 0.6, shake: 0.42, speed: 22 }, wave: 0.8 },
+  trolley: { heft: 0.6, pause: { hit: 30, crit: 40, out: 55 }, view: { up: 0.8, side: 0.4, roll: 0.8, wide: 1.6, back: -0.1, hz: 3.6, ring: 0.5, shake: 0.36, speed: 13 } },
+  chair: { heft: 0.4, pause: { hit: 25, crit: 35, out: 50 }, view: { up: 0.6, side: 0.6, roll: 1, wide: 1, back: 0, hz: 3.8, ring: 0.45, shake: 0.26, speed: 12 } },
+  duck: { heft: 0.12, view: { up: -0.5, side: 0.2, roll: 0.3, wide: 0.4, back: 0, hz: 4, ring: 0.6, shake: 0.03, speed: 9 } },
+  soda: { heft: 0.2, view: { up: -0.7, side: 0.3, roll: 0.5, wide: 0.5, back: 0, hz: 4, ring: 0.55, shake: 0.05, speed: 10 } },
+  disco: { heft: 0.25, view: { up: -0.7, side: 0.3, roll: 0.4, wide: 0.6, back: 0, hz: 3.6, ring: 0.55, shake: 0.05, speed: 9 } },
+  balloons: { heft: 0, pause: { hit: 8, crit: 12, out: 25 } },
+  eyes: { heft: 0, pause: { hit: 14, crit: 18, out: 30 } },
+  label: { heft: 0, pause: { hit: 18, crit: 24, out: 35 } },
+  goose: { heft: 0.3, pause: { hit: 14, crit: 20, out: 35 } },
 };
 export const FEEL = Object.fromEntries((Object.keys(WEAPONS) as WeaponId[]).map((id) => [id, base(SPECIAL[id])])) as Record<WeaponId, Feel>;
 /** For blows that did not come from anything anybody was holding. */

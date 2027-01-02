@@ -1,26 +1,28 @@
 # Progress
 
-Last updated 28 December 2026.
+Last updated 1 January 2027.
 
-**Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. C2B is next. Stop there for review.
+**One build.** Branch `feat/phase-2.3-one-build` puts pull request 33 (every famous weapon to the new standard, a knock-out for each, and the item roster) together with free-for-all as it was on `feat/map-01-ffa-ammo`: weapons kept until a swap or death, and a reload for the Aurum. What was checked: [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". What becomes of every item: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).
 
-**Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
+**Dead Letter is paused, C2B included** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Bellcap Hollow is ChatGPT Codex's, on `codex/map-02-design`, and is not in this build.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
 
-## Weapon feel, first milestone
+## Weapon feel
 
 What was built, what is next and how to try it: [WEAPON_FEEL.md](WEAPON_FEEL.md). A fight in the range on The Corner, everybody a computer player, every weapon in turn, 22 seconds each. **Counted, not timed**: there was no graphics card, so these say how much is asked of one and not how fast one does it.
 
-| Owls | Draw calls, usual (most) | Triangles | Loose bits, most | Smoke, most of 170 | Marks |
+| Owls | Draw calls, usual (most) | Triangles | Loose bits, most | Smoke, most of 170 | Before this milestone |
 | --- | --- | --- | --- | --- | --- |
-| 2 | 200 (234) | 609k | 95 | 36 | 0 |
-| 4 | 203 (219) | 661k | 276 | 57 | 3 |
-| 8 | 257 (276) | 829k | 304 | 83 | 3 |
-| 12 | 284 (315) | 960k | 295 | 58 | 5 |
+| 2 | 200 (231) | 592k | 225 | 105 | 200 draws, 609k |
+| 4 | 212 (247) | 694k | 180 | 49 | 203, 661k |
+| 8 | 230 (254) | 810k | 356 | 166 | 257, 829k |
+| 12 | 256 (294) | 868k | 386 | 67 | 284, 960k |
 
-Nobody has played this on a real PC, with other people, or over a real connection, and nobody has listened to it by ear. A room still holds eight.
+About the same as before, give or take which weapons were up. Eight owls can now fill the smoke, after which the oldest goes.
+
+Checked: 832 unit tests, 42 with a real server, 27 in a real browser. **Nobody has played this on a real PC, with other people, or over a real connection.** A room still holds eight.
 
 ## Hall of Fame audio
 Branch `feat/hall-power-audio` includes PR 28 walking sounds and 33 power cues. Try a sustained Aurum burst next to a charging Sunlance. Check close and distant shots in both camera modes, interrupted charges, replay transitions and mix on speakers and headphones.
@@ -61,7 +63,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
-0. **Run the C2B supply playtest** from the latest weapon branch. Use the C2B section of [the original brief](COMBAT_C2_BRIEF.md) with [the latest instructions](COMBAT_C2.md). Keep all other checkpoints on hold.
+0. **Wait for the owner.** He has a proposed order for Claude's side: one build (done here), then shooting, then control after being hit, then balance. Each step needs his word, and so does putting Codex's branches together with this one.
 
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**

@@ -26,7 +26,8 @@ async function poses(q: Ask): Promise<string> {
   const lib = await loadLibrary();
   const spec = weapon(q.item);
   const swung = spec.primary === 'slam' || spec.primary === 'swing';
-  const at = q.at.length ? q.at : swung ? [0.1, 0.24, 0.32, 0.37, 0.41, 0.6, 0.95] : [0.02, 0.07, 0.14, 0.26, 0.42, 0.7];
+  const thrown = spec.primary === 'lob';
+  const at = q.at.length ? q.at : thrown ? [spec.windup * 0.6, spec.windup, ...[0.03, 0.07, 0.16, 0.3, 0.5, 0.75].map((t) => spec.windup + t)] : swung ? [0.1, 0.24, 0.32, 0.37, 0.41, 0.6, 0.95] : [0.02, 0.07, 0.14, 0.26, 0.42, 0.7];
   const cols = 3 + at.length;
   const gl = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   gl.setSize(cols * q.cell, q.who.length * q.cell);
@@ -68,12 +69,15 @@ async function poses(q: Ask): Promise<string> {
     shot(1);
     go(0.8, {});
     const held = spec.primary === 'charge' || spec.primary === 'draw' ? spec.windup : 0.5;
-    if (!swung) go(held, { aiming: true });
+    if (q.item === 'graviton') a.pulling = 1;
+    if (!swung && !thrown) go(held, { aiming: true });
     shot(2);
     a.fired(q.item);
     a.brain.onSwing(q.item);
+    a.pulling = 0;
     let t = 0;
     at.forEach((s, i) => {
+      if (thrown && t < spec.windup + 1e-6 && s > spec.windup + 1e-6) a.released();
       go(s - t, {});
       t = s;
       shot(3 + i);

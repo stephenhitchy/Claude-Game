@@ -17,7 +17,7 @@ import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { THING_KINDS, thingSpec } from '../../shared/sim/chaos/things.ts';
 import { homeOf } from '../../shared/sim/homes.ts';
 import { BIG } from '../../shared/sim/chaos/tricks.ts';
-import { aimed, weapon, weaponFromCode, type WeaponId, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
+import { aimed, serious, weapon, weaponFromCode, type WeaponId, type DamageKind } from '../../shared/sim/chaos/weapons.ts';
 import { gaze } from '../gaze.ts';
 import { doorOpen } from '../music/cue.ts';
 import { Chase, solidness } from './chase.ts';
@@ -57,6 +57,7 @@ import { Interiors } from './interiors.ts';
 import { Landings } from './landing.ts';
 import { Neighbours } from './neighbours.ts';
 import { chorus, gigLook, midnightAt } from '../gigs.ts';
+import { HOLDS } from './holds.ts';
 import { Overlay } from './overlay.ts';
 import { Street } from './street.ts';
 import { crowd, cutaway, footholds, lid, parting, type ToyMaterial, toyMaterial } from './toy.ts';
@@ -64,7 +65,7 @@ import { Director, ELEVATION, Follow, Lens, type Shot, SLOPE, wholeMap } from '.
 
 const DISTANCE = 60;
 const DPR: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
-const MAX_DEMISES = 6;
+const MAX_DEMISES = 7;
 /** What an item says when it has gone off, as opposed to when somebody has only pulled the trigger. */
 const GOES_OFF: ReadonlySet<string> = new Set(['shot', 'beam', 'loose', 'fling', 'punch']);
 /** What gives way first when a machine cannot keep up: sharpness, then glow, then shadows. */
@@ -162,6 +163,11 @@ export class Stage3 implements StageLike {
   private glare = 0;
   /** What weapons and explosions do to a camera that is behind somebody, and what they do to the air. */
   private readonly recoil = new Recoil();
+  /** Seconds since you last hit anybody, or they you. */
+  private fought = 9;
+  /** Seeing heat, 0 to 1, and which way the floor of the thing they are sitting in is lying. */
+  private seeing = 0;
+  private readonly tip = { roll: 0, dip: 0 };
   private kicked = { up: 0, side: 0, roll: 0, wide: 0, back: 0 };
   readonly warp = new Warp();
   private readonly doom: Doom;
@@ -522,7 +528,7 @@ export class Stage3 implements StageLike {
       while (back > 0.02 && solid?.(e.x - Math.cos(e.yaw) * cp * (back + 0.15), e.y - Math.sin(e.yaw) * cp * (back + 0.15), e.z + sp * back)) back *= 0.5;
       eye.position.set(e.x - Math.cos(e.yaw) * cp * back, e.z + sp * back, e.y - Math.sin(e.yaw) * cp * back);
       // The same shaking, as turning your head and not as moving the street.
-      eye.rotation.set(-e.pitch + sy * 0.014 + q.up * k, -e.yaw - Math.PI / 2 + sx * 0.014 - q.side * k, punch.r * on * 0.5 + q.roll * k, 'YXZ');
+      eye.rotation.set(-e.pitch + sy * 0.014 + q.up * k - this.tip.dip, -e.yaw - Math.PI / 2 + sx * 0.014 - q.side * k, punch.r * on * 0.5 + q.roll * k + this.tip.roll, 'YXZ');
       eye.updateMatrixWorld();
       this.night.dusk(this.street.dark.size, 1 / 60);
       this.night.follow(shot.x, shot.y, 17);
@@ -551,7 +557,7 @@ export class Stage3 implements StageLike {
     const id = me.weapon;
     const swing = id === 'maul' && a.handling.swinging ? 1 - a.handling.falling : 0;
     this.recoil.hold(Math.max(a.charge, swing), id ? FEEL[id].brace : PLAIN.brace);
-    this.chase.clear = Math.max(0, a.persona.thick - 0.2) * 0.7 + (Handling.knows(id) ? 0.36 : 0) + (id === 'lance' ? 0.14 : 0);
+    this.chase.clear = Math.max(0, a.persona.thick - 0.2) * 0.7 + (Handling.knows(id) ? 0.36 : 0) + (id === 'lance' ? 0.14 : 0) + (id === 'graviton' ? 0.34 * a.pulling : 0);
   }
   /** Overhead or behind: which camera it is, what is far away, and which way everything flat should face. */
   private exposure = 1;
@@ -649,6 +655,14 @@ export class Stage3 implements StageLike {
     const slow = this.pause > 0 ? dt * 0.06 : dt;
     this.springs(slow);
     Actor.gentle = !!src.gentle || src.calm;
+    // Down the sights of a gunship. The picture does it if it can, and the page puts a filter on if it cannot.
+    const pilot = world.owls.find((o) => o.slot === this.slotOf(src));
+    const warm = !!pilot?.calling && pilot.dead <= 0 && !!this.lens.eye && this.glowing(src);
+    this.seeing = Math.max(0, Math.min(1, this.seeing + (warm ? real * 5 : -real * 7)));
+    gaze.warm = this.seeing > 0.5;
+    Actor.warm = this.seeing;
+    const tip = warm && !src.calm ? this.fame.lean(pilot!.slot, gaze.yaw) : null;
+    for (const k of ['roll', 'dip'] as const) this.tip[k] += ((tip?.[k] ?? 0) - this.tip[k]) * (1 - Math.exp(-dt * 6));
     this.fx.flares.gentle = src.gentle ? 0.35 : src.calm ? 0.6 : 1;
     this.fx.step(slow, src.calm);
     this.doom.step(slow, this.map, this.lens.shot, world.floorAt, src.calm, !!src.gentle);
@@ -669,6 +683,9 @@ export class Stage3 implements StageLike {
       const t = o.carry !== undefined && o.carry >= 0 ? world.things?.find((q) => q.id === o.carry) : null;
       if (t && o.dead <= 0) t.z = o.z + tall(o.slot) + 0.04;
     }
+    this.afloat(world, dt);
+    this.fought += dt;
+    this.street.fight = this.fought < 3 ? 1 : 0;
     this.street.update(dt, world, src.calm);
     this.street.extras.update(dt, world, src.calm, tall, this.slotOf(src));
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
@@ -699,6 +716,7 @@ export class Stage3 implements StageLike {
     g.uHeat!.value = this.warp.heat;
     g.uWide!.value = this.w / Math.max(1, this.h);
     g.uTime!.value = this.time % 60;
+    g.uWarm!.value = this.seeing;
     this.grade.uniforms.uFlash!.value = src.calm ? 0 : Math.min(src.gentle ? 0.05 : 0.16, Math.max(0, this.glare)) * LEVELS[this.show].glare;
     this.grade.uniforms.uFocus!.value = src.calm ? 0 : Math.min(1.2, this.fx.shake * 1.3 * src.shake) * LEVELS[this.show].fringe;
     this.glare -= dt * 1.6;
@@ -716,6 +734,26 @@ export class Stage3 implements StageLike {
     });
   }
 
+  /** What a Graviton Caster has hold of floats at the end of it, and not behind whoever is standing in front of the camera. */
+  private readonly floats = new Map<number, { k: number; x: number; y: number }>();
+  private afloat(world: WorldView, dt: number): void {
+    for (const t of world.things ?? []) {
+      const o = (t.mode ?? 0) > 0 && t.kind !== 'chopper' && t.kind !== 'honker' ? world.owls.find((q) => q.slot === t.mode! - 1 && q.weapon === 'graviton') : undefined;
+      let f = this.floats.get(t.id);
+      if (!o && !f) continue;
+      if (!f) this.floats.set(t.id, (f = { k: 0, x: 0, y: 0 }));
+      if (o) [f.x, f.y] = [-Math.sin(o.aim), Math.cos(o.aim)];
+      f.k += ((o ? 1 : 0) - f.k) * (1 - Math.exp(-dt * (o ? 9 : 14)));
+      if (!o && f.k < 0.02) {
+        this.floats.delete(t.id);
+        continue;
+      }
+      t.x += f.x * 0.46 * f.k;
+      t.y += f.y * 0.46 * f.k;
+      t.z += 0.3 * f.k;
+    }
+    if (this.floats.size > 12) this.floats.clear();
+  }
   /** Whoever is holding something, for whoever draws what comes out of it. */
   private readonly hands: Hands = {
     muzzle: (slot) => {
@@ -731,6 +769,10 @@ export class Stage3 implements StageLike {
     spring: (slot, out) => {
       const a = this.actors.get(slot);
       if (a) a.actor.sprung = out;
+    },
+    pull: (slot, k) => {
+      const a = this.actors.get(slot);
+      if (a) a.actor.pulling = k;
     },
   };
   /** Anything legendary that nobody has yet. */
@@ -1182,9 +1224,16 @@ export class Stage3 implements StageLike {
         case 'jet':
           if (e.p === mine) fx.kick(0.08 + 0.14 * (e.n / 100));
           break;
-        case 'blare':
-          if (e.p === mine) fx.kick(0.35);
+        case 'blare': {
+          const o = at(e.p);
+          if (e.p === mine) {
+            fx.kick(0.35);
+            this.recoil.fire(FEEL.mic.view);
+          }
+          // It is only air. It is a great deal of it.
+          if (o && (e.p === mine || mine < 0)) for (const d of [0.6, 2.2]) this.warp.push(o.x + Math.cos(e.a / 100) * d, o.y + Math.sin(e.a / 100) * d, o.z + 0.8, 2.2 + d * 0.8, FEEL.mic.wave * (1 - d * 0.2), 0.3 + d * 0.06);
           break;
+        }
         case 'act': {
           const g = actLook(e);
           const o = at(e.p);
@@ -1204,7 +1253,8 @@ export class Stage3 implements StageLike {
           if (by && GOES_OFF.has(e.s)) {
             if (by !== 'gunship') act(e.p)?.fired(by);
             if (e.p === mine) {
-              overlay.sights.fired(by);
+              if (by === 'gunship') overlay.sights.round();
+              else overlay.sights.fired(by);
               this.recoil.fire(FEEL[by].view);
             }
           }
@@ -1285,21 +1335,25 @@ export class Stage3 implements StageLike {
         case 'swing': {
           const w = weaponFromCode(e.w);
           if (w) act(e.p)?.brain.onSwing(w);
-          if (w === 'maul') act(e.p)?.fired(w);
+          if (w === 'maul' || (w && HOLDS[w]?.lob)) act(e.p)?.fired(w);
           break;
         }
         case 'toss':
+          act(e.p)?.released();
+          if (e.p === mine && e.w) this.recoil.fire(FEEL[weaponFromCode(e.w)!].view);
           act(e.p)?.brain.onToss();
           break;
         case 'hit': {
           const [x, y, z, a, f] = [e.x / 100, e.y / 100, e.z / 100, e.a / 100, e.f / 100];
           const kind = e.m as DamageKind;
           const near = e.p === mine || e.by === mine;
-          if (e.g) this.fame.soak(e.p);
-          if (e.by === mine && e.p !== mine && aimed(at(mine)?.weapon)) overlay.sights.landed(!!e.c || e.d >= 90);
-          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine, e.w !== undefined);
+          if (e.g) this.fame.soak(e.p, a, e.g, calm);
+          if (e.by === mine && e.p !== mine && (at(mine)?.calling || aimed(at(mine)?.weapon))) overlay.sights.landed(!!e.c || e.d >= 90);
+          fx.hit(kind, x, y, z, e.d, a, f, colorHex(look(e.p).color), calm, near || mine < 0, e.p === mine, e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by)));
           if (e.w !== undefined) this.fame.land(e, calm);
-          act(e.p)?.onHit(e.d, f, e.m, a);
+          act(e.p)?.onHit(e.d, f, e.m, a, e.w !== undefined);
+          // It was the shield that got hit. It has its own way of showing it.
+          if (e.g && e.g >= e.d * 0.9) act(e.p)?.shrug();
           const swung = kind === 'slap' || kind === 'clang' || kind === 'crack';
           if (swung && e.by >= 0 && e.by !== e.p) act(e.by)?.onConnect(f);
           fx.kick(Math.min(1, (e.d / 48) * (near ? 1 : 0.2)));
@@ -1307,12 +1361,15 @@ export class Stage3 implements StageLike {
             const f2 = e.w !== undefined ? weaponFromCode(e.w) : (at(mine)?.weapon ?? null);
             const { pause } = f2 ? FEEL[f2] : PLAIN;
             this.stop(e.c ? pause.crit : pause.hit * Math.min(1, 0.4 + e.d / 60), calm, mine);
+            // It comes back up the handle. Guns have already done their kicking, and the bat is as it was.
+            if (swung && f2 && f2 !== 'bat' && e.w === undefined) this.recoil.fire(FEEL[f2].view, Math.min(1.1, 0.45 + e.d / 70));
           }
           if (near) this.shove(a, Math.min(1, 0.12 + e.d / 60) * (e.p === mine ? 1 : 0.75));
           if (kind === 'wall' && e.d > 9 && !calm) fx.slam(x, y, Math.min(1, e.d / 26), calm);
           // Numbers are for the two people involved, and only when they count.
           if (near && !this.idle && e.by !== e.p) overlay.grudges.hit(e.p === mine ? e.by : e.p);
-          if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z);
+          if ((near || mine === -2) && !this.idle) overlay.tally.add(e.p, e.p === mine, e.d, x, y, z, !!e.c);
+          if (near && e.by !== e.p && e.by >= 0) this.fought = 0;
           if (e.w !== undefined || (kind === 'object' && this.fame.sentBy(e.by))) {
             // A number says enough.
           } else if (kind === 'crack' && f > 24 && (near || mine < 0)) {
@@ -1335,6 +1392,7 @@ export class Stage3 implements StageLike {
           const [x, y, r] = [e.x / 100, e.y / 100, e.r / 100];
           this.doorman.bang(x, y, 1);
           fx.boom(x, y, r, calm);
+          this.fame.bang(THING_KINDS[e.t] ?? '', x, y, fx.low, r, calm);
           this.neighbours.hear(x, y, true);
           this.interiors.bang(x, y);
           const me = at(mine);
@@ -1347,7 +1405,9 @@ export class Stage3 implements StageLike {
           }
           if (this.glare < 0.02) this.glare = Math.max(0, 0.24 - d * 0.035);
           this.shove(me ? Math.atan2(me.y - y, me.x - x) : Math.PI / 4, Math.max(0.1, 1.15 - d * 0.13));
-          if (this.lens.sees(x, y, fx.low + 0.5, 40)) overlay.shout('blast', x, y, fx.low + 1.2, 1.9);
+          // A thing that goes off like that does not need a caption.
+          if (serious(THING_KINDS[e.t] ?? '')) overlay.hold(0.7);
+          else if (this.lens.sees(x, y, fx.low + 0.5, 40)) overlay.shout('blast', x, y, fx.low + 1.2, 1.9);
           break;
         }
         case 'van': {
@@ -1446,7 +1506,8 @@ export class Stage3 implements StageLike {
           else for (let i = 0; i < 8; i++) fx.smoke(e.x / 100, e.y / 100, fx.low + 0.3, e.id === 'steam' ? '#e6efff' : '#8f8ac0');
           break;
         case 'kill':
-          this.die(e, look(e.p), e.p === mine, calm);
+          this.die(e, look(e.p), e.p === mine, calm, world);
+          if ((e.by === mine || mine === -2) && e.p !== mine) overlay.tally.finish(e.p);
           if (e.by === mine && e.p !== mine) this.stop((e.what in FEEL ? FEEL[e.what as WeaponId] : PLAIN).pause.out, calm, mine);
           break;
         default:
@@ -1595,7 +1656,7 @@ export class Stage3 implements StageLike {
     }
     fx.low = 0;
   }
-  private die(e: KillEvent, look: Look, me: boolean, calm: boolean): void {
+  private die(e: KillEvent, look: Look, me: boolean, calm: boolean, world: WorldView): void {
     // Everybody has been watching that one for some time already.
     if (e.what === 'edge' || e.what === 'pit') return this.bottom(e.x / 100, e.y / 100);
     const a = e.a / 100;
@@ -1608,10 +1669,13 @@ export class Stage3 implements StageLike {
     else this.neighbours.hear(x, y, false);
     // Hitting the camera is only funny to the person who did it. Everyone else sees a window.
     const anim = e.anim !== 'lens' ? e.anim : calm ? 'horizon' : me ? 'lens' : 'pane';
+    // It was a bin, but it was not the bin's idea.
+    const what = !serious(e.what) && e.by >= 0 && e.by !== e.p && this.fame.sentBy(e.by) ? 'graviton' : e.what;
     this.fx.feathers(x, y, z, colorHex(look.color), calm ? 4 : me ? 14 : 9, a, e.f / 100);
     const yaw = this.actors.get(e.p)?.actor.root.rotation.y ?? facing(a);
     this.demises.push(new Demise({
-      lib: this.lib, look, prop: this.props, fx: this.fx, parent: this.scene, film: filmFor(anim, look.bird, e.seed), x, y, z, dx: Math.cos(a), dy: Math.sin(a), yaw, seed: e.seed, calm,
+      lib: this.lib, look, prop: this.props, fx: this.fx, parent: this.scene, film: filmFor(anim, look.bird, e.seed, what), x, y, z, dx: Math.cos(a), dy: Math.sin(a), yaw, seed: e.seed, calm,
+      ground: { floor: (gx, gy, gz) => world.floorAt?.(gx, gy, gz) ?? 0, solid: (gx, gy, gz) => world.solidAt?.(gx, gz, gy) ?? false },
       glass: () => {
         const p = this.lens.unproject(this.w / 2, this.h * 0.62, 9);
         const { tall } = this.lens.shot;
