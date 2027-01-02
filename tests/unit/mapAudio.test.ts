@@ -1,28 +1,71 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Crossing, MapSound, beds, depotCue, depotMix, hazardCue, hazardMix, sorterSpace, toolCue, toolMix, paKeys } from '../../src/client/mapAudio.ts';
+import { Crossing, MapSound, beds, depotCue, depotMix, geodeMix, hazardCue, hazardMix, sorterSpace, toolCue, toolMix, paKeys } from '../../src/client/mapAudio.ts';
 import { ACTS } from '../../src/shared/sim/round.ts';
 import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { weaponCode } from '../../src/shared/sim/chaos/weapons.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 
-test('every map including Dead Letter has an audible bed and all 34 map cues ship', () => {
+test('every map has an audible bed and all 35 map cues ship', () => {
   const recorded = Object.entries(beds).filter(([, gain]) => gain > 0).map(([id]) => id);
   assert.deepEqual(recorded.sort(), Object.keys(MAPS).sort());
-  for (const key of recorded) {
+  for (const key of [...recorded, 'geode']) {
     const b = readFileSync(new URL('../../src/client/foley/bed-' + key + '.mp3', import.meta.url));
     assert.ok(b.length > 50000 && b.length < 160000);
   }
-  const clips = [...Object.keys(hazardMix), ...Object.keys(toolMix), ...Object.keys(depotMix), ...paKeys];
-  assert.equal(clips.length, 34);
+  const clips = [...Object.keys(hazardMix), ...Object.keys(toolMix), ...Object.keys(depotMix), ...paKeys, 'map-bellcap'];
+  assert.equal(clips.length, 35);
   for (const key of clips) {
     const bytes = readFileSync(new URL('../../src/client/foley/' + key + '.wav', import.meta.url));
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
     assert.equal(bytes.readUInt16LE(22), 1);
     assert.equal(bytes.readUInt16LE(34), 16);
   }
+});
+
+test('Geode water follows the actual cavern roof and fades through each mouth', () => {
+  for (const [x, y] of [[28, 11], [31, 25], [28, 33]] as const) {
+    assert.equal(geodeMix({ x: x - 4, y, z: 0 }), 0);
+    assert.equal(geodeMix({ x: x - 1.5, y, z: 0 }), .5);
+    assert.equal(geodeMix({ x: x + 2, y, z: 0 }), 1);
+    assert.equal(geodeMix({ x: x + 2, y, z: 3.6 }), 0);
+  }
+  assert.equal(geodeMix(), 0);
+});
+
+test('a launch has one directional voice per coral cap, reset on a new take, both beds retire on exit', async () => {
+  const started: string[] = [], stopped: string[] = [], pans: number[] = [];
+  const ctx = {
+    currentTime: 0, state: 'running',
+    decodeAudioData: async (data: ArrayBuffer) => Buffer.from(data).toString(),
+    createStereoPanner: () => ({ pan: { setValueAtTime(v: number) { pans.push(v); } }, connect() {} }),
+    createGain: () => ({ gain: { setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} }, connect() {} }),
+    createBufferSource: () => ({
+      buffer: '', connect: (node: AudioNode) => node,
+      start() { started.push(this.buffer); }, stop() { stopped.push(this.buffer); },
+    }),
+  };
+  const keys = ['bed-lantern', 'bed-geode', 'map-bellcap'];
+  const out = {} as AudioNode;
+  const audio = new MapSound(ctx as unknown as AudioContext, out, out, out, Object.fromEntries(keys.map(k => [k, btoa(k)])));
+  const here = { x: 25, y: 22, z: 0 };
+  audio.update('lantern', true, here, 0, 1);
+  await audio.load();
+  const event = { k: 'fx', id: 'boing', x: 2300, y: 3280, z: 24 } as const;
+  assert.ok(!audio.bell({ ...event, id: 'boink' }));
+  assert.ok(!audio.bell({ ...event, x: 2520, y: 1050, z: 250 }));
+  assert.ok(audio.bell(event) && audio.bell(event));
+  assert.ok(audio.bell({ ...event, x: 3930, y: 1760, z: 384 }));
+  assert.equal(pans.length, 2);
+  assert.ok(pans[0]! > 0 && pans[1]! < 0);
+  audio.update('lantern', true, here, Math.PI, 2);
+  assert.ok(audio.bell(event) && pans[2]! < 0);
+  audio.update(undefined, false);
+  assert.equal(started.length, 5);
+  assert.deepEqual(stopped.sort(), started.sort());
+  assert.ok(!audio.bell(event));
 });
 
 test('only a premium weapon landing in the Well rings the bell, and a big hit has two perspectives', () => {

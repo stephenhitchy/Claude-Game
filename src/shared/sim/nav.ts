@@ -67,7 +67,7 @@ export class Nav {
   constructor(
     private readonly solids: readonly Solid[],
     layout: readonly Placed[],
-    readonly size: { w: number; d: number; gigs?: Shortcuts },
+    readonly size: { w: number; d: number; gigs?: Shortcuts; maxNavHeight?: number },
     /** One from before some floors went. Everything well away from them is as it was, and is copied. */
     was?: { nav: Nav; gone: readonly Solid[] },
     /** Whose legs. Only the map audit asks about anybody else's (scripts/reach.ts). */
@@ -92,6 +92,8 @@ export class Nav {
       const levels = new Set<number>([0]);
       for (const s of near) if (outside(s, x, y) === 0 && Number.isFinite(topOf(s, x, y))) levels.add(Math.round(topOf(s, x, y) * 100) / 100);
       for (const z of levels) {
+        // The tops of scenery such as the valley's 14-tile cedars are not routes.
+        if (size.maxNavHeight !== undefined && z > size.maxNavHeight) continue;
         if (z <= 0 && shafts.some((s) => outside(s, x, y) < BODY_RADIUS)) continue;
         if (!standable(near, x, y, z, BODY_RADIUS + 0.04, size) || ceiling(near, x, y, z) < z + OWL_HEIGHT) continue;
         // Nobody needs to know how to stand on a lamp.

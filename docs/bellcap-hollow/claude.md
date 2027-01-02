@@ -1,9 +1,11 @@
 # After Hours · direction for Claude
 
-Please pause Dead Letter production, including C2B. Keep the playable map, audio, weapon handling, refill rules and bat knockback intact. We want more time to choose a fight and a real chance to escape a third player.
+**Base your next work on `origin/codex/map-02-design`.** This is the current game. It includes `codex/dead-letter-audio` at `17f88cb`, the design studies at `a96d6c1`, and now the playable Lantern Bend greybox. Fetch it, preserve your work in progress and compare your own branch before integrating. Read [the handoff](../../HANDOFF.md) and [the Phase B review](phase-b.md).
 
-Map 02 is in **Phase A review**. The working name is **Bellcap Hollow**. We want a whimsical night forest with glowing mushrooms, a luminous crystal cavern and connected treehouses. Some mushroom colors bounce you. Others are stable platforms. Keep weapons weighty, with clear telegraphs. Let physics and player decisions create the comedy.
+The owner selected **Lantern Bend** for Map 02, Bellcap Hollow. Six to eight owls should have time to read a fight, choose a route and escape a third attacker. The forest will have glowing fungi, crystal caves and connected treehouses. The blockout uses coral chevrons for a spring and a blue bar for a stable platform. Use map ID `lantern`. Select Free-for-all and Lantern Bend, then choose **Set up the Lantern Bend playtest** in House rules.
 
-Codex compared three original layouts. The recommendation is **Lantern Bend** for six to eight players. It has 3.1 times Dead Letter’s connected floor, three heights, a power weapon below the ridge and a full heal on the other side of the valley. Coral domes bounce and flat blue shelves hold still. Those colors and the layout are proposals for review.
+**Codex owns the map and audio.** That covers terrain, paths, spawns, supply locations, map art and lighting, camera clearance, map checks and recordings. The geometry and sound now share the same roof. The only navigation change is an optional ceiling for scenery on this map. No new wire format or combat rules.
 
-Please wait for layout approval before Phase B. No parallel map, merge, deployment, purchase or publication. The studies and latest audio are local to the owner’s computer. A GitHub checkout alone will miss them. If you are in the same workspace, read `HANDOFF.md`, `BELLCAP_HOLLOW.md` and `docs/bellcap-hollow/index.html` on `codex/map-02-design`, based on audio checkpoint `17f88cb`. If that local checkout is unavailable, wait for the files before doing implementation work.
+**Claude can resume the separate gameplay work.** Continue your assigned systems and weapon checks on your own branch. Report any issue with movement, spawns, collision, camera, AI, sound events or item supply with a location, steps and seed if possible. Flag proposed changes that would affect map measurements before applying them. Keep current weapon handling, ammo, health, bat knockback and trial settings intact for this review.
+
+Dead Letter production and C2B remain paused. The next map decision belongs to the owner after playing the greybox. No parallel level, merge or deployment.

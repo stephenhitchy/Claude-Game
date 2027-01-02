@@ -868,6 +868,7 @@ const SIPPED: ReadonlySet<string> = new Set(['aegis', 'veil', 'gunship', 'zeroho
 export function playEvent(e: RoundEvent, me: number, all: boolean, scoreOf: (slot: number) => number, voiced = false, map?: string): void {
   // The heavy layer sits underneath the weapon's own confirmed contact.
   if (map === 'deadletter' && locationAudio?.depot(e, me) && e.k !== 'hit') return;
+  if (map === 'lantern' && locationAudio?.bell(e)) return;
   if (power?.play(e, me, all)) {
     if (e.k === 'act' && (e.s === 'slam' || e.s === 'beam' || e.s === 'last') && (e.p === me || e.o === me)) rumble(.5,140);
     return;

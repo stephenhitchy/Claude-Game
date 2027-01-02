@@ -105,6 +105,18 @@ export const PLANS: Partial<Record<MapId, Plan>> = {
     ],
     sign: { text: 'HOOTEL', x: 9.9, y: -0.4, z: 4.7, w: 8.4, h: 1.9, color: '#ff5fa8' },
   },
+  // Three floor colours for the blockout. The cold patches lie under the eastern ridge.
+  lantern: {
+    past: 'dark',
+    skin: { color: '#263942', down: 9 },
+    patches: [
+      { x0: 0, y0: 0, x1: 52, y1: 44, color: '#516b65', joints: { every: 4, color: '#48605d' } },
+      { x0: 28, y0: 0, x1: 52, y1: 14, color: '#435d70', z: .005 },
+      { x0: 31, y0: 14, x1: 52, y1: 29, color: '#405573', z: .005 },
+      { x0: 28, y0: 29, x1: 52, y1: 44, color: '#475f78', z: .005 },
+    ],
+    backdrops: [],
+  },
   // Walls to stop at, and nothing on them. A greybox.
   deadletter: {
     past: 'dark',

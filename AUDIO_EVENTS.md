@@ -1,6 +1,6 @@
 # Moments that make a noise
 
-**ChatGPT does the audio** (the owner, 26 December 2026). Claude does gameplay and pictures, and says here when there is something new to hear.
+**ChatGPT does the audio** (the owner, 26 December 2026). For Lantern Bend, Codex owns the map and audio. Record any gameplay events needing sound here.
 
 - **Custom audio stays.** The recordings in `src/client/foley`, the cue map and mix in `src/client/itemAudio.ts`, the build step in `scripts/foley.mjs`, and the tests that hold them to it. Nobody swaps a recording for a synthesized sound, or moves a cue
   off the event it is on, except whoever does the audio.
@@ -8,16 +8,17 @@
 - **Sounds start from `RoundEvent`s**, live and in replays. A hit is heard when it lands, not when it is wound up.
 - If gameplay changes an event, its line here changes in the same commit, and `tests/unit/itemAudio.test.ts` still passes.
 
-## Bellcap Hollow · planned only
+## Lantern Bend · Phase B
 
-Phase A adds no sound files or runtime events. Preserve the current recordings. At the listening test, try these cues against the Sunlance charge, Aurum reload and a nearby dash.
+All three new recordings use existing simulation events or listener position. No new network fields. Test against the Sunlance charge, Aurum reload and a nearby dash.
 
-| Proposed moment | What to listen for |
+| Moment | What to listen for |
 | --- | --- |
-| Coral bell | A short woody rise on the actual spring impulse. No launch cue on a walk across it. Locate the takeoff from around a bend. |
-| Blue shelf | A soft, firm footfall. No spring tail and no idle ping that gives away a stationary owl. |
-| Crossing above | Two dry board taps on timber, distinct from shallow water below. Use the existing footstep cadence. |
-| Beneath the ridge | Short, dark stone reflections. The turn into Drift should still leave a charged shot audible and directional. |
+| Forest and Geode | `bed-lantern.mp3` and `bed-geode.mp3` loop on the ambience bus. The actual three roof slabs control the blend over the last three tiles outside the entrances. Stand on the ridge for forest alone. Go beneath it for water and 20% of the forest level. |
+| Coral launch | `map-bellcap.wav` replaces the generic strong `fx/boing` on a coral cap. The listener's view sets stereo direction. Keep the quiet rebound on small bounces. A walk across the cap triggers no launch. |
+| Blue shelf | Ordinary landing and footstep rules. No launch cue or stationary ping. |
+
+For a later listening pass, test whether timber taps above and stone reflections below help players call out elevation. Keep sharp weapon warnings clear. No new material cues in this pass.
 
 ## Live and replay cues
 

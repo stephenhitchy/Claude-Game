@@ -182,11 +182,11 @@ const PLAIN: Record<NonNullable<Placed['look']> | 'lift', { side: string; top: s
 };
 
 /** Every floor of a street that stays where it is, as one shape: one thing to draw instead of sixty. */
-export function floors(layout: readonly Placed[]): Shape {
+export function floors(layout: readonly Placed[], lantern = false): Shape {
   const all: Shape = { position: [], normal: [], color: [], surface: [] };
   for (const p of layout) {
     if (!settled(p)) continue;
-    const s = slab(p);
+    const s = lantern && p.look !== 'pad' && p.look !== 'med' ? valleyBlock(p) : slab(p);
     for (let i = 0; i < s.position.length; i += 3) all.position.push(s.position[i]! + p.x, s.position[i + 1]! + (p.z ?? 0), s.position[i + 2]! + p.y);
     for (const k of ['normal', 'color', 'surface'] as const) for (const n of s[k]) all[k].push(n);
   }
@@ -194,6 +194,50 @@ export function floors(layout: readonly Placed[]): Shape {
 }
 /** Terrain that will never move, break or be picked up. */
 export const settled = (p: Placed): boolean => (p.kind === 'deck' || p.kind === 'ramp') && !p.turns;
+
+/** Simple massing for Lantern Bend. Separate the floors even in the absence of art.
+ * The two silhouette marks are traversal hints, visible without relying on colour. */
+function valleyBlock(p: Placed): Shape {
+  const z = p.z ?? 0;
+  if (p.slope) return slab({ ...p, look: 'grey', paint: '#ba9464' });
+  if (!p.round) {
+    const tint = p.look === 'bridge' ? (z > 6 ? '#9b7859' : '#67908b')
+      : p.size!.h > 12 ? '#364851' : z > 6 ? '#695748'
+      : p.x >= 28 && !z ? '#426184' : '#425757';
+    return slab({ ...p, look: 'grey', paint: tint });
+  }
+  const m = new Maker();
+  const r = p.size!.w / 2, h = p.size!.h, top = h + .009;
+  const cap = p.look === 'mushroom', stone = p.look === 'ruin';
+  const tint = cap ? p.paint! : stone ? '#4c91a3' : '#4e4846';
+  const around = (i: number, y: number, scale = 1): P3 => {
+    const a = i * Math.PI / 12;
+    return [Math.sin(a) * r * scale, y, Math.cos(a) * r * scale];
+  };
+  const lit: Finish = [.75, 0, .34];
+  for (let i = 0; i < 24; i++) {
+    const j = i + 1;
+    m.quad(around(i, 0), around(j, 0), around(j, h), around(i, h), paint(tint), cap ? lit : MATT);
+    // A bridge post stops flush with the deck in collision. Offset its visible cap
+    // just enough to avoid overlapping the planks at exactly the same depth.
+    const end = p.look === 'trunk' && h === 7.2 ? h - .012 : h;
+    m.quad([0, end, 0], around(i, end), around(j, end), [0, end, 0], paint(tint, 1.13), cap ? lit : MATT);
+    if (!cap) continue;
+    m.quad([0, 0, 0], around(j, 0), around(i, 0), [0, 0, 0], paint(tint, .67), lit);
+    m.quad(around(i, top, .9), around(i, top), around(j, top), around(j, top, .9), paint('#e7f5fb'), lit);
+  }
+  if (cap) {
+    const ink = paint('#162d40');
+    if (p.spring) {
+      for (const k of [-.4, .17]) for (const s of [-1, 1]) {
+        const lo = Math.min(0, s * .7), hi = Math.max(0, s * .7);
+        const at = (x: number, dz: number): P3 => [x, top, k + Math.abs(x) * .58 + dz];
+        m.quad(at(lo,.23), at(hi,.23), at(hi,0), at(lo,0), ink);
+      }
+    } else lie(m, -1, -.16, 1, .16, top, ink);
+  }
+  return m.shape;
+}
 
 const lie = (m: Maker, x0: number, z0: number, x1: number, z1: number, y: number, col: P3, f: Finish = MATT) => m.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, f);
 /** What stands behind a street, with its windows. */
@@ -424,7 +468,7 @@ export function slab(p: Placed): Shape {
         m.quad(at(a, 1, 0), at(b, 1, 0), at(b, 1, y), at(a, 1, y), side, f);
         m.quad(at(b, -1, 0), at(a, -1, 0), at(a, -1, y), at(b, -1, y), side, f);
       } else {
-        const shade = paint(base.top, i % 2 ? 0.86 : 1);
+        const shade = paint(look === 'grey' && p.paint ? p.paint : base.top, i % 2 ? 0.86 : 1);
         m.quad(at(a, 1, up * a), at(b, 1, up * b), at(b, -1, up * b), at(a, -1, up * a), shade, f);
       }
     }

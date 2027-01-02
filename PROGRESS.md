@@ -4,7 +4,11 @@ Last updated 1 January 2027.
 
 ## Next
 
-**Dead Letter production is on hold at the owner's request.** Preserve its playable build. Map 02 is [Bellcap Hollow](BELLCAP_HOLLOW.md), a larger free-for-all for six to eight. The [Phase A review](docs/bellcap-hollow/index.html) compares three layouts and recommends Lantern Bend. Wait for the owner's choice before Phase B. These studies live on local `codex/map-02-design`, based on audio checkpoint `17f88cb`. Nothing published.
+**Lantern Bend is ready for the owner's Phase B review.** [How to play, footage and checks](docs/bellcap-hollow/phase-b.md). The owner chose this layout for [Bellcap Hollow](BELLCAP_HOLLOW.md) from the [three studies](docs/bellcap-hollow/index.html). Start from `codex/map-02-design`, which includes the audio branch. [Claude handoff](docs/bellcap-hollow/claude.md). Dead Letter and C2B stay paused. Hold the Phase C comparison and later art passes for separate approval.
+
+## Lantern Bend
+
+The map has three elevations, three ways into the cavern and two routes across the treetops. Coral launches are optional. Blue shelves stay put. The full heal and the premium weapon sit across the valley from each other. Both views use the same collision layout as the server. The map has separate forest and cavern ambience and a directional launch cue. The portable file can now include Three.js for offline play. Existing controls, combat, bat distance and the Dead Letter preset are preserved.
 
 ## Dead Letter audio
 

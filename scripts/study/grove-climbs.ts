@@ -1,19 +1,19 @@
 /**
- * Lantern Bend, Phase A. Run with node --import tsx scripts/study/grove-climbs.ts.
+ * Lantern Bend greybox. Run with node --import tsx scripts/study/grove-climbs.ts.
  * One isolated owl, normal gravity, no dash, no flap, no attack. Every attempt
  * starts from rest on real floor and uses inputs only after that. These are
  * geometry checks, not estimates of how often a person makes a jump.
  */
 import { TICK_DT, TICK_HZ } from '../../src/shared/constants.ts';
+import { S, T } from '../../src/shared/sim/chaos/lantern.ts';
+import { MAPS } from '../../src/shared/sim/chaos/maps.ts';
 import { planned } from '../../src/shared/sim/chaos/things.ts';
 import { footing, Nearby, standable } from '../../src/shared/sim/ground.ts';
 import { aloft, BODY_RADIUS, BUTTON, GRAVITY, makeBody, stepBody } from '../../src/shared/sim/movement.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
-import { study } from './grove-bend.ts';
 
-const { map } = study;
+const map = MAPS.lantern;
 const near = new Nearby(planned(map.layout));
-const S = 3.6, T = 7.2;
 const close = (a: number, b: number) => Math.abs(a - b) < 0.02;
 
 function attempt(x: number, y: number, z: number) {

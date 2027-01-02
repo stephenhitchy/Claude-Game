@@ -1,12 +1,12 @@
 # Bellcap Hollow
 
-**Map 02 · Free-for-all · Phase A · 1 January 2027**
+**Map 02 · Free-for-all · Lantern Bend selected · 1 January 2027**
 
 [Interactive floor plans](docs/bellcap-hollow/index.html) · [Lighting and materials](docs/bellcap-hollow/art.md) · [Short handoff for Claude](docs/bellcap-hollow/claude.md)
 
-**My recommendation is A, Lantern Bend.** You hear a Sunlance charging above the creek. You can challenge the shot from a blue shelf, give up the line and go under the bridge, or bounce behind the shooter. The power weapon sits under rock. Whoever owns the view has to give it up to collect the prize.
+**The owner chose A, Lantern Bend.** You hear a Sunlance charging above the creek. You can challenge the shot from a blue shelf, give up the line and go under the bridge, or bounce behind the shooter. The power weapon sits under rock. Whoever owns the view has to give it up to collect the prize.
 
-The owner has paused Dead Letter because the arena feels too small and fights too crowded. Preserve it as the compact option. This design is a proposal for the next arena. **Wait for the owner to choose a layout before building Phase B.** The game menu, simulation, cameras and audio are unchanged. Work stays local.
+**[Play the Phase B greybox and review the current measurements](docs/bellcap-hollow/phase-b.md).** The study below records the original Phase A comparison. The playable version fits the perimeter to the map and adjusts the starting views. Dead Letter remains the compact option, with development paused. Wait for owner feedback before Phase C.
 
 ![Bellcap Hollow lighting concept](docs/bellcap-hollow/creek.png)
 
@@ -71,7 +71,7 @@ The origin is the northwest corner. Heights are 0, 3.6 and 7.2. The cave runs un
 | Observatory and North span | A partial view east and south, an ordinary platform, a blind approach by the coral bell. | Take the exterior stair, the bridge or drop to High Moss. |
 | Lantern Mill and South span | A trunk screens the platform. The wider turn at the bridge end gives room to swing a melee weapon. | Return by the other span through the Lookout, take the outer stair or drop into the Orchard. |
 
-The three candidates each have 24 starts, 11 ordinary weapon pads, a premium pad, eight small heals and one full heal. More floor does not automatically call for three times the weapons. Primaries persist until swap or death. This provisional density keeps typical access near the older map while spacing out the fights. There are no points to capture. The Well trial remains unchanged. The forest has no runtime weapon pool yet.
+The three candidates each have 24 starts, 11 ordinary weapon pads, a premium pad, eight small heals and one full heal. Primaries persist until swap or death. This provisional density keeps typical access near the older map while spacing out the fights. There are no points to capture. The playable preset uses the same Well trial and calls the premium location the Geode.
 
 ## Mushroom movement
 
@@ -99,9 +99,9 @@ The first command rebuilds the data used by the local review and writes a single
 
 ## What would change the recommendation
 
-These are proposed acceptance criteria. No forest match, human playtest or gameplay footage exists yet.
+The playable build and staged footage are ready for review. Human playtesting and comparative balance measurements remain open.
 
-1. **After layout approval, Phase B.** Build plain playable geometry. Capture both cameras at the creek arch, the stair turn, a bell launch and a drop beside a duel. Check the actual 17, 34 and 44-tile weapon lines, floor separation, spawn safety, headroom and climb success. Keep the bat unchanged. Stop with footage and a review build.
+1. **Phase B, ready for review.** Plain playable geometry, both cameras at the creek arch, the stair turn, a bell launch and a drop beside a duel. [Results and footage instructions](docs/bellcap-hollow/phase-b.md) cover weapon lines, floor separation, spawn views and climbs.
 2. **On approval of that build, Phase C.** Compare with Dead Letter on the same settings and seeds for at least 16 free-for-all rounds each at four, six and eight players. Preserve ordinary weapon ownership and use a matching power pool. Record per-player and per-round distributions. Compare the two maps without changing weapons between tests.
 3. **Primary metric.** Start a duel on player damage after three seconds without damage for either participant. End it on a knockout or three seconds without a hit. Count a third player when that player damages either participant before the end. Seek a relative reduction of at least 25% at six and eight. Track time to the third hit source separately.
 4. **Guard against empty space.** At eight, try for a median first hit of 4–8 seconds and a 90th percentile gap between fights below 16 seconds. Track time spent searching while unhurt separately. If searches dominate, open a covered connection at the slowest corner. If fights always merge, offset the entrance that feeds them.

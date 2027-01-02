@@ -9,7 +9,7 @@ import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { KEYMAP } from '../../src/client/keymap.ts';
 import type { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
 import { aloft, BUTTON } from '../../src/shared/sim/movement.ts';
-import { createRoom, joinByLink, player, watchForErrors } from './helpers.ts';
+import { createRoom, houseRule, joinByLink, pickMap, player, watchForErrors } from './helpers.ts';
 
 /**
  * Two people on two computers reach for the same Sunlance. Real keys and a real mouse in two separate browsers, the real server
@@ -47,11 +47,12 @@ const agrees = (page: Page, slot: number) =>
 
 // Identify the embedded bytes before decode detaches the buffer. Count actual
 // starts on each client, including whether the hall was started as a loop.
-const cues = ['bed-deadletter', 'map-well', 'feel-setdown', 'feel-airdash', 'feel-release', 'feel-ready'] as const;
+const cues = ['bed-deadletter', 'map-well', 'feel-setdown', 'feel-airdash', 'feel-release', 'feel-ready',
+  'bed-lantern', 'bed-geode', 'map-bellcap'] as const;
 type Cue = typeof cues[number];
 async function listen(pages: Page[]) {
   const clips = cues.map(name => ({
-    name, data: readFileSync(path.resolve('src/client/foley', name + (name === 'bed-deadletter' ? '.mp3' : '.wav')), 'base64'),
+    name, data: readFileSync(path.resolve('src/client/foley', name + (name.startsWith('bed-') ? '.mp3' : '.wav')), 'base64'),
   }));
   for (const page of pages) await page.addInitScript(files => {
     const samples = files.map(({ name, data }) => ({ name, bytes: atob(data) }));
@@ -75,7 +76,7 @@ async function listen(pages: Page[]) {
   }, clips);
 }
 const plays = (page: Page, cue: Cue, count = 1) =>
-  expect.poll(async () => Number(await page.locator('html').getAttribute('data-starts-' + cue + (cue === 'bed-deadletter' ? '-loop' : ''))), { message: cue }).toBe(count);
+  expect.poll(async () => Number(await page.locator('html').getAttribute('data-starts-' + cue + (cue.startsWith('bed-') ? '-loop' : ''))), { message: cue }).toBe(count);
 
 test('two browsers contest a pickup, swap a used weapon, fire at once, watch what is left expire, and play again', async ({ browser }) => {
   const at = { baseURL: `http://localhost:${PORT}`, viewport: { width: 1366, height: 768 } };
@@ -234,4 +235,42 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   await plays(host, 'feel-ready', 2);
   await plays(pages[1]!, 'feel-release', 0);
   await plays(pages[1]!, 'feel-ready', 0);
+});
+
+test('two players enter Lantern Bend and hear one shared launch from a real jump', async ({ browser }) => {
+  const at = { baseURL: `http://localhost:${PORT}`, viewport: { width: 1366, height: 768 } };
+  const host = await player(browser, at), guest = await player(browser, at);
+  await listen([host, guest]);
+  const code = await createRoom(host, 'Priya');
+  await houseRule(host, 'Free-for-all');
+  await pickMap(host, 'Lantern Bend');
+  await host.getByRole('button', { name: /^House rules/ }).click();
+  await host.getByRole('button', { name: 'Set up the Lantern Bend playtest' }).click();
+  await host.keyboard.press('Escape');
+  await joinByLink(guest, code, 'Dizzy');
+  await expect(guest.locator('.bill-where strong')).toHaveText('Lantern Bend');
+  await guest.getByRole('button', { name: "I'm ready" }).click();
+  await host.getByRole('button', { name: /Start round/ }).click();
+  for (const page of [host, guest]) {
+    await expect(page.locator('.kit')).toBeVisible({ timeout: 20_000 });
+    await plays(page, 'bed-lantern');
+    await plays(page, 'bed-geode');
+    await plays(page, 'bed-deadletter', 0);
+    await plays(page, 'map-bellcap', 0);
+  }
+  const { world } = (server.lobby.rooms.get(code) as unknown as { round: FreeForAll }).round;
+  expect(world.map.id).toBe('lantern');
+  const cap = world.map.layout.find(p => p.spring && !p.z)!;
+  const z = cap.size!.h;
+  const f = world.fighters.get(0)!;
+  Object.assign(f.body, { x: cap.x, y: cap.y, z, floor: z, vx: 0, vy: 0, vz: 0, stun: 0, hop: false });
+  f.peak = f.stood = z;
+  await host.keyboard.down('Space');
+  try {
+    await expect.poll(() => f.body.z, { intervals: [50] }).toBeGreaterThan(3.6);
+  } finally {
+    await host.keyboard.up('Space');
+  }
+  await plays(host, 'map-bellcap');
+  await plays(guest, 'map-bellcap');
 });

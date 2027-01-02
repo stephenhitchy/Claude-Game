@@ -2,6 +2,9 @@
 
 | Asset | Source | License |
 | --- | --- | --- |
+| `public/previews/lantern.webp`, `docs/bellcap-hollow/lantern-*.jpg` and the local Lantern Bend reel | Rendered in game from the original terrain, cast and sound library on 1 January 2027 | Original |
+| `bed-lantern.mp3`, `bed-geode.mp3`, `map-bellcap.wav` in `src/client/foley` | Three original OpenAI Sound effects edited for the forest, cavern and coral launch on 1 January 2027 | Generated assets, no third-party samples |
+| Three.js in portable HTML built with `--offline` | Installed npm package `three` | MIT, full notice embedded from `node_modules/three/LICENSE` |
 | `docs/bellcap-hollow/{creek,geode,caps}.png` | Original lighting and traversal concepts generated with OpenAI ImageGen on 1 January 2027. [Prompts](docs/bellcap-hollow/art.md) | Generated for this study, no third-party artwork supplied |
 | Bellcap Hollow interactive plans | Drawn in code from the original Phase A studies | Original |
 | `public/fonts/anton.woff` | Anton, The Anton Project Authors, subset to Latin | SIL OFL 1.1, `public/fonts/Anton-OFL.txt` |

@@ -6,9 +6,9 @@ Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” 
 
 **Pause all production on Dead Letter, including C2B.** The owner wants a larger, more deliberate free-for-all. Keep Dead Letter available with its existing controls, audio and combat behavior. The earlier approval to start C2B is on hold.
 
-**Map 02 is Bellcap Hollow** (working title). Review [the three layouts](docs/bellcap-hollow/index.html) and [the design brief](BELLCAP_HOLLOW.md). The owner wants a whimsical, luminous forest, treehouses, a crystal cavern and distinct colors for bouncing mushrooms and steady platforms. The recommendation is Lantern Bend. Phase A ends here. Wait for the owner's layout choice before a playable Phase B greybox. No other map work in parallel.
+**The owner chose Lantern Bend** for Bellcap Hollow, Map 02. The [Phase B greybox](docs/bellcap-hollow/phase-b.md) is playable as `lantern`. [Claude handoff](docs/bellcap-hollow/claude.md) · [Design brief](BELLCAP_HOLLOW.md). Codex owns this map and audio. Claude can continue independent gameplay work. Keep combat settings fixed for map review and flag crossovers. Wait for owner feedback before Phase C.
 
-Local only on `codex/map-02-design` from `codex/dead-letter-audio` at `17f88cb`. A remote checkout will lack these changes. Keep both local checkpoints intact. No push, pull request, merge, publication or deployment.
+The owner requested both branches on GitHub. Start from **`codex/map-02-design`** for the playable greybox. It includes the three Phase A studies at `a96d6c1` and all of **`codex/dead-letter-audio`** at `17f88cb`. No need to combine them. Leave main, pull requests and deployments alone.
 
 ## Preserved checkpoints
 

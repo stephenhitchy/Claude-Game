@@ -27,7 +27,8 @@ test('the production build decodes each game WAV once on audio unlock', async ({
   await page.goto('/');
   await page.getByPlaceholder('Your name').click();
   await page.keyboard.press('Shift');
-  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(powerLevels).length + Object.keys(standby).length + detailFiles.length - distantKeys.length + Object.keys(mix).length + Object.keys(hazardMix).length + Object.keys(depotMix).length + Object.keys(toolMix).length + paKeys.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
+  const mapEffects = [...Object.keys(hazardMix), ...Object.keys(depotMix), ...Object.keys(toolMix), ...paKeys, 'map-bellcap'];
+  await expect(page.locator('html')).toHaveAttribute('data-wav-count', String(Object.keys(powerLevels).length + Object.keys(standby).length + detailFiles.length - distantKeys.length + Object.keys(mix).length + mapEffects.length + feedbackKeys.length + owlKeys.length + Object.keys(impacts).length + Object.keys(machinery).length));
 });
 
 test('a desktop AudioContext decodes every compressed map loop and distant cue', async ({ page }, info) => {
@@ -35,7 +36,7 @@ test('a desktop AudioContext decodes every compressed map loop and distant cue',
   const { itemAudio } = await import('../../scripts/foley.mjs');
   const bank = JSON.parse(itemAudio) as Record<string, string>;
   const loops = Object.entries(bank).filter(([key]) => key.startsWith('bed-'));
-  expect(loops).toHaveLength(Object.keys(beds).length);
+  expect(loops.map(([key]) => key).sort()).toEqual([...Object.keys(beds), 'geode'].map(k => 'bed-' + k).sort());
   const far = distantKeys.map(k => ['detail-'+k, bank['detail-'+k]!] as [string,string]);
   const ok = await page.evaluate(async clips => {
     const ctx = new AudioContext();

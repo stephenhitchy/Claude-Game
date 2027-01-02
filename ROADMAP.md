@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase ends playable and tested. **Nothing has been merged yet**: every phase so far is an open pull request (HANDOFF.md). The next task is in
+Each playable phase ends with a test and owner review. See [HANDOFF.md](HANDOFF.md) for the branch order. The next task is in
 [PROGRESS.md](PROGRESS.md), "Next".
 
 | Phase | Goal | State |
@@ -12,7 +12,7 @@ Each phase ends playable and tested. **Nothing has been merged yet**: every phas
 | 1.7 | The full 3D cast, exaggerated animation, customisation | Done |
 | 1.8 | Complete 3D environment, effects, Hoot Loot, display, readability | Done |
 | 1.9 | Interactive lobby, bigger map, multiplayer playtesting | Built. Never played by two people |
-| **FFA** | **Free-for-all as the main mode** (FREE_FOR_ALL.md), one map at a time | **[Bellcap Hollow](BELLCAP_HOLLOW.md) at Phase A review.** Dead Letter stays playable with production paused. |
+| **FFA** | **Free-for-all as the main mode** (FREE_FOR_ALL.md), one map at a time | **[Lantern Bend](docs/bellcap-hollow/phase-b.md) at Phase B review.** Dead Letter stays playable with production paused. |
 | 1.95 | Identity, personality and game feel (IDENTITY.md, PHASE_BRIEF.md) | Paused for the above |
 | 2.1 | Weapon feel: how everything is held, kicks, lands and leaves marks (WEAPON_FEEL.md) | First milestone built: Magnum, Sunlance, Maul, Zero Hour |
 | 2.0 | The Hall of Fame: fourteen items after famous ones in other games (HALL_OF_FAME.md). A number, not Phase 2 | Built. Sounds to come |

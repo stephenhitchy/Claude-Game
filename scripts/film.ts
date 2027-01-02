@@ -32,6 +32,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { ZOOMS } from '../src/client/render3d/view.ts';
@@ -68,7 +69,7 @@ const shot: Shot = {
 };
 const out = opt.out ?? `${scene.replaceAll(/\W+/g, '-')}.${stills ? 'jpg' : 'mp4'}`;
 
-const bundle = await build({ entryPoints: [new URL('./film/page.ts', import.meta.url).pathname], bundle: true, write: false, format: 'iife', define: { __ITEM_AUDIO__: itemAudio, 'process.env.MODELS': '"/models"' } });
+const bundle = await build({ entryPoints: [fileURLToPath(new URL('./film/page.ts', import.meta.url))], bundle: true, write: false, format: 'iife', define: { __ITEM_AUDIO__: itemAudio, 'process.env.MODELS': '"/models"' } });
 const css = `@font-face{font-family:Anton;src:url(/fonts/anton.woff)}`;
 const server = createServer((req, res) => {
   if (req.url === '/page.js') return res.end(bundle.outputFiles[0]!.text);
@@ -130,13 +131,14 @@ if ('time' in opt) {
   console.log(`${out}: ${stills.length} pictures`);
 } else {
   const silent = join(tmpdir(), `film-${process.pid}.mp4`);
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(shot.fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const ffmpeg = process.env.FFMPEG || 'ffmpeg';
+  const ff = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(shot.fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = 0; i < frames; i++) if (!ff.stdin.write(jpeg(await frame()))) await once(ff.stdin, 'drain');
   ff.stdin.end();
   await once(ff, 'close');
   const pcm = join(tmpdir(), `film-${process.pid}.pcm`);
   writeFileSync(pcm, Buffer.from(await page.evaluate(() => (window as unknown as Film).film.audio()), 'base64'));
-  await once(spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', pcm, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' }), 'close');
+  await once(spawn(ffmpeg, ['-y', '-loglevel', 'error', '-i', silent, '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', pcm, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], { stdio: 'inherit' }), 'close');
   rmSync(silent);
   rmSync(pcm);
   console.log(`${out}: ${(frames / shot.fps).toFixed(1)} seconds`);

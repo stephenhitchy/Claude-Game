@@ -77,6 +77,7 @@ const sizeOf = (id: MapId) => SIZES.find(([n]) => MAPS[id].w * MAPS[id].d < n)![
 const CROWDS = { few: '2 or 3', some: '4 or 5', many: '6 to 8' } as const;
 /** "2 to 5 players", from which of the three lists it is on. */
 function crowd(id: MapId): string {
+  if (id === 'lantern') return `Best with ${CROWDS.many} players`;
   const on = goodWith(id);
   if (on.length === 3 || !on.length) return 'Any number of players';
   return `Best with ${on.length === 2 ? (on[0] === 'few' ? '2 to 5' : '4 to 8') : CROWDS[on[0] ?? 'some']} players`;
@@ -210,6 +211,11 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
   const s = room.settings;
   const mayhem = s.mode !== 'classic';
   const ffa = s.mode === 'ffa';
+  const playtestMap = s.map === 'lantern' ? s.map : PLAYTEST.map;
+  const trials = s.map === 'lantern' ? {
+    ...TRIALS,
+    well: { name: 'Heavy, from the Geode', blurb: 'Heavy, with the Sunlance, Longwatch and Thunder Maul only on the gold platform inside the crystal cave.' },
+  } : TRIALS;
   return (
     <>
       <div className="modes" role="radiogroup" aria-label="Game">
@@ -235,9 +241,9 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
             <p>{s.hits === 1 ? 'Everybody has 300 health, and it takes some getting through.' : s.hits === 1.25 ? 'A quarter harder. About the same as having 240 health.' : 'Half as hard again. About the same as having 200 health.'}</p>
           </div>
           <div className="setup-choice">
-            <Choice label="On trial" value={s.trial} disabled={!isHost} onPick={(trial) => net.settings({ trial })} options={TRIAL_IDS.map((id) => ({ id, name: TRIALS[id].name, hint: TRIALS[id].blurb }))} />
-            <p>{TRIALS[s.trial].blurb}</p>
-            {isHost ? <button type="button" className="pill" onClick={() => (sfx.toggle(true), net.settings({ ...PLAYTEST, off: [...PLAYTEST.off] }))}>Set up the Dead Letter playtest</button> : null}
+            <Choice label="On trial" value={s.trial} disabled={!isHost} onPick={(trial) => net.settings({ trial })} options={TRIAL_IDS.map((id) => ({ id, name: trials[id].name, hint: trials[id].blurb }))} />
+            <p>{trials[s.trial].blurb}</p>
+            {isHost ? <button type="button" className="pill" onClick={() => (sfx.toggle(true), net.settings({ ...PLAYTEST, map: playtestMap, off: [...PLAYTEST.off] }))}>Set up the {MAPS[playtestMap].name} playtest</button> : null}
           </div>
         </>
       ) : (

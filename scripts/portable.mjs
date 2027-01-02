@@ -3,10 +3,11 @@ import { itemAudio } from './foley.mjs';
  * The whole game as one HTML file, to open on any machine with a real graphics
  * card: phone, borrowed laptop, anything. The server runs inside the page, so
  * it is you and seven regulars. Three.js comes from a public copy of the npm
- * package; all the rest is inside.
+ * package by default. --offline includes the installed copy in the file.
  *   npm run portable [-- --out=after-hours.html]
  *   npm run portable -- --start=ffa:deadletter    the same, with the room already set to a mode and a map
  *   npm run portable -- --playtest    the same, set up for the Dead Letter playtest (COMBAT_C1.md)
+ *   npm run portable -- --start=ffa:lantern --playtest --offline   the same rules on Lantern Bend, with 3D included
  *   npm run portable -- --yard    a tour of what each map does, scene by scene, instead
  *   npm run portable -- --range   every weapon, somebody to try it on, slow motion and numbers
  *   npm run portable -- --flat    the game without its 3D view, so it needs neither Three.js nor the internet. For tests
@@ -20,6 +21,7 @@ import { pack } from './portable/pack.ts';
 const root = path.resolve(import.meta.dirname, '..');
 const yard = process.argv.includes('--yard');
 const flat = process.argv.includes('--flat');
+const offline = process.argv.includes('--offline');
 const range = process.argv.includes('--range');
 const [mode, map] = process.argv.find((a) => a.startsWith('--start='))?.slice(8).split(':') ?? [];
 const out = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? (range ? 'after-hours-range.html' : yard ? 'after-hours-yard.html' : flat ? 'after-hours-flat.html' : 'after-hours.html');
@@ -36,10 +38,10 @@ const BROWSER = {
 const options = {
   absWorkingDir: root, entryPoints: [`scripts/portable/${range ? 'range' : yard ? 'page' : 'game'}.ts`], bundle: true, write: false, format: 'esm', minify: true, jsx: 'automatic', target: ['es2022', 'safari16.4'],
   plugins: [
-    { name: 'three-from-outside', setup: (b) => void b.onResolve({ filter: /^three($|\/)/ }, (a) => ({ path: a.path, external: true })) },
     {
       name: 'server-in-a-page',
       setup(b) {
+        if (!offline) b.onResolve({ filter: /^three($|\/)/ }, (a) => ({ path: a.path, external: true }));
         b.onResolve({ filter: /^(node:crypto|ws)$/ }, (a) => ({ path: a.path, namespace: 'browser' }));
         b.onLoad({ filter: /.*/, namespace: 'browser' }, (a) => ({ contents: BROWSER[a.path], loader: 'js' }));
         // What happens on a machine without WebGL: the flat view takes over.
@@ -119,6 +121,12 @@ ${WAIT}
 @media (max-width:559px){.lobby .door{margin-top:54px}}`,
     body: '<div id="root"></div><div id="wait">Unpacking a street</div>',
   };
+const three = offline
+  ? `<!-- Three.js\n${await readFile(path.join(root, 'node_modules/three/LICENSE'), 'utf8')}-->`
+  : `<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>`;
+const startError = offline
+  ? 'The game could not start. Open the complete HTML file in a current desktop browser.'
+  : 'This needs the internet to start. Connect, then open it again.';
 await writeFile(out, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${page.title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover${yard || range ? ',user-scalable=no' : ''}">
@@ -126,12 +134,12 @@ await writeFile(out, `<!doctype html>
 ${look}
 ${page.css}
 </style>
-<script type="importmap">{"imports":{"three":"${cdn}/build/three.module.js","three/addons/":"${cdn}/examples/jsm/"}}</script>
+${three}
 </head><body>
 ${page.body}
 ${models.join('\n')}
 ${yard || range ? '' : `<script>window.ahPictures=${JSON.stringify(shots)}</script>`}
-<script type="module" onerror="document.getElementById('wait').textContent='This needs the internet to start. Connect, then open it again.'">${code}</script>
+<script type="module" onerror="document.getElementById('wait').textContent='${startError}'">${code}</script>
 </body></html>
 `);
 console.log(out);

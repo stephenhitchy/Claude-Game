@@ -485,3 +485,9 @@ The owner asked to keep primary weapons through attacks and give the Rare Aurum 
 The owner paused Dead Letter as too small and asked for a whimsical layered forest with crystal caves and different colors of spring and platform mushrooms. [Bellcap Hollow](BELLCAP_HOLLOW.md) studies three plans at about triple the connected area. Keep the underlying combat rules constant so we can tell what spacing alone changes. Permit a longer trip between corners for this experiment. Measure time to the next fight, successful escapes and extra attackers before accepting that tradeoff.
 
 Lantern Bend is the recommendation for review. Its cave roof screens the premium weapon and its two timber spans give players a choice of approach. The Crown has shorter runs and slightly lower geometric exposure. Lantern Bend has fewer potential starts in sight and gives the chase camera more room. The owner chooses before Phase B.
+
+## Lantern Bend in play (1 January 2027)
+
+The owner chose Lantern Bend. Keep one terrain definition for the game, the route checks and the sound of entering the Geode. The highest solid cedar and rim tops are scenery. Exclude them from this map's navigation above 10.8 tiles, leaving the physics intact. Revisit this ceiling if the playable canopy gains another level.
+
+The first build could start a player looking directly into a pillar. Move the affected starts within their rooms and check the opening camera at every one, keeping the same controls and camera rules across the game. In the overhead view, use the local floor cut for pickups too. Leave projectiles visible. Watch for tight views in the cave during the next human playtest.

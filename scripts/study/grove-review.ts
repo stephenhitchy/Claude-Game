@@ -1,4 +1,4 @@
-/** Rebuild the design review with node --import tsx scripts/study/grove-review.ts [--portable]. */
+/** --check measures the playable map without overwriting the archived Phase A comparison. */
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { weapon } from '../../src/shared/sim/chaos/weapons.ts';
@@ -38,6 +38,10 @@ function analyse(study: Study) {
     })),
     grid: grid.map(([x,y,z,view]) => [x,y,z,Math.round(view * 1000) / 1000]), rays,
   };
+}
+if (process.argv.includes('--check')) {
+  analyse(bend);
+  process.exit(0);
 }
 const { stats, spawns } = analyse(reference);
 const studies = [bend, ravine, crown].map(analyse);

@@ -1,4 +1,4 @@
-import { playEvent, unlock } from '../../src/client/audio.ts';
+import { movementAudio, playEvent, unlock } from '../../src/client/audio.ts';
 import { conduct, rehearse } from '../../src/client/music/index.ts';
 import type { WorldView } from '../../src/client/net/game.ts';
 import { drawWeapon } from '../../src/client/render/gear.ts';
@@ -38,6 +38,7 @@ import { ROPE_SCENES } from './ropes.ts';
 import { TRICK_SCENES } from './tricks.ts';
 import { YARD_SCENES } from './yard.ts';
 import { hire, STUDIO } from './studio.ts';
+import { lanternTake, TAKES } from './lantern.ts';
 
 /** Runs in a headless browser. scripts/film.ts drives it one frame at a time. */
 export interface Shot {
@@ -109,15 +110,31 @@ async function open(shot: Shot): Promise<unknown> {
   sound = new OfflineAudioContext(2, Math.ceil((shot.seconds / shot.speed + 2) * RATE), RATE);
   Object.defineProperty(sound, 'currentTime', { get: () => now / 1000 });
   Object.defineProperty(sound, 'state', { get: () => 'running' });
+  // The game loads recordings asynchronously, including the beds for this map.
+  // Hold the film clock at zero until the actual decoder has finished.
+  const decoding: Promise<AudioBuffer>[] = [];
+  const decode = sound.decodeAudioData.bind(sound);
+  sound.decodeAudioData = (...args) => {
+    const pending = decode(...args);
+    decoding.push(pending);
+    return pending;
+  };
   // Recordings end on our clock too, or only the first eight would ever play. Nothing is unplugged before the film is mixed.
   AudioNode.prototype.disconnect = () => {};
   const newSource = sound.createBufferSource.bind(sound);
   sound.createBufferSource = () => {
     const s = newSource();
-    const start = s.start.bind(s);
-    s.start = (at = now / 1000) => {
-      start(at);
-      playing.push({ s, end: at + (s.buffer?.duration ?? 0) / s.playbackRate.value });
+    const start = s.start.bind(s), stop = s.stop.bind(s);
+    const voice = { s, end: Infinity };
+    s.start = (at = now / 1000, offset = 0, duration) => {
+      start(at, offset, duration);
+      const available = s.loop ? Infinity : (s.buffer?.duration ?? 0) - offset;
+      voice.end = at + Math.min(duration ?? Infinity, available) / s.playbackRate.value;
+      playing.push(voice);
+    };
+    s.stop = (at = now / 1000) => {
+      stop(at);
+      voice.end = Math.min(voice.end, at);
     };
     return s;
   };
@@ -138,7 +155,12 @@ async function open(shot: Shot): Promise<unknown> {
   const lookOf = (slot: number): Look => (studio?.owls[slot] as Look | undefined) ?? (slot === 0 && shot.star ? { color: 'tomato', hat: 'none', bird: shot.star as Look['bird'] } : undefined) ?? { color: OWL_COLORS[(slot * 3) % OWL_COLORS.length]!.id, hat: HAT_IDS[1 + (slot % (HAT_IDS.length - 1))]!, bird: BIRD_IDS[slot % BIRD_IDS.length]! };
   let play: { step(dt: number): { world: WorldView; events: RoundEvent[] } };
   let slots = NAMES.slice(0, shot.players ?? NAMES.length).map((_n, i) => i);
-  if (studio) {
+  if (name === 'lantern') {
+    const take = lanternTake(arg);
+    shot = { ...shot, map: 'lantern' };
+    slots = take.slots;
+    play = new LocalRound(take.round, take.inputs);
+  } else if (studio) {
     play = studio;
     slots = studio.owls.map((_o, i) => i);
   } else {
@@ -178,7 +200,7 @@ async function open(shot: Shot): Promise<unknown> {
     // The winner is whoever `--win` says, and the rest follow in order.
     results: shot.room === 'results' ? { winners: [`p${shot.win ?? 1}`], rows: [shot.win ?? 1, ...slots.filter((x) => x !== (shot.win ?? 1))].map((x) => ({ id: `p${x}` })), awards: [], certificates: [], highlights: [] } : null,
     map: shot.map ?? 'corner',
-    settings: { roundSeconds: 60, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'clean' },
+    settings: { roundSeconds: 60, mode: name === 'lantern' || name === 'ffa' ? 'ffa' : 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'clean' },
     players: slots.map((slot) => ({ id: `p${slot}`, slot, name: studio ? '' : NAMES[slot]!, look: lookOf(slot), ready: true, online: true, wins: 0 })),
   } as unknown as RoomView;
 
@@ -191,6 +213,11 @@ async function open(shot: Shot): Promise<unknown> {
     scene: shot.room === 'title' ? 'title' : shot.room === 'lobby' ? 'lobby' : shot.you === undefined ? 'tv' : 'arena',
     calm: false, shake: 0.6, quality: 'high', zoom: shot.zoom, camera: shot.camera ?? 'above', show: shot.show ?? 'clear', shadows: 'high', bloom: true, room, you: shot.you === undefined ? null : `p${shot.you}`, world: () => view.world,
   });
+  // Prime the listener once. Each renderer then follows its owl and camera
+  // through movementAudio on every draw, including the Geode crossfade.
+  movementAudio()(source(), view.world);
+  await Promise.allSettled(decoding);
+  sound.decodeAudioData = decode;
   const make = () => {
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${shot.height}px`;
@@ -233,7 +260,7 @@ async function open(shot: Shot): Promise<unknown> {
   const called = (slot: number) => NAMES[slot] ?? 'Somebody';
 
   const hear = (e: RoundEvent) => {
-    playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4);
+    playEvent(e, shot.you ?? -1, shot.you === undefined, () => 4, false, room.map);
     if (e.k === 'lastcall') lastCall = true;
     if (e.k === 'say') headline = { at: now, text: e.line.replaceAll('{v}', called(e.v ?? -1)).replaceAll('{k}', called(e.o ?? -1)) };
     if (e.k === 'kill') feed.push({ at: now, e });
@@ -300,7 +327,7 @@ async function open(shot: Shot): Promise<unknown> {
   step = () => {
     now += 1000 / shot.fps;
     playing = playing.filter(({ s, end }) => {
-      if (s.loop || end > now / 1000) return true;
+      if (end > now / 1000) return true;
       s.onended?.(new Event('ended'));
       s.onended = null;
       return false;
@@ -342,6 +369,18 @@ async function open(shot: Shot): Promise<unknown> {
     if (!shot.bare) {
       feed.filter((f) => now - f.at < 5000).slice(-5).forEach((f, i) => killed(f.e, 34 + i * 38));
       if (headline && now - headline.at < 2300) words(headline.text, shot.width / 2, shot.height - 46, 34, '#ffd45c', 'center');
+    }
+    if (name === 'lantern' && !shot.bare) {
+      const height = Math.round(shot.height * 0.066);
+      c.fillStyle = 'rgba(7,18,26,.86)';
+      c.fillRect(0, shot.height - height, shot.width, height);
+      c.font = '600 ' + Math.round(height * 0.46) + 'px Arial';
+      c.textAlign = 'left';
+      c.fillStyle = '#fff7df';
+      c.fillText(TAKES[arg as keyof typeof TAKES].name, height * 0.6, shot.height - height * 0.32);
+      c.textAlign = 'right';
+      c.fillStyle = '#a2ead8';
+      c.fillText('LANTERN BEND    /    ' + (shot.camera === 'behind' ? 'BEHIND' : 'OVERHEAD'), shot.width - height * 0.6, shot.height - height * 0.32);
     }
     return out.toDataURL('image/jpeg', 0.92);
   };
