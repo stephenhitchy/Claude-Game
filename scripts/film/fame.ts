@@ -1,4 +1,5 @@
 import type { ChaosWorld, Fighter } from '../../src/shared/sim/chaos/world.ts';
+import { FFA_RULES } from '../../src/shared/sim/ffa/rules.ts';
 import { BUTTON } from '../../src/shared/sim/movement.ts';
 import type { Staged } from './staged.ts';
 import { on, press, type Step, towards, wait } from './yard.ts';
@@ -90,5 +91,11 @@ export const OUT_SCENES: Record<string, () => Staged> = Object.fromEntries(Objec
   // Room to go somewhere.
   for (const [slot, x, y] of CLEAR[id] ?? []) s.street.put(slot, x, y);
   for (const f of s.street.w.fighters.values()) if (f.slot) f.hp = 6;
+  return s;
+}]));
+/** And again by free-for-all's rules, where nothing in anybody's hand is ever used up: `ffa-comet`, `ffa-out-comet`. */
+export const KEPT_SCENES: Record<string, () => Staged> = Object.fromEntries(Object.entries({ ...FAME_SCENES, ...OUT_SCENES }).map(([id, make]) => [`ffa-${id}`, () => {
+  const s = make();
+  Object.assign(s.street.w.rules, FFA_RULES);
   return s;
 }]));
