@@ -7,6 +7,7 @@ import { DEADLETTER, DEADLETTER_GIGS, DEADLETTER_HOLES, DEADLETTER_SPAWNS } from
 import { DESERT, DESERT_GIGS, DESERT_HOLES, DESERT_SPAWNS } from './desert.ts';
 import { DISTRICT, DISTRICT_GIGS, DISTRICT_SPAWNS } from './district.ts';
 import { FOREST, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
+import { LANTERN, LANTERN_HOLES, LANTERN_SPAWNS } from './lantern.ts';
 import { MANOR, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './manor.ts';
 import { MINE, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
 import { PLACES, plinth, station } from './pads.ts';
@@ -54,9 +55,11 @@ export interface StreetMap {
   greybox?: boolean;
   /** Floors above floors: the overhead camera takes off the ones above you. */
   storeys?: boolean;
+  /** Omit scenery above the highest playable floor from the route graph. */
+  maxNavHeight?: number;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
-export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino', 'deadletter'] as const;
+export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino', 'deadletter', 'lantern'] as const;
 export type MapId = (typeof MAP_IDS)[number];
 /** What a host may choose. `auto` goes somewhere else every round, and looks at how many people turned up. */
 export const MAP_CHOICES = ['auto', ...MAP_IDS] as const;
@@ -108,6 +111,11 @@ export const MAPS: Record<MapId, StreetMap> = {
   deadletter: {
     id: 'deadletter', name: 'Dead Letter', blurb: 'A sorting depot, at night. A greybox: the shapes are real and nothing else is', w: 34, d: 29, layout: DEADLETTER, solids: [], away: true, tall: true, shut: true, greybox: true, storeys: true, gigs: DEADLETTER_GIGS,
     holes: DEADLETTER_HOLES, spawns: DEADLETTER_SPAWNS, ...places('deadletter'),
+  },
+  lantern: {
+    id: 'lantern', name: 'Lantern Bend', blurb: 'Three treehouses and a cave. Hold jump on coral mushrooms to bounce. Blue ones hold still',
+    w: 52, d: 44, layout: LANTERN, solids: [], away: true, tall: true, shut: true, greybox: true, storeys: true, maxNavHeight: 10.8,
+    holes: LANTERN_HOLES, spawns: LANTERN_SPAWNS, ...places('lantern'),
   },
   corner: {
     id: 'corner', name: 'The Corner', blurb: 'One street, close quarters', w: ARENA.w, d: ARENA.d, layout: CORNER, spawns: MAYHEM_SPAWNS, gigs: { claw: { x0: 1.5, y0: 4.6, x1: 10, y1: 12.3, home: [1, 11.4] }, passages: PHONES.map(([x, y], i) => ({ at: [x, y - 0.68, 0], r: 0.42, to: [PHONES[1 - i]![0], PHONES[1 - i]![1] - 1.6, 0], v: [0, -4, 5], look: 'phone' })) }, solids: ARENA.solids, holes: [[12.6, 7.9], [4.4, 6.1]],

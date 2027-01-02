@@ -46,8 +46,13 @@ class HomeSocket {
     lobby.receive(this.conn, data);
     if ((JSON.parse(data) as { t?: string }).t !== 'create') return;
     lobby.receive(this.conn, JSON.stringify({ t: 'regulars', n: REGULARS }));
-    if (process.env.START) lobby.receive(this.conn, process.env.START);
-    if (process.env.PLAYTEST) lobby.receive(this.conn, JSON.stringify({ t: 'settings', ...PLAYTEST }));
+    // Apply the preset and any explicit --start overrides together, before
+    // the lobby draws a map. The standalone preset still opens Dead Letter.
+    if (process.env.PLAYTEST || process.env.START) {
+      const preset = process.env.PLAYTEST ? PLAYTEST : {};
+      const start = process.env.START ? JSON.parse(process.env.START) : {};
+      lobby.receive(this.conn, JSON.stringify({ t: 'settings', ...preset, ...start }));
+    }
   }
   close(): void {
     if (this.readyState > 1) return;

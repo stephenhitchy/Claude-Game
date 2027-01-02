@@ -333,7 +333,7 @@ export class Street {
     this.ember.visible = q === 'high';
   }
 
-  update(dt: number, world: WorldView, calm: boolean): void {
+  update(dt: number, world: WorldView, calm: boolean, above = Infinity): void {
     this.van = world.van ?? null;
     this.mascot?.update(dt, world.things?.find((t) => t.kind === 'statue') ?? null, calm, this.fx);
     if (!this.van) this.vault.phase = -1;
@@ -351,7 +351,7 @@ export class Street {
     dark.clear();
     for (const t of list) {
       seen.add(t.id);
-      this.prop(t, dt, calm);
+      this.prop(t, dt, calm, above);
       if (t.kind !== 'lamp') continue;
       // Its light stays where it was planted, so a lamp that has gone anywhere leaves the dark behind.
       const at = this.map.layout[t.id] ?? t;
@@ -368,7 +368,7 @@ export class Street {
     }
     this.shine(dt);
     this.loot(world, dt, calm);
-    this.pads.update(dt, world, calm);
+    this.pads.update(dt, world, calm, above);
     this.rigs.update(world, dt, calm);
     this.fittings.update(world, dt, calm);
     this.spectacle.update(world, dt, calm);
@@ -549,7 +549,7 @@ export class Street {
     if (at > 0) return this.art.get(geo.slice(0, at))!.props.get(geo.slice(at + 1))!;
     return this.lib.props.get(geo) ?? standIn(geo.replace(/_(x|shut|asleep)$/, '') as ThingKind);
   }
-  private prop(t: ThingView, dt: number, calm: boolean): void {
+  private prop(t: ThingView, dt: number, calm: boolean, above: number): void {
     if (t.kind === 'statue' || ELSEWHERE.has(t.kind)) return;
     const geo = this.geometry(t);
     let q = this.props.get(t.id);
@@ -596,7 +596,12 @@ export class Street {
     }
     if (t.kind === 'van') this.cashVan(q, t, dt, calm);
     else if (t.fixed) this.fixture(mesh, t, placed, calm);
-    else this.loose(q, t, dt, calm, size);
+    else {
+      this.loose(q, t, dt, calm, size);
+      if (this.map.id === 'lantern' && thingSpec(t.kind).weapon) {
+        mesh.visible = !!t.thrown || t.fuse > 0 || (t.ground ?? t.z) <= above;
+      }
+    }
     if (q.rattle > 0.01 && !calm) {
       const w = q.rattle * q.rattle;
       q.rattle = Math.max(0, q.rattle - dt * 1.6);

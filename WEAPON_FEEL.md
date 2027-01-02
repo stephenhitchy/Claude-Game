@@ -101,7 +101,20 @@ The first half second belongs to the weapon and nothing in it is a joke. What th
 
 `npm run film -- staged:ffa-comet` (or `ffa-out-comet`, for any famous weapon) plays a scene by free-for-all's rules.
 
-**Found, not changed:** whoever is knocked out is shown the overhead view, and on a map with storeys the floors above are left on (`lift` in `stage3.ts` only takes them off for people who play from overhead). Over 262 knock-outs by computer players, something solid stood between that view and the body in 62% on Dead Letter, 28% in the District and 5% in the forest. That is arithmetic along the line of sight, not a count of pictures. It is older than this branch, and it hides most of the twelve knock-outs from the person they happen to.
+**Found, not changed:** see the camera row in the next section. It is older than this branch.
+
+## Lantern Bend with the finished weapons
+
+1 January 2027, `feat/map-02-one-build`. Codex's map and audio are as Codex pushed them at 9e54f8d: no geometry, spawn, supply place, recording or sound rule was touched. The only code both had changed is the line in `stage3.ts` that hands the street its frame, and both halves are in it.
+
+What Claude saw with the two together. **Nothing in the game was changed for any of it.**
+
+| What | How it is known | Whose |
+| --- | --- | --- |
+| **After a knock-out the map is often in front of the picture.** The view goes overhead and the floors above are left on, unless somebody plays from overhead (`lift` in `stage3.ts`). Hidden in 77% of 146 knock-outs on Lantern Bend (all 27 in the cave, 58 of 79 at the creek), 62% of 101 on Dead Letter, 28% in the District, 5% in the forest | Computer players, and a line from the body to the camera. Then the real game: knocked out at the creek with the mouse taken, and for three seconds the picture was the tops of tree trunks, nearly black | Claude: camera |
+| A Bow is nearly black, and so is the cave. From behind it is hard to see that you are holding one | A film of a match | Codex's light, or a light edge on the weapon from Claude. Decide together |
+| The same test of turning with the mouse failed 4 times in 10 here and never in 7 before. The game was not at fault, and frames come as often as they did: it raced a 13-second round. It now has a round of its own | `tests/e2e/deep.spec.ts`, five runs out of five since | Done |
+| Computer players get about: 7 of 8 whole matches with six or eight of them reached ten, and the other ran its six minutes. They were without a weapon 8 to 9% of the time. Comet Charge and Magnum did most of the knocking out (80 and 70 of 341) | Eight matches, which is enough to say that it works and not enough to compare maps or weapons | Nobody's yet. The comparison is Phase C |
 
 ## Next
 

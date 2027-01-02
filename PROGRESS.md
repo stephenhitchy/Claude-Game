@@ -2,9 +2,25 @@
 
 Last updated 1 January 2027.
 
-**One build.** Branch `feat/phase-2.3-one-build` puts pull request 33 (every famous weapon to the new standard, a knock-out for each, and the item roster) together with free-for-all as it was on `feat/map-01-ffa-ammo`: weapons kept until a swap or death, and a reload for the Aurum. What was checked: [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". What becomes of every item: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).
+**Everything is in one build:** `feat/map-02-one-build`. It is Codex's `codex/map-02-design` and Claude's `feat/phase-2.3-one-build` (pull request 37), which in turn puts pull request 33 (every famous weapon to the new standard, a knock-out for each, and the item roster) together with free-for-all as it was on `feat/map-01-ffa-ammo`: weapons kept until a swap or death, and a reload for the Aurum. What was checked: [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". What becomes of every item: [WEAPON_ROSTER.md](WEAPON_ROSTER.md).
 
-**Dead Letter is paused, C2B included** ([DEAD_LETTER_PROGRESS.md](DEAD_LETTER_PROGRESS.md)). Bellcap Hollow is ChatGPT Codex's, on `codex/map-02-design`, and is not in this build.
+## Next
+
+**Lantern Bend is ready for the owner's Phase B review.** [How to play, footage and checks](docs/bellcap-hollow/phase-b.md). The owner chose this layout for [Bellcap Hollow](BELLCAP_HOLLOW.md) from the [three studies](docs/bellcap-hollow/index.html). [Claude handoff](docs/bellcap-hollow/claude.md). Dead Letter and C2B stay paused. Hold the Phase C comparison and later art passes for separate approval.
+
+## Lantern Bend
+
+The map has three elevations, three ways into the cavern and two routes across the treetops. Coral launches are optional. Blue shelves stay put. The full heal and the premium weapon sit across the valley from each other. Both views use the same collision layout as the server. The map has separate forest and cavern ambience and a directional launch cue. The portable file can now include Three.js for offline play. Existing controls, combat, bat distance and the Dead Letter preset are preserved.
+
+## Dead Letter audio
+
+`codex/dead-letter-audio` adds 13 effects and one loop on top of the FFA ammo changes at `e905971`. Follow the rollers into the hall, try the sorter and crane levers, then listen for the bronze bell when a power weapon appears in the Well. In free-for-all, try a sideways dash after jumping, exchange a primary and reload the Aurum both with R and by holding fire through an empty magazine. A swap or knockout interrupts the reload. [Audio events](AUDIO_EVENTS.md) lists the cues and remaining requests.
+
+The two-client browser test checks playback on the correct machines. The portable playtest starts in Dead Letter with the Well trial selected. Try three regulars for a four-player match. The Impacts slider controls all new recordings. The next listening check is whether the two warnings remain clear during a busy firefight on speakers and headphones.
+
+## Gameplay
+
+**Free-for-all on Dead Letter is paused.** The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. [COMBAT_C2.md](COMBAT_C2.md) preserves the deferred comparison.
 
 New here, or on a new account? [HANDOFF.md](HANDOFF.md) first: branches, pull requests, what the owner has said, what not to undo. This page is what works, what does
 not, and what is next. [ROADMAP.md](ROADMAP.md) is the long view.
@@ -61,9 +77,10 @@ ChatGPT's. New moments that want a sound are listed in [AUDIO_EVENTS.md](AUDIO_E
 
 Twelve edited WAVs cover eleven pickups, including separate Double Plunger contacts. See `src/client/itemAudio.ts` for the cue map and gains. Restart the build after replacing WAVs. Check the mix during a crowded PC match and a highlight replay. The samples have been auditioned individually. Actual display-to-speaker latency is unmeasured.
 
-## Next
+## Deferred work
 
-0. **Wait for the owner.** He has a proposed order for Claude's side: one build (done here), then shooting, then control after being hit, then balance. Each step needs his word, and so does putting Codex's branches together with this one.
+0. **Wait for the owner.** He is reviewing Lantern Bend. He also has a proposed order for Claude's side: shooting, then control after being hit, then balance. Each step needs his word.
+0. **C2B supply playtest on hold.** The [original brief](COMBAT_C2_BRIEF.md) and [follow-up](COMBAT_C2.md) remain for reference, and what was built is on `feat/map-01-phase-c2b`.
 
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**

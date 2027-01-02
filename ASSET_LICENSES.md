@@ -2,6 +2,11 @@
 
 | Asset | Source | License |
 | --- | --- | --- |
+| `public/previews/lantern.webp`, `docs/bellcap-hollow/lantern-*.jpg` and the local Lantern Bend reel | Rendered in game from the original terrain, cast and sound library on 1 January 2027 | Original |
+| `bed-lantern.mp3`, `bed-geode.mp3`, `map-bellcap.wav` in `src/client/foley` | Three original OpenAI Sound effects edited for the forest, cavern and coral launch on 1 January 2027 | Generated assets, no third-party samples |
+| Three.js in portable HTML built with `--offline` | Installed npm package `three` | MIT, full notice embedded from `node_modules/three/LICENSE` |
+| `docs/bellcap-hollow/{creek,geode,caps}.png` | Original lighting and traversal concepts generated with OpenAI ImageGen on 1 January 2027. [Prompts](docs/bellcap-hollow/art.md) | Generated for this study, no third-party artwork supplied |
+| Bellcap Hollow interactive plans | Drawn in code from the original Phase A studies | Original |
 | `public/fonts/anton.woff` | Anton, The Anton Project Authors, subset to Latin | SIL OFL 1.1, `public/fonts/Anton-OFL.txt` |
 | `public/fonts/fira-*.woff` | Fira Sans, Mozilla Foundation and Telefonica, subset to Latin | SIL OFL 1.1, `public/fonts/FiraSans-OFL.txt` |
 | City, owls, props, neon lettering, icons | Drawn in code for this project | Original |
@@ -16,6 +21,8 @@
 | Hall of Fame `power-*.wav` | Original sound design using filtered noise, resonators, transients and existing After Hours foley, mono 24 kHz PCM | No samples from other games |
 | Detail effects `detail-*` including eight owl footsteps, the chair, label and goose | Original OpenAI Sound effects and existing After Hours foley edited and layered for movement, map details and items, 27 Dec 2026 | Generated assets, no external samples |
 | Prop impacts `hit-*.wav` | Edited and layered from the existing original After Hours recordings, 24 kHz mono PCM | No new external samples |
+| Dead Letter sorting hall, `bed-deadletter.mp3` | Original OpenAI Sound sorting depot ambience, filtered and crossfaded to a 14.1 s loop at 64 kbps, 1 Jan 2027 | Generated for After Hours, no third-party samples |
+| `map-{sorter,reverse,reset,creak,load,winch,well,heavy,hurt}.wav` and `feel-{airdash,setdown,release,ready}.wav` | Seven original OpenAI Sound effects for After Hours, trimmed, layered, pitched and mixed to mono 24 kHz PCM, 1 Jan 2027 | Generated for After Hours, no third-party samples |
 | Other effects | Synthesised in code (`src/client/audio.ts`) | Original |
 | Music, "Two Drink Minimum" | Composed and synthesised in code (`src/client/music/compose.ts`) | Original |
 | QR encoder | Written for this project from the public standard | Original |

@@ -155,7 +155,7 @@ export class Pads {
     for (const i of [this.stands, this.crowns, this.clinics, this.crosses]) for (let n = 0; n < MOST; n++) i.setColorAt(n, this.c);
   }
 
-  update(dt: number, world: WorldView | null, calm: boolean): void {
+  update(dt: number, world: WorldView | null, calm: boolean, above = Infinity): void {
     this.time += dt;
     const { m, o, c, time } = this;
     for (const i of this.all) i.count = 0;
@@ -176,6 +176,7 @@ export class Pads {
     };
 
     for (const [i, p] of (world?.pads ?? []).entries()) {
+      if (p.z > above) continue;
       const top = p.z + PAD.item.h;
       put(this.stands, flat(p.x, p.y, p.z));
       if (p.good) put(this.crowns, flat(p.x, p.y, p.z));
@@ -204,6 +205,7 @@ export class Pads {
       // Out of a machine, and not one of the places.
       const loose = s.id >= 100;
       const base = s.z - (loose ? 0 : PAD.health.h);
+      if (base > above) continue;
       const here = s.wait <= 0;
       if (!loose) {
         put(this.clinics, flat(s.x, s.y, base));

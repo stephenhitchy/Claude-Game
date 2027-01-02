@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from 'playwright/test';
 import { type GameServer, startServer } from '../../src/server/app.ts';
@@ -8,7 +9,7 @@ import type { Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { KEYMAP } from '../../src/client/keymap.ts';
 import type { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
 import { aloft, BUTTON } from '../../src/shared/sim/movement.ts';
-import { createRoom, joinByLink, player, watchForErrors } from './helpers.ts';
+import { createRoom, houseRule, joinByLink, pickMap, player, watchForErrors } from './helpers.ts';
 
 /**
  * Two people on two computers reach for the same Sunlance. Real keys and a real mouse in two separate browsers, the real server
@@ -44,10 +45,44 @@ const shown = async (page: Page) => [await page.locator('.arms-name strong').tex
 const agrees = (page: Page, slot: number) =>
   expect.poll(async () => JSON.stringify(await shown(page)), { message: 'the screen and the server agree about what is in their wings' }).toBe(JSON.stringify([weapon(owl(slot).hand!.id).name, owl(slot).hand!.id === 'aurum' ? String(owl(slot).hand!.charges) : '∞']));
 
+// Identify the embedded bytes before decode detaches the buffer. Count actual
+// starts on each client, including whether the hall was started as a loop.
+const cues = ['bed-deadletter', 'map-well', 'feel-setdown', 'feel-airdash', 'feel-release', 'feel-ready',
+  'bed-lantern', 'bed-geode', 'map-bellcap'] as const;
+type Cue = typeof cues[number];
+async function listen(pages: Page[]) {
+  const clips = cues.map(name => ({
+    name, data: readFileSync(path.resolve('src/client/foley', name + (name.startsWith('bed-') ? '.mp3' : '.wav')), 'base64'),
+  }));
+  for (const page of pages) await page.addInitScript(files => {
+    const samples = files.map(({ name, data }) => ({ name, bytes: atob(data) }));
+    const names = new WeakMap<AudioBuffer, string>();
+    const decode = AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData = function (data, success, failure) {
+      const sample = samples.find(({ bytes }) => bytes.length === data.byteLength && new Uint8Array(data).every((b, i) => b === bytes.charCodeAt(i)));
+      const result = decode.call(this, data, success, failure);
+      if (sample) void result.then(buffer => names.set(buffer, sample.name), () => {});
+      return result;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      const name = this.buffer && names.get(this.buffer);
+      if (!name) return;
+      const key = 'data-starts-' + name + (this.loop ? '-loop' : '');
+      const root = document.documentElement;
+      root.setAttribute(key, String(Number(root.getAttribute(key)) + 1));
+    };
+  }, clips);
+}
+const plays = (page: Page, cue: Cue, count = 1) =>
+  expect.poll(async () => Number(await page.locator('html').getAttribute('data-starts-' + cue + (cue.startsWith('bed-') ? '-loop' : ''))), { message: cue }).toBe(count);
+
 test('two browsers contest a pickup, swap a used weapon, fire at once, watch what is left expire, and play again', async ({ browser }) => {
   const at = { baseURL: `http://localhost:${PORT}`, viewport: { width: 1366, height: 768 } };
   // One of them has been in Settings, and takes things with F and dashes with C.
   const pages = [await player(browser, at), await player(browser, { ...at, settings: { keymap: KEYMAP, keys: { interact: ['KeyF'], dash: ['KeyC'] } } })];
+  await listen(pages);
   const [take, dash] = [['KeyE', 'KeyF'], ['ShiftLeft', 'KeyC']];
   const code = await createRoom(pages[0]!, 'Priya');
   await joinByLink(pages[1]!, code, 'Dizzy');
@@ -77,6 +112,8 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
     // Looking away from each other, so that nobody is in anybody's way.
     await p.mouse.move(i ? 200 : 1160, 120);
     await agrees(p, i);
+    await plays(p, 'bed-deadletter');
+    await plays(p, 'map-well');
   }
 
   const swings = [owl(0).stats.swings, owl(1).stats.swings];
@@ -98,6 +135,8 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   for (const p of pages) await p.mouse.up();
   await agrees(pages[won]!, won);
   await agrees(pages[lost]!, lost);
+  await plays(pages[won]!, 'feel-setdown');
+  await plays(pages[lost]!, 'feel-setdown', 0);
 
   /* Again, and the other one takes what was put down, with what was in it. */
   for (const t of lying()) world.remove(t);
@@ -138,6 +177,8 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   await expect.poll(() => owl(won).body.dashed, { intervals: [10], message: 'a dash, in the air' }).toBe(true);
   await p.keyboard.up('KeyD');
   expect(owl(won).flop, 'and not a dive').toBe(-1);
+  await plays(p, 'feel-airdash');
+  await plays(pages[lost]!, 'feel-airdash', 0);
 
   /* To the end of it, and round again. */
   world.hurt(owl(lost), { amount: 999, kind: 'slap', cause: world.note('swing', 'bat', won, -1), dx: 1, dy: 0, knock: 1, lift: 1, stun: 0.1, key: 'end' });
@@ -183,9 +224,53 @@ test('two browsers contest a pickup, swap a used weapon, fire at once, watch wha
   expect(f.hand!.charges).toBeGreaterThan(0);
   expect(f.hand!.charges).toBeLessThan(AURUM.magazine);
   await agrees(host, 0);
+  await plays(host, 'feel-release');
+  await plays(host, 'feel-ready');
   await host.keyboard.press('KeyR');
   await expect(host.locator('.arms-name')).toContainText('Reloading');
   await expect(host.locator('.disc-hand em')).toHaveText(String(AURUM.magazine));
   await expect(host.locator('.arms-name')).not.toContainText('Reloading');
   await agrees(host, 0);
+  await plays(host, 'feel-release', 2);
+  await plays(host, 'feel-ready', 2);
+  await plays(pages[1]!, 'feel-release', 0);
+  await plays(pages[1]!, 'feel-ready', 0);
+});
+
+test('two players enter Lantern Bend and hear one shared launch from a real jump', async ({ browser }) => {
+  const at = { baseURL: `http://localhost:${PORT}`, viewport: { width: 1366, height: 768 } };
+  const host = await player(browser, at), guest = await player(browser, at);
+  await listen([host, guest]);
+  const code = await createRoom(host, 'Priya');
+  await houseRule(host, 'Free-for-all');
+  await pickMap(host, 'Lantern Bend');
+  await host.getByRole('button', { name: /^House rules/ }).click();
+  await host.getByRole('button', { name: 'Set up the Lantern Bend playtest' }).click();
+  await host.keyboard.press('Escape');
+  await joinByLink(guest, code, 'Dizzy');
+  await expect(guest.locator('.bill-where strong')).toHaveText('Lantern Bend');
+  await guest.getByRole('button', { name: "I'm ready" }).click();
+  await host.getByRole('button', { name: /Start round/ }).click();
+  for (const page of [host, guest]) {
+    await expect(page.locator('.kit')).toBeVisible({ timeout: 20_000 });
+    await plays(page, 'bed-lantern');
+    await plays(page, 'bed-geode');
+    await plays(page, 'bed-deadletter', 0);
+    await plays(page, 'map-bellcap', 0);
+  }
+  const { world } = (server.lobby.rooms.get(code) as unknown as { round: FreeForAll }).round;
+  expect(world.map.id).toBe('lantern');
+  const cap = world.map.layout.find(p => p.spring && !p.z)!;
+  const z = cap.size!.h;
+  const f = world.fighters.get(0)!;
+  Object.assign(f.body, { x: cap.x, y: cap.y, z, floor: z, vx: 0, vy: 0, vz: 0, stun: 0, hop: false });
+  f.peak = f.stood = z;
+  await host.keyboard.down('Space');
+  try {
+    await expect.poll(() => f.body.z, { intervals: [50] }).toBeGreaterThan(3.6);
+  } finally {
+    await host.keyboard.up('Space');
+  }
+  await plays(host, 'map-bellcap');
+  await plays(guest, 'map-bellcap');
 });

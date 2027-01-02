@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:f
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { MAP_IDS, type MapId } from '../src/shared/sim/chaos/maps.ts';
@@ -28,15 +29,16 @@ const VIEWS: Record<MapId, { eye: readonly number[]; seed?: number; from?: numbe
   forest: { eye: [30, 24, 7.6, -138, 15, 58] },
   manor: { eye: [16.5, 15.4, 3.3, -90, 7, 60], from: 5.6, seed: 7 },
   deadletter: { eye: [17, 21.5, 7, -90, 14, 58] },
+  lantern: { eye: [20.5, 36, 6.2, -65, 15, 66], from: 3.2 },
   site: { eye: [25.5, 20.5, 6.2, -138, 13, 58] },
   airport: { eye: [28.5, 21.5, 6.6, -141, 14, 58] },
   desert: { eye: [21.5, 16.5, 5.4, -141, 11, 58] },
   casino: { eye: [28, 24, 6.4, -138, 14, 58] },
 };
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 mkdirSync(join(root, 'public/previews'), { recursive: true });
 const webp = (from: string, to: string, scale: string, quality: number) => {
-  const pack = spawnSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', from, '-vf', `scale=${scale}:flags=lanczos`, '-c:v', 'libwebp', '-quality', String(quality), '-compression_level', '6', to], { stdio: 'inherit' });
+  const pack = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', from, '-vf', `scale=${scale}:flags=lanczos`, '-c:v', 'libwebp', '-quality', String(quality), '-compression_level', '6', to], { stdio: 'inherit' });
   rmSync(from);
   if (pack.status) process.exit(1);
   console.log(`${to.split('/').at(-1)}: ${Math.round(statSync(to).size / 1024)} KB`);
@@ -69,7 +71,7 @@ for (const id of asked.length ? asked.filter((a): a is MapId => a in VIEWS) : MA
   const { eye, seed = 4, from = 6 } = VIEWS[id];
   const jpg = join(tmpdir(), `preview-${id}.jpg`);
   // Twice the size and then halved, which is what makes edges clean.
-  const film = spawnSync('npx', ['tsx', 'scripts/film.ts', 'round', `--map=${id}`, `--eye=${eye.join()}`, `--seed=${seed}`, `--from=${from}`, '--still=0.4', '--fps=5', '--bare', '--size=1600x900', `--out=${jpg}`], { cwd: root, stdio: 'inherit' });
+  const film = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/film.ts', 'round', `--map=${id}`, `--eye=${eye.join()}`, `--seed=${seed}`, `--from=${from}`, '--still=0.4', '--fps=5', '--bare', '--size=1600x900', `--out=${jpg}`], { cwd: root, stdio: 'inherit' });
   if (film.status) process.exit(1);
   webp(jpg, join(root, `public/previews/${id}.webp`), '800:450', 80);
 }
