@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bellcap Hollow · After Hours</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0b151b;--panel:#101f25;--ink:#f6f3e8;--fog:#b1c5c9;--edge:#294047;--mint:#8ee3cb;--gold:#f6c782}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Segoe UI',Arial,sans-serif}
+main,.wide{width:min(94%,1320px);margin:auto} main{padding:28px 0 54px}
+header{background:#101c26;position:relative;isolation:isolate;min-height:clamp(310px,26vw,430px);display:flex;align-items:stretch;border-bottom:1px solid #38534e}
+header img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
+header:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,15,21,.94),rgba(5,15,21,.76) 25%,rgba(5,15,21,.08) 69%),linear-gradient(0deg,rgba(6,16,21,.75),transparent 40%);z-index:-1}
+.wide{display:flex;flex-direction:column;justify-content:space-between;margin:0 auto;padding:23px 0 27px}
+.line,.bar,.tag,.controls,.legend,.readout{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bar,.readout{justify-content:space-between}.eyebrow,.tag,th,dt,.kicker{font:600 11px/1.4 'Segoe UI',Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.tag{letter-spacing:.22em;color:#ffdda2}.tag svg{width:32px;height:32px}
+.eyebrow{color:var(--mint)}.kicker{color:var(--gold)}.chip{background:#07131ccc;color:#f4e8cf;border:1px solid #98aaa349;border-radius:3px;padding:7px 12px}
+h1,h2,h3{font:400 40px/1.1 Georgia,'Times New Roman',serif;margin:0;letter-spacing:-.035em}
+h1{font-size:clamp(56px,6.5vw,99px);margin:5px 0 12px;letter-spacing:-.05em}h2{font-size:clamp(28px,3vw,42px)}
+h3{font-size:26px}p,figure,dl,dd{margin:0}header p{font-size:clamp(16px,1.45vw,21px);line-height:1.42;color:#e1eaea;max-width:490px;text-wrap:pretty}
+button,select{font:inherit;font-size:14px;padding:8px 14px;border:1px solid var(--edge);color:var(--fog);background:#12232b;border-radius:5px;cursor:pointer;transition:background .14s}
+button:hover,select:hover{background:#21383e;color:white}button[aria-pressed=true]{color:#c3ffea;border-color:#70c8b0;background:#1b3937}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.controls{gap:6px}.layouts{margin-bottom:17px}.layouts button{font-weight:600}.layouts b{color:var(--gold);margin-right:8px}
+.content{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(325px,1fr);gap:24px;align-items:start}
+.map{border:1px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden}
+.tools{padding:14px 16px;gap:8px;border-bottom:1px solid var(--edge)}
+.tools button,.tools select{font-size:13px;padding:7px 10px}
+#drawing{background:radial-gradient(ellipse at center,#192d34,#0a141b);display:flex;justify-content:center;align-items:center}
+#drawing svg{width:100%;height:auto;max-height:min(64vh,660px);display:block;user-select:none;touch-action:manipulation}
+#drawing.inspect svg{cursor:crosshair}.readout,.legend{padding:10px 17px;font-size:13px;color:var(--fog);border-top:1px solid var(--edge)}.legend{gap:6px 16px}.readout{min-height:48px;line-height:1.4;background:#0d1b20}.readout button{font-size:12px;padding:3px 9px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{font-size:16px;line-height:1;font-style:normal;font-weight:bold}
+aside{padding:4px 1px}aside h2{margin:6px 0 10px}aside p{color:#d0dfdf;line-height:1.52;font-size:15px}aside .watch{color:var(--fog);font-size:14px;margin:10px 0 16px}aside .watch b{color:var(--gold)}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px 0;border-block:1px solid var(--edge);margin-bottom:17px}
+dt{font-size:10px;color:var(--fog);letter-spacing:.1em}dd{font:normal 30px/1.25 Georgia,serif;color:var(--mint)}dd small{font:12px 'Segoe UI',sans-serif;color:var(--fog)}
+#detail{margin-top:11px}.photo{position:relative;display:block;overflow:hidden;padding:0;border:0;width:100%;border-radius:7px;background:#0c161e}
+.photo img{display:block;width:100%;height:auto;transition:transform .4s}.photo:hover img{transform:scale(1.027)}
+.photo:after{content:'↗';position:absolute;right:11px;bottom:11px;width:30px;height:30px;color:white;background:#04131cac;border-radius:50%;line-height:30px}
+aside .photo img{aspect-ratio:2.45;object-fit:cover}
+#detail h3{margin:13px 0 6px}#detail p{font-size:14px;color:var(--fog)}.section{margin-top:48px}
+.section h2{margin:6px 0 13px} .section>p,details p,figcaption,footer{color:var(--fog);max-width:850px;font-size:15px}
+.scroller{overflow:auto;margin:21px 0 12px}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid var(--edge);padding:10px 13px;white-space:nowrap}
+th{color:var(--fog);letter-spacing:.08em}th:first-child,td:first-child{text-align:left}
+tr.active{background:#162f31;color:#a9eed7}details{font-size:14px;color:var(--fog);padding:8px 0}summary{cursor:pointer;color:var(--mint)}details p{margin-top:10px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:17px 0 25px}figcaption{margin-top:11px;font-size:14px}figcaption strong{display:block;color:var(--ink);font-size:16px}
+footer{padding-top:20px;border-top:1px solid var(--edge);max-width:none;font-size:14px}.em{color:var(--mint)}
+dialog{width:min(97vw,1650px);padding:0;background:#09161c;border:1px solid var(--edge);border-radius:7px;overflow:hidden}
+dialog::backdrop{background:#020a10e8}dialog img{width:100%;max-height:82vh;display:block;object-fit:contain}dialog .bar{padding:10px 16px}
+@media(max-width:1000px){.content{gap:18px;grid-template-columns:1.5fr 1fr}.map .tools{padding:10px}.layouts{gap:14px}aside p{font-size:14px}dt{font-size:9px}dd{font-size:24px}.tools button{padding:7px 9px}}
+@media(max-width:800px){.content,.gallery{grid-template-columns:1fr}header img{object-position:center}header:before{background:linear-gradient(0deg,#061119f0,#08131b52 90%)}header p{max-width:390px}.tag{font-size:10px}.chip{font-size:9px}.layouts button{font-size:12px;padding:8px}.layouts .controls{gap:4px}.layouts b{margin-right:4px}main,.wide{width:92%}.wide{padding:14px 0 22px}.gallery{gap:23px}.section{margin-top:34px}#drawing svg{max-height:none}.tools button{font-size:12px}.legend{font-size:12px;gap:7px 10px}.line{gap:6px}}
+@media(max-width:470px){.layouts button{font-size:11px;padding:7px}.layouts b{display:none}.tag{letter-spacing:.12em}.chip{letter-spacing:.07em}h1{font-size:47px}.legend{padding:10px 11px}}
+</style>
+<header>
+<img src="creek.png" alt="A rope bridge between cedar observatories above a moonlit creek">
+<div class="wide">
+<div class="bar">
+<div class="tag"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 21C6 16 8 6 18 6S30 16 33 21Q18 27 3 21ZM4 21Q18 15 32 21M17 19Q18 25 14 31H22Q18 25 19 19M9 20L16 23M27 20L20 23M9 3V9M6 6H12M28 5V9M26 7H30"/></svg> After Hours</div>
+<div class="eyebrow chip">Map 02 &nbsp; / &nbsp; Phase A &nbsp; · &nbsp; Design</div>
+</div>
+<div>
+<div class="kicker">Free-for-all &nbsp; • &nbsp; 6–8 players</div>
+<h1>Bellcap Hollow</h1>
+<p>Take the high bridge, slip through the crystal caves or cut across the creek. Each route gives away a different part of your plan.</p>
+</div></div>
+</header>
+<main>
+<div class="bar layouts"><h2>Explore the layouts</h2><div class="controls" id="layouts" aria-label="Layout"></div></div>
+<div class="content">
+<div class="map">
+<div class="bar tools">
+<div class="controls" id="floors" aria-label="Floor"></div>
+<div class="controls"><button id="starts" aria-pressed="false">Spawns</button><button id="inspect" aria-pressed="false">Sightlines</button></div>
+</div>
+<div id="drawing"></div>
+<div class="readout"><span id="hint" aria-live="polite"></span><div id="rangeTools" hidden><select id="range" aria-label="Weapon range"></select> <button id="clear">Reset</button></div></div>
+<div class="legend">
+<span><i style="color:#fee19b">★</i>Power</span><span><i style="color:#e5f5ff">◇</i>Weapon</span><span><i style="color:#8ff0b6">✚</i>Heal</span><span><i style="color:#8ff0b6">⊕</i>Full heal</span><span><i style="color:#fee19b">↗</i>Climb</span><span id="bell"><i style="color:#ff886b">▲</i>Bounce</span><span id="blue"><i style="color:#82c8ff">▬</i>Stand</span>
+</div>
+</div>
+<aside>
+<div class="eyebrow" id="rank"></div>
+<h2 id="title"></h2><p id="why"></p><p class="watch" id="risk"></p>
+<dl id="figures"></dl>
+<div id="detail"></div>
+</aside>
+</div>
+<section class="section">
+<div class="eyebrow">Pacing &amp; counterplay</div><h2>How exposed is a duel?</h2>
+<p>Pick any two positions where an Aurum can shoot from one to the other. How much of the remaining floor has a clear shot at either player within rifle range? A smaller share means fewer angles to defend. Actual interruptions depend on where players go.</p>
+<div class="scroller"><table><thead><tr><th>Layout</th><th>Floor · tiles²</th><th>Run · median</th><th>Run · 95th</th><th>Duel exposure</th><th>Best view</th><th>Visible starts</th><th>Tight camera</th></tr></thead><tbody id="results"></tbody></table></div>
+<details><summary>How the numbers were measured</summary><p>The game’s route finder checks half-tile steps on every floor. Only positions with a way there and back count. The run columns use 5,120 seeded routes to 160 destinations, with route cost divided by 5.4 tiles per second. Jumps and drops can carry a cost. No combat, dashes or deliberate bounce shortcuts are simulated in these times.</p><p>View samples are two tiles apart. The duel exposure column is the median across all open pairs within the rifle’s 17-tile horizontal reach. Best view is the largest fraction of other points visible across all floors. Starts count pairs with a clear line before spawn selection. Tight camera counts sampled directions where the camera settles within 2.1 tiles. No live players have tested these designs yet.</p></details>
+</section>
+<section class="section">
+<div class="eyebrow">Concept art &nbsp; / &nbsp; Lighting studies</div><h2>Finding your way after dark</h2>
+<div class="gallery" id="gallery"></div>
+</section>
+<footer><span class="em">Next decision</span> &nbsp; Choose one layout for a playable greybox. First test whether an owl under fire can break sight, hear a pursuer and come back from a different angle. The images here are concept paintings. Dead Letter remains playable and production on it is paused.</footer>
+</main>
+<dialog id="lightbox"><img id="large" alt=""><div class="bar"><span id="caption"></span><button id="close">Close &nbsp; ×</button></div></dialog>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const {studies,baseline,ranges}=survey;
+const frac=n=>(100*n).toFixed(1)+'%', sec=n=>n.toFixed(1)+' s', area=n=>Math.round(n).toLocaleString('en-US');
+const notes=[
+  ['Three treehouses sit above a creek that runs past the mouth of a geode. The cave roof shields the power weapon. The full heal is across the valley, behind the western roots.',
+   'A long crossing can take over ten seconds. Check the turn on the west stair for ambushes.',
+    ['Creek & cave','The risk at the waterline','Take the quick shot along Moon Creek or turn under the arch. A crystal screens the prize from the entrance. After a pickup, escape north through Drift or south past Echo Pool.',1],
+    ['Ridge','A choice before the climb','The coral cap by the Ridge launches you toward the Observatory. The longer stairs come in from the side. Blue shelves below the lip give you a pause and a second angle.',2],
+    ['Treehouses','A view with a blind side','The Lookout connects two timber spans and the west stair. Its opening faces the creek. Nobody up here can watch the fight for the power weapon inside the Geode.',0]],
+  ['The longest valley. A luminous tunnel shelters a flank under the northern rim. The two treehouses look across a winding riverbed.',
+   'The long trip back from the edge may be too quiet, especially with fewer than six owls.',
+    ['River & cave','A hidden crossing','The low Quartz cave runs under the rim. Duck through one of three side openings and emerge behind someone watching the river.',1],
+    ['Rim & houses','Read the two bridges','Watch from Oak House or Pine House. A player in the cave can cross beneath both. The long low route through Fern Bank stays open.',0]],
+  ['A great cedar splits a vertical shaft. The Crown has the shortest typical run and the least exposure to a third rifle. The extra floor above the cavern makes it harder to place a sound.',
+   'Check whether players can tell which level a hit came from, especially under the branch.',
+    ['Cavern','A hollow under the roots','Keep a crystal between you and the shaft. If someone drops into the fight, slip around the trunk or take the outer climbs.',1],
+    ['Forest','Turn the corner','Two staggered ramps overlook the shaft. The corners let you leave the fight and come back from the far side.',0],
+    ['Treehouses','Drop beside the prize','The branch leads behind both houses. The floor hides the prize. A jump down commits you to the close fight below.',0]]
+];
+const images=[
+ ['creek.png','Moon Creek','Warm timber windows mark the high route. Silver water points toward the glade.'],
+ ['geode.png','The Geode','Turquoise light traces the cave entrance. Amber light leads to the southern exit.'],
+ ['caps.png','Bell and shelf','Hold jump through a landing on coral to bounce. Blue is a solid perch. The dome and flat lip work in silhouette.']
+];
+const photo=i=>'<button class="photo" data-photo="'+i+'" aria-label="Enlarge '+images[i][1]+'"><img src="'+images[i][0]+'" alt="'+images[i][1]+' concept"></button>';
+$('gallery').innerHTML=images.map(([,name,desc],i)=>'<figure>'+photo(i)+'<figcaption><strong>'+name+'</strong>'+desc+'</figcaption></figure>').join('');
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-photo]');
+ if(!target)return;
+ const [url,title]=images[+target.dataset.photo];$('large').src=url;$('large').alt=title+' lighting study';$('caption').textContent=title+'  /  Concept art';$('lightbox').showModal();
+});
+$('close').onclick=()=>$('lightbox').close();
+$('lightbox').onclick=e=>{if(e.target===$('lightbox'))$('lightbox').close()};
+let layout=0,floor=0,starts=false,inspect=false,pin=-1;
+const level=z=>Math.round((z||0)/3.6);
+const join=items=>items.join('');
+const fixedLabels=[
+ {'Bell grove':[6.7,5.3],'Falls':[21.5,9.1],'Roots':[6,18.4],'Moon creek':[21.2,22],'Spring':[9,41.5],'Fern bank':[21.8,35.1],'Drift':[37.7,8.7],'Geode':[40.6,17],'Echo pool':[40.7,31.6]},
+ {'West stair':[11.8,31.7],'High moss':[39.6,11.2],'Ridge':[43,21.2],'Orchard':[39.4,38.6]},
+ {'Lookout':[15.5,21.7],'North span':[24.7,11],'Observatory':[36.6,11.5],'South span':[26.4,28],'Lantern mill':[37.5,28.8]}
+];
+function renderMap(){
+ const s=studies[layout],{w,d,shapes,rooms,grid,rays}=s,z=floor*3.6;
+ const p=pin>=0?grid[pin]:null, ray=p?atob(rays[pin]):null;
+ const range=+ $('range').value;
+ const out=[],add=v=>out.push(v);
+ const box=(x,y,w,h,fill,stroke='none',size=.1,rx=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${size}"/>`;
+ const circ=(x,y,r,fill,stroke='none',size=.1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${size}"/>`;
+ const label=(x,y,t,c='#e0eeeb',size=1.12)=>`<text x="${x}" y="${y}" dy=".34em" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="${size}" fill="${c}" stroke="#0a1920" stroke-width=".3" paint-order="stroke">${t}</text>`;
+ const part=(q,fill,stroke,size=.12)=>q.round?circ(q.x,q.y,q.w/2,fill,stroke,size):box(q.x-q.w/2,q.y-q.d/2,q.w,q.d,fill,stroke,size,.08);
+ const group=(q,content)=>`<g transform="translate(${q.x} ${q.y})">${content}</g>`;
+ const ramp=q=>{
+   const hor=q.slope.x!==0, a=hor?q.w:q.d, b=hor?q.d:q.w, angle=hor?(q.slope.x>0?0:180):(q.slope.y>0?90:-90);
+   return group(q,`<g transform="rotate(${angle})">${box(-a/2,-b/2,a,b,'#504733','#b29560',.11,.16)}
+     ${join([-2,-1,0,1,2].map(n=>box(n*a/6-.04,-b/2,.08,b,'#756142')))}
+     <path d="M-1.9 0H1.8M.85 -.75L1.8 0 .85 .75" fill="none" stroke="#ffda91" stroke-width=".25" stroke-linecap="round"/></g>`);
+ };
+ const flat=q=>!q.slope&&(q.h<.31||q.look==='trunk')&&q.look!=='mushroom'&&Math.abs(q.z+q.h-z)<.05;
+ const stairs=shapes.filter(q=>q.slope&&(Math.abs(q.z-z)<.1||Math.abs(q.z+3.6-z)<.1));
+ const surface=()=>floor===0?box(0,0,w,d,'white'):join([...shapes.filter(flat),...stairs].map(q=>part(q,'white','none')));
+ add(`<svg viewBox="-1.7 -1.5 ${w+3.4} ${d+5.4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${s.name}, ${notes[layout][floor+2][0]} floor plan">
+ <defs><pattern id="grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2V0H2" stroke="#97cec8" stroke-opacity=".15" fill="none" stroke-width=".06"/></pattern>
+ <clipPath id="area">${surface()}</clipPath><clipPath id="extent">${box(0,0,w,d,'white')}</clipPath></defs>`);
+ add(box(0,0,w,d,'#0a161e','#41565d',.13));
+ add('<g clip-path="url(#extent)">');
+ if(floor)for(const q of shapes)if(q.h>3&&!q.slope&&q.z===0)add(part(q,'#13232a','#20363b'));
+ add('<g clip-path="url(#area)">');
+ add(box(0,0,w,d,floor===2?'#584334':floor===1?'#234a46':'#1f423d'));
+ for(const r of rooms.filter(r=>r.level===floor)){
+  const cave=(layout===0&&['Drift','Geode','Echo pool'].includes(r.name))||(layout===1&&r.name==='Quartz cave')||(layout===2&&floor===0);
+  const house=floor===2||r.name.includes('house')||r.name==='West stair';
+  const color=cave?['#284158','#294963','#253f50']:house?['#544136','#65513d','#4d4337']:['#214440','#274c48','#22403d'];
+  for(const [x,y,u,v] of r.at)add(box(x,y,u-x,v-y,color[rooms.indexOf(r)%3]));
+ }
+ add(box(0,0,w,d,'url(#grid)'));
+ for(const q of shapes){
+  if(q.slope||q.h<.31||q.z>z+.1||q.z+q.h<=z+.4)continue;
+  const tree=q.look==='trunk', faceted=q.round&&!tree;
+  add(part(q,tree?'#142b2b':faceted?'#14293a':'#10202a',tree?'#72998a':faceted?'#65baba':'#6c9090',.12));
+  if(tree)add(circ(q.x,q.y,q.w*.31,'none','#395851',.11)+circ(q.x,q.y,q.w*.16,'none','#395851',.1));
+  if(faceted)add(group(q,`<path d="M0 -1L.8 .2 0 1.1 -.8 .2Z M0 -1V1.1" stroke="#63c8d3" fill="#245462" stroke-width=".12"/>`));
+ }
+ add('</g>');
+ for(const q of stairs)add(ramp(q));
+ for(const q of shapes.filter(q=>q.look==='mushroom'&&Math.floor((q.z+.01)/3.6)===floor)){
+   const color=q.spring?'#ff896e':'#86ceff';
+   add(part(q,q.spring?'#803f36':'#254c75',color,.17));
+   add(group(q,`<path d="${q.spring?'M-.8 .4L0 -.65 .8 .4Z':'M-1 -.28H1V.28H-1Z'}" fill="${color}"/>`));
+ }
+ let n=0,visible=0;
+ if(inspect){
+  for(const [i,[x,y,h,f]] of grid.entries()){
+   const seen=p&&(ray.charCodeAt(i>>3)&(1<<(i&7)))&&Math.hypot(x-p[0],y-p[1])<=range;
+   if(seen)n++;
+   if((layout===0&&h===2.5?0:level(h))!==floor)continue;
+   if(seen)visible++;
+   const color=p?(seen?'#ffd47b':'#829995'):(f<.085?'#63bdbb':f<.145?'#d6ddab':'#fc9763');
+   add(circ(x,y,p?(seen?.47:.105):.34,color));
+  }
+  if(p){
+   add(`<circle cx="${p[0]}" cy="${p[1]}" r="${range}" stroke="#ffda99" stroke-width=".1" stroke-dasharray=".5 .4" fill="none"/>`);
+   if((layout===0&&p[2]===2.5?0:level(p[2]))===floor)add(circ(p[0],p[1],.87,'#12232b','#fff',.22)+circ(p[0],p[1],.32,'#fff'));
+  }
+ }
+ if(!p)for(const r of rooms.filter(r=>r.level===floor)){
+   const [a,b,c,d]=r.at[0];
+   const fixes=[
+    fixedLabels[floor],
+    {'Quartz cave':[18.5,8.4],'West roots':[11,19.6],'Moss gate':[57,4.4],'Fern bank':[11.5,41.3],'Dry falls':[39,41],'Seep':[4,8.4]},
+    {'Spore beds':[10,33.2],'Fern hollow':[7,8.1],'Moon shelf':[24.5,33.6],'Dewfall':[37,4.7]}
+   ];
+   const [x,y]=fixes[layout][r.name]||[(a+c)/2,(b+d)/2];
+   add(label(x,y,r.name,inspect?'#d4e1dc':'#f1f6e9',layout===1?1.29:1.14));
+ }
+ if(!inspect){
+  const item=([x,y,h=0],kind)=>{
+   if(level(h)!==floor)return;
+   const heal=kind>1, big=kind===0||kind===3;
+   const ink=heal?'#8ff0b6':big?'#ffe3a1':'#e8f6ff';
+   const symbol=heal?'<path d="M-.54 0H.54M0 -.54V.54" stroke-width=".31" stroke="'+ink+'"/>':big?'<path d="M0 -.78L.21 -.25 .76 -.23 .33 .13 .48 .68 0 .37 -.48 .68 -.33 .13 -.76 -.23 -.21 -.25Z" fill="'+ink+'"/>':'<path d="M0 -.55L.51 0 0 .55 -.51 0Z" stroke-width=".19" stroke="'+ink+'" fill="none"/>';
+   add(group({x,y},circ(0,0,big?.97:.75,'#091820',big?ink:'#60777c',big?.16:.055)+symbol));
+  };
+  s.pads.forEach((q,i)=>item(q,i?1:0));s.food.forEach(q=>item(q,2));item(s.feast,3);
+ }
+ if(starts)for(const [i,[x,y,h=0]] of s.spawns.entries())if(level(h)===floor)add(circ(x,y,.74,'#3b3054','#edc4fc',.12)+label(x,y,i+1,'#fce4ff',.88));
+ add('</g>');
+ add(label(2,d+1.8,'↑ N','#b9d4d3',1.1));
+ add(label(w/2,d+1.8,w+' × '+d+' tiles   /   elevation +'+z.toFixed(1),'#b3cdcb',1));
+ add(`<path d="M${w-6} ${d+1.3} v.75h5v-.75" stroke="#91b3b1" fill="none" stroke-width=".12"/>`+label(w-3.5,d+1,'5 tiles','#b9d4d3',.85));
+ add('</svg>');
+ $('drawing').innerHTML=join(out);
+ $('drawing').classList.toggle('inspect',inspect);
+ $('hint').textContent=inspect?(p?'From +'+p[2].toFixed(1)+' · '+visible+' visible here, '+n+' across all floors':'Pick a dot. Teal sees less of the map, orange sees more.'):'Select Sightlines to test a firing position.'+(starts?' Purple numbers mark possible starts.':' Arrows point uphill.');
+ $('rangeTools').hidden=!inspect;
+}
+
+function controls(id,names,current,onClick){
+ $(id).innerHTML=join(names.map((name,i)=>'<button aria-pressed="'+(i===current)+'">'+name+'</button>'));
+ Array.from($(id).children).forEach((button,i)=>button.onclick=()=>{onClick(i);update();$(id).children[i].focus({preventScroll:true})});
+}
+function update(){
+ controls('layouts',studies.map((s,i)=>'<b>'+'ABC'[i]+'</b>'+s.name),layout,i=>{layout=i;floor=0;pin=-1});
+ const note=notes[layout],study=studies[layout],stats=study.stats,[name,title,desc,img]=note[floor+2];
+ controls('floors',note.slice(2).map(n=>n[0]),floor,i=>floor=i);
+ $('rank').textContent=layout?'Alternative '+('ABC'[layout]):'A   /   Recommended';
+ $('title').textContent=study.name;
+ $('why').textContent=note[0];$('risk').innerHTML='<b>Watch for</b> &nbsp; '+note[1];
+ const statsList=[['Floor area',area(stats.area),' tiles²'],['Typical run',stats.median.toFixed(1),' s'],['Duel exposure',frac(stats.crossfire),'']];
+ $('figures').innerHTML=join(statsList.map(([label,value,unit])=>'<div><dt>'+label+'</dt><dd>'+value+'<small>'+unit+'</small></dd></div>'));
+ $('detail').innerHTML='<div class="eyebrow" style="margin-bottom:10px">'+name+' &nbsp; / &nbsp; Lighting concept</div>'+photo(img)+'<h3>'+title+'</h3><p>'+desc+'</p>';
+ $('starts').setAttribute('aria-pressed',starts);$('inspect').setAttribute('aria-pressed',inspect);
+ for(const id of ['bell','blue'])$(id).style.display=layout===0?'inline-flex':'none';
+ $('results').innerHTML=join([baseline,...studies].map(({stats:s,name,spawns},i)=>{
+  const cells=[name,area(s.area),sec(s.median),sec(s.p95),frac(s.crossfire),frac(s.best),s.spawnPairs+' / '+spawns.length*(spawns.length-1)/2,frac(s.tight)];
+  return '<tr class="'+(i===layout+1?'active':'')+'">'+join(cells.map(v=>'<td>'+v+'</td>'))+'</tr>';
+ }));
+ renderMap();
+}
+$('range').innerHTML=join(ranges.map(([name,r])=>'<option value="'+r+'">'+name+' · '+r+'</option>'));
+$('range').onchange=renderMap;
+$('starts').onclick=()=>{starts=!starts;update()};
+$('inspect').onclick=()=>{inspect=!inspect;pin=-1;update()};
+$('clear').onclick=()=>{pin=-1;renderMap()};
+$('drawing').onclick=e=>{
+ if(!inspect)return;
+ const svg=$('drawing').querySelector('svg');
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ let min=2.1,idx=-1;
+ studies[layout].grid.forEach(([x,y,z],i)=>{
+  if((layout===0&&z===2.5?0:level(z))!==floor)return;
+  const dist=Math.hypot(p.x-x,p.y-y);if(dist<min){min=dist;idx=i}
+ });
+ if(idx!==-1){pin=pin===idx?-1:idx;renderMap()}
+};
+update();
+</script>
+</html>

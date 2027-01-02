@@ -1,5 +1,7 @@
 # Combat on Dead Letter: checkpoint C2
 
+**Paused 1 January 2027.** The owner has halted Dead Letter production, including the C2B instructions below. Preserve this checkpoint and see [the current handoff](HANDOFF.md).
+
 ## 28 December 2026 · Weapon changes after C2A
 
 From `feat/map-01-ffa-ammo` on C2A commit `e0f9b21`. The owner played again and asked for unlimited weapons, a reload for the assault rifle, Rare rarity and continuation into C2B. The exact build played and whether E or fire ever misbehaved remain unconfirmed.
@@ -9,11 +11,11 @@ From `feat/map-01-ffa-ammo` on C2A commit `e0f9b21`. The owner played again and 
 - Rare is the shared Aurum tier, including in Mayhem. Mayhem keeps its finite ammunition. In the Well trial, the rifle is now in the ordinary pool. The Sunlance, Longwatch and Thunder Maul stay on gold. Damage, recoil, knockback, map geometry, pad timers and audio assets are unchanged.
 - Try holding fire through two reloads, tapping R partway through a magazine, and swapping with an empty rifle. Check that the replacement fires normally and the old rifle still needs a reload. Verify the Sunlance fires once per hold and can charge again after release.
 
-## Claude · Continue C2B only
+## Archived C2B instructions for Claude
 
-**Paused by the owner on 1 January 2027.** What was built and measured before that is on `feat/map-01-phase-c2b`, unfinished. The instructions below are kept for when he takes it up again.
+**Paused by the owner on 1 January 2027.** What was built and measured before that is on `feat/map-01-phase-c2b`, unfinished.
 
-The owner has authorized the C2B supply experiment. Branch from the verified tip of `feat/map-01-ffa-ammo` and follow the C2B section of [COMBAT_C2_BRIEF.md](COMBAT_C2_BRIEF.md) with the following updates. Stop after C2B. No C2C, merge or deployment.
+The C2B supply experiment was authorized on 28 December and later paused. If the owner reopens it, verify the latest local checkpoint first. The [C2B brief](COMBAT_C2_BRIEF.md) has the following updates.
 
 1. Use the current fourteen pickups and the revised three-weapon gold pool above. Hold unlimited weapons, rifle reload, C2A controls and four-second drops constant. Keep the Well at 12 seconds initially and 24 after pickup at four players, independently of ordinary refills.
 2. Rerun all four conditions from this build. Use the same 12 four-player seeds for six versus eight total platforms crossed with 16 versus nine seconds for ordinary refills. Verify the workshop and customs coordinates in the original brief. Keep this host-selectable and leave the defaults alone.

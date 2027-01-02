@@ -3,6 +3,8 @@ import { describe, test } from 'node:test';
 import { TICK_HZ } from '../../src/shared/constants.ts';
 import { SPUN } from '../../src/shared/sim/chaos/gigs.ts';
 import { MAP_IDS, MAPS, type MapId } from '../../src/shared/sim/chaos/maps.ts';
+import { planned } from '../../src/shared/sim/chaos/things.ts';
+import { footing, STEP } from '../../src/shared/sim/ground.ts';
 import { blowing, untilGust } from '../../src/shared/sim/movement.ts';
 import { Street } from '../helpers/street.ts';
 
@@ -22,7 +24,14 @@ function tricksOf(id: MapId): Set<string> {
     if (p.kind === 'slots') out.add('slots');
     if (p.pulls) out.add(`pulls:${p.pulls}`);
     if (p.gust) out.add(`gust:${p.look}`);
-    if (p.spring) out.add(`spring:${p.look}`);
+    // A low bell can be crossed on foot before choosing to launch. The blue
+    // fungi are ledges where a landing sticks, including after a long fall.
+    if (p.look === 'mushroom' && p.size) {
+      const base = p.z ?? 0;
+      const rise = base + p.size.h - footing(planned(map.layout), p.x, p.y, base, 0, 0).z;
+      if (!p.spring && rise > STEP) out.add('mushroom:perch');
+      if (p.spring) out.add(rise <= STEP ? 'mushroom:walk-on' : 'spring:mushroom');
+    } else if (p.spring) out.add(`spring:${p.look}`);
     if (p.belt) out.add(`belt:${p.look}`);
     if (p.slip) out.add(`slip:${p.look}`);
     if (p.turns) out.add(`turns:${p.look}`);

@@ -1,15 +1,13 @@
 # Dead Letter: where it stands
 
-**Paused by the owner on 1 January 2027, C2B included.** Nothing below is to be continued until he says so. The unfinished C2B trial is on `feat/map-01-phase-c2b`.
-
-**Phase B is approved.** C1 balance remains provisional. The owner has requested the weapon changes after C2A and authorized C2B. Begin the [supply comparison](COMBAT_C2.md) from `feat/map-01-ffa-ammo`. Stop after C2B for review.
+**Production paused by the owner on 1 January 2027.** Dead Letter is too small for the intended larger fights. Preserve this playable arena, including its approved greybox, provisional balance and audio. The earlier authorization for the [supply comparison](COMBAT_C2.md) is on hold. Work has moved to [Bellcap Hollow](BELLCAP_HOLLOW.md). The unfinished C2B trial is on `feat/map-01-phase-c2b`.
 
 | Phase | State |
 | --- | --- |
 | A. Research and design | Done and approved, 27 December 2026: **The Well** |
 | A.1. What free-for-all changes | Done: [FREE_FOR_ALL.md](FREE_FOR_ALL.md) |
 | B. Playable greybox | Done and approved, 27 December 2026 |
-| **C. Combat, movement and gameplay validation** | C2A controls and persistent weapons implemented. C2B supply trial next. Wait for separate approval before C2C. |
+| **C. Combat, movement and gameplay validation** | C2A controls and persistent weapons implemented. C2B supply trial deferred. |
 | D. Art direction vertical slice | |
 | E. Signature interactions | Three are prototyped already, because he asked for that in B |
 | F. Full environment art | |
@@ -67,6 +65,6 @@ DECISIONS.md 128 to 150. "What changed from the approved design, and why" in DEA
 - 27 December, evening: **he approves the greybox and The Well**, "extremely happy with the direction", and asks for C1. Weapons of clearly different power, some of them frightening; no permanent change to balance before he has seen it; stop after C1.
 - 27 December: **free-for-all is the main mode. The Well is approved. No capture rings on it.** Prototype the conveyor, the moving cover and one more. "I want quality to determine when this phase is complete."
 
-## Next checkpoint
+## Resuming
 
-His answer about C1. Then, if he agrees, people play it with the checklist in COMBAT_C1.md, and what they say decides C2. Nothing is decorated.
+Wait for the owner to reopen this map. Preserve the weapon changes after C2A and the local audio checkpoint.

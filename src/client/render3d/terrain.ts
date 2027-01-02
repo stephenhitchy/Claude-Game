@@ -26,7 +26,7 @@ const whole = new WeakMap<StreetMap, BufferGeometry>();
 /** All of a street's floors that stay put, in one piece. */
 export function floorGeometry(map: StreetMap): BufferGeometry {
   let g = whole.get(map);
-  if (!g) whole.set(map, (g = pack(floors(map.layout))));
+  if (!g) whole.set(map, (g = pack(floors(map.layout, map.id === 'lantern'))));
   return g;
 }
 export function districtGeometry(map: StreetMap): { ground: BufferGeometry; behind: BufferGeometry; lit: BufferGeometry } {

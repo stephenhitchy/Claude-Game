@@ -686,10 +686,14 @@ export class Stage3 implements StageLike {
     this.afloat(world, dt);
     this.fought += dt;
     this.street.fight = this.fought < 3 ? 1 : 0;
-    this.street.update(dt, world, src.calm);
+    const self = world.owls.find((o) => o.slot === this.slotOf(src)) ?? null;
+    // The overhead cut removes terrain, but pickup lights are drawn independently.
+    // A reward on the ridge must not look like a reward in the cave below.
+    const above = this.map.id === 'lantern' && src.scene === 'arena' && src.camera !== 'behind' && self
+      ? self.z + 2.7 : Infinity;
+    this.street.update(dt, world, src.calm, above);
     this.street.extras.update(dt, world, src.calm, tall, this.slotOf(src));
     this.street.ring(world, dt, src.calm, (slot) => this.lookOf(src, slot), (k) => this.fx.kick(k));
-    const self = world.owls.find((o) => o.slot === this.slotOf(src)) ?? null;
     this.landings.update(world, this.slotOf(src), dt, src.calm);
     this.danger.update(fuses(world.things, self, this.reach(src)), self, dt, src.calm);
     this.mood.update(dt, this.street.dark, src.calm, this.street.power);

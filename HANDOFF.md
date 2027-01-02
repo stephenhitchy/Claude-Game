@@ -2,28 +2,30 @@
 
 Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
 
-## Before anything else
+## Current instruction for Claude and Codex
 
-**Dead Letter is paused, C2B included, since 1 January 2027.** Its map, audio, weapon handling, refill rules and bat knockback stay as they are. The unfinished C2B trial is saved on `feat/map-01-phase-c2b` and is not in here.
+**This branch, `feat/map-02-one-build`, is the newest build, and everything is in it.** On 1 January 2027 the owner asked for Codex's map branch to be combined with the finished weapons. It is these two and nothing else:
 
-**This branch, `feat/phase-2.3-one-build`, is the newest build.** On 1 January 2027 the owner asked for pull request 33 (weapon feel, second milestone) to be combined with the newest build, `feat/map-01-ffa-ammo` (pull request 36). That is all it is, plus one repair to computer players. What was checked is in [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build". **The steps after it (shooting, control after being hit, balance) are a proposal. Each needs his word.**
+| Came from | Holds |
+| --- | --- |
+| `feat/phase-2.3-one-build` (pull request 37) | Free-for-all with weapons kept until a swap or death, and every famous weapon held, thrown and knocked out with to the new standard. [WEAPON_FEEL.md](WEAPON_FEEL.md), "One build" |
+| `codex/map-02-design` (9e54f8d), which has `codex/dead-letter-audio` (17f88cb) inside it | Bellcap Hollow: three studies and the playable greybox of **Lantern Bend**, map id `lantern`, with its forest and cavern sound. Dead Letter's hall, warnings and free-for-all sounds |
 
-**Codex's two branches are not in this build.** Both start from pull request 36 and were pushed on 1 January 2027:
+**Lantern Bend is with the owner for review** ([how to play it and what was checked](docs/bellcap-hollow/phase-b.md), [Codex's note to Claude](docs/bellcap-hollow/claude.md), written before the two were combined, [design brief](BELLCAP_HOLLOW.md)). Codex owns the map and all audio. Nobody starts Phase C, the art or another map before his feedback. Keep the combat settings as they are while he reviews it. What Claude found in the combined build is in [WEAPON_FEEL.md](WEAPON_FEEL.md), "Lantern Bend with the finished weapons".
 
-| Branch | Holds | Against this one |
-| --- | --- | --- |
-| `codex/dead-letter-audio` (17f88cb) | Dead Letter's sorting hall, warnings and free-for-all sounds | Clashes in two documents, no code |
-| `codex/map-02-design` (9e54f8d), which contains the one above | Bellcap Hollow: three studies, and a greybox of Lantern Bend, map id `lantern`. Its handoff says the owner chose that layout | Five documents, and one place in `stage3.ts`: keep both halves, and pass `above` to `street.update` |
+**Dead Letter is paused, C2B included.** He wants a larger, more deliberate free-for-all. Its map, audio, weapon handling, refill rules and bat knockback stay as they are. The unfinished C2B trial is saved on `feat/map-01-phase-c2b` and is not in here.
 
-Combining them needs his word. ChatGPT Codex leads the map and its sound. Claude does not build it or any other map.
-
-Free-for-all is the main mode. No major balance change without discussing it with him first.
+**The steps after this for Claude (shooting, control after being hit, balance) are a proposal. Each needs his word.** Free-for-all is the main mode. No major balance change without discussing it with him first.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git switch feat/phase-2.3-one-build
+    git switch feat/map-02-one-build
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
-If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.
+## Preserved checkpoints
+
+**Audio checkpoint.** `codex/dead-letter-audio` builds on `feat/map-01-ffa-ammo` at `e905971`. The owner asked to continue audio. This branch adds the sorting hall, machinery and combat feedback described in [AUDIO_EVENTS.md](AUDIO_EVENTS.md). It leaves the map, simulation, weapon rules and protocol unchanged. To audition it, run `npm run portable -- --playtest --out=after-hours-dead-letter-audio.html`.
+
+**C2B is parked.** [The supply notes](COMBAT_C2.md) preserve the proposed comparison. Weapons last until swap or death. The Rare Aurum uses ordinary platforms and reloads. The other three power weapons stay exclusive to the Well in that trial. Keep the current cameras, controls, audio, maps and bat distance. PR 33 is separate. `main` contains only a README.
 
 Three rules that outrank everything else here: **never merge, deploy, buy or publish without the owner's say-so; no racing and no new
 mode but free-for-all; one checkpoint at a time, then stop and show him.**
