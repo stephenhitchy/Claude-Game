@@ -83,7 +83,8 @@ The chair, label and goose branch follows Audio 6. The final two cues follow tha
 | 35 | `feat/map-01-phase-c2a` | 34 | C2A: E, fire and Shift in free-for-all, after his first playtest ([COMBAT_C2.md](COMBAT_C2.md)) |
 | 36 | `feat/map-01-ffa-ammo` | 35 | Weapons kept until a swap or death, and a reload for the Aurum |
 | none | `feat/map-01-phase-c2b` | 36 | C2B, paused and unfinished. Not reviewed |
-| 37 | `feat/phase-2.3-one-build` | 36 (with 33 inside) | **Both lines in one.** What he plays from here |
+| 37 | `feat/phase-2.3-one-build` | 36 (with 33 inside) | Free-for-all and all the weapon work in one |
+| 38 | `feat/map-02-one-build` | 37 (with both of Codex's inside) | **Everything in one:** Lantern Bend with the finished weapons. What he plays from here |
 
 **Two departments work on this** (the owner, 1 January 2027). **ChatGPT Codex leads maps, level design, environment art, lighting and all audio. Claude leads combat, weapons, movement, animation, physics, networking, bots, cameras, the HUD and performance**, and gives an independent critique of each map before a big step. Changes to shared systems are coordinated through him. Nobody pushes to the other's branch. Whoever starts something new first merges the other's newest branch into their own, and
 loses nothing from either. What there is to hear: [AUDIO_EVENTS.md](AUDIO_EVENTS.md).
