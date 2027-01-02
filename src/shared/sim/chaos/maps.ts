@@ -9,7 +9,7 @@ import { DISTRICT, DISTRICT_GIGS, DISTRICT_SPAWNS } from './district.ts';
 import { FOREST, FOREST_GIGS, FOREST_HOLES, FOREST_SPAWNS } from './forest.ts';
 import { MANOR, MANOR_GIGS, MANOR_HOLES, MANOR_SPAWNS } from './manor.ts';
 import { MINE, MINE_GIGS, MINE_HOLES, MINE_SPAWNS } from './mine.ts';
-import { PLACES, plinth, station } from './pads.ts';
+import { PLACES, plinth, SPARE, station } from './pads.ts';
 import { PENTHOUSE, PENTHOUSE_GIGS, PENTHOUSE_HOLES, PENTHOUSE_SPAWNS } from './penthouse.ts';
 import { SITE, SITE_GIGS, SITE_HOLES, SITE_SPAWNS } from './site.ts';
 import { STRIP, STRIP_GIGS, STRIP_HOLES, STRIP_SPAWNS } from './strip.ts';
@@ -54,6 +54,8 @@ export interface StreetMap {
   greybox?: boolean;
   /** Floors above floors: the overhead camera takes off the ones above you. */
   storeys?: boolean;
+  /** How many it was made for. Any number may still come. */
+  best?: number;
 }
 export type Spot = readonly [x: number, y: number, z?: number];
 export const MAP_IDS = ['corner', 'strip', 'yard', 'district', 'penthouse', 'canal', 'mine', 'forest', 'manor', 'site', 'airport', 'desert', 'casino', 'deadletter'] as const;
@@ -106,7 +108,7 @@ export const MAPS: Record<MapId, StreetMap> = {
     holes: CASINO_HOLES, spawns: CASINO_SPAWNS, ...places('casino'),
   },
   deadletter: {
-    id: 'deadletter', name: 'Dead Letter', blurb: 'A sorting depot, at night. A greybox: the shapes are real and nothing else is', w: 34, d: 29, layout: DEADLETTER, solids: [], away: true, tall: true, shut: true, greybox: true, storeys: true, gigs: DEADLETTER_GIGS,
+    id: 'deadletter', name: 'Dead Letter', blurb: 'A sorting depot, at night. A greybox: the shapes are real and nothing else is', w: 34, d: 29, layout: DEADLETTER, solids: [], away: true, tall: true, shut: true, greybox: true, storeys: true, best: 4, gigs: DEADLETTER_GIGS,
     holes: DEADLETTER_HOLES, spawns: DEADLETTER_SPAWNS, ...places('deadletter'),
   },
   corner: {
@@ -144,6 +146,16 @@ export const MAPS: Record<MapId, StreetMap> = {
 };
 // The platforms are part of the floor, so everybody agrees about where they are, including people's feet.
 for (const map of Object.values(MAPS)) Object.assign(map, { layout: [...map.layout, ...map.pads.map(plinth), ...map.food.map(station), ...(map.feast ? [station(map.feast)] : [])] });
+
+/** The same place with the spare platforms put out. They come after everything else, so nothing that was already there is called anything different. */
+const ROOMIER = new Map<MapId, StreetMap>(Object.entries(SPARE).map(([id, more]) => {
+  const map = MAPS[id as MapId];
+  return [id as MapId, { ...map, pads: [...map.pads, ...more], layout: [...map.layout, ...more.map(plinth)] }];
+}));
+/** Could there be more platforms here than there usually are? */
+export const roomFor = (id: MapId): boolean => ROOMIER.has(id);
+/** What a round is on. Everybody asks here, with the same two answers from the room, so that a screen and the server never have different floors. */
+export const streetOf = (id: MapId, spare = false): StreetMap => (spare && ROOMIER.get(id)) || MAPS[id];
 
 /** Enough people to fill the bigger ones. */
 export const CROWD = 4;

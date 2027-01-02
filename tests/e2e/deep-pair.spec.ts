@@ -24,6 +24,11 @@ const gently = (page: Page) => page.addInitScript(() => {
 const push = (l: Locator) => l.evaluate((b: HTMLElement) => b.click());
 const hooked = (page: Page) => page.evaluate(() => (window as unknown as { afterHours: { gaze: { on: boolean } } }).afterHours.gaze.on);
 const tally = (page: Page) => page.locator('.receipt ol li').evaluateAll((all) => all.map((li) => [li.querySelector('.who')!.firstChild!.textContent, li.querySelector('strong')!.textContent, li.querySelector('small')?.textContent].join(' | ')));
+/** How many platforms this screen thinks there are, and how many of them it has drawn. */
+const shelves = (page: Page) => page.evaluate(() => {
+  const { stage } = (window as unknown as { afterHours: { stage: { map: { pads: unknown[] }; street: { pads: { stands: { count: number } } } } } }).afterHours;
+  return [stage.map.pads.length, stage.street.pads.stands.count];
+});
 const files = (page: Page) => page.evaluate(() => Array.from(document.scripts, (s) => s.src).filter((s) => s.includes('/assets/')).sort());
 
 test('two people finish a match on Dead Letter, see the same result, and play again with the same rules', async ({ browser }) => {
@@ -35,6 +40,7 @@ test('two people finish a match on Dead Letter, see the same result, and play ag
   await push(one.getByRole('button', { name: /^House rules/ }));
   await push(one.getByRole('radio', { name: 'Free-for-all', exact: true }));
   await push(one.getByRole('button', { name: 'Set up the Dead Letter playtest' }));
+  await expect(one.getByRole('radio', { name: 'Two more', exact: true }), 'the supply trial comes with it').toHaveAttribute('aria-checked', 'true');
   // And one thing on top of it, by hand, on another page.
   await push(one.getByRole('tab', { name: 'Items' }));
   await push(one.getByRole('switch', { name: 'Frying Pan', exact: true }));
@@ -42,7 +48,7 @@ test('two people finish a match on Dead Letter, see the same result, and play ag
   const w = await witness(code);
   await w.until(() => w.room!.settings.off.length === PLAYTEST.off.length + 1, 'fourteen on, less one');
   const rules = JSON.stringify(w.room!.settings);
-  expect(w.room!.settings).toMatchObject({ mode: 'ffa', map: 'deadletter', limit: 10, match: 360, hits: 1, trial: PLAYTEST.trial });
+  expect(w.room!.settings).toMatchObject({ mode: 'ffa', map: 'deadletter', limit: 10, match: 360, hits: 1, trial: PLAYTEST.trial, shelves: 'more' });
   await expect(two.locator('.bill, .lobby').first()).toContainText('on trial');
   expect(await files(one), 'both of them are running the same build').toEqual(await files(two));
 
@@ -65,6 +71,9 @@ test('two people finish a match on Dead Letter, see the same result, and play ag
     }
     await expect.poll(() => hooked(one), { message: 'one of them is behind her owl', timeout: 60_000 }).toBe(true);
     expect(await hooked(two), 'and the other is above').toBe(false);
+    expect(w.room!.spare, 'the two extra platforms are out').toBe(true);
+    await w.until(() => w.snaps.some((s) => s.pd?.length === 8), 'and the server is minding eight of them');
+    for (const page of [one, two]) await expect.poll(() => shelves(page), { message: 'both screens have the same eight', timeout: 60_000 }).toEqual([8, 8]);
     for (const page of [one, two]) await expect(page.locator('.results')).toBeVisible({ timeout: 120_000 });
     for (const page of [one, two]) await page.keyboard.up('KeyW');
     stops.forEach((s) => s());

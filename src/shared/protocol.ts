@@ -7,7 +7,7 @@ import { SUPPLY_IDS, type SupplyId } from './sim/chaos/supply.ts';
 import { WEAPON_IDS, type WeaponId } from './sim/chaos/weapons.ts';
 import { MAP_CHOICES, type MapChoice, type MapId } from './sim/chaos/maps.ts';
 import { type KillLimit, HITS_FFA, type HitsFfa, LIMITS_FFA, type MatchSeconds, MINUTES_FFA } from './sim/ffa/rules.ts';
-import { TRIAL_IDS, type TrialId } from './sim/ffa/trials.ts';
+import { SHELF_IDS, type ShelfId, TRIAL_IDS, type TrialId } from './sim/ffa/trials.ts';
 import type { Certificate, Highlight, RoundSnapshot, SlotAward, SlotScore } from './sim/round.ts';
 
 /** What a room can play. Rules for each live in `src/server/modes.ts`. */
@@ -44,7 +44,7 @@ export const ClientMessage = z.discriminatedUnion('t', [
     t: z.literal('settings'), roundSeconds: z.literal([...ROUND_SECONDS]).optional(), mode: z.enum(MODE_IDS).optional(),
     map: z.enum(MAP_CHOICES).optional(), chaos: z.enum(CHAOS_IDS).optional(), tweaks: tweaks.optional(), humor: z.enum(HUMOR_IDS).optional(), flap: z.boolean().optional(), supply: z.enum(SUPPLY_IDS).optional(),
     off: z.array(z.enum(WEAPON_IDS as [WeaponId, ...WeaponId[]])).max(WEAPON_IDS.length).optional(),
-    limit: z.literal([...LIMITS_FFA]).optional(), match: z.literal([...MINUTES_FFA]).optional(), hits: z.literal([...HITS_FFA]).optional(), trial: z.enum(TRIAL_IDS).optional(),
+    limit: z.literal([...LIMITS_FFA]).optional(), match: z.literal([...MINUTES_FFA]).optional(), hits: z.literal([...HITS_FFA]).optional(), trial: z.enum(TRIAL_IDS).optional(), shelves: z.enum(SHELF_IDS).optional(),
   }),
   /** How many of the regulars the host would like. */
   z.strictObject({ t: z.literal('regulars'), n: z.number().int().min(0).max(MAX_PLAYERS - 1) }),
@@ -122,6 +122,8 @@ export interface RoomSettings {
   hits: HitsFfa;
   /** Numbers being tried out, on Free-for-all only. 'none' is the game as it is, and is where every room starts. */
   trial: TrialId;
+  /** The same, for how many platforms there are on Dead Letter and how soon they fill. 'usual' is where every room starts. */
+  shelves: ShelfId;
 }
 export interface RoomView {
   code: string;
@@ -133,6 +135,8 @@ export interface RoomView {
   settings: RoomSettings;
   /** The street outside right now, or the one the round is on. */
   map: MapId;
+  /** With the spare platforms out. What the round was started with, whatever the host has picked since. */
+  spare?: true;
   /** Server clock, ms. Clients convert using their measured offset. */
   startsAt: number | null;
   endsAt: number | null;

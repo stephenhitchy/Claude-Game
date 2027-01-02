@@ -3,6 +3,7 @@
  * held still between one frame and the next, so that a machine with no graphics card can take as long as it likes over each of them
  * and the film still runs at the right speed. `npm run build` first. Needs ffmpeg. There is no sound: that is what `npm run film` is for.
  *   npm run record -- hands --out=hands.mp4          E into a charged shot, a dodge in the air, and somebody taking what was put down
+ *   npm run record -- rounds --out=rounds.mp4        from nothing to the workshop, its clock, the hall, customs and a swap
  *   npm run record -- hands --still=1,4.2            pictures at those seconds instead
  *   npm run record -- hands --dry                    no picture: who is where, on the rules alone, in a second
  * Options: --size=1280x720 (the window), --scale=0.75 (how much of that to draw), --fps=30, --quality=low|medium|high, --camera=above
@@ -18,7 +19,7 @@ import { SimClient } from '../tests/helpers/client.ts';
 import type { ChaosWorld, Fighter } from '../src/shared/sim/chaos/world.ts';
 import { stickToWorld } from '../src/client/gaze.ts';
 import { FreeForAll } from '../src/shared/sim/ffa/round.ts';
-import { PLAYTEST, trialRules } from '../src/shared/sim/ffa/trials.ts';
+import { PLAYTEST, type ShelfId, trialRules } from '../src/shared/sim/ffa/trials.ts';
 import { aloft, BUTTON, type Input, NO_INPUT } from '../src/shared/sim/movement.ts';
 import type { WeaponId } from '../src/shared/sim/chaos/weapons.ts';
 
@@ -33,6 +34,8 @@ interface Scene {
   seconds: number;
   /** How many ticks after a parcel goes past the same place it starts, so that none of them is in front of the camera when it matters. */
   phase?: number;
+  /** Platforms fill by themselves, and this many of them, this fast. Otherwise nothing turns up that was not put there. */
+  shelves?: ShelfId;
   /** Slot 0 is the browser. Everybody else is on the end of a wire. */
   players: string[];
   set(w: ChaosWorld, put: (slot: number, x: number, y: number) => Fighter): void;
@@ -123,6 +126,64 @@ SCENES.fade = () => ({
   you: (t) => ({ keys: t >= 0.3 && t < 0.4 ? ['KeyE'] : t > 0.5 && t < 0.85 ? ['KeyS', 'KeyD'] : [], yaw: 0, pitch: 24 }),
   them: () => ({}),
 });
+/** From nothing, by way of the workshop and its clock, across the hall to customs, and a swap. The two platforms of the supply trial. */
+SCENES.rounds = () => {
+  let yaw = 72;
+  let took = -1;
+  let there = -1;
+  let wound = false;
+  let hop = -1;
+  return {
+    seconds: 12.6, shelves: 'both', players: ['Stephen', 'Priya', 'Turbo', 'Mabel'],
+    set(w, put) {
+      put(0, 2.2, 13.4);
+      // Out of the way, in the yard and the plant room.
+      put(1, 29.4, 28);
+      put(2, 12, 28);
+      put(3, 32.6, 22);
+      const { pads } = w.supply;
+      for (const p of pads) Object.assign(p, { thing: -1, left: 30 });
+      Object.assign(pads[6]!, { left: 9 });
+      Object.assign(pads[0]!, { left: 14 });
+      w.supply.fill(pads[7]!, 7, 'bow');
+      w.supply.fill(pads[4]!, 4, 'bat');
+      w.supply.dirty = true;
+    },
+    you(t, me, w) {
+      const { pads } = w.supply;
+      // Somebody had what was here a few seconds ago, so the clock starts part of the way round.
+      if (!wound && t > 0.25) {
+        wound = true;
+        Object.assign(pads[6]!, { left: 3.6 });
+        w.supply.dirty = true;
+      }
+      const { x, y, z } = me.body;
+      const [first, last] = [pads[6]!, pads[7]!];
+      if (took < 0 && me.hand) took = t;
+      const aim = took < 0 || t < took + 0.35 ? first : last;
+      const left = Math.hypot(aim.x - x, aim.y - y);
+      const step = w.ways!.next([x, y, z], [aim.x, aim.y, aim.z]);
+      const keys: string[] = [];
+      const want = (Math.atan2((left < 2 || !step ? aim.y : step.y) - y, (left < 2 || !step ? aim.x : step.x) - x) * 180) / Math.PI;
+      const off = ((want - yaw + 540) % 360) - 180;
+      if (left > 0.5) yaw += Math.max(-4.5, Math.min(4.5, off * 0.16));
+      if (aim === first) {
+        // Up to the edge of it, and wait there to see what it will be.
+        if (left > (first.thing >= 0 ? 0.4 : 1.5)) keys.push('KeyW');
+      } else if (there < 0) {
+        if (Math.abs(off) < 50) keys.push('KeyW');
+        if (Math.abs(off) > 14) keys.push(off > 0 ? 'KeyD' : 'KeyA');
+        if (step?.jump && hop < 0 && !aloft(me.body)) hop = t;
+        if (left < 0.9) there = t;
+      }
+      if (hop >= 0 && t < hop + 0.12) keys.push('Space');
+      if (hop >= 0 && t > hop + 0.6) hop = -1;
+      if (there >= 0 && t > there + 0.5 && t < there + 0.6) keys.push('KeyE');
+      return { keys, yaw, pitch: aim === first && left < 3 ? 24 : 15 };
+    },
+    them: () => ({}),
+  };
+};
 const scene = SCENES[name]!();
 
 const place = (w: ChaosWorld) => (slot: number, x: number, y: number): Fighter => {
@@ -136,8 +197,8 @@ const place = (w: ChaosWorld) => (slot: number, x: number, y: number): Fighter =
 const say = (f: Fighter) => `${f.body.x.toFixed(1)},${f.body.y.toFixed(1)},${f.body.z.toFixed(1)} ${f.hand?.id ?? '-'}${f.hand?.charges ?? ''} hp${f.hp}${aloft(f.body) ? ' air' : ''}${f.body.dash > 0 ? ' DASH' : ''}${f.draw > 0 ? ' draw' : ''}${f.swing ? ' swing' : ''}`;
 
 if ('dry' in opt) {
-  const m = new FreeForAll({ slots: scene.players.map((_, i) => i), seed: 5, map: 'deadletter', humor: 'clean', rules: trialRules(PLAYTEST.trial) });
-  m.world.supply.idle = true;
+  const m = new FreeForAll({ slots: scene.players.map((_, i) => i), seed: 5, map: 'deadletter', humor: 'clean', rules: trialRules(PLAYTEST.trial), shelves: scene.shelves ?? 'usual' });
+  m.world.supply.idle = !scene.shelves;
   for (let i = 0; i < (scene.phase ?? 0); i++) m.tick(new Map());
   scene.set(m.world, place(m.world));
   const keys = { KeyE: BUTTON.interact, Space: BUTTON.jump } as Record<string, number>;
@@ -203,12 +264,12 @@ for (const n of scene.players.slice(1)) {
   others.push(c);
 }
 const room = [...server.lobby.rooms.values()][0]! as unknown as { round: FreeForAll; settings: object; phase: string };
-Object.assign(room.settings, { mode: 'ffa', map: 'deadletter', off: PLAYTEST.off, limit: PLAYTEST.limit, match: PLAYTEST.match, trial: PLAYTEST.trial });
+Object.assign(room.settings, { mode: 'ffa', map: 'deadletter', off: PLAYTEST.off, limit: PLAYTEST.limit, match: PLAYTEST.match, trial: PLAYTEST.trial, shelves: scene.shelves ?? 'usual' });
 await push('button', /Start round/);
 while (room.phase !== 'playing') await pause(50);
 const match = () => room.round;
 const w = match().world;
-w.supply.idle = true;
+w.supply.idle = !scene.shelves;
 const put = place(w);
 /** Everybody where they start, and nothing lying about but what they start with. */
 const stage = () => {

@@ -1,13 +1,13 @@
 import { TICK_DT, TICK_HZ } from '../../src/shared/constants.ts';
 import { NOBODY } from '../../src/shared/sim/chaos/causes.ts';
-import { MAPS, type MapId } from '../../src/shared/sim/chaos/maps.ts';
+import type { MapId } from '../../src/shared/sim/chaos/maps.ts';
 import type { CombatRules, Stock, Tuning } from '../../src/shared/sim/chaos/settings.ts';
 import { toysOf } from '../../src/shared/sim/chaos/toys.ts';
-import { weapon, weaponFromCode, WEAPONS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
+import { RARITIES, weapon, weaponFromCode, WEAPONS, type WeaponId } from '../../src/shared/sim/chaos/weapons.ts';
 import type { Blow, Fighter } from '../../src/shared/sim/chaos/world.ts';
 import { Hunter } from '../../src/shared/sim/ffa/hunter.ts';
 import { FreeForAll } from '../../src/shared/sim/ffa/round.ts';
-import { POWER, ROSTER_OFF, TRIALS, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
+import { POWER, ROSTER_OFF, type ShelfId, TRIALS, type TrialId } from '../../src/shared/sim/ffa/trials.ts';
 import { makeRng } from '../../src/shared/sim/rng.ts';
 import type { RoundSnapshot } from '../../src/shared/sim/round.ts';
 import { EYES, sees } from '../../src/shared/sim/sight.ts';
@@ -35,8 +35,36 @@ export interface Setup {
   tipsy?: number;
   map?: MapId;
   rules?: Partial<CombatRules>;
+  /** How many platforms, and how soon they fill. */
+  shelves?: ShelfId;
+  /** Everybody goes and changes what they have for something better when nobody is about. People do; the regulars do not. */
+  trades?: boolean;
 }
-export interface Equip { w: WeaponId; slot: number; from: number; secs: number; good: boolean; dealt: number; own: number; hits: number; kills: number; env: number; attacks: number; full: number; left: number; end: 'empty' | 'swapped' | 'thrown' | 'died' | 'over' }
+/** One life, and how long it was before there was something in their wings that could be used. */
+export interface Life {
+  slot: number;
+  /** 0 is the one they started the match with. */
+  k: number;
+  at: number; secs: number; end: 'died' | 'over';
+  /** Where they arrived. */
+  spot: string;
+  /** Seconds to the first weapon that could be used there and then, or null if there never was one. */
+  first: number | null;
+  w: WeaponId | null;
+  /** The platform it came from, or -1 for something somebody left behind. */
+  pad: number;
+  /** There was something in their wings at the end. */
+  armed: boolean;
+  /** Seconds with nothing, and what they were up to: on the way to a weapon, in a fight or after one, getting better, and the rest. */
+  bare: number; seek: number; fight: number; heal: number; idle: number;
+  /** Of those: nothing to have anywhere on the map, and something in plain sight within twelve tiles. */
+  none: number; saw: number;
+  /** Seconds standing within reach of one with nothing in their wings, and still not having it. */
+  beside: number;
+  /** Times they set out for one, and how the ones that came to nothing ended: somebody else had it, a fight got in the way, or they gave up. */
+  tries: number; lost: number; broke: number; gave: number;
+}
+export interface Equip { w: WeaponId; slot: number; from: number; secs: number; good: boolean; pad: number; dealt: number; own: number; hits: number; kills: number; env: number; attacks: number; full: number; left: number; end: 'empty' | 'swapped' | 'thrown' | 'died' | 'over' }
 /** What finished somebody: the weapon behind it, and whether it was the weapon that did it or what the weapon led to. */
 export interface Out { t: number; by: number; p: number; what: string; via: string; w: WeaponId | null; direct: boolean; life: number; room: string; power: boolean;
   /** Seconds since they were last nearly whole, which is how long they had to do something about it. */
@@ -53,6 +81,13 @@ export interface Row {
   met: number[];
   /** Single blows, by weapon, that took off this much of a full bar: half, seven tenths, and all of it. */
   big: Record<string, [half: number, most: number, all: number]>;
+  lives: Life[];
+  /** Seconds the gold one had something on it, and how long each of those waited to be taken. */
+  gold: number; stood: number[];
+  /** How many ordinary platforms had something on them, on average, and out of how many. What was taken from each. */
+  stocked: number; shelves: number; taken: number[];
+  /** Seconds with this many power weapons in somebody's wings. */
+  strong: number[];
 }
 
 /** Longer than this without touching each other, and it is a new fight. */
@@ -66,24 +101,42 @@ export function play(o: Setup): Row {
   const rng = makeRng(seed ^ 0xb07);
   const trial = TRIALS[o.trial ?? 'none'];
   const tuning = o.tuning ?? trial.tuning, stock = o.stock ?? trial.stock;
-  const map = MAPS[o.map ?? 'deadletter'];
   const round = new FreeForAll({
-    seconds, limit, slots: Array.from({ length: players }, (_, i) => i), seed, map: o.map ?? 'deadletter', humor: 'clean',
+    seconds, limit, slots: Array.from({ length: players }, (_, i) => i), seed, map: o.map ?? 'deadletter', shelves: o.shelves ?? 'usual', humor: 'clean',
     rules: { damage: o.hits ?? 1, ...((o.roster ?? 'c1') === 'c1' ? { off: ROSTER_OFF } : {}), ...(tuning ? { tuning } : {}), ...(stock ? { stock } : {}), ...o.rules },
   });
   const { world } = round;
+  const { map } = world;
   const rooms = ROOMS[o.map ?? 'deadletter'] ?? [];
   const about = (x: number, y: number) => world.underfoot(x, y);
   const look = (a: readonly [number, number, number], b: readonly [number, number, number]) => sees(about, a, b);
   const bots = Array.from({ length: players }, (_, i) => new Hunter(i, look, rng, tipsy));
   for (const b of bots) b.pads = map.pads.map(([x, y, z = 0]) => [x, y, z + 0.2] as const);
   const toys = toysOf(map);
+  /** Everything there is to take, by name. */
+  let wares: Array<{ at: readonly [number, number, number]; id: WeaponId }> = [];
+  const worth = (id: WeaponId) => (POWER.includes(id) ? 4.5 : RARITIES.indexOf(weapon(id).rarity));
+  if (o.trades) for (const b of bots) Object.assign(b, { wares: () => wares, worth });
   const now = () => world.tick / TICK_HZ;
 
   const row: Row = {
     players, n, seed, secs: 0, scores: [], reached: false, sudden: false, first: -1, leads: 0, half: [], order: Array.from({ length: players }, () => ''), outs: [], equips: [], duels: [], sent: {}, drops: [], turns: [], damage: {},
     alive: 0, bare: 0, rooms: {}, heals: 0, dealt: 0, climbs: 0, met: Array.from({ length: players }, () => -1), big: {},
+    lives: [], gold: 0, stood: [], stocked: 0, shelves: map.pads.length - 1, taken: map.pads.map(() => 0), strong: Array.from({ length: players + 1 }, () => 0),
   };
+  const born = (f: Fighter, k: number, at: number): Life => ({ slot: f.slot, k, at: +at.toFixed(2), secs: 0, end: 'over', spot: [f.body.x, f.body.y, f.body.z].map((v) => v.toFixed(1)).join(), first: null, w: null, pad: -1, armed: false, bare: 0, seek: 0, fight: 0, heal: 0, idle: 0, none: 0, saw: 0, beside: 0, tries: 0, lost: 0, broke: 0, gave: 0 });
+  const living = new Map<number, Life>([...world.fighters.values()].map((f) => [f.slot, born(f, 0, 0)]));
+  /** What each of them has set out for, as the bot has it. */
+  const errands = new Map<number, { what: string; to: readonly [number, number, number]; left: number }>();
+  const finish = (l: Life, end: Life['end'], armed: boolean) => {
+    const round2 = (v: number) => +v.toFixed(2);
+    for (const k of ['bare', 'seek', 'fight', 'heal', 'idle', 'none', 'saw', 'beside'] as const) l[k] = round2(l[k]);
+    row.lives.push({ ...l, secs: round2(now() - l.at), end, armed });
+    living.delete(l.slot);
+    errands.delete(l.slot);
+  };
+  const usable = (f: Fighter) => !!f.hand && !(f.hand.id === 'aurum' && f.hand.charges <= 0);
+  let filled = -1;
   const life = Array.from({ length: players }, () => 0);
   const level = Array.from({ length: players }, () => 0);
   const whole = Array.from({ length: players }, () => 0);
@@ -161,6 +214,8 @@ export function play(o: Setup): Row {
     const { w, direct } = source(how.cause);
     const born = life[t.slot]!;
     const armed = Array.from(world.fighters.values(), (f) => f.hand?.id ?? null);
+    const mine = living.get(t.slot);
+    if (mine) finish(mine, 'died', !!t.hand);
     kill(t, how, within);
     const r = round.rulings.at(-1)!;
     const by = r.by;
@@ -192,14 +247,22 @@ export function play(o: Setup): Row {
 
   while (!round.over) {
     const gear: Array<readonly [number, number, number]> = [];
-    for (const t of world.things.values()) if (t.spec.weapon && t.held < 0 && t.fuse <= 0 && t.z < t.floor + 0.6) gear.push([t.x, t.y, t.z]);
+    wares = [];
+    for (const t of world.things.values()) if (t.spec.weapon && t.held < 0 && t.fuse <= 0 && t.z < t.floor + 0.6) {
+      gear.push([t.x, t.y, t.z]);
+      if (weapon(t.spec.weapon).slot === 'weapon') wares.push({ at: [t.x, t.y, t.z], id: t.spec.weapon });
+    }
     const before = world.supply.pads.map((p) => p.thing);
     round.tick(new Map(bots.map((b, i) => [i, b.think(snap, [], TICK_DT, gear, world.ways, toys)])));
     snap = { ...round.snapshot(false) };
     const t = now();
     if (world.tick % 30 === 0) half.push(round.scores().sort((a, b) => a.slot - b.slot).map((s) => s.score));
     for (const e of snap.e ?? []) {
-      if (e.k === 'back') life[e.p] = t;
+      if (e.k === 'back') {
+        life[e.p] = t;
+        const f = world.fighters.get(e.p)!;
+        if (!living.has(e.p)) living.set(e.p, born(f, row.lives.filter((l) => l.slot === e.p).length, t));
+      }
       else if (e.k === 'ate') row.heals++;
       else if (e.k === 'drop') { const w = weaponFromCode(e.w); if (w) row.sent[w] = (row.sent[w] ?? 0) + 1; }
       else if (e.k === 'gig' && e.id === 'load' && e.s === 0) {
@@ -246,12 +309,35 @@ export function play(o: Setup): Row {
           row.equips.push(h.at);
         }
         h.ref = f.hand;
-        const good = before[0]! >= 0 && world.supply.pads[0]!.thing < 0 && Math.hypot(f.body.x - map.pads[0]![0], f.body.y - map.pads[0]![1]) < 1.4;
-        h.at = f.hand ? { w: f.hand.id, slot: f.slot, from: t, secs: 0, good, dealt: 0, own: 0, hits: 0, kills: 0, env: 0, attacks: 0, full: f.hand.charges, left: 0, end: 'over' } : null;
+        const pad = f.hand ? world.supply.pads.findIndex((p, i) => before[i]! >= 0 && p.thing < 0 && Math.hypot(f.body.x - p.x, f.body.y - p.y) < 2 && Math.abs(f.body.z - p.z) < 1.5) : -1;
+        const good = pad === 0;
+        if (pad >= 0) row.taken[pad]!++;
+        h.at = f.hand ? { w: f.hand.id, slot: f.slot, from: t, secs: 0, good, pad, dealt: 0, own: 0, hits: 0, kills: 0, env: 0, attacks: 0, full: f.hand.charges, left: 0, end: 'over' } : null;
       }
       if (f.hand) h.had = f.hand.charges;
       if (f.dead > 0 || f.plunge > 0) continue;
       if (f.hp + f.guard >= full * 0.9) whole[f.slot] = t;
+      const mine = living.get(f.slot);
+      if (mine) {
+        const bot = bots[f.slot]!;
+        if (mine.first === null && usable(f)) Object.assign(mine, { first: +(t - mine.at).toFixed(2), w: f.hand!.id, pad: h.at?.pad ?? -1 });
+        const go = (bot as unknown as { errand: { what: string; to: readonly [number, number, number]; left: number } | null }).errand;
+        const was = errands.get(f.slot);
+        if (was && was !== go && !f.hand) {
+          const there = wares.some((q) => Math.hypot(q.at[0] - was.to[0], q.at[1] - was.to[1]) < 0.8 && Math.abs(q.at[2] - was.to[2]) < 0.8);
+          mine[!there ? 'lost' : was.left <= 0 || Math.hypot(was.to[0] - f.body.x, was.to[1] - f.body.y) < 1 ? 'gave' : 'broke']++;
+        }
+        if (was !== go) {
+          if (go?.what === 'arm') { errands.set(f.slot, go); mine.tries++; } else errands.delete(f.slot);
+        }
+        if (!f.hand) {
+          mine.bare += TICK_DT;
+          mine[bot.mood === 'arm' ? 'seek' : bot.mood === 'heal' ? 'heal' : bot.mood === 'fight' || bot.mood === 'chase' || bot.mood === 'flank' ? 'fight' : 'idle'] += TICK_DT;
+          if (!wares.length) mine.none += TICK_DT;
+          if (world.tick % 6 === f.slot % 6 && wares.some((q) => Math.hypot(q.at[0] - f.body.x, q.at[1] - f.body.y) < 12 && look([f.body.x, f.body.y, f.body.z + EYES], [q.at[0], q.at[1], q.at[2] + 0.4]))) mine.saw += TICK_DT * 6;
+          if (wares.some((q) => Math.hypot(q.at[0] - f.body.x, q.at[1] - f.body.y) < 0.95 && Math.abs(q.at[2] - f.body.z) < 0.6)) mine.beside += TICK_DT;
+        }
+      }
       if (row.met[f.slot]! < 0 && world.tick % 5 === 0 && world.living().some((o) => o !== f && Math.hypot(o.body.x - f.body.x, o.body.y - f.body.y) < 14 && look([f.body.x, f.body.y, f.body.z + EYES], [o.body.x, o.body.y, o.body.z + EYES]))) row.met[f.slot] = +t.toFixed(1);
       row.alive += TICK_DT;
       if (!f.hand) row.bare += TICK_DT;
@@ -260,18 +346,31 @@ export function play(o: Setup): Row {
       const l = f.body.z < 4.2 ? 0 : f.body.z < 6.6 ? 1 : 2;
       if (l !== level[f.slot] && f.body.vz === 0) { if (l > level[f.slot]!) row.climbs++; level[f.slot] = l; }
     }
+    const ps = world.supply.pads;
+    if (ps[0]!.thing >= 0) {
+      row.gold += TICK_DT;
+      if (filled < 0) filled = t;
+    } else if (filled >= 0) {
+      row.stood.push(+(t - filled).toFixed(1));
+      filled = -1;
+    }
+    row.stocked += ps.slice(1).filter((p) => p.thing >= 0).length * TICK_DT;
+    row.strong[[...world.fighters.values()].filter((f) => f.hand && POWER.includes(f.hand.id)).length]! += TICK_DT;
     const l = round.leaders;
     if (l.length === 1 && l[0] !== lead) { if (lead >= 0) row.leads++; lead = l[0]!; }
   }
   for (const key of [...open.keys()]) shut(key, 'apart');
   for (const h of inHand) if (h.at) row.equips.push({ ...h.at, secs: +(now() - h.at.from).toFixed(1), left: h.had, end: 'over' });
+  for (const l of [...living.values()]) finish(l, 'over', !!world.fighters.get(l.slot)!.hand);
   const scores = round.scores().sort((a, b) => a.slot - b.slot);
   row.secs = +(round.tickCount / TICK_HZ).toFixed(1);
   row.scores = scores.map((s) => s.score);
   row.reached = Math.max(...row.scores) >= limit;
   row.sudden = round.sudden;
   row.half = half[Math.floor(half.length / 2)] ?? [];
-  for (const k of ['alive', 'bare'] as const) row[k] = +row[k].toFixed(1);
+  row.stocked /= Math.max(1, round.tickCount / TICK_HZ);
+  for (const k of ['alive', 'bare', 'gold', 'stocked'] as const) row[k] = +row[k].toFixed(2);
+  row.strong = row.strong.map((v) => +v.toFixed(1));
   for (const k of Object.keys(row.rooms)) row.rooms[k] = +row.rooms[k]!.toFixed(1);
   for (const e of row.equips) [e.dealt, e.own] = [Math.round(e.dealt), Math.round(e.own)];
   return row;

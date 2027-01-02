@@ -1,4 +1,4 @@
-import { MAPS } from '../../shared/sim/chaos/maps.ts';
+import { streetOf } from '../../shared/sim/chaos/maps.ts';
 import type { Look } from '../../shared/looks.ts';
 import { isCode, normalizeCode, PROTOCOL_VERSION } from '../../shared/constants.ts';
 import type { ClientMessage, RoomSettings, ServerMessage } from '../../shared/protocol.ts';
@@ -140,7 +140,7 @@ function onError(code: string, msg: string): void {
 function syncGame(): void {
   const { room, you } = app.get();
   game.slot = room?.players.find((p) => p.id === you)?.slot ?? null;
-  const map = MAPS[room?.map ?? 'corner'];
+  const map = streetOf(room?.map ?? 'corner', room?.spare);
   if (map !== game.map) {
     // Nothing from the last street may be drawn on the new one, not even for the frame before the next update.
     game.map = map;

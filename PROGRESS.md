@@ -1,8 +1,8 @@
 # Progress
 
-Last updated 28 December 2026.
+Last updated 1 January 2027.
 
-**Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. C2B is next. Stop there for review.
+**Free-for-all on Dead Letter.** The owner requested persistent weapons after C2A and asked to proceed to C2B. The follow-up on `feat/map-01-ffa-ammo` keeps primaries through every attack, adds a 32-round Aurum magazine with a two-second reload and moves the Rare rifle to ordinary platforms in the Well trial. See [COMBAT_C2.md](COMBAT_C2.md) for the revised comparison. **Paused on 1 January 2027, with C2B unfinished.**
 
 **Phase 2.1: weapon feel**, first milestone. Branch `feat/phase-2.1-weapon-feel`, based on ChatGPT's `feat/hall-power-audio`. **What is done, what is not and what is next: [WEAPON_FEEL.md](WEAPON_FEEL.md).**
 
@@ -61,7 +61,7 @@ Twelve edited WAVs cover eleven pickups, including separate Double Plunger conta
 
 ## Next
 
-0. **Run the C2B supply playtest** from the latest weapon branch. Use the C2B section of [the original brief](COMBAT_C2_BRIEF.md) with [the latest instructions](COMBAT_C2.md). Keep all other checkpoints on hold.
+0. **Wait for the owner to approve the layout of Bellcap Hollow**, a larger forest map for six to eight players. Nothing of it is to be built before that. Dead Letter is paused on his word (1 January 2027), C2B included; see [COMBAT_C2.md](COMBAT_C2.md) for where it stopped.
 
 1. **What he thinks of the fourteen**, once he has seen them. Then their sounds (ChatGPT).
 2. **Whatever he picks next from the seventeen ideas** ([ITEM_CATALOG.md](ITEM_CATALOG.md)). The Fire Extinguisher is first on the list there, because the chair is waiting for it. **Ask him.**

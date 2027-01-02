@@ -6,9 +6,10 @@ import { pickDeath } from '../chaos/deaths.ts';
 import { Larder } from '../chaos/food.ts';
 import { Highlights } from '../chaos/highlights.ts';
 import { Announcer, type HumorId } from '../chaos/humor.ts';
-import { MAPS, type MapId, type Spot, type StreetMap } from '../chaos/maps.ts';
+import { type MapId, type Spot, type StreetMap, streetOf } from '../chaos/maps.ts';
 import { PAD } from '../chaos/pads.ts';
 import { CHAOS, LIMITS, type ChaosSettings, type CombatRules } from '../chaos/settings.ts';
+import { GOOD } from '../chaos/supply.ts';
 import { WEAPONS } from '../chaos/weapons.ts';
 import { ChaosWorld, type Answer, type Blow, type Death, type Fighter } from '../chaos/world.ts';
 import { aloft, height, type Input } from '../movement.ts';
@@ -17,6 +18,7 @@ import type { Certificate, Highlight, MatchRow, Round, RoundSnapshot, SlotAward,
 import { type Act, Ledger, type Ruling } from './blame.ts';
 import { Places } from './places.ts';
 import { crowd, FFA, FFA_DEFAULT, FFA_OFF, FFA_RULES } from './rules.ts';
+import { type Shelf, type ShelfId, shelvesAt } from './trials.ts';
 
 const secs = (s: number) => Math.round(s * TICK_HZ);
 /** Seconds between one look at the scoreboard's small numbers and the next. */
@@ -47,6 +49,8 @@ export interface FreeForAllOptions {
   humor?: HumorId;
   rules?: Partial<CombatRules>;
   map?: MapId;
+  /** The supply trial: how many platforms, and how soon they fill. */
+  shelves?: ShelfId;
 }
 
 /** No events nobody asked for, and nothing that goes wrong by itself. What a match throws at you, somebody threw. */
@@ -74,6 +78,7 @@ export class FreeForAll implements Round {
   private readonly humor: HumorId;
   private readonly chaos: ChaosSettings;
   private readonly map: StreetMap;
+  private readonly shelf: Shelf;
   private readonly tally = new Map<number, Tally>();
   private readonly ledger = new Ledger();
   private readonly places: Places;
@@ -92,7 +97,8 @@ export class FreeForAll implements Round {
     this.totalTicks = Math.round((o.seconds ?? FFA_DEFAULT.seconds) * TICK_HZ);
     this.chaos = calm(o.chaos ?? CHAOS.party.settings);
     this.humor = o.humor ?? 'unfiltered';
-    this.map = MAPS[o.map ?? 'corner'];
+    this.shelf = shelvesAt(o.map ?? 'corner', o.shelves ?? 'usual');
+    this.map = streetOf(o.map ?? 'corner', this.shelf.spare);
     this.rng = makeRng(o.seed ^ 0x51ce);
     this.flair = makeRng(o.seed ^ 0xf1a1);
     this.announcer = new Announcer(this.flair, this.humor);
@@ -116,6 +122,11 @@ export class FreeForAll implements Round {
     this.starts.clear();
   }
 
+  /** The spare platforms are out, and screens have to be told. */
+  get spare(): boolean {
+    return this.shelf.spare;
+  }
+
   /* ---------- who is in it, and when it is over ---------- */
 
   addPlayer(slot: number): void {
@@ -133,7 +144,7 @@ export class FreeForAll implements Round {
   /** As much of everything as there are people for. */
   private stock(): void {
     const { refill, heal } = crowd(this.tally.size);
-    if (!this.told && (this.world.rules.supply ?? 'balanced') === 'balanced') this.world.rules.refill = refill;
+    if (!this.told && (this.world.rules.supply ?? 'balanced') === 'balanced') Object.assign(this.world.rules, { refill: this.shelf.quick ?? refill, gold: refill * GOOD.wait });
     if (this.larder) this.larder.slow = heal;
   }
   /** Somebody has said how fast the platforms fill, so nobody else gets to. */

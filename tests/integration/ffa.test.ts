@@ -73,6 +73,35 @@ describe('Free-for-all over the network', () => {
     [h, g].forEach((c) => c.close());
   });
 
+  test('the supply trial: only the host can ask for it, and everybody is told about eight platforms, again after a rematch', async () => {
+    const [h, g] = (await party(srv.port, 2, { mode: 'ffa', map: 'deadletter' })) as [SimClient, SimClient];
+    assert.equal(h.room!.settings.shelves, 'usual');
+    g.send({ t: 'settings', shelves: 'both' });
+    h.send({ t: 'settings', shelves: 'plenty' } as never);
+    await sleep(200);
+    assert.equal(h.room!.settings.shelves, 'usual');
+    h.send({ t: 'settings', shelves: 'both' });
+    await g.until(() => g.room!.settings.shelves === 'both', 'the trial');
+    assert.equal(g.room!.spare, undefined, 'nothing is out until there is a round');
+    h.send({ t: 'start' });
+    for (const round of [1, 2]) {
+      await Promise.all([h, g].map((c) => c.until(() => c.room!.round === round && c.room!.phase === 'playing', `round ${round}`, 20_000)));
+      await Promise.all([h, g].map((c) => c.until(() => !!last(c, (s) => s.pd), 'platforms')));
+      for (const c of [h, g]) {
+        assert.equal(c.room!.spare, true);
+        assert.equal(c.snaps.findLast((s) => s.full)!.pd!.length, 8);
+      }
+      if (round === 2) break;
+      // Level at the whistle is sudden death, so somebody has to be ahead.
+      const stops = [h, g].map((c) => c.autopilot());
+      await h.until(() => h.room!.phase === 'results', 'the end', 75_000);
+      stops.forEach((s) => s());
+      assert.equal(g.room!.spare, true, 'the last round is still what is behind the results');
+      h.send({ t: 'start' });
+    }
+    [h, g].forEach((c) => c.close());
+  });
+
   test('a client cannot ask for a limit that is not on the list', async () => {
     const [h] = (await party(srv.port, 1, { mode: 'ffa' })) as [SimClient];
     h.send({ t: 'settings', limit: 1 } as never);

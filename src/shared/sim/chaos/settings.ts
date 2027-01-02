@@ -152,6 +152,8 @@ export interface CombatRules {
   wing?: number;
   /** Seconds before a platform has something else on it, if not what `supply` says. */
   refill?: number;
+  /** The same for the gold one, if that is not to go by the others. */
+  gold?: number;
   /** How much more there is in what comes off a platform, for anything with more than a couple of goes in it. */
   ammo?: number;
   /** Knocking the same owl out over and over does less and less. On, unless told otherwise. */

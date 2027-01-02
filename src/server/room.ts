@@ -10,6 +10,7 @@ import { WEAPON_IDS } from '../shared/sim/chaos/weapons.ts';
 import type { ServerConfig } from './config.ts';
 import { Regular, REGULARS, sightOf } from './regulars.ts';
 import type { Conn } from './conn.ts';
+import { FreeForAll } from '../shared/sim/ffa/round.ts';
 import { FFA_DEFAULT } from '../shared/sim/ffa/rules.ts';
 import { MODES } from './modes.ts';
 import { cleanName, uniqueName } from './names.ts';
@@ -55,7 +56,7 @@ export class Room {
   readonly players = new Map<string, Player>();
   readonly watchers = new Set<Conn>();
   private hostId: string | null = null;
-  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [], limit: FFA_DEFAULT.limit, match: FFA_DEFAULT.seconds, hits: FFA_DEFAULT.hits, trial: 'none' };
+  private settings: RoomSettings = { roundSeconds: 120, mode: 'mayhem', map: 'auto', chaos: 'party', tweaks: {}, humor: 'unfiltered', flap: true, supply: 'balanced', off: [], limit: FFA_DEFAULT.limit, match: FFA_DEFAULT.seconds, hits: FFA_DEFAULT.hits, trial: 'none', shelves: 'usual' };
   /** What is being played on the street outside. In the lobby that is nothing in particular. */
   private round: Round = new Hangout({ slots: [], seed: randomInt(2 ** 31) });
   /** The street people are standing on. */
@@ -551,6 +552,8 @@ export class Room {
       round: this.roundNo,
       settings: this.settings,
       map: this.map,
+      // Asked of the round and not of the settings, which a host may already have changed for the next one.
+      ...(this.round instanceof FreeForAll && this.round.spare ? { spare: true as const } : {}),
       startsAt: this.startsAt,
       endsAt: this.endsAt,
       results: this.results,

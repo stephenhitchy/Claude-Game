@@ -7,7 +7,7 @@ import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { PAD } from '../../shared/sim/chaos/pads.ts';
 import { RARITIES, RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
-import { resting, type WorldView } from '../net/game.ts';
+import { countdown, resting, type WorldView } from '../net/game.ts';
 import { type Fx, pane } from './fx.ts';
 import { toyMaterial } from './toy.ts';
 
@@ -16,6 +16,11 @@ const WELL = new Color('#3dff9e');
 const EMPTY = new Color('#3a4578');
 const MOST = 26;
 const PIPS = 5;
+/** The most seconds one platform counts one by one, and how many platforms might be counting. */
+const SECONDS = 30;
+const COUNTING = 12;
+/** About to have something on it. Not the colour of any tier, because nobody knows yet what it will be. */
+const SOON = new Color('#fff1c9');
 /** By tier: how tall the light round it is, and how bright. The better it is, the farther off you can see that it is. */
 const AURA = [[0.85, 0.5], [1.15, 0.72], [1.6, 0.86], [2.3, 0.98], [3.3, 1.05]] as const;
 
@@ -93,7 +98,8 @@ const medicine = (): BufferGeometry => join([piece(cross(0.36, 0.125, 0.2, 0.035
 /**
  * Every place there is something to pick up. The dark ones with hands have an item on them, and a light as tall and as
  * bright as the item is good, in its colour. The white ones have a green cross. An empty one is dim, and a ring grows
- * out to its edge until there is something on it again.
+ * out to its edge until there is something on it again. In free-for-all on Dead Letter it has a light for every second
+ * instead, that go out one at a time, and the last three are bright enough to turn round for.
  */
 export class Pads {
   private readonly stands: InstancedMesh;
@@ -104,6 +110,7 @@ export class Pads {
   private readonly clinicLamps: InstancedMesh;
   private readonly crosses: InstancedMesh;
   private readonly fills: InstancedMesh;
+  private readonly beads: InstancedMesh;
   private readonly auras: InstancedMesh;
   private readonly glows: InstancedMesh;
   private readonly beams: InstancedMesh;
@@ -135,6 +142,7 @@ export class Pads {
     this.lamps = bright(lamps());
     this.clinicLamps = bright(clinicLamps());
     this.pips = bright(new CircleGeometry(0.052, 10).rotateX(-Math.PI / 2), MOST * PIPS);
+    this.beads = bright(new BoxGeometry(0.05, 0.014, 0.1), COUNTING * SECONDS);
     this.fills = light(new RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), 0.85, { side: true });
     // An open tube that fades out as it goes up.
     const tube = new CylinderGeometry(0.92, 0.66, 1, 32, 6, true).translate(0, 0.5, 0);
@@ -145,7 +153,7 @@ export class Pads {
     (this.auras.material as MeshBasicMaterial).side = BackSide;
     this.glows = light(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 0.75, { map: soft });
     this.beams = light(shaft, 0.6, { paint: true, side: true });
-    this.all = [this.stands, this.crowns, this.lamps, this.pips, this.clinics, this.clinicLamps, this.crosses, this.fills, this.auras, this.glows, this.beams];
+    this.all = [this.stands, this.crowns, this.lamps, this.pips, this.clinics, this.clinicLamps, this.crosses, this.fills, this.beads, this.auras, this.glows, this.beams];
     for (const i of this.all) {
       i.frustumCulled = false;
       i.count = 0;
@@ -187,7 +195,9 @@ export class Pads {
       const color = id ? new Color(RARITY[weapon(id).rarity].color) : EMPTY;
       put(this.lamps, flat(p.x, p.y, p.z), c.copy(color).multiplyScalar(id ? 1.35 : 0.55));
       // As many lights as it has going for it, for anybody who cannot tell the colours apart.
-      for (let n = 0; n < PIPS; n++) {
+      // While it is counting, the clock has that part of the top to itself.
+      const clock = !id && p.counts && p.wait > 0;
+      for (let n = 0; n < PIPS && !clock; n++) {
         const a = Math.PI / 4 + (n - 2) * 0.3;
         for (const s of [0, Math.PI]) put(this.pips, flat(p.x + Math.cos(a + s) * 0.72, p.y + Math.sin(a + s) * 0.72, top + 0.014), c.copy(n <= tier ? color : EMPTY).multiplyScalar(n <= tier ? 1.6 : 0.35));
       }
@@ -196,6 +206,20 @@ export class Pads {
         const pop = up * (2 - up);
         shine(p.x, p.y, top, 0.9 + tier * 0.05, tall * pop, k * pop * (up < 1 ? 1.6 : 1), color);
         if (!calm && Math.random() < dt * (1.5 + tier * tier * 1.7)) this.fx.emit('spark', p.x + (Math.random() - 0.5) * 1.1, p.y + (Math.random() - 0.5) * 1.1, top + Math.random() * tall * 0.5, { vz: 0.8 + tier * 0.25, g: 0, life: 0.8, size: 0.05 + tier * 0.01, color: RARITY[weapon(id).rarity].color });
+      } else if (clock) {
+        const { lights, lit, soon } = countdown(p, SECONDS);
+        const beat = soon && !calm ? 0.75 + 0.25 * Math.cos((p.wait % 1) * Math.PI * 2) : 1;
+        for (let n = 0; n < lights; n++) {
+          // Clockwise from the far side, and the one that goes out next is the last one lit.
+          const a = -Math.PI / 2 + (n / lights) * Math.PI * 2;
+          o.position.set(p.x + Math.cos(a) * 0.7, top + 0.02, p.y + Math.sin(a) * 0.7);
+          o.rotation.set(0, Math.PI / 2 - a, 0);
+          o.scale.set(n < lit && soon ? 1.9 : 1, 1, n < lit && soon ? 1.5 : 1);
+          o.updateMatrix();
+          put(this.beads, o.matrix, n < lit ? (soon ? c.copy(SOON).multiplyScalar(1.5 * beat) : c.set(p.good ? '#ffc23d' : '#8f9ff0').multiplyScalar(0.9)) : c.copy(EMPTY).multiplyScalar(0.3));
+        }
+        // And for the last three, a thin light over it, so that it can be seen from across a room.
+        if (soon) shine(p.x, p.y, top, 0.5, 1.5, 0.3 * beat, SOON);
       } else if (p.of > 0) put(this.fills, flat(p.x, p.y, top + 0.02, 0.58 * Math.max(0.05, 1 - p.wait / p.of)), c.set('#7f8fd8'));
     }
 

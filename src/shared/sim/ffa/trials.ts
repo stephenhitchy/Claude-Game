@@ -1,3 +1,4 @@
+import { type MapId, roomFor } from '../chaos/maps.ts';
 import type { CombatRules, Stock, Tuning } from '../chaos/settings.ts';
 import { WEAPON_IDS, type WeaponId } from '../chaos/weapons.ts';
 
@@ -44,9 +45,32 @@ export const trialRules = (id: TrialId): Partial<CombatRules> => {
 };
 
 /**
+ * How many platforms, and how soon they fill again. Dead Letter only, and only with Balanced supply, because that is the one
+ * this is measured against. The gold one keeps its own time in all four. What each did is in COMBAT_C2.md, under C2B.
+ */
+export const SHELF_IDS = ['usual', 'quick', 'more', 'both'] as const;
+export type ShelfId = (typeof SHELF_IDS)[number];
+export interface Shelf {
+  name: string;
+  blurb: string;
+  /** The two spare platforms are out. */
+  spare: boolean;
+  /** Seconds for an ordinary one, however many people there are. Without it, it goes by how many there are, as always. */
+  quick?: number;
+}
+export const SHELVES: Record<ShelfId, Shelf> = {
+  usual: { name: 'As they are', blurb: 'Five platforms and the gold one. With four of you, a platform fills again after 16 seconds.', spare: false },
+  quick: { name: 'Quicker', blurb: 'The same places, filled again after 9 seconds. The gold one takes as long as ever.', spare: false, quick: 9 },
+  more: { name: 'Two more', blurb: 'One more in the workshop and one in customs. They all fill as fast as they always did.', spare: true },
+  both: { name: 'Two more, and quicker', blurb: 'The workshop, customs, and 9 seconds. The gold one takes as long as ever.', spare: true, quick: 9 },
+};
+/** What a room gets for having asked. Nothing at all anywhere that has no spare platforms. */
+export const shelvesAt = (map: MapId, id: ShelfId): Shelf => SHELVES[roomFor(map) ? id : 'usual'];
+
+/**
  * Everything the owner asked to have on for a match with friends, in one press: Dead Letter, the fourteen, first to ten in six
- * minutes, and the trial that COMBAT_C1.md recommends. It is a set of ordinary room settings, and any of them can be changed after.
+ * minutes, the trial that COMBAT_C1.md recommends and the platforms that COMBAT_C2.md does. It is a set of ordinary room settings, and any of them can be changed after.
  */
 export const PLAYTEST = {
-  mode: 'ffa', map: 'deadletter', chaos: 'party', tweaks: {}, flap: true, supply: 'balanced', off: [...ROSTER_OFF], limit: 10, match: 360, hits: 1, trial: 'well',
-} as const satisfies { trial: TrialId } & Record<string, unknown>;
+  mode: 'ffa', map: 'deadletter', chaos: 'party', tweaks: {}, flap: true, supply: 'balanced', off: [...ROSTER_OFF], limit: 10, match: 360, hits: 1, trial: 'well', shelves: 'more',
+} as const satisfies { trial: TrialId; shelves: ShelfId } & Record<string, unknown>;

@@ -19,6 +19,11 @@ export interface Places {
   full: Spot;
 }
 /**
+ * Two more for the supply trial on Dead Letter (COMBAT_C2.md, C2B): one in the workshop, which had none, and one in customs,
+ * which had none either. Nothing has them unless a host asks. `scripts/ffa/shelves.ts` measured both spots against the rest of those rooms.
+ */
+export const SPARE: Partial<Record<MapId, readonly Spot[]>> = { deadletter: [[3.6, 18.3, 1.9], [26.8, 3.85, 1.9]] };
+/**
  * The same every round, on purpose: knowing where things are is the first thing anybody gets good at.
  * `npm run pads -- check` says whether each of these is level, clear and somewhere you can walk to.
  */

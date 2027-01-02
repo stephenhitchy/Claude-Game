@@ -29,7 +29,7 @@ export const SUPPLY: Record<SupplyId, Level> = {
   everywhere: { name: 'Weapons Everywhere', blurb: 'You will trip over them.', back: 4, waits: longer(1.5) },
 };
 /** The good platform takes this much longer, and starts the round empty, so that there is a race for it. */
-const GOOD = { wait: 1.5, first: 12, least: 2 } as const;
+export const GOOD = { wait: 1.5, first: 12, least: 2 } as const;
 
 /** What has just been has less of a chance of being next, and gets it back over this many deliveries. */
 const FORGETS = 6;
@@ -88,6 +88,12 @@ export class Supply {
     const had = legends.rung || tick <= LATE || [...things.values()].some((t) => t.kind === 'zerohour') || [...fighters.values()].some((f) => f.item?.id === 'zerohour');
     return had ? all.filter((id) => id !== 'zerohour') : all;
   }
+  /** Seconds between somebody taking what is on one and there being something else. The gold one keeps its own time if it has been given one. */
+  private wait(good: boolean): number {
+    const { refill, gold } = this.world.rules;
+    const usual = refill ?? this.level.back;
+    return good ? gold ?? usual * GOOD.wait : usual;
+  }
   get about(): number {
     return this.pads.reduce((n, p) => n + (p.thing >= 0 ? 1 : 0), 0);
   }
@@ -110,7 +116,7 @@ export class Supply {
         // Nothing moves it but somebody taking it.
         if (t && t.pad === i && t.held < 0) return void Object.assign(t, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0 });
         p.thing = -1;
-        p.left = (this.world.rules.refill ?? this.level.back) * (p.good ? GOOD.wait : 1);
+        p.left = this.wait(p.good);
         this.dirty = true;
         return;
       }

@@ -1,17 +1,19 @@
 # Handoff
 
-Updated 28 December 2026. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
+Updated 1 January 2027. Read this page, [AGENTS.md](AGENTS.md), then “Next” in [PROGRESS.md](PROGRESS.md).
 
 ## Before anything else
 
-**Continue Dead Letter C2B only.** The owner asked for weapons to last until a swap or death, a reload for the Aurum and Rare rarity, then asked to continue C2B. Start a new branch from `feat/map-01-ffa-ammo`, built on C2A at `e0f9b21` (draft PR 35). Verify the head first. `main` contains only a README.
+**Dead Letter is paused, C2B included. The owner said so on 1 January 2027.** Do not carry on with C2B, C2C or anything else on it until he says so. The map and the audio stay exactly as they are.
 
-Read [the follow-up and C2B instructions](COMBAT_C2.md) before [the original brief](COMBAT_C2_BRIEF.md). The rifle now uses ordinary platforms. Keep the new ownership and reload rules in every comparison. The remaining three gold weapons stay exclusive to the Well in that trial. Rerun the baseline. The previous ammo and power-weapon counts are historical.
+**Next is Bellcap Hollow, a larger forest map for six to eight players, and it is at layout review. Do not build any of it until he has approved the layout.** Nothing about it was in this repository when this was written.
+
+C2B stopped part of the way through on `feat/map-01-phase-c2b`, built on `feat/map-01-ffa-ammo` (draft PR 36). [COMBAT_C2.md](COMBAT_C2.md) says what was measured and what was left undone.
 
 Free-for-all is the main mode. The Dead Letter greybox is approved and combat balance is provisional. Keep the current cameras, maps, audio and C2A controls. Stop after the supply experiment and playable review build. C2C, final art, merging, deployment and publication still need the owner's approval.
 
     git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-    git switch -c feat/map-01-phase-c2b origin/feat/map-01-ffa-ammo
+    git switch feat/map-01-phase-c2b            # paused; only if he says to go on with Dead Letter
     npm ci && npm run check && npm run dev      # http://localhost:3000
 
 If somebody has worked since this page was written, there is a newer branch: `git branch -r --sort=-committerdate | head -3`.

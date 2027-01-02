@@ -1,4 +1,4 @@
-import { MAPS, type StreetMap } from '../../shared/sim/chaos/maps.ts';
+import { MAPS, roomFor, type StreetMap } from '../../shared/sim/chaos/maps.ts';
 import { TICK_DT } from '../../shared/constants.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
 import { weapon, weaponCode, weaponFromCode, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
@@ -569,7 +569,7 @@ export class GameClient {
     const then = a && b && b.n > a.n ? a.k + (b.k - a.k) * clamp((t - a.n) / (b.n - a.n), 0, 1) : (b?.k ?? 0);
     // Your own feet are in the present, so the floor under them has to be as well.
     const present = mine ?? then;
-    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), pads: this.mayhem ? platforms(this.map, this.pads, this.padsOf, t - this.padsAt) : [], things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => (this.mayhem ? beneath({ solids: this.floors, size: this.map, open: true }, x, y, z).z : 0), wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
+    const world = { map: this.mayhem ? this.map : MAPS.corner, loot: this.loot, food: snacks(this.food, t - this.foodAt), pads: this.mayhem ? platforms(this.map, this.pads, this.padsOf, t - this.padsAt, this.env.airdash) : [], things: this.mayhem ? this.things.view(t, present) : null, zones: this.zones, gravity: this.gravity, prize: this.prize, van: this.van, show: showView(this.show, t - this.showAt), tick: present, floorAt: (x: number, y: number, z: number) => (this.mayhem ? beneath({ solids: this.floors, size: this.map, open: true }, x, y, z).z : 0), wallAt: (x: number, y: number, z: number) => wallAt(this.floors, x, y, z), solidAt: (x: number, y: number, z: number) => opaque(this.floors, x, y, z) };
     if (!a || !b) return { ...world, owls: [], taxi: null };
     const f = b.n > a.n ? clamp((t - a.n) / (b.n - a.n), 0, 1) : 1;
     const owls = b.p.map((r) =>
@@ -706,10 +706,19 @@ export interface PadView {
   good: boolean;
   wait: number;
   of: number;
+  /** Count it down in seconds, where everybody can see. */
+  counts?: boolean;
 }
 /** `rows` is what was last said about them, `since` ago. No rows at all means nobody is minding them. */
-export const platforms = (map: StreetMap, rows: readonly number[], longest: readonly number[], since: number): PadView[] =>
-  map.pads.map(([x, y, z = 0], i) => ({ x, y, z, good: i === 0, wait: Math.max(0, (rows[i] ?? 0) - since) / 1000, of: rows.length ? (longest[i] ?? 0) / 1000 : 0 }));
+export const platforms = (map: StreetMap, rows: readonly number[], longest: readonly number[], since: number, arcade = false): PadView[] =>
+  map.pads.map(([x, y, z = 0], i) => ({ x, y, z, good: i === 0, wait: Math.max(0, (rows[i] ?? 0) - since) / 1000, of: rows.length ? (longest[i] ?? 0) / 1000 : 0, ...(arcade && roomFor(map.id) ? { counts: true } : {}) }));
+/** The last so many seconds of a wait, when a platform says that it is worth turning round for. */
+export const SOON = 3;
+/** One light for each second that is left, and which of them are still lit. Long waits share them out, so that there is always room. */
+export const countdown = (p: Pick<PadView, 'wait' | 'of'>, most = 30): { lights: number; lit: number; soon: boolean } => {
+  const each = Math.max(1, Math.ceil(p.of / most));
+  return { lights: Math.max(1, Math.round(p.of / each)), lit: Math.ceil(p.wait / each), soon: p.wait > 0 && p.wait <= SOON };
+};
 /** Is this thing the one that is waiting on this platform? */
 export const resting = (p: Pick<PadView, 'x' | 'y' | 'z'>, t: Pick<ThingView, 'kind' | 'x' | 'y' | 'z' | 'fuse' | 'thrown'>): boolean =>
   Math.abs(t.x - p.x) < 0.04 && Math.abs(t.y - p.y) < 0.04 && Math.abs(t.z - p.z - PAD.item.h) < 0.06 && !!thingSpec(t.kind).weapon && t.fuse <= 0 && !t.thrown;

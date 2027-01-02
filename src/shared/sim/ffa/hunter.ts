@@ -1,7 +1,7 @@
 import { Bot, type Lying } from '../bot.ts';
 import { type WeaponId, weaponFromCode } from '../chaos/weapons.ts';
 import { areaOf, type Toy } from '../chaos/toys.ts';
-import { type Input, NO_INPUT } from '../movement.ts';
+import { BUTTON, type Input, NO_INPUT } from '../movement.ts';
 import type { Nav, Step } from '../nav.ts';
 import { FLAG_SAFE, type RoundSnapshot, STATUS } from '../round.ts';
 import { EYES } from '../sight.ts';
@@ -30,7 +30,7 @@ interface Mark {
   hp: number;
   safe: boolean;
 }
-export type Mood = 'fight' | 'heal' | 'arm' | 'chase' | 'flank' | 'noise' | 'patrol' | 'lever' | 'down';
+export type Mood = 'fight' | 'heal' | 'arm' | 'trade' | 'chase' | 'flank' | 'noise' | 'patrol' | 'lever' | 'down';
 
 /**
  * A computer player for free-for-all. It wants somebody to hit. It knows where people are only if it can see them, has
@@ -58,6 +58,13 @@ export class Hunter extends Bot {
   /** Things it has stood next to and could not have, because its pockets are full or its road was not one. Not again for a while. */
   private readonly shunned: Array<{ at: At; until: number }> = [];
   private stood = 0;
+  /**
+   * For the lab only. What is lying about, by name, and how badly it is wanted: with this, somebody who already has something
+   * will go and change it for something better when there is nobody about. The regulars do not, and keep the first thing they get.
+   */
+  wares: (() => ReadonlyArray<{ at: At; id: WeaponId }>) | null = null;
+  worth: (id: WeaponId) => number = () => 0;
+  private trade: { to: At; left: number } | null = null;
   constructor(slot: number, private readonly look: Look, random: () => number = Math.random, tipsy = 1) {
     super(slot, random, undefined, tipsy);
   }
@@ -87,7 +94,15 @@ export class Hunter extends Bot {
     const out = this.meddle(this.fight(input, shown), snap);
     // Nobody with nothing in their wings waits their turn.
     if (!w && (out.buttons ?? 0) & 1) this.cool = Math.min(this.cool, 12 + Math.floor(this.random() * 7 * this.tipsy));
-    return { ...out, buttons: (out.buttons ?? 0) | this.spring(snap, ways) };
+    const swap = this.mood === 'trade' && this.n % 3 === 0 && Math.hypot(to[0] - at[0], to[1] - at[1]) < 0.9 && Math.abs(to[2] - at[2]) < 0.7 ? BUTTON.interact : 0;
+    let buttons = out.buttons ?? 0;
+    // On the way to a weapon is not the time to pick up a box, because with one over its head it can walk across a platform all
+    // day and get nothing. If it already has one, E is what the screen says, and E puts the box down and takes the weapon.
+    if (this.mood === 'arm') {
+      buttons &= ~BUTTON.interact;
+      if (my[10] >= 0 && this.n % 3 === 0 && Math.hypot(to[0] - at[0], to[1] - at[1]) < 0.9 && Math.abs(to[2] - at[2]) < 0.7) buttons |= BUTTON.interact;
+    }
+    return { ...out, buttons: buttons | this.spring(snap, ways) | swap };
   }
 
   /** Halfway through a jump there is no floor to be routed from, so it goes by the one it is over. Heading straight for a thing two floors down is how you end up hopping about on top of it. */
@@ -212,6 +227,23 @@ export class Hunter extends Bot {
       if (to) this.errand = { what: 'arm', to, left: 240 };
     }
     if (this.errand) return this.off(this.errand.what, this.errand.to, close && this.random() < 0.05);
+    if (this.wares && w && !foe?.plain) {
+      const mine = this.worth(w);
+      const there = this.wares();
+      if (this.trade && (--this.trade.left <= 0 || !there.some((q) => this.worth(q.id) > mine && Math.hypot(q.at[0] - this.trade!.to[0], q.at[1] - this.trade!.to[1]) < 0.8))) this.trade = null;
+      if (!this.trade && this.n % 15 === 0) {
+        let [best, to] = [0, null as At | null];
+        for (const q of there) {
+          const more = this.worth(q.id) - mine;
+          if (more <= 0 || this.shunned.some((s) => s.until > this.n && Math.hypot(s.at[0] - q.at[0], s.at[1] - q.at[1]) < 0.8)) continue;
+          // So many tiles for each step better.
+          const gain = more * 9 - walk(q.at);
+          if (gain > best) [best, to] = [gain, q.at];
+        }
+        if (to) this.trade = { to, left: 260 };
+      }
+      if (this.trade) return this.off('trade', this.trade.to, false);
+    } else this.trade = null;
     if (foe?.plain) {
       this.beat = this.noise = null;
       // The long way round, for the kind of owl that does that, and only from far enough away to bother.

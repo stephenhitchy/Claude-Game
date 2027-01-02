@@ -1,7 +1,7 @@
 import { SNACKS } from '../../shared/sim/chaos/food.ts';
 import { thingSpec } from '../../shared/sim/chaos/things.ts';
 import { RARITIES, RARITY, weapon } from '../../shared/sim/chaos/weapons.ts';
-import type { PadView, SnackView } from '../net/game.ts';
+import { countdown, type PadView, type SnackView } from '../net/game.ts';
 import type { ThingView } from '../net/things.ts';
 import type { Note } from '../signals.ts';
 import { drawBalloons, drawWeapon, googly } from './gear.ts';
@@ -74,7 +74,22 @@ export function drawPad(c: Ctx, p: PadView, on: ThingView | undefined): void {
   c.strokeStyle = color;
   c.lineWidth = 0.12;
   c.beginPath();
-  if (id || p.of <= 0) c.arc(0, 0, 0.62, 0, TAU);
+  if (!id && p.counts && p.wait > 0) {
+    // One light for every second that is left.
+    const { lights, lit, soon } = countdown(p);
+    const gap = TAU / lights;
+    for (const on of [false, true]) {
+      c.beginPath();
+      c.strokeStyle = on ? (soon ? '#fff1c9' : p.good ? '#ffc23d' : '#8f9ff0') : '#2b3468';
+      for (let n = on ? 0 : lit; n < (on ? lit : lights); n++) {
+        const a = -Math.PI / 2 + n * gap;
+        c.moveTo(Math.cos(a) * 0.62, Math.sin(a) * 0.62);
+        c.arc(0, 0, 0.62, a, a + Math.min(gap * 0.6, 0.3));
+      }
+      c.stroke();
+    }
+    c.beginPath();
+  } else if (id || p.of <= 0) c.arc(0, 0, 0.62, 0, TAU);
   else c.arc(0, 0, 0.62, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, 1 - p.wait / p.of));
   c.stroke();
   c.restore();

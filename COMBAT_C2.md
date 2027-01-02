@@ -18,6 +18,29 @@ The owner has authorized the C2B supply experiment. Branch from the verified tip
 3. Count actual attacks for swapped-without-use. The lab records `Equip.attacks` from the simulation's swing counter, including misses. A reload does not count. An empty rifle becomes usable only after reloading. Track the three gold weapons together and the Aurum separately. Include failed pickups, censored waits and the other metrics in the brief.
 4. Verify the platform display, two clients and rematch. Return the settings, matched results, playable build, short traversal and resume line for review.
 
+## C2B: paused, unfinished (1 January 2027)
+
+The owner played C2A and wrote "When i played it everything felt good" (which build, how many players and which preset are not stated). He chose to start C2B from PR 36, and then paused Dead Letter the same evening. **This is a saved state and not a checkpoint. He has not reviewed any of it.**
+
+**Built.** A room setting, "Platforms on trial", on Dead Letter in free-for-all only: as they are, 9-second refills, two more platforms, or both. Every room starts on "as they are". The two extra ones are at the spots he gave, [3.6, 18.3, 1.9] and [26.8, 3.85, 1.9]. The gold one keeps 12 and then 24 seconds in all four. An empty platform shows one light for each second left. "Set up the Dead Letter playtest" picks two more platforms.
+
+**Measured, computer players only**, four players, the same 48 draws in each, by players who trade up for something better:
+
+| | as they are | 9 s | two more | both |
+| --- | --- | --- | --- | --- |
+| Wait for a weapon after a death, median / nine in ten | 2.5 / 9.7 s | 2.2 / 8.4 s | 1.9 / 6.6 s | 1.7 / 6.5 s |
+| Wait at the start, median / nine in ten | 5.7 / 26.1 s | 5.7 / 20.8 s | 4.9 / 22.5 s | 4.9 / 20.6 s |
+| Time without a weapon | 14.3% | 12.9% | 10.8% | 10.6% |
+| Deaths with bare wings | 4.7% | 3.8% | 2.9% | 3.0% |
+| Swapped without being used | 2.3% | 2.8% | 4.1% | 4.1% |
+| Ended by reaching ten | 92% | 90% | 81% | 88% |
+
+Two more platforms took 3.5 points (give or take 1.4) off the time without a weapon. Faster refills on top of that changed it by 0.2 (give or take 0.8), so the smaller change is the one to try first. A spot farther north in the workshop did as well, within the noise, so his was kept.
+
+**Earlier computer-player figures for bare wings are too high, in C1 and C2A as well.** They used to pick up boxes, and somebody with a box overhead does not take a weapon by walking on to it. They now press E, as the screen says to. In the same 12 draws that alone took time without a weapon from 16.5% to 13.7%. A person with a box still has to press E.
+
+**Not done.** The browser tests, two-browser rematch, and the whole unit suite have not been run on this. Three pictures of the lights were taken and nobody has looked at them. There is no clip, no playable file and no pull request. To repeat the numbers: `npx tsx scripts/ffa/lab.ts name=X players=4 rounds=48 trial=well shelves=more trades=1`, then `scripts/ffa/supply-report.ts`.
+
 ## Original C2A report at e0f9b21
 
 The report below documents the earlier finite-use build. For the current rules and comparison baseline use the update above.

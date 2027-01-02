@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { ROUND_SECONDS } from '../../shared/constants.ts';
+import { MAX_PLAYERS, ROUND_SECONDS } from '../../shared/constants.ts';
 import type { ModeId, RoomView } from '../../shared/protocol.ts';
-import { chooseMap, goodWith, MAP_IDS, MAPS, type MapChoice, type MapId } from '../../shared/sim/chaos/maps.ts';
+import { chooseMap, goodWith, MAP_IDS, MAPS, type MapChoice, type MapId, roomFor, streetOf } from '../../shared/sim/chaos/maps.ts';
 import { HUMOR, HUMOR_IDS } from '../../shared/sim/chaos/humor.ts';
 import { CHAOS, CHAOS_IDS, CHAOS_KEYS, CHAOS_RANGES, type ChaosSettings } from '../../shared/sim/chaos/settings.ts';
 import { LIMITS_FFA, MINUTES_FFA } from '../../shared/sim/ffa/rules.ts';
-import { PLAYTEST, TRIAL_IDS, TRIALS } from '../../shared/sim/ffa/trials.ts';
+import { PLAYTEST, SHELF_IDS, SHELVES, shelvesAt, TRIAL_IDS, TRIALS } from '../../shared/sim/ffa/trials.ts';
 import { SUPPLY, SUPPLY_IDS } from '../../shared/sim/chaos/supply.ts';
 import { RARITIES, RARITY, weapon, WEAPON_IDS, type WeaponId } from '../../shared/sim/chaos/weapons.ts';
 import { sfx } from '../audio.ts';
@@ -77,6 +77,8 @@ const sizeOf = (id: MapId) => SIZES.find(([n]) => MAPS[id].w * MAPS[id].d < n)![
 const CROWDS = { few: '2 or 3', some: '4 or 5', many: '6 to 8' } as const;
 /** "2 to 5 players", from which of the three lists it is on. */
 function crowd(id: MapId): string {
+  const { best } = MAPS[id];
+  if (best) return `Best with ${best} players, room for ${MAX_PLAYERS}`;
   const on = goodWith(id);
   if (on.length === 3 || !on.length) return 'Any number of players';
   return `Best with ${on.length === 2 ? (on[0] === 'few' ? '2 to 5' : '4 to 8') : CROWDS[on[0] ?? 'some']} players`;
@@ -124,7 +126,7 @@ function Maps({ room, isHost }: { room: RoomView; isHost: boolean }) {
             <p className="map-facts">
               <span>{sizeOf(seen)}</span>
               <span>{crowd(seen)}</span>
-              <span>{`${MAPS[seen].pads.length} item platforms`}</span>
+              <span>{`${streetOf(seen, room.settings.mode === 'ffa' && shelvesAt(seen, room.settings.shelves).spare).pads.length} item platforms`}</span>
             </p>
             <ul className="map-tips">
               {TIPS[seen].slice(0, 3).map((t) => <li key={t}>{t}</li>)}
@@ -239,6 +241,12 @@ function Rules({ room, isHost }: { room: RoomView; isHost: boolean }) {
             <p>{TRIALS[s.trial].blurb}</p>
             {isHost ? <button type="button" className="pill" onClick={() => (sfx.toggle(true), net.settings({ ...PLAYTEST, off: [...PLAYTEST.off] }))}>Set up the Dead Letter playtest</button> : null}
           </div>
+          {s.map !== 'auto' && roomFor(s.map) ? (
+            <div className="setup-choice">
+              <Choice label="Platforms on trial" value={s.shelves} disabled={!isHost} onPick={(shelves) => net.settings({ shelves })} options={SHELF_IDS.map((id) => ({ id, name: SHELVES[id].name, hint: SHELVES[id].blurb }))} />
+              <p>{SHELVES[s.shelves].blurb}{s.supply === 'balanced' || !SHELVES[s.shelves].quick ? '' : ' How fast they fill only counts with Balanced, under Items.'}</p>
+            </div>
+          ) : null}
         </>
       ) : (
       <div className="setup-choice">

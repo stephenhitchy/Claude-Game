@@ -104,7 +104,7 @@ export class LocalRound<T extends LocalPlay = Mayhem> {
         loot: this.loot,
         zones: this.zones,
         food: snacks(this.food, this.clock - this.foodAt),
-        pads: platforms(this.round.world.map, this.pads, this.padsOf, this.clock - this.padsAt),
+        pads: platforms(this.round.world.map, this.pads, this.padsOf, this.clock - this.padsAt, this.round.world.rules.arcade),
         gravity: this.gravity,
         prize: this.ring ?? null,
         show: showView(this.show, this.clock - this.showAt),

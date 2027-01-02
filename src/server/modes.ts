@@ -21,7 +21,7 @@ export const MODES: Record<ModeId, (o: RoundOptions) => Round> = {
   ffa: ({ seconds, slots, seed, settings, map, health }) => {
     const { tuning, stock } = TRIALS[settings.trial];
     return new FreeForAll({
-      seconds, slots, seed, map, limit: settings.limit, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks },
+      seconds, slots, seed, map, shelves: settings.shelves, limit: settings.limit, humor: settings.humor, chaos: { ...CHAOS[settings.chaos].settings, ...settings.tweaks },
       rules: { ...(health ? { health } : {}), damage: settings.hits, flap: settings.flap, supply: settings.supply, off: settings.off, ...(tuning ? { tuning } : {}), ...(stock ? { stock } : {}) },
     });
   },

@@ -11,7 +11,7 @@ import { face, gaze } from './gaze.ts';
 import { bindControls, clearInput, holding, letMouseGo, pointer, readInput, view } from './input.ts';
 import { boot, game, tape } from './net/connection.ts';
 import { outFor } from '../shared/sim/ffa/rules.ts';
-import { MAPS } from '../shared/sim/chaos/maps.ts';
+import { streetOf } from '../shared/sim/chaos/maps.ts';
 import { KillCam, Reel, showing } from './reel.ts';
 import { clampZoom } from './render3d/view.ts';
 import type { Scene, StageLike, StageSource } from './stageTypes.ts';
@@ -36,7 +36,7 @@ function showReel(): boolean {
   const { room, settings } = app.get();
   const list = room?.results?.highlights ?? [];
   if (!room || !list.length || !settings.highlights) return false;
-  showing.reel = new Reel(tape, MAPS[room.map], room, list, isCalm(), {
+  showing.reel = new Reel(tape, streetOf(room.map, room.spare), room, list, isCalm(), {
     events: (e) => replayed(e),
     card: (card) => {
       const was = app.get().reel;
@@ -55,7 +55,7 @@ function knockedOut(e: KillEvent): void {
   const { room, tv } = app.get();
   if (!room || tv || room.phase !== 'playing') return;
   showing.out?.stop();
-  showing.out = new KillCam(tape, MAPS[room.map], e, isCalm(), {
+  showing.out = new KillCam(tape, streetOf(room.map, room.spare), e, isCalm(), {
     events: (list) => replayed(list),
     card: (out) => {
       app.set({ out });

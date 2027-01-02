@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MAX_PLAYERS } from '../../shared/constants.ts';
 import { colorHex } from '../../shared/looks.ts';
 import type { PlayerView, RoomView } from '../../shared/protocol.ts';
-import { MAPS } from '../../shared/sim/chaos/maps.ts';
+import { MAPS, roomFor } from '../../shared/sim/chaos/maps.ts';
 import { CHAOS } from '../../shared/sim/chaos/settings.ts';
 import { sfx } from '../audio.ts';
 import { net } from '../net/connection.ts';
@@ -221,7 +221,7 @@ function Tonight({ room, isHost, onOpen }: { room: RoomView; isHost: boolean; on
         </button>
         <button type="button" onClick={() => (sfx.tap(), onOpen('rules'))}>
           <small>House rules</small>
-          <strong>{s.mode === 'ffa' ? `Free-for-all, first to ${s.limit}${s.trial === 'none' ? '' : ', on trial'}` : `${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
+          <strong>{s.mode === 'ffa' ? `Free-for-all, first to ${s.limit}${s.trial === 'none' && (s.shelves === 'usual' || !roomFor(id)) ? '' : ', on trial'}` : `${mayhem ? CHAOS[s.chaos].name : 'Classic'}, ${clock(s.roundSeconds)}`}</strong>
         </button>
       </div>
     </div>
